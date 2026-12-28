@@ -38,7 +38,8 @@ import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
 import { PART_WORDS, makePages, partNamed, readRow, rowKinds, takeSettings } from './ready-made-text.js';
 import { giveHeights } from './layout.js';
-import { langCalled, signature, takeCodes } from './code-parts.js';
+import { boxLang } from './code-box.js';
+import { signature, takeCodes } from './code-parts.js';
 import { POSITIONS_FROM } from './count-from-0.js';
 import { compile, fits, headWords, isLoopLine, ONCE, ONCE_ALONE, takeOnce } from '../../../event-core/event-text.js';
 
@@ -585,7 +586,7 @@ function readProps(o, inst, parts, l, res) {
       case 'on': inst.on = yes(val); break;
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;
-      case 'language': { const lang = langCalled(unquote(val)); if (!lang) err(`language is "python" or "javascript", not ${val}`); else inst.language = lang; break; }
+      case 'language': { const lang = boxLang(unquote(val)); if (!lang) err(`language is "python", "javascript" or "html", not ${val}`); else inst.language = lang; break; }
       case 'align': case 'justify': inst[key] = unquote(val); break;
       case 'wrap': case 'scroll': case 'border': case 'fill': inst[key] = yes(val); break;
       case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }

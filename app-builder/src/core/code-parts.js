@@ -6,6 +6,8 @@
 // given, so there's no second list of parameters to keep in step. Code runs beside the app, never inside it (../code-runner.js):
 // it's given values and gives one back, so it can't touch the screen. That takes a moment, so its answer is used under
 // "## OrderList finished", as OrderList.result. No DOM in here, and nothing here runs any code.
+import { boxLang } from './code-box.js';
+import { langCalled } from './langs.js';
 import { uid } from '../../../event-core/events.js';
 import { allEvents, CALL } from '../../../event-core/events.js';
 import { allSheets } from '../../../event-core/functions.js';
@@ -17,8 +19,6 @@ export const LANGS = {
 };
 export const CODE_VALUES = ['result', 'problem', 'printed']; // OrderList.result
 export const MAX_CODE = 100000; // characters in one part
-const LANG_WORDS = { python: 'python', py: 'python', python3: 'python', javascript: 'javascript', js: 'javascript' };
-export const langCalled = (word) => (Object.hasOwn(LANG_WORDS, String(word).toLowerCase()) ? LANG_WORDS[String(word).toLowerCase()] : null);
 
 export const codesOf = (project) => project?.codes || [];
 export const findCode = (project, name) => codesOf(project).find((c) => c.name === name);
@@ -131,10 +131,10 @@ export function takeCodes(lines) {
     const m = lines[i].text.match(HEAD), box = !m && lines[i].text.match(BOX), under = box && fenceAt(i + 1);
     if (under) { // a Code box's code: put in its own line, as the text it starts with
       const { end, code } = inFence(under);
-      const { lang } = under, said = lang ? langCalled(lang) : null;
+      const { lang } = under, said = lang ? boxLang(lang) : null;
       rest.push({ ...lines[i], text: `${box[1]} ${JSON.stringify(code)}${said && !/;\s*language\s*:/i.test(box[2]) ? `; language: ${said}` : ''}${box[2]}` });
       if (end < 0) slips.push({ n: lines[i].n, text: lines[i].text, problem: `The code in this Code box never ends. Put ${under.mark} on a line of its own after it` });
-      else if (lang && !said) slips.push({ n: lines[under.at].n, text: lines[under.at].text, problem: `Code can be python or javascript, not ${lang}` });
+      else if (lang && !said) slips.push({ n: lines[under.at].n, text: lines[under.at].text, problem: `A Code box can be python, javascript or html, not ${lang}` });
       i = end < 0 ? lines.length : end;
       continue;
     }

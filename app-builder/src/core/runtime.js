@@ -108,11 +108,11 @@ export class Runtime extends EventRuntime {
     if (inst.kind !== 'codebox' || inst.props.disabled) return;
     if (inst.props.running) { inst.again = true; return; }
     const checks = checksFrom(inst.props.source ? this.viewItems(inst) : []);
-    Object.assign(inst.props, BOX_START, { running: true });
+    Object.assign(inst.props, BOX_START, { running: true, shown: inst.props.text, runs: (inst.props.runs || 0) + 1 });
     this.changed();
     this.hooks.runCode?.({ box: inst.id, name: inst.object, lang: inst.props.language, code: String(inst.props.text), checks });
   }
-  clearBox(inst) { const { running } = inst.props; Object.assign(inst.props, BOX_START, { running }); this.changed(); }
+  clearBox(inst) { const { running } = inst.props; Object.assign(inst.props, BOX_START, { running, shown: inst.props.text }); this.changed(); }
   boxDone(id, checks, r) {
     const inst = this.byId.get(id);
     if (!inst?.props.running) return; // its screen has gone
@@ -241,7 +241,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
     if (od.kind === 'piano') Object.assign(props, { note: '', noteName: '', keysDown: [], marked: [] });
-    if (od.kind === 'codebox') Object.assign(props, BOX_START, { starter: props.text });
+    if (od.kind === 'codebox') Object.assign(props, BOX_START, { starter: props.text, shown: props.text });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;

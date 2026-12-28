@@ -6,6 +6,8 @@ import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
 import { checkProject } from '../src/core/project.js';
 import { boxAfter, checksFrom } from '../src/core/code-box.js';
+import { checkedPage } from '../src/core/code-page.js';
+import { guardLoops, guardPage } from '../src/core/loop-guard.js';
 import { colourCode } from '../src/core/code-colours.js';
 import { boxInPlainWords, inPlainWords } from '../src/core/python-errors-plain.js';
 import { extractEmbedBlocks } from '../src/core/ai-prompt.js';
@@ -62,8 +64,8 @@ test('JavaScript, code with ~~~ in it, no code, and only the code showing', () =
 test('slips in the text are found, with their line', () => {
   const errs = (t) => readEventText(t).errors.map((e) => (e.message || e.problem || String(e)));
   assert.match(errs(app('', '  ~~~python\n  x = 1')).join(' '), /never ends/);
-  assert.match(errs(app('', '  ~~~ruby\n  x = 1\n  ~~~')).join(' '), /python or javascript, not ruby/);
-  assert.match(errs(app('; language: "ruby"', PY)).join(' '), /"python" or "javascript"/);
+  assert.match(errs(app('', '  ~~~ruby\n  x = 1\n  ~~~')).join(' '), /python, javascript or html, not ruby/);
+  assert.match(errs(app('; language: "ruby"', PY)).join(' '), /"python", "javascript" or "html"/);
 });
 
 test('an answer from an AI chat may use ``` round the code', () => {
@@ -147,4 +149,33 @@ test('the Code Practice template: a pass opens Next, the checks follow the task,
   rt.userChange(inst.id, 'x'); rt.userChange(inst.id, { again: true }); assert.match(inst.props.text, /^def greet/, 'Start again is this task, not the first');
   rt.userChange(inst.id, { run: true }); assert.match(asks[1].checks[0].try, /^greet/); assert.equal(asks[1].checks.length, 2);
   const tried = tryApp(p); assert.deepEqual(tried.problems ?? [], []);
+});
+
+test('a web page: read, written, coloured, and its own lines kept', () => {
+  const page = '<!doctype html>\n<style>\n  h1 { color: red; } /* a\n  b */\n</style>\n<h1 class="big" id=x>Hi & \'you\' < me</h1>\n<!-- a\nnote --><br/>\n<script>\n  const s = `<b>\n  `; // ok\n</script>';
+  const p = read(app('; checks: tests', page.split('\n').map((l, i) => (i ? '' : '  ~~~html\n') + '  ' + l).join('\n') + '\n  ~~~'));
+  assert.equal(box(p).language, 'html'); assert.equal(box(p).text, page); assert.equal(eventText(read(eventText(p))), eventText(p));
+  assert.equal(box(read(app('; language: "web page"', PY.replace('python', '')))).language, 'html');
+  const lines = colourCode(page, 'html'); assert.equal(lines.map((l) => l.map((x) => x[1]).join('')).join('\n'), page);
+  const kinds = (n) => lines[n].filter(([k]) => k).map(([k, t]) => `${k}:${t}`).join(' ');
+  assert.equal(kinds(3), 'comment:  b */'); assert.equal(kinds(5), 'keyword:<h1 string:"big" keyword:> keyword:</h1 keyword:>'); assert.equal(kinds(7), 'comment:note --> keyword:<br keyword:/>'); assert.match(kinds(9), /^keyword:const string:/); assert.equal(kinds(11), 'keyword:</script keyword:>');
+  const doc = checkedPage({ id: 1, code: page, checks: [{ try: '1', expect: '' }, { try: '"</script>"', expect: '2' }], same: 'check(list){}', most: 9 });
+  assert.match(doc, /<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'/); assert.equal(doc.match(/<!doctype/gi).length, 1);
+  assert.equal(doc.slice(0, doc.indexOf('<style>')).split('\n').length - 2, Number(/__wp\.go\((\d+)\)/.exec(doc)[1]));
+  const r = start(p); r.rt.userChange(r.inst.id, 'x'); assert.equal(r.inst.props.shown, page, 'the page changes when it is run'); r.rt.userChange(r.inst.id, { run: true }); assert.equal(r.inst.props.shown, 'x'); assert.equal(r.asks[0].lang, 'html');
+});
+
+test('loops in a page are given a clock, and code that only looks like a loop is left alone', () => {
+  const g = (js) => guardLoops(js), L = '__wpLoop()';
+  assert.equal(g('while (a < 3) a++'), `while (${L},a < 3) a++`);
+  assert.equal(g('do { a++ } while (a < 3)'), `do { a++ } while (${L},a < 3)`);
+  assert.equal(g('for (let i = 0; i < 3; i++) {}'), `for (let i = 0;${L}, i < 3; i++) {}`);
+  assert.equal(g('for (;;) {}'), `for (;${L};) {}`); assert.equal(g('for (;/* ever */;) {}'), `for (;${L}/* ever */;) {}`);
+  assert.equal(g('for (let f = (() => { x; y; })(); f; ) {}'), `for (let f = (() => { x; y; })();${L}, f; ) {}`);
+  assert.equal(g('`${(() => { while (x) {} })()} while (y)`'), '`${(() => { while (__wpLoop(),x) {} })()} while (y)`');
+  for (const same of ['for (const a of b) {}', '"while (x)"', '// while (x)\n/* for (;;) */', 'a.while(1); a.for(1; 2)', 'x = /while (a);/g; y = a / b / c', 'return /for (;;)["`]/.test(s)', '`while (x) \\` `', "'it\\'s for (;;)'", 'meanwhile (x)', 'const s = "never closed\n']) assert.equal(g(same), same);
+  // it still runs, and gives the same
+  const run = (js) => new Function('__wpLoop', js)(() => true);
+  for (const js of ['let n = 0; for (let i = 0, j = 9; i < j; i++, j--) n += i; return n', 'let s = ""; let i = 3; while (i--) s += `${i}${i > 1 ? "," : ""}`; return s', 'let n = 0; do n++; while (n < 5)\nreturn n', 'let n = 0; for (;;) { if (++n > 4) break } return n']) assert.deepEqual(run(g(js)), run(js));
+  assert.equal(guardPage('<p>while (x)</p><script type="application/json">"for(;;)"</script><!-- <script>while(a){}</script> --><SCRIPT type="module" data-a=">">while(a){}'), '<p>while (x)</p><script type="application/json">"for(;;)"</script><!-- <script>while(a){}</script> --><SCRIPT type="module" data-a=">">while(__wpLoop(),a){}');
 });

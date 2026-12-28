@@ -87,3 +87,17 @@ test('Design: its settings change it, and every look can be read', async () => {
   });
   assert.deepEqual(low, []); assert.deepEqual(p.errors, []);
 });
+
+test('a web page: drawn beside its code, drawn again when it is run, and a loop that never ends doesn’t freeze the app', async () => {
+  const p = await page(); p.setDefaultTimeout(20000);
+  await openApp(p); await loadProject(p, app('html', '<h1>Hello</h1>\n<button onclick="out.textContent = \'Pressed\'">Go</button>\n<p id="out"></p>\n<a href="https://example.com/">away</a>', '\n## Box finished\n- Msg.text = "ran {Box.printed}"\n\n## Box failed\n- Msg.text = Box.problem\n'));
+  const w = await run(p), box = w('Box'), code = box.getByRole('textbox'), drawn = box.frameLocator('.cbx-page'), press = () => box.getByRole('button', { name: 'Run', exact: true }).click();
+  await drawn.getByRole('heading', { name: 'Hello' }).waitFor(); await drawn.getByRole('button').click(); await drawn.getByText('Pressed').waitFor();
+  await drawn.getByText('away').click(); await drawn.getByRole('heading', { name: 'Hello' }).waitFor();
+  await code.fill('<h1>Bye</h1>\n<script>console.log(1 + 1)</script>'); assert.equal(await drawn.getByRole('heading').innerText(), 'Hello', 'only when it is run');
+  await press(); await drawn.getByRole('heading', { name: 'Bye' }).waitFor(); await w('Msg').getByText('ran 2').waitFor(); await shot(p, 'page');
+  await code.fill('<p>x</p>\n<script>\nlet n = 0;\nwhile (true) n++;\n</script>'); await press();
+  await w('Msg').getByText(/Line 4: This loop was stopped/).waitFor(); assert.equal(await box.locator('.cbx-line.bad .cbx-n').innerText(), '4');
+  await code.fill('<h1>Back</h1>'); await press(); await drawn.getByRole('heading', { name: 'Back' }).waitFor();
+  assert.deepEqual(p.errors.filter((e) => !/loop was stopped/.test(e)), []); // that one is the page's own
+});

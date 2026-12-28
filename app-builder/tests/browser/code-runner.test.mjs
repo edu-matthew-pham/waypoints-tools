@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { ROOT, launch, close } from './helpers.mjs';
 
-const js = (await build({ entryPoints: [ROOT + 'src/code-runner.js'], bundle: true, format: 'iife', globalName: 'Code', write: false })).outputFiles[0].text;
+const js = (await build({ entryPoints: [ROOT + 'src/code-runner.js'], bundle: true, format: 'iife', globalName: 'Code', write: false })).outputFiles[0].text.replace(/<script/gi, '<\\x73cript'); // as tools/build.mjs does
 const TYPES = { mjs: 'text/javascript', wasm: 'application/wasm', json: 'application/json' };
 const asked = [], reached = [];
 const site = http.createServer((q, r) => {
@@ -129,4 +129,25 @@ test('a Code box: what someone wrote is run, then each check tries it', async ()
     r = await check(lang, good, [['double(3)', 'nothing_here']]); assert.match(r.problem, /One of the checks/);
     r = await check(lang, lang === 'python' ? 'while True: pass' : 'while (true) {}', [['1', '1']]); assert.match(r.problem, /Stopped after/);
   }
+});
+
+test('a web page: checks read the page, click in it and ask how it looks; it has no internet, no storage and no way out', async () => {
+  const check = (code, ...checks) => p.evaluate(async (a) => { window.pages ||= new Code.CodeRunner({ limit: 3 }); const r = await pages.check({ lang: 'html', ...a }); return { ...r, marks: r.ok ? r.value.map((v) => v.ok) : null }; }, { code, checks: checks.map(([t, e]) => ({ try: t, expect: e })) });
+  const page = '<!DOCTYPE html>\n<html lang="en">\n<head><title>Hi</title>\n<style>h1 { color: rgb(200, 0, 0); }</style></head>\n<body>\n<h1>Hello\n  there</h1>\n<ul><li>a<li>b</ul>\n<button id="go">Go</button><p id="out"></p>\n<script>\nlet n = 0;\ndocument.querySelector("#go").onclick = () => { n++; out.textContent = "Pressed " + n; };\nconsole.log("ready");\n</script>\n</body>\n</html>';
+  let r = await check(page, ['text("h1")', '"Hello there"'], ['count("li")', '2'], ['style("h1", "color")', '"rgb(200, 0, 0)"'], ['click("#go"), click("#go"), text("#out")', '"Pressed 2"'], ['printed', '"ready"'], ['text("h2")', '"x"'], ['document.title', '"Hi"'], ['document.compatMode', '"CSS1Compat"'], ['typeof __wp', '"undefined"'], ['count("li") > 5', '']);
+  assert.deepEqual(r.marks, [true, true, true, true, true, false, true, true, true, false], JSON.stringify(r)); assert.match(r.value[5].slip, /^Nothing on the page matches h2$/); assert.equal(r.printed, 'ready\n');
+  // slips: the line is the page's own, whatever checks there are
+  for (const c of [[], [['1', '1'], ['2', '2']]]) {
+    r = await check('<p>a</p>\n<script>\nlet a = 1;\nb.c = 2;\n</script>', ...c); assert.equal(r.ok, false); assert.match(r.problem, /b is not defined/); assert.equal(r.line, 4);
+    r = await check('<p>a</p>\n<script>\nlet a = ;\n</script>', ...c); assert.match(r.problem, /SyntaxError/); assert.equal(r.line, 3);
+  }
+  r = await check('<button onclick="oops()">x</button>', ['click("button")', '']); assert.match(r.value[0].slip, /oops is not defined/);
+  r = await check('<p>a</p>', ['text("p")', '"a']); assert.match(r.problem, /One of the checks/);
+  r = await check('<p>never closed <script>let a = 1;', ['count("p")', '1']); assert.deepEqual(r.marks, [true]);
+  asked.length = 0;
+  r = await check('<img src="https://example.com/a.png"><link rel="stylesheet" href="/x.css"><script src="/x.js"></script><script>window.got = []; try { got.push(parent.document.title); } catch { got.push("no"); } try { localStorage.a = 1; got.push("kept"); } catch { got.push("no"); } fetch("/secret").then(() => got.push("read"), () => got.push("no"));</script>', ['got.slice(0, 2).join()', '"no,no"'], ['got.includes("read")', 'false']);
+  assert.deepEqual(r.marks, [true, true], JSON.stringify(r)); await p.waitForTimeout(200); assert.deepEqual(asked, []);
+  r = await check('<script>while (true) {}</script>'); assert.match(r.problem, /stopped after a second/); assert.equal(r.line, 1);
+  r = await check('<button onclick="go()">x</button>\n<script>\nfunction go() { for (;;) {} }\n</script>', ['click("button")', '']); assert.match(r.value[0].slip, /stopped after a second/);
+  r = await check('<p>fine</p>', ['text("p")', '"fine"']); assert.deepEqual(r.marks, [true]);
 });

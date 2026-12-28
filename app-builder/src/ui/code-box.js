@@ -2,9 +2,11 @@
 // is plain, Run, Start again and what happened. A plain text box keeps phones, screen readers and Undo working as usual.
 import { h } from './dom.js';
 import { colourCode } from '../core/code-colours.js';
+import { pageDoc } from '../core/code-page.js';
 import { BOX_LANGS, missed } from '../core/code-box.js';
 
-const INDENT = { python: '    ', javascript: '  ' };
+const INDENT = { python: '    ', javascript: '  ', html: '  ' };
+const OPENS = { python: /:\s*(#.*)?$/, javascript: /[{([]\s*$/, html: /[{([]\s*$|<(?!(?:area|br|hr|img|input|link|meta|source|wbr)\b)[a-z][^<>]*(?<!\/)>\s*$/i }; // a line that opens a block
 const type = (box, text) => { if (!document.execCommand?.('insertText', false, text)) { box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end'); box.dispatchEvent(new Event('input', { bubbles: true })); } }; // (this way, Undo still works)
 let count = 0;
 
@@ -18,6 +20,18 @@ function paint(el) {
   el.style.setProperty('--digits', String(Math.max(2, String(lines.length).length)));
 }
 
+// a web page's own frame, beside its code: drawn when the box is, and again each time it's run
+function drawPage(el, p) {
+  if (el._lang !== 'html') { el._page?.remove(); el._page = null; return; }
+  const code = el._design ? p.text ?? '' : p.shown ?? '', key = `${p.runs || 0}\0${code}`;
+  if (el._page && el._drawn === key) return;
+  el._drawn = key;
+  const page = h('iframe', { class: 'cbx-page', title: 'The page', sandbox: el._design ? '' : 'allow-scripts', tabindex: el._design ? '-1' : null });
+  page.srcdoc = pageDoc(code);
+  if (el._page) el._page.replaceWith(page); else el._box.closest('.cbx-main').append(page);
+  el._page = page;
+}
+
 export const codeBoxUi = ({ report }) => ({
   make: (design) => {
     const id = `cbx${++count}`;
@@ -26,7 +40,7 @@ export const codeBoxUi = ({ report }) => ({
     const run = h('button', { type: 'button', class: 'cbx-run', disabled: design ? true : null, onclick: () => report(el, { run: true }) }, 'Run');
     const again = h('button', { type: 'button', class: 'cbx-again', disabled: design ? true : null, onclick: () => report(el, { again: true }) }, 'Start again');
     const out = h('div', { class: 'cbx-out', role: 'status' });
-    const el = h('div', { class: 'cbx' }, h('div', { class: 'cbx-code' }, h('div', { class: 'cbx-in' }, colours, box)), h('span', { id: `${id}h`, class: 'sr-only' }, 'Tab indents. To leave with the keyboard, press Escape, then Tab.'),
+    const el = h('div', { class: 'cbx' }, h('div', { class: 'cbx-main' }, h('div', { class: 'cbx-code' }, h('div', { class: 'cbx-in' }, colours, box))), h('span', { id: `${id}h`, class: 'sr-only' }, 'Tab indents. To leave with the keyboard, press Escape, then Tab.'),
       h('div', { class: 'cbx-bar' }, run, again, h('span', { class: 'cbx-lang' })), out);
     Object.assign(el, { _box: box, _colours: colours, _run: run, _again: again, _out: out, _lang: 'python', _bad: null, _design: design });
     if (design) return el;
@@ -47,7 +61,7 @@ export const codeBoxUi = ({ report }) => ({
       } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) { // keeps the indent, and adds one after a line that opens a block
         e.preventDefault();
         const line = value.slice(from, a), lead = /^\s*/.exec(line)[0];
-        type(box, '\n' + lead + ((el._lang === 'python' ? /:\s*(#.*)?$/ : /[{([]\s*$/).test(line) ? step : ''));
+        type(box, '\n' + lead + (OPENS[el._lang].test(line) ? step : ''));
       }
       if (e.key !== 'Shift') leaving = false;
     });
@@ -60,6 +74,7 @@ export const codeBoxUi = ({ report }) => ({
     el._bad = p.problemLine;
     if (el._box.value !== (p.text ?? '')) el._box.value = p.text ?? '';
     paint(el);
+    drawPage(el, p);
     el.classList.toggle('plain', p.look === 'plain');
     el._run.disabled = el._design || !!p.running || !!p.disabled; el._again.disabled = el._design || !!p.disabled; el._run.textContent = p.running ? 'Running…' : 'Run';
     el.querySelector('.cbx-lang').textContent = BOX_LANGS[el._lang];
@@ -71,7 +86,7 @@ export const codeBoxUi = ({ report }) => ({
       p.printed ? h('pre', { class: 'cbx-printed' }, p.printed) : null,
       p.results?.length ? h('p', { class: 'cbx-sum' }, p.passed === p.total ? `All ${p.total === 1 ? 'checks' : `${p.total} checks`} passed` : `${p.passed} of ${p.total} checks passed`) : null,
       p.results?.length ? h('ul', { class: 'cbx-checks' }, p.results.map((c, i) => h('li', { class: c.ok ? 'ok' : 'no' }, h('span', { 'aria-hidden': 'true' }, c.ok ? '✓ ' : '✗ '), h('span', { class: 'sr-only' }, c.ok ? 'Passed: ' : 'Not yet: '), c.ok ? c.try : c.slip && p.results.slice(0, i).some((x) => x.slip === c.slip && x.line === c.line) ? `${c.try} stopped there too.` : missed(c)))) : null,
-      !p.problem && !p.printed && !p.results?.length ? h('p', { class: 'cbx-sum' }, 'It ran, and printed nothing.') : null,
+      !p.problem && !p.printed && !p.results?.length && el._lang !== 'html' ? h('p', { class: 'cbx-sum' }, 'It ran, and printed nothing.') : null,
     ].filter(Boolean)));
   },
 });

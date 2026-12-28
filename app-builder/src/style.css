@@ -1894,7 +1894,11 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 /* Code box (ui/code-box.js): what's typed is see-through, laid exactly over its own coloured copy */
 .w-codebox > .cbx { --cbg: #fff; --cink: #1c2333; --cline: #b9c0cf; --cbar: #f3f5f9; --cn: #667085; --ckey: #7c3aed; --cstr: #166534; --cnum: #9a4a06; --cnote: #5b6474; --cbad: #fdecec; --cno: #a11d1d;
   display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; border: 1px solid var(--cline); border-radius: 10px; background: var(--cbg); color: var(--cink); }
-.cbx-code { flex: 1 1 0; min-height: 60px; overflow: auto; }
+.cbx { container-type: inline-size; }
+.cbx-main { flex: 1 1 0; min-height: 60px; display: flex; flex-direction: column; }
+.cbx-code { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; }
+.cbx-page { flex: 1 1 0; min-width: 0; min-height: 0; width: 100%; border: 0; border-top: 1px solid var(--cline); background: #fff; }
+@container (min-width: 560px) { .cbx-main { flex-direction: row; } .cbx-page { width: auto; border-top: 0; border-left: 1px solid var(--cline); } }
 .cbx-in { position: relative; min-height: 100%; }
 .w-codebox .cbx-text, .cbx-colours { margin: 0; border: 0; border-radius: 0; box-sizing: border-box; width: 100%; padding: 8px 10px 8px calc(var(--digits, 2) * 1ch + 22px); font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-ligatures: none; letter-spacing: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 .cbx-colours { min-height: 100%; }

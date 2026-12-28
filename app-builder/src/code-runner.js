@@ -8,6 +8,7 @@
 // Nothing is loaded until a part runs. Python is about 6 MB the first time, and the browser keeps it.
 export const PYTHON = 'python/314.0.7/';
 export const LIMIT = 5; // seconds a run may take
+import { checkedPage } from './core/code-page.js';
 const LOADING = 90, MOST = 20000, BIGGEST = 5_000_000;
 
 // ---- inside the frame ----
@@ -103,11 +104,12 @@ addEventListener("message",(e)=>{if(e.source===parent)w.postMessage(e.data)});
 // ---- outside it ----
 
 class Sealed {
-  constructor(worker, from, hear) {
+  constructor(worker, from, hear, page = null) {
     this.el = document.createElement('iframe');
     this.el.setAttribute('sandbox', 'allow-scripts');
-    this.el.setAttribute('aria-hidden', 'true'); this.el.tabIndex = -1; this.el.title = 'Runs this app’s code'; this.el.hidden = true;
-    this.el.srcdoc = frameHtml(worker, from);
+    this.el.setAttribute('aria-hidden', 'true'); this.el.tabIndex = -1; this.el.title = 'Runs this app’s code'; this.el.hidden = !page;
+    if (page) this.el.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px;border:0;opacity:0;pointer-events:none'; // out of sight, but laid out, as checks ask how things look
+    this.el.srcdoc = page ?? frameHtml(worker, from);
     this.hear = (e) => { if (e.source === this.el.contentWindow && e.data && typeof e.data === 'object') hear(e.data); };
     addEventListener('message', this.hear);
     document.body.append(this.el);
@@ -188,6 +190,7 @@ export class CodeRunner {
       this.stopping = () => end({ ok: false, stopped: true, problem: 'The app stopped.', line: null }, true);
       wait();
       if (lang === 'python') { this.python.hear = hear; this.python.frame.send({ id, code, name, args: json, checks: checks && JSON.stringify(checks) }); }
+      else if (lang === 'html') frame = new Sealed(null, '', hear, checkedPage({ id, code, checks: checks || [], same: SAME.replace(/ID/g, id), most: MOST }));
       else frame = new Sealed(jsWorker({ id, code, name, args: json, checks }), '', hear);
     });
   }

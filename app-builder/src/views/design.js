@@ -388,7 +388,7 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Starting code'), h('textarea', { class: 'ctl cbx-start', rows: '7', spellcheck: 'false', autocapitalize: 'off', wrap: 'off', 'data-ab': 'prop:text', 'aria-label': 'Starting code', oninput: (e) => { inst.text = e.target.value; sync(); }, onchange: () => hooks.commit() }, inst.text)),
         pick('Language', 'language', Object.entries(BOX_LANGS)),
         pick('Checks', 'source', [['', tables.length ? 'None' : 'Add a table on the left first'], ...tables.map((v) => [v.name, v.name])]),
-        h('p', { class: 'muted small' }, from ? checksNote(tableFields(from), obj.name) : 'To check people\u2019s code, choose a table with two columns: try, such as double(4), and expect, such as 8.'),
+        h('p', { class: 'muted small' }, from ? checksNote(tableFields(from), obj.name) : inst.language === 'html' ? 'To check people\u2019s pages, choose a table with two columns: try, such as text("h1"), and expect, such as "Hello". There\u2019s also count("li"), style("h1", "color") and click("#go").' : 'To check people\u2019s code, choose a table with two columns: try, such as double(4), and expect, such as 8.'),
         pick('Show', 'look', [['full', 'The code, Run and what happened'], ['plain', 'Only the code (use your own button and Run)']]));
     }
     if (obj.kind === 'chart') {
