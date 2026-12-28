@@ -12,7 +12,7 @@
 //
 // To add a component: add an entry here, add its make/write + icon in ui/component-ui.js, place it in a
 // level in edu/features.js, and add its conditions/actions to catalog.js. Tests fail if a step is missed.
-export const CATEGORIES = ['Basics', 'Choices', 'Data', 'Media', 'Layout'];
+export const CATEGORIES = ['Basics', 'Choices', 'Data', 'Media', 'Music', 'Layout'];
 
 // The readable property names formulas accept (Card.width, Title.colour, Pad.penSize), the same names as the
 // Properties panel and event text, mapped to where each is kept (w, color, pen). Added 13 Dec 2026 (event text
@@ -75,6 +75,8 @@ export const COMPONENTS = {
   grid:   { id: 'grid',   label: 'Grid',       category: 'Data', hint: 'Shows a 2D list as a clickable grid of cells (sequencers, keypads, board games).', base: 'Grid', props: { text: '', w: 360, h: 240 }, extra: { source: '', gridStyle: 'text', color: '' } },
   lineargraph: { id: 'lineargraph', label: 'Linear graph', category: 'Data', hint: 'Explore a line y = mx + c (Interactive Graphs extension).', base: 'Graph', props: { text: '', w: 360, h: 300 }, extra: { value: 1, intercept: 1 }, exposes: ['value', 'intercept'] },
   chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
+  // note, noteName: the last key played. runtime.js also keeps keysDown and marked (the highlighted keys), for drawing it
+  piano:  { id: 'piano',  label: 'Piano',      category: 'Music', hint: 'Two octaves of keys people can play. It makes its own sound (Music extension).', base: 'Piano', props: { text: '', w: 342, h: 150 }, extra: { instrument: 'Piano', noteNames: true, midiKeyboard: false }, exposes: ['note', 'noteName'] },
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on', 'enabled'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max', 'enabled'] },
   dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value', 'enabled'] },

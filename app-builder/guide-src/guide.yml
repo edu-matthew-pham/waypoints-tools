@@ -41,7 +41,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -370,6 +370,14 @@ sections:
         watch: MIDI.note and MIDI.velocity let you play the same drum hit that arrived from a music keyboard or drum pad.
       - type: setSynthWave
         what: Changes the synth waveform ("sine", "triangle", "square" or "sawtooth").
+      - type: onPianoPlayed
+        what: Runs each time someone presses a key on a Piano (Music extension). The Piano makes the sound itself.
+        watch: Piano.note is the key's MIDI number (60 is middle C), and Piano.noteName is its name, such as C or F#.
+      - type: highlightNote
+        what: Marks one key on a Piano with a colour, a dot and its name. Highlight each note of a chord to show the whole chord.
+        watch: Use the note's number, from 60 to 83, not its name.
+      - type: clearHighlights
+        what: Takes the highlights off every key of a Piano.
       - type: onMidiNote
         what: Runs when a key or pad on a connected MIDI keyboard or Pico is pressed (Music extension).
         watch: Read MIDI.note, MIDI.velocity and MIDI.channel inside the event.

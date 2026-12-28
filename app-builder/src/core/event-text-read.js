@@ -30,6 +30,7 @@ import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
+import { INSTRUMENT_NAMES } from './instruments.js';
 import { EXTENSIONS, extensionId } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
@@ -559,6 +560,7 @@ function readProps(o, inst, parts, l, res) {
       case 'colour': case 'color': case 'pen colour': inst.color = unquote(val); break;
       case 'picture': { if (/^none$/i.test(val.trim())) { inst.image = ''; break; } const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
       case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
+      case 'instrument': { const n = INSTRUMENT_NAMES.find((x) => x.toLowerCase() === unquote(val).toLowerCase()); if (n) inst.instrument = n; else err(`There's no instrument called ${val}. Use one of: ${INSTRUMENT_NAMES.join(', ')}`); break; }
       case 'shows': inst.source = unquote(val); break;
       case 'player': inst.player = yes(val); break;
       case 'show box': inst.showBox = yes(val); break;

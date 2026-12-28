@@ -133,7 +133,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -146,7 +146,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no condition of its own |
 | | `and` `or` | All the conditions, or any one of them |
-| **Command** | [The 31 verbs](#the-five-types-of-command) | What to do |
+| **Command** | [The 30 verbs](#the-five-types-of-command) | What to do |
 | **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |

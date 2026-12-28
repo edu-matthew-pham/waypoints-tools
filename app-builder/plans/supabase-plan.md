@@ -3,7 +3,7 @@
 **Read from commit** `7107a5f` (28 Dec 2026, App Builder 2.29.0). It fills in stage 3 of `online-data-plan.md`.
 
 ## Where it's up to
-**Stage 1 is built on a branch (2.32.0), not live.** Matthew asked for it on 28 Dec 2026, to try with his own project, after the small test "looks good".
+**Stage 1 is built on a branch (2.33.0), not live.** Matthew asked for it on 28 Dec 2026, to try with his own project, after the small test "looks good".
 **Waiting for Matthew:** trying it, then whether to merge.
 **Next:** what a real project changes. Then stage 2, rows a group shares, which matters more now that shared rows through a Google Form are on hold.
 

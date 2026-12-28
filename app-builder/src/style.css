@@ -1436,6 +1436,21 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tbl-live table.live td.chg { background: rgba(74, 222, 128, .25); color: #fff; }
 
 /* Grid component (2D list button/pad grid, 16 Dec 2026) */
+/* Piano: white keys share the width, black ones sit over the joins (ui/piano.js) */
+.stage .w-piano > .piano { position: relative; display: flex; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stage .piano .pk { appearance: none; margin: 0; padding: 0 0 5px; min-width: 0; border: 1px solid #7a8296; border-radius: 0 0 5px 5px; background: #fff; color: #333b4d; font: 600 11px/1.2 inherit; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; cursor: pointer; }
+.stage .piano .pk.white { flex: 1 1 0; }
+.stage .piano .pk.black { position: absolute; top: 0; width: 5%; height: 62%; background: #1c2333; border-color: #1c2333; color: #fff; font-size: 9px; z-index: 1; }
+.stage .piano .pk.hi { background: #ffd34d; color: #241907; }
+.stage .piano .pk.black.hi { background: #8a5a00; border-color: #ffd34d; color: #fff; }
+.stage .piano .pk.hi::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.stage .piano .pk.white.dn { background: #9cc3ff; color: #10203f; }
+.stage .piano .pk.black.dn { background: #2f6fdd; }
+.stage .piano .pk:focus-visible { outline: 3px solid #2f6fdd; outline-offset: -3px; z-index: 2; }
+.stage .piano .pk.black:focus-visible { outline-color: #9cc3ff; }
+.stage[data-theme="contrast"] .piano .pk { border: 2px solid #000; }
+.stage[data-theme="contrast"] .piano .pk.black { border-color: #fff; background: #000; }
+.stage.design .piano .pk { cursor: inherit; pointer-events: none; }
 .w-grid > .grd { width: 100%; height: 100%; overflow: auto; border-radius: 12px; }
 .w-grid .grd-cells { display: grid; gap: 5px; width: 100%; height: 100%; min-width: min-content; min-height: min-content; }
 .w-grid .grd-cell { border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #1c2333; font: 600 15px/1 inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 2px; transition: filter .08s, transform .05s; }

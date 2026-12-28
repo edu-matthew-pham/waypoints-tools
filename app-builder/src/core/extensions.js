@@ -21,10 +21,10 @@ export const EXTENSIONS = {
   music: {
     id: 'music',
     name: 'Music',
-    summary: 'Play notes, instruments and drums, and use a music keyboard you plug in.',
-    kinds: [],
-    cond: ['onMidiNote', 'onMidiNoteOff', 'onMidiCC'],
-    act: ['playNote', 'stopNote', 'playDrum', 'setSynthWave'],
+    summary: 'Play notes, instruments and drums, add a piano, and use a music keyboard you plug in.',
+    kinds: ['piano'],
+    cond: ['onPianoPlayed', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC'],
+    act: ['playNote', 'stopNote', 'playDrum', 'setSynthWave', 'highlightNote', 'clearHighlights'],
     globals: ['MIDI'],
     was: ['synth', 'midi', 'instruments'],
     wasNamed: 'Synth & Drums, Web MIDI and MIDI Instruments',
@@ -126,11 +126,13 @@ export function usedExtensions(project) {
   return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t) && only(t)) || e.uses?.(project) || e.globals.some((g) => reads(words, g))).map((e) => e.id);
 }
 
-// Does the app listen to a music keyboard? The browser asks for permission first, so an app that only plays notes never connects
+// Does the app listen to a music keyboard? The browser asks for permission first, so an app that only plays notes never connects.
+// It listens with a MIDI event, MIDI. in a value, or a Piano set to be played by one
 export function listensToMidi(project) {
   if (!hasExtension(project, 'music')) return false;
   const { types, words } = madeOf(project);
-  return EXTENSIONS.music.cond.some((t) => types.has(t)) || reads(words, 'MIDI');
+  if ((project.screens || []).some((s) => (s.objects || []).some((o) => o.kind === 'piano' && (o.instances || []).some((i) => i.midiKeyboard)))) return true;
+  return ['onMidiNote', 'onMidiNoteOff', 'onMidiCC'].some((t) => types.has(t)) || reads(words, 'MIDI');
 }
 
 // Turns on what an app from an AI uses, whether or not it said so, and turns off what it named and doesn't use. keep: ones the open app has on

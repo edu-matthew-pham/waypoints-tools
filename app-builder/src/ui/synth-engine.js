@@ -62,6 +62,12 @@ export function createSynthEngine() {
     else stopOne(Number(note));
   }
 
+  // Letting go of a note. The first tap on a phone starts the sound only as the finger lifts, so that note rings briefly
+  function letGo(note) {
+    if (ctx?.state === 'suspended') ctx.resume().then(() => setTimeout(() => stopNote(note), 300)).catch(() => {});
+    else stopNote(note);
+  }
+
   function stopInstrument(note) {
     instruments?.stopNote(note);
     for (const [n, stop] of [...heldInstruments]) if (note === null || n === note) { heldInstruments.delete(n); stop(); }
@@ -194,7 +200,7 @@ export function createSynthEngine() {
       if (cmd === 'playNote') playNote(data.note, data.dur);
       else if (cmd === 'playInstrument') playInstrument(data);
       else if (cmd === 'playMidiDrum') playMidiDrum(data);
-      else if (cmd === 'stopNote') stopNote(data.note);
+      else if (cmd === 'stopNote') letGo(data.note);
       else if (cmd === 'playDrum') playDrum(data.drum);
       else if (cmd === 'setWave' && ['sine', 'triangle', 'square', 'sawtooth'].includes(data.wave)) wave = data.wave;
     },

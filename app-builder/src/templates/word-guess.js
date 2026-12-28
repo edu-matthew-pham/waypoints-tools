@@ -17,9 +17,11 @@ export default {
 - list words = ["APPLE", "PLANT", "RIVER", "CLOUD", "MUSIC", "TRAIN", "LIGHT", "STONE", "BREAD", "SMILE", "OCEAN", "SPARK", "FLAME", "EARTH", "TRAIL"]
 - list guessLetters = []
 - list secretLetters = []
+- list lettersLeft = []
 
 # Function StartRound()
 - Destroy Cell
+- Destroy Letter
 - secret = upper(words[random(count(words))])
 - secretLetters = split(secret, "")
 - attempt = 0
@@ -28,20 +30,30 @@ export default {
 - MessageText.text = "Type a 5-letter word and press Guess."
 ### Repeat 30 times
 - Create Cell at 50 + (index % 5) * 60, 106 + floor(index / 5) * 60
-- Cell.row = floor(index / 5)
-- Cell.col = index % 5
-- Cell.text = ""
-- Cell.colour = "#1e293b"
+- Cell.place = index
+- Create Letter at 69 + (index % 5) * 60, 116 + floor(index / 5) * 60
+- Letter.place = index
+- Letter.text = ""
 
 # Function ColourRow()
-## Cell.row == attempt
-- Cell.text = guessLetters[Cell.col]
-### guessLetters[Cell.col] == secretLetters[Cell.col]
-- Cell.colour = "#2fa36b"
-### Else if secretLetters contains guessLetters[Cell.col]
-- Cell.colour = "#d97706"
-### Else
-- Cell.colour = "#334155"
+// First, each letter goes in its square. It's green if it's in the right place. If not, lettersLeft keeps the letter that belonged there
+## Always
+- Clear lettersLeft
+## Repeat 5 times
+### Letter.place == attempt * 5 + index
+- Letter.text = guessLetters[index]
+### Cell.place == attempt * 5 + index
+- Cell.colour = "#475569"
+#### guessLetters[index] == secretLetters[index]
+- Cell.colour = "#1f7a4d"
+#### Else
+- Add secretLetters[index] to lettersLeft
+// Then a letter that's in the word, but somewhere else, turns orange. Each letter left is used once, so a double letter isn't counted twice
+## Repeat 5 times
+### guessLetters[index] != secretLetters[index] and lettersLeft contains guessLetters[index]
+- Remove guessLetters[index] from lettersLeft
+#### Cell.place == attempt * 5 + index
+- Cell.colour = "#b45309"
 
 # Function SubmitGuess()
 ## gameOver == 0
@@ -77,8 +89,9 @@ export default {
 - GuessInput: text input ""; x: 24; y: 522; width: 214; height: 46
 - GuessButton: button "Guess"; x: 248; y: 522; width: 118; height: 46; colour: "#2fa36b"
 - Cell: box; x: 50; y: 106; width: 52; height: 52; hidden: yes; colour: "#1e293b"
-  - variable row = 0
-  - variable col = 0
+  - variable place = 0
+- Letter: text ""; x: 69; y: 116; width: 24; height: 32; hidden: yes; colour: "#f8fafc"
+  - variable place = 0
 - TipText: text "Edit the words list in the sidebar for your own vocabulary!"; x: 24; y: 584; width: 342; height: 46; colour: "#94a3b8"
 - EffectSound: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.win; player: no
 
