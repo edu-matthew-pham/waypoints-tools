@@ -170,3 +170,48 @@ test('what counts as a formula with the row', () => {
   for (const yes of ['row.a', 'if(row.a > 1, "x", "y")', 'item', 'index * 2']) assert.ok(saysRow(yes), yes);
   for (const no of ['"row"', 'Pictures.item', '#fff', 'yes', '3', '"item one"']) assert.ok(!saysRow(no), no);
 });
+
+test('a function on a card can use a variable of its own, however many cards there are', () => {
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => `  | ${n} | 6 |`).join('\n');
+  const rt = run(read(`# App Classes
+
+- event text: 3
+- table classes: id (number), places (number)
+
+  | id | places |
+  |---|---|
+${rows}
+
+- table bookings: classId (number), people (number)
+
+  | classId | people |
+  |---|---|
+  | 1 | 2 |
+  | 4 | 1 |
+  | 4 | 3 |
+
+- variable booked = 0
+
+# Screen Home
+
+- ClassCards: cards; x: 0; y: 0; width: 300; height: 500; shows: classes; layout: "stack"
+- LeftText: text "{PlacesLeft(row.id)} left"; in: ClassCards
+- BookButton: button "Book"; in: ClassCards
+
+## BookButton clicked
+- Add row to bookings: classId = classes[BookButton.index].id, people = 1
+
+# Function PlacesLeft(id)
+
+- booked = 0
+## For each row in bookings where row.classId == id
+- booked += row.people
+## Always
+- Return 6 - booked
+`));
+  assert.deepEqual(says(rt, 'LeftText'), ['4 left', '6 left', '6 left', '2 left', '6 left', '6 left']);
+  const at = rt.version; says(rt, 'LeftText'); assert.equal(rt.version, at, 'looking at the cards again changes nothing');
+  rt.click(rt.instancesOf('BookButton')[1].id); rt.tick();
+  assert.deepEqual(says(rt, 'LeftText'), ['4 left', '5 left', '6 left', '2 left', '6 left', '6 left']);
+  assert.deepEqual(rt.errors, []);
+});

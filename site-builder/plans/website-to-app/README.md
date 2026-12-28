@@ -2,7 +2,7 @@
 
 A made-up business, Thimblewick Pottery, built with the tools as they were (App Builder 2.55.0, Site Builder 0.72.0). Nothing in either tool was changed.
 
-**Where it's up to:** finished. Matthew has the example and the list, and hasn't chosen any fixes yet.
+**Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.58.2), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). The gaps are as they were.
 
 | File | What it is |
 |---|---|
@@ -20,9 +20,9 @@ A made-up business, Thimblewick Pottery, built with the tools as they were (App 
 5. **The owner's app has no private home.** In a site it's public, with its starting rows. Exported by itself it opens with the starting rows until a backup is restored, and stays in one browser.
 6. **Looks and sizes don't carry over.** Four app themes, none from the site. One layout for each app, so a `web` size app in a page was tiny on a phone.
 
-## Faults in App Builder
+## Faults in App Builder (all three fixed, 29 Dec)
 1. **Apps share remembered rows by table name.** In the editor, values are kept under one key and the variable's name (`STORE_KEY.remember.<name>`, `src/app.js`), whichever app is open. With the pottery app and then the gift shop app from the text to app test, both with a `stock` table: the gift shop showed the pottery's rows, and selling 3 changed the pottery's count from 7 to 4. The same thing is why a grown version of an app keeps its rows, so a fix has to keep that.
-2. **A function that changes a variable, called from a card's words, can freeze the tab.** With two cards it stops with "called inside itself more than 50 times". With four, Read it was still frozen after 40 seconds. To see it, a card has `{PlacesLeft(row.id)}`, and `PlacesLeft` does `booked = 0`, adds to `booked` in a loop, then returns.
+2. **A function that changes a variable, called from a card's words, can freeze the tab.** With two cards it stops with "called inside itself more than 50 times". With four, Read it was still frozen after 40 seconds. A card had `{PlacesLeft(row.id)}`, and `PlacesLeft` does `booked = 0`, adds to `booked` in a loop, then returns.
 3. **Renaming an app loses its rows in an exported page,** as they're kept under the app's name (`src/app-player.js`).
 
 Smaller: `stock[0].have -= 1` isn't read, though `+=` is.
