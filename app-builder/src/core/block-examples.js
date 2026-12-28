@@ -187,6 +187,8 @@ export const EXAMPLES = {
     [{ type: 'pasteAnswer', table: 'songs', options: { match: '"title"' } }, 'Paste answer to songs: match = "title"'],
     [{ type: 'importCsv', table: 'songs', options: {} }, 'Import CSV to songs'],
     [{ type: 'importCsv', table: 'songs', options: { match: '"title"' } }, 'Import CSV to songs: match = "title"'],
+    [{ type: 'importAnswers', table: 'songs', options: {} }, 'Import form answers to songs'],
+    [{ type: 'importAnswers', table: 'songs', options: { extra: '"notes"' } }, 'Import form answers to songs: extra = "notes"'],
     [{ type: 'importText', target: 'Name' }, 'Import text to Name'],
     [{ type: 'importData', table: 'forecast', options: { from: '"weather"', place: '"Ballarat"' } }, 'Import data to forecast: from = "weather", place = "Ballarat"'],
     [{ type: 'findLocation' }, 'Find location'],

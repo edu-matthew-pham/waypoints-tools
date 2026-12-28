@@ -2112,7 +2112,6 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .my-note { margin: 0; padding: 6px 16px 10px; text-align: center; color: var(--muted); font-size: 14px; }
 .my-ask { position: fixed; inset: 0; z-index: 50; }
 .my-ask h2 { font-size: 20px; margin: 0; text-transform: none; letter-spacing: 0; color: var(--ink); }
-
 /* Create with text / AI: "Will it suit your idea?" */
 .ai-idea { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 10px; margin: 10px 0; min-width: 0; }
 .ai-idea[hidden] { display: none; }

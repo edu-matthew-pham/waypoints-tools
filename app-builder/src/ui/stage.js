@@ -8,6 +8,7 @@ import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
 import { insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
+import { growCard, wordsHeights } from './grow-cards.js';
 import { wireDrag } from './stage-drag.js';
 import { wireReorder } from './stage-reorder.js';
 import { wireBehaviours } from './stage-behaviours.js';
@@ -233,6 +234,27 @@ export class Stage {
     return (it?.card !== undefined ? n?.inner._cards?.get(it.card) : n?.body) || null;
   }
 
+  // Long words on a card get the room they need (grow-cards.js)
+  #growCards(items) {
+    const cards = new Map(), measure = [];
+    for (const it of items) {
+      if (it.card === undefined || this.items.get(it.props.parent)?.kind !== 'repeater') continue;
+      const n = this.nodes.get(it.id), body = this.#bodyFor(it), p = it.props;
+      if (!body) continue;
+      if (!cards.has(body)) cards.set(body, []);
+      cards.get(body).push({ p, n });
+      if (it.kind !== 'text' || p.visible === false) { n.words = null; continue; }
+      const key = `${p.w} ${p.text}`;
+      if (n.words?.key !== key || !n.words.tall) measure.push((n.words = { key, el: n.inner, tall: 0 }));
+    }
+    if (measure.length) wordsHeights(measure.map((m) => m.el)).forEach((tall, i) => { measure[i].tall = tall; });
+    for (const [body, parts] of cards) {
+      const { parts: at, more } = growCard(parts.map(({ p, n }) => ({ x: p.x, y: p.y, w: p.w, h: p.h, needs: n.words?.tall || 0 })));
+      parts.forEach(({ p, n }, i) => { if (at[i].y !== p.y) n.wrap.style.top = at[i].y + 'px'; if (at[i].h !== p.h) n.wrap.style.height = at[i].h + 'px'; });
+      if (more) body.style.height = parseFloat(body.style.height) + more + 'px';
+    }
+  }
+
   #make(it) {
     const r = RENDER[it.kind] || RENDER.text;
     const inner = r.make(this.design);
@@ -338,6 +360,7 @@ export class Stage {
         n.wrap.classList.remove('tab-off');
       }
     }
+    if (!this.design) this.#growCards(items);
     this.drags?.drawn();
     this.extras?.drawn();
     this.grips?.drawn();

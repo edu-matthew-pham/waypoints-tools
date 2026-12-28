@@ -966,6 +966,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.62.0 (29 Dec 2026):** **Google Form answers**, an extension. `Import form answers to messages: extra = "notes"` goes under a button such as Get new messages. The person signs in to Google, picks the sheet their form fills in, and new answers become rows, once each. After the first time it's one press, plus signing in when that has run out. Matthew tried a test of it with a real form on 29 December and chose to build it in. Template: **Messages from Your Website**.
+- **How it knows what's new:** the table needs a text column called `timestamp`, which Google puts on every answer. What has come in is also remembered with the app's records, so an answer the owner removes stays gone. The sheet picked is kept there too, never in the app's file, text or links.
+- **Columns find their questions by name** (`howManyPeople` is "How many people?"). `extra` names the column for the rest. Without one, the app says which questions had nowhere to go.
+- **Where it works:** App Builder, play links and My apps, at the addresses registered with Google. An app exported to a page of its own says to use My apps. Only the sheet's first tab is read, and changing the sheet's date style would bring every answer in again.
+- **Code:** `src/core/form-answers.js` (what's new), `src/ui/form-answers.js` (the windows), `src/drive/google-picker.js` (Google's picker and reading the sheet; it needs the Google Picker API turned on, and no key).
+- **Cards you design grow for long words:** a Text on a card that would have been cut off gets the room it needs, and what's under it moves down (`src/ui/grow-cards.js`). Cards whose words fit are unchanged. Text inside a Container on a card doesn't grow yet.
+
 **2.61.0 (29 Dec 2026):** **My apps** (`my-apps.html`), a private home for someone's own apps. They sign in with Google or Microsoft, see the apps saved in their drive, and use one on any device. See My apps, under Your drive.
 
 **2.60.1 (29 Dec 2026):** **Make an app with AI** (`make-with-ai.html`), a guide for adults and small businesses, linked from Create with text / AI. Matthew read the draft and chose to put it live. Written by hand, so change it when that window changes. Its picture is `guide/ai-questions.png`.

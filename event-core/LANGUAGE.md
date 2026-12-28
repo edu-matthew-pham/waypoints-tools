@@ -442,11 +442,15 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 ## WeatherButton clicked
 - Import data to forecast: from = "weather", place = TownInput.text
 
+## GetMessagesButton clicked
+- Import form answers to messages: extra = "notes"
+
 ## forecast imported
 - Note.text = "{forecast[0].high} degrees today"
 ```
 
-- **`Import … to` is one family:** pictures, a CSV file, text, or a website's data. Whatever brought them, `forecast imported` runs when the rows are in.
+- **`Import … to` is one family:** pictures, a CSV file, text, a website's data, or a Google Form's answers. Whatever brought them, `forecast imported` runs when the rows are in.
+- **`Import form answers to messages` says nothing about Google, a sheet or an address** (2.62.0). Whoever uses the app picks the form's sheet the first time, so an app someone shares never carries it. The questions find their columns by name (`howManyPeople` is "How many people?"), a `timestamp` column says which answers are already there, and `extra` names the column for the rest, so nothing a customer wrote goes missing.
 - **A website is a name, not an address.** `from = "weather"` picks one from a list the tool looks after, with no key to keep. The maker names the columns they want, and never meets a URL, JSON or a request. An address of the maker's own is turned down: most need a key, which an app can't hide, and it would send people's data anywhere.
 - **`place = "Ballarat"` is enough.** The tool finds where that is. `lat` and `lon` are for a place that's already known.
 - **A map shows every pin by itself.** Zoom and the middle are only for a maker who wants something else, and `Centre FindsMap` with nothing after it goes back to every pin.
