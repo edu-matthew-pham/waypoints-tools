@@ -381,6 +381,8 @@ A **Code box** is an object people write code in. Its starting code goes under i
 ## AnswerBox finished
 - ResultText.text = "{AnswerBox.passed} of {AnswerBox.total} checks passed"
 `````
+The code can also be `~~~javascript`, or `~~~html` for a whole web page.
+
 `Run` is only for a Code box: it runs what a person wrote. A function is run by its name.
 
 ## The outside world (App Builder, from 2.48.0)

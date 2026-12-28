@@ -101,3 +101,30 @@ test('a web page: drawn beside its code, drawn again when it is run, and a loop 
   await code.fill('<h1>Back</h1>'); await press(); await drawn.getByRole('heading', { name: 'Back' }).waitFor();
   assert.deepEqual(p.errors.filter((e) => !/loop was stopped/.test(e)), []); // that one is the page's own
 });
+
+test('Web Page Practice: every task starts wrong, and its right answer passes', async () => {
+  const p = await page(); p.setDefaultTimeout(20000);
+  await openApp(p); await loadProject(p, buildTemplate('web-page-practice'));
+  const w = await run(p), box = w('AnswerBox'), code = box.getByRole('textbox'), press = () => box.getByRole('button', { name: 'Run', exact: true }).click();
+  const fix = [(c) => '<h1>Reef Club</h1>' + c, (c) => c.replace('Clownfish', '<li>Clownfish</li>').replace('Octopus', '<li>Octopus</li>'), (c) => c.replace('black', 'navy'), (c) => c.replace('turtles = 1', 'turtles += 1')];
+  for (const [i, right] of fix.entries()) {
+    await w('PlaceText').getByText(`Task ${i + 1} of 4`).waitFor();
+    await press(); await box.locator('.cbx-sum').waitFor(); assert.match(await box.locator('.cbx-sum').innerText(), /^\d of/); assert.equal(await w('NextButton').locator('button').isDisabled(), true);
+    await code.fill(right(await code.inputValue())); await press(); await box.getByText(/^All \d checks passed/).waitFor(); await w('SaidText').getByText('That’s right.').waitFor();
+    if (i === 2) await shot(p, 'pages');
+    await w('NextButton').click();
+  }
+  await w('SaidText').getByText('You’ve finished every task.').waitFor(); assert.deepEqual(p.errors, []);
+});
+
+test('Code Practice: every task starts wrong, and its right answer passes', async () => {
+  const p = await page(); p.setDefaultTimeout(20000);
+  await openApp(p); await loadProject(p, buildTemplate('code-practice'));
+  const w = await run(p), box = w('AnswerBox'), code = box.getByRole('textbox'), press = () => box.getByRole('button', { name: 'Run', exact: true }).click();
+  for (const [i, right] of [(c) => c.replace('return n', 'return n * 2'), (c) => c.replace('"Hello"', '"Hello " + name'), (c) => c.replace('>', '>='), (c) => c.replace('answer = price', 'answer += price')].entries()) {
+    await w('PlaceText').getByText(`Task ${i + 1} of 4`).waitFor();
+    await press(); await box.locator('.cbx-sum').waitFor(); assert.match(await box.locator('.cbx-sum').innerText(), /^\d of/);
+    await code.fill(right(await code.inputValue())); await press(); await box.getByText(/^All \d checks passed/).waitFor(); await w('NextButton').click();
+  }
+  await w('SaidText').getByText('You’ve finished every task.').waitFor(); assert.deepEqual(p.errors, []);
+});
