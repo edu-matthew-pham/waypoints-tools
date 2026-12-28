@@ -21,7 +21,7 @@ const ACTIONS = [
   ['go', /^Go (?:to N|back)$/],
   ['match', /^Match (?:class )?N(?:\.\w+)? to V: V = N$/],
   ['put', one(`(?:Add (?:row|${THING}) to|Remove ${THING} from|Toggle class N on|Clear classes from|Import (?:pictures|CSV|data|text) to|Export pictures from|Paste answer to) ${THING}${PAIRS}|Remove N\\[V\\]`)],
-  ['do', one(`(?:${VERBS.join('|')})(?: (?:${NOUNS.join('|')}))?(?: ${THING})?(?: (?:for|with|by|at) (?:N == V|V == V|V, V|${THING}))?${PAIRS}`)],
+  ['do', one(`(?:(?:${VERBS.join('|')})(?: (?:${NOUNS.join('|')}))?(?: ${THING})?(?: (?:for|with|by|at) (?:N == V|V == V|V, V|${THING}))?${PAIRS}|Open (?:email|call|text) to ${THING}${PAIRS})`)],
 ];
 // The one line allowed to be different: a plain condition with no operator
 export const EXCEPTIONS = ['Key {key} held'];
