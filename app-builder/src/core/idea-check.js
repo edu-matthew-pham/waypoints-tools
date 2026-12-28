@@ -1,0 +1,43 @@
+// "Will it suit your idea?" (2.60.0): a few optional questions beside "What should the app do?" in Create with text / AI.
+// Most people can't tell from a list of limits whether their idea fits, so an answer App Builder can't meet says at once what
+// happens instead (note), and every answer tells the AI how to build (forAi). Pure. Keep the limits true as App Builder grows.
+export const IDEA_QUESTIONS = [
+  { id: 'who', ask: 'Who will use it?', answers: [
+    { id: 'one', say: 'Just me', forAi: 'One person uses it, on one device.' },
+    { id: 'devices', say: 'Me, on a few devices',
+      note: 'Your phone won’t know what you typed on your computer. It’s easiest to pick one and stick with it. If you ever swap, you can back up on one and restore on the other.',
+      forAi: 'One person wants it on a few devices, but records don\'t move between devices by themselves. Add a Back up button and a Restore button, and say in the app what each is for.' },
+    { id: 'people', say: 'Several people',
+      note: 'You won’t see what each other types, because everyone gets their own copy. It’s still a good way to try the idea, with one person keeping the records. Sharing them properly takes an online database called Supabase, and you may want a developer’s help with that.',
+      forAi: 'Several people want to use it, but records aren\'t shared between devices. Build it for one person who keeps the records, with a column for who each row is about or who added it. Don\'t write anything in the app that suggests other people will see a change. Say in the overview that sharing isn\'t in this version.' },
+  ] },
+  { id: 'device', ask: 'What will you use it on?', answers: [
+    { id: 'phone', say: 'Phone', device: 'phone', forAi: 'It\'s mostly used on a phone.' },
+    { id: 'computer', say: 'Computer', device: 'web', forAi: 'It\'s mostly used on a computer.' },
+  ] },
+  { id: 'private', ask: 'Will you keep anything private in it?', answers: [
+    { id: 'no', say: 'No', forAi: 'Nothing in it is private.' },
+    { id: 'yes', say: 'Yes',
+      note: 'Anyone who picks up your phone or computer could read it, and a PIN in the app won’t stop them. Keep it on a device only you use, and leave out anything you’d hate someone else to see.',
+      forAi: 'It will hold private things. Don\'t add a PIN, a password or a sign-in screen, because one made in the app protects nothing. Ask only for the details the job needs, and say in the overview that anyone using the device can read them.' },
+  ] },
+  { id: 'closed', ask: 'Does it need to do things while it’s closed, like send reminders?', answers: [
+    { id: 'no', say: 'No', forAi: 'Nothing has to happen while it\'s closed.' },
+    { id: 'yes', say: 'Yes',
+      note: 'It can’t do things by itself while it’s closed. But when you open it, it can show who needs a reminder today, with a button that starts the email or text for you.',
+      forAi: 'They want things to happen while it\'s closed, such as reminders, which can\'t be done. Show what is due today at the top of the first screen, with a button on each that starts the email, call or text for the person to send. Never say that anything is sent by itself.' },
+  ] },
+];
+
+const answerOf = (q, answers) => q.answers.find((a) => a.id === answers?.[q.id]);
+
+// What the prompt for a new app says about the idea: the answers given, then what can't be done, whether or not they were asked
+export function ideaLines(answers = {}) {
+  const given = IDEA_QUESTIONS.map((q) => answerOf(q, answers)).filter(Boolean);
+  return [
+    ...(given.length ? ['', '## How it will be used', ...given.map((a) => `- ${a.forAi}`)] : []),
+    '',
+    '## If part of the idea won\'t work',
+    'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services (apart from what the extensions below do). If the idea needs one of these, make the first bullet of the overview say plainly which part won\'t work and what the app does instead, then build the closest version that does work. Don\'t ask questions first: where something isn\'t clear, choose something sensible and say what you chose.',
+  ];
+}

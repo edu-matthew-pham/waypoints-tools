@@ -2088,3 +2088,15 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .sns-row { display: flex; align-items: center; gap: 8px; min-height: 26px; border-bottom: 1px solid var(--kline); } .sns-row > span { flex: 1 1 42%; } .sns-row input { flex: 1 1 40%; min-width: 60px; accent-color: var(--kmark); }
 .sns-val { min-width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sns-press { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; } .sns-lights { color: var(--kdim); }
+
+/* Create with text / AI: "Will it suit your idea?" */
+.ai-idea { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 10px; margin: 10px 0; min-width: 0; }
+.ai-idea[hidden] { display: none; }
+.ai-idea legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.idea-q { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 0; }
+.idea-ask { flex: 1 1 200px; font-size: 13px; }
+.idea-answers { display: flex; flex-wrap: wrap; gap: 6px; }
+.idea-note { flex: 1 1 100%; margin: 2px 0 4px; padding: 6px 10px; font-size: 13px; border-left: 3px solid var(--accent); background: var(--accent-soft, transparent); }
+.idea-note[hidden] { display: none; }
+.dlg-foot-grp { flex-wrap: wrap; }
+@media (max-width: 480px) { .dlg-foot-grp > .spacer { display: none; } .dlg-foot-grp > .btn { padding-inline: 11px; } }
