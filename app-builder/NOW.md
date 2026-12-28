@@ -17,11 +17,11 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Cards you design** (2.44.0, PR 61): anything put inside a Cards object is on every row's card.
 - **Can be reordered** (2.45.0, PR 62). That finishes Lists and menus: **stop here for Matthew to try it.**
 
-- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures, and the Mark a Class Set template with made-up work. **Stop here for Matthew to try it.** Before real student work: which AI the school allows, whether names are covered, and how many pages it takes at once.
+- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures, and the Mark a Class Set template with made-up work. Before real student work: which AI the school allows, whether names are covered, and how many pages it takes at once.
 
 ## Being worked on
 
-Nothing. Matthew is trying Lists and menus, and AI chat, before the next batch is chosen. Not tested yet: a real phone or iPad (above all, dragging to reorder), a real screen reader, and marking with a real AI chat.
+**The outside world** (asked for by Matthew, 28 December): reading aloud and speaking, maps and location, opening a file, and data from websites, proved by a fieldwork log. **Stop after it for Matthew to try things.** Not tested yet: a real phone or iPad (above all, dragging to reorder), a real screen reader, and marking with a real AI chat.
 
 ## Ideas, not agreed
 

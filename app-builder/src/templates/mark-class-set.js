@@ -20,8 +20,8 @@ export default {
 
 - event text: 3
 - size: wide
-- extension aichat
 - extension export
+- extension aichat
 - uploaded picture pageS1
 - uploaded picture pageS2
 - uploaded picture pageS3
