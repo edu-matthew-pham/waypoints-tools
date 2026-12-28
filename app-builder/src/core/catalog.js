@@ -854,6 +854,12 @@ export const ACTIONS = {
     params: [{ name: 'screen', type: 'screen' }],
     run: (rt, ctx, p) => rt.goTo(p.screen),
   },
+  goBack: {
+    category: 'Screen', label: 'Go back', text: 'Go back',
+    params: [],
+    help: 'Goes to the screen the person was on before this one. On the first screen there is nowhere to go back to, so nothing happens.',
+    run: (rt) => rt.goBack(),
+  },
   showToast: {
     category: 'System', label: 'Show toast {message}', text: 'Toast {message}',
     params: [expr('message', '"Saved"')],

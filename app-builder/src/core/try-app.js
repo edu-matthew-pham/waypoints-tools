@@ -16,6 +16,7 @@ import { Runtime } from './runtime.js';
 import { lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
+import { menuScreens } from './every-screen.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
 
 const TYPED = ['', '3', 'Sam'];
@@ -166,6 +167,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       else if (kind === 'slider' || kind === 'lineargraph') for (const n of [props.max ?? 5, props.min ?? -5]) put('change', n, `I moved ${object} to ${n}`);
       else if (kind === 'drawing') put('change', 1, `I drew on ${object}`);
       else if (kind === 'piano') for (const n of [60, 67]) put('change', n, `I played note ${n} on ${object}`);
+      else if (kind === 'menu') for (const s of menuScreens(rt.project, props)) { if (s.id !== rt.screen.id) put('change', s.name, `I chose ${s.name} in ${object}`, 3); }
       else if (kind === 'tabs') for (const t of tabNames(props.tabs)) put('change', t, `I opened the ${t} tab`, 3);
       else if (listened.has(object) && !DEVICES[kind] && !rt.dragMode(inst)) put('click', '', `I clicked ${object}`);
     }

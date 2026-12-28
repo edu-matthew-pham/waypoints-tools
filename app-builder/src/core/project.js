@@ -24,6 +24,7 @@ import { messageNames } from './embed-bridge.js';
 import { hasExtension, enabledExtensions } from './extensions.js';
 import { isOnline, isSheet } from './online-source.js';
 import { cleanSupabase } from './supabase.js';
+import { cleanEveryScreen, withEveryScreen } from './every-screen.js';
 import { uid, newEvent } from '../../../event-core/events.js';
 import { fieldValue, parseValue } from '../../../event-core/values.js';
 
@@ -70,6 +71,8 @@ export function addObject(screen, kind, size = DEVICES.web, base = OBJECT_KINDS[
   const y = Math.min(bottom + 16, size.h - k.props.h - 8);
   const inst = { id: uid('i'), x: Math.round((size.w - k.props.w) / 2), y, w: k.props.w, h: k.props.h, text: k.props.text, visible: true, vars: {}, ...(k.extra || {}) };
   const obj = { name, kind, instanceVars: [], instances: [inst] };
+  // a menu goes across the top, and on every screen
+  if (kind === 'menu') { obj.everyScreen = true; Object.assign(inst, { x: 0, w: size.w, ...(bottom <= 8 ? { y: 0 } : {}) }); }
   screen.objects.push(obj);
   return { obj, inst };
 }
@@ -377,7 +380,7 @@ import { cleanMessages } from "../../../shared/app-messages.js";
 const givesNumber = (o) => o.kind === 'input' && o.instances[0]?.takes === 'number';
 
 export function scopeFor(project, screen) {
-  screen = withWebPage(project, screen);
+  screen = withWebPage(project, withEveryScreen(project, screen));
   const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
     ...(o.behaviours?.length ? { behaviours: o.behaviours.map((b) => b.id), dropOn: behaviourOf(o, 'draggable')?.dropOn } : {}),
     ...(givesNumber(o) ? { number: true } : {}),
@@ -406,7 +409,7 @@ export function scopeFor(project, screen) {
 // start = starting values, used to preview what a value box will give before the app runs.
 // fn (optional): the function being edited; its parameters are plain names in its value boxes.
 export function exprScopeFor(project, screen, fn) {
-  screen = withWebPage(project, screen);
+  screen = withWebPage(project, withEveryScreen(project, screen));
   const objStarts = Object.fromEntries((screen?.objects || []).map((o) => {
     const i = o.instances[0] || {};
     const k = OBJECT_KINDS[o.kind] || {};
@@ -527,5 +530,6 @@ export function checkProject(p) {
       }
     }
   }
+  cleanEveryScreen(p);
   return countFromZero(p); // saved before positions counted from 0 (version 1): converted (core/count-from-0.js)
 }

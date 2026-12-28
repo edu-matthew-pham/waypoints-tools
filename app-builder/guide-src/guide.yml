@@ -431,6 +431,8 @@ sections:
     blocks:
       - type: goToScreen
         what: Switches to another screen of the app.
+      - type: goBack
+        what: Goes to the screen the person was on before this one.
       - type: openLink
         what: Opens a web page in a new tab.
       - type: sendToEmbed

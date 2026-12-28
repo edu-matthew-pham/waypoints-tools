@@ -207,6 +207,7 @@ const RECIPES = {
   callFunction: { objs: ['Name', 'Results'], vars: ['journal', 'count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
   setReturn: { vars: ['total'], hint: 'Run it and press Try it: Double gives back total * 2.', fn: true },
   goToScreen: { hint: 'Run it and press Try it.', screens: true },
+  goBack: { hint: 'Run it, press Songs, then press Try it to come back.', screens: true },
   onConfirmed: { hint: 'Run it, press Try it, then click OK.', events: [E('a1', [click('TryIt')], [{ type: 'askConfirm', tag: '"clear"', message: '"Clear all?"' }]), E('t1', [CHECK], happened('Confirmed'))] },
   onBackupRestored: null,
   onTableLoaded: null, // these four need a Google Sheet or Supabase project of the reader's own
@@ -266,8 +267,13 @@ export function tryApp(kind, example) {
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
   if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
   if (r.screens) {
+    // Go back: Try it is on the second screen, and a button leads there
+    if (item.type === 'goBack') project.screens = [
+      { id: 's1', name: 'Home', objects: [O('ToSongs', 'button', I('o_songs', 24, 80, 160, 46, 'Songs'))], events: [E('g1', [click('ToSongs')], [{ type: 'goToScreen', screen: 's2' }])] },
+      { id: 's2', name: 'Songs', objects, events },
+    ];
     // Go to Home: a first screen with the button, and Home (the example's screen) to arrive at
-    project.screens = [
+    else project.screens = [
       { id: 's0', name: 'Start', objects, events },
       { id: 's1', name: 'Home', objects: [O('Here', 'text', I('o_here', 24, 200, 342, 60, "You're on the Home screen"))], events: [] },
     ];

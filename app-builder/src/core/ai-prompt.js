@@ -140,6 +140,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
     '- Use `container` (`layout: "column"` or `"row"`; `gap: 10`; `padding: 12`; `align: stretch`; `scroll: yes`) to stack controls cleanly without overlapping.',
+    '- When people move between screens, use one `menu`, on the first screen: `MainMenu: menu; x: 0; y: 0; width: 390; height: 48; every screen: yes`. It goes to every screen and marks the one people are on, with no events and no button for each screen. `look: button` folds it into one ☰ button, for a phone or more than four screens. Leave its room free at the top of the other screens.',
+    '- `every screen: yes` on any object shows it on all of them (`not on: "Welcome"` leaves some out, never the one it is written under). Write it once, and put its events under `# All screens`. `Go back` goes to the screen before.',
     '- For Tabs, explicitly set the initial `value` to one of its tab names (e.g. `tabs: "Submit, Summary"; value: "Submit"`). Otherwise the default tab name may not exist in your app and its children will be hidden.',
     '- Place children inside a Container or Tabs with `in: ParentName` (`in: ParentName (copy 2)` for its second copy) (and `fill: yes` to stretch along a row/column, or `tab: "TabName"` for Tabs panels). Children inside a row/column Container only need `width` and `height` (no `x`/`y`).',
     '- For free-placed top-level objects, set `x`, `y`, `width`, `height` inside the chosen screen size.',

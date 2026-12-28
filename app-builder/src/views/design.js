@@ -27,6 +27,7 @@ import { behaviourProps } from '../ui/behaviour-props.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
 import { screenItems } from '../ui/screen-items.js';
+import { menuScreens } from '../core/every-screen.js';
 
 let renamingIvar = null;
 
@@ -78,6 +79,7 @@ export function initDesign(root) {
     design: true,
     on: {
       select: (id) => hooks.select(id),
+      guest: ({ name, home }) => hooks.notify(`${name} is on every screen. To change it, open ${S.project.screens.find((s) => s.id === home)?.name}, where it was made.`),
       move: (id, patch) => { Object.assign(findInstance(screen(), id).inst, patch); sync(); renderProps(true); },
       tabPick: (id, tabName) => {
         const hit = findInstance(screen(), id);
@@ -552,6 +554,21 @@ export function initDesign(root) {
         } }));
       extra.push(h('div', { class: 'grid4' }, num('Starting slope', 'value'), num('Y-intercept', 'intercept')));
     }
+    if (obj.kind === 'menu') {
+      const named = new Set(menuScreens(S.project, inst).map((s) => s.name));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Looks like'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:look', onchange: (e) => { inst.look = e.target.value; hooks.commit(); } },
+          h('option', { value: 'bar', selected: inst.look !== 'button' }, 'A row of screens'),
+          h('option', { value: 'button', selected: inst.look === 'button' }, 'One ☰ button that opens them'))),
+      h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Goes to'), S.project.screens.map((s) => h('label', { class: 'f check' },
+        h('input', { type: 'checkbox', checked: named.has(s.name), 'data-ab': 'prop:screens:' + s.name, onchange: (e) => {
+          if (e.target.checked) named.add(s.name); else named.delete(s.name);
+          const all = S.project.screens.map((x) => x.name);
+          inst.screens = !named.size || all.every((n) => named.has(n)) ? '' : all.filter((n) => named.has(n)).join(', ');
+          hooks.commit();
+        } }), h('span', {}, s.name)))),
+      h('p', { class: 'muted small' }, 'It goes to each screen by itself, with no events.'));
+    }
     if (obj.kind === 'piano') {
       const tick = (label, key) => h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!inst[key], 'data-ab': 'prop:' + key, onchange: (e) => { inst[key] = e.target.checked; hooks.commit(); } }), h('span', {}, label));
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Instrument'),
@@ -611,6 +628,20 @@ export function initDesign(root) {
         h('option', { value: '', selected: !curParentVal }, 'Screen (top level)'),
         parentChoices.map((c) => h('option', { value: c.value, selected: curParentVal === c.value }, c.label)))) : null;
 
+    // On every screen, and the ones that go without it (core/every-screen.js)
+    const others = S.project.screens.filter((s) => s.id !== sc.id), can = !S.rf || S.rf.allScreens;
+    const everywhere = !inst.parent && (can || obj.everyScreen) ? [
+      h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!obj.everyScreen, 'data-ab': 'prop:everyScreen', onchange: (e) => { if (e.target.checked) obj.everyScreen = true; else { delete obj.everyScreen; delete obj.notOn; } hooks.commit(); } }), h('span', {}, 'On every screen')),
+      ...(obj.everyScreen && others.length ? [
+        h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Shows on'), others.map((s) => h('label', { class: 'f check' },
+          h('input', { type: 'checkbox', checked: !obj.notOn?.includes(s.id), 'data-ab': 'prop:on:' + s.name, onchange: (e) => {
+            const off = new Set(obj.notOn); if (e.target.checked) off.delete(s.id); else off.add(s.id);
+            if (off.size) obj.notOn = [...off]; else delete obj.notOn;
+            hooks.commit();
+          } }), h('span', {}, s.name)))),
+        obj.kind === 'menu' ? null : h('p', { class: 'muted small' }, `Put its events under All screens, so they run on every screen too.`)] : []),
+    ] : [];
+
     // on a card that Flips, which side it's on
     const sidePicker = parentHit && hasSides(parentHit.obj) ? h('label', { class: 'f wide' }, h('span', {}, 'Shows on'),
       h('select', { class: 'ctl', 'data-ab': 'prop:side', onchange: (e) => { if (e.target.value === 'front') delete inst.side; else inst.side = e.target.value; showSide(sc, inst.id); hooks.commit(); } },
@@ -629,11 +660,12 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
       parentPicker,
+      ...everywhere,
       sidePicker,
       ...flowControls,
       ...extra,

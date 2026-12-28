@@ -27,6 +27,7 @@ const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
 
 import { projectWithWebPage } from "./web-page.js";
+import { menuScreens, projectWithEveryScreen } from './every-screen.js';
 
 const isBlank = (v) => v === null || v === '';
 // how two values go when sorted: numbers by size with blanks last either way, text A to Z whatever its capitals; dir 'down' is the other way
@@ -38,7 +39,7 @@ const inOrder = (numbers, dir) => {
 
 export class Runtime extends EventRuntime {
   constructor(project, opts = {}) {
-    super(projectWithWebPage(project), { ...opts, catalog: CATALOG });
+    super(projectWithWebPage(projectWithEveryScreen(project)), { ...opts, catalog: CATALOG });
     this.pianoHeld = new Map(); // a Piano's instance id -> the notes held down on it
     this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
@@ -54,6 +55,7 @@ export class Runtime extends EventRuntime {
   // app), the example rows count as the ones that arrived, so "has loaded" still runs.
   start(screenId) {
     this.sorts.clear();
+    this.visited = []; this.going = '';
     super.start(screenId);
     if (!this.hooks.refreshTable) for (const v of this.project.variables) if (isOnline(v)) this.loadRows(v.name, v.value);
   }
@@ -130,7 +132,15 @@ export class Runtime extends EventRuntime {
       if (inst?.selected != null) { inst.selected = null; this.changed(); }
     }
   }
-  leavingScreen() { for (const id of [...this.pianoHeld.keys()]) this.#letKeysGo(id); this.gridHighlights.clear(); this.dragging = null; this.dragHeard = null; }
+  // Go back: the screens on the way here, the newest last. Going back takes one off, so it can be done again and again.
+  goTo(id) { super.goTo(id); this.going = 'on'; }
+  goBack() { if (this.visited.length) { super.goTo(this.visited.at(-1)); this.going = 'back'; } } // on the first screen there's nowhere to go
+  leavingScreen() {
+    if (this.going === 'back') this.visited.pop(); else if (this.going === 'on') this.visited.push(this.screen.id);
+    this.going = '';
+    this.#tidyScreen();
+  }
+  #tidyScreen() { for (const id of [...this.pianoHeld.keys()]) this.#letKeysGo(id); this.gridHighlights.clear(); this.dragging = null; this.dragHeard = null; }
   dropped(instanceId) { this.#letKeysGo(instanceId); this.gridHighlights.delete(instanceId); if (this.dragging?.id === instanceId) this.dragging = null; }
   // a list, table or grid showing a variable that changed: its clicked row can't stay picked
   changed(name) {
@@ -605,6 +615,9 @@ export class Runtime extends EventRuntime {
       const now = new Set(inst.props.chosen);
       if (value?.on) now.add(value.option); else now.delete(value?.option);
       inst.props.chosen = tickedFrom([...now], this.optionsOf(inst));
+    } else if (inst.kind === 'menu') { // the screen chosen; the one it's on already stays as it is
+      const to = menuScreens(this.project, inst.props).find((s) => s.name === String(value));
+      if (to && to.id !== this.screen.id) this.goTo(to.id);
     } else if (inst.kind === 'tabs') {
       const names = String(inst.props.tabs || '').split(',').map((s) => s.trim()).filter(Boolean);
       inst.props.value = String(value);

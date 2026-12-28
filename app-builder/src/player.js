@@ -4,6 +4,7 @@
 //
 //   const player = new Player(document.querySelector('#app'), { media: projectMedia(() => project) });
 //   player.start(project);
+import { menuLinks } from './ui/screen-items.js';
 import { Runtime } from './core/runtime.js';
 import { usesKeys, objectsUseKeys } from './core/catalog.js';
 import { sizeOf, tableColumns } from './core/project.js';
@@ -262,6 +263,7 @@ export class Player {
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
+          : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
           : rt.ruleOf(i, 'flips') && !rt.isCard(i) ? { ...i.props, text: rt.sideShown(i) } : i.props })));
     if (rt.formFocus) { this.stage.goTo(rt.formFocus); rt.formFocus = null; } // the first box to fix
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)

@@ -11,7 +11,7 @@ import { openMenu } from '../ui/menu.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { addPicked, isReadyMade, titleOf } from '../core/ready-made.js';
 import { renameInput } from '../ui/rename-input.js';
-import { renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
+import { renameScreen, renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
 import { newFunction, functionUsers, paramNames, functionsOf } from '../core/functions.js';
 import { pickPicture, pickSound } from '../ui/upload.js';
 import { VERSION } from '../version.js';
@@ -128,6 +128,7 @@ function objectRow(o, sc, seen = new Set()) {
       ondblclick: () => { renamingObj = o.name; hooks.refresh(); },
       onclick: () => selectInTree(sc, on && many ? S.selId : first.id) },
       h('span', { class: 'obj-name' }, o.name),
+      o.everyScreen ? h('span', { class: 'muted small', title: 'It shows on every screen' }, ' every screen') : null,
       h('span', { class: 'kind' }, kindLabel(o, OBJECT_KINDS[o.kind]?.label ?? o.kind))),
     many ? h('div', { class: 'chips' }, o.instances.map((i, n) => h('button', {
       class: 'chip' + (i.id === S.selId ? ' on' : ''),
@@ -207,7 +208,7 @@ export function renderSide(el) {
       const finish = (save) => {
         if (done) return; done = true; renaming = null;
         const v = nameEl.value.trim();
-        if (save && v && v !== s.name) { s.name = v; hooks.commit(); } else hooks.refresh();
+        if (save && v && v !== s.name) { renameScreen(S.project, s, v); hooks.commit(); } else hooks.refresh();
       };
       nameEl = h('input', { class: 'ctl', value: s.name, 'aria-label': 'Screen name' });
       nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });

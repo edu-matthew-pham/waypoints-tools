@@ -74,6 +74,12 @@ function renameTarget(screens, from, to) {
 
 // project (optional): the All screens sheet and functions follow too, but only if no other screen still has an object
 // called from (objects there are matched by name, so the others would lose their shared events).
+// A screen: events keep its id, but a Menu says its name
+export function renameScreen(project, screen, to) {
+  const from = screen.name;
+  screen.name = to;
+  for (const s of project.screens) for (const o of s.objects) if (o.kind === 'menu') for (const i of o.instances) if (i.screens) i.screens = i.screens.split(',').map((n) => (n.trim() === from ? to : n.trim())).join(', ');
+}
 export function renameObject(screen, from, to, project) {
   const o = screen.objects.find((x) => x.name === from);
   if (!o) return;

@@ -63,6 +63,7 @@ export const ICONS = {
   dropdown: svg('<rect x="6" y="13" width="36" height="22" rx="5"/><path d="M14 24h10M31 22l4 4 4-4"/>'),
   ticklist: svg('<rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 14l2 2 4-5"/><rect x="6" y="28" width="12" height="12" rx="3"/><path d="M25 14h17M25 34h17"/>'),
   container: svg('<rect x="6" y="7" width="36" height="34" rx="5"/><rect x="12" y="13" width="24" height="8" rx="2"/><rect x="12" y="25" width="24" height="8" rx="2"/>'),
+  menu:     svg('<rect x="5" y="10" width="38" height="28" rx="5"/><path d="M11 18h10M11 24h14M11 30h8"/>'),
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
   grid:     svg('<rect x="6" y="6" width="10" height="10" rx="2"/><rect x="19" y="6" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="32" y="6" width="10" height="10" rx="2"/><rect x="6" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="19" y="19" width="10" height="10" rx="2"/><rect x="32" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="6" y="32" width="10" height="10" rx="2"/><rect x="19" y="32" width="10" height="10" rx="2"/><rect x="32" y="32" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>'),
@@ -497,6 +498,43 @@ export const RENDER = {
       el.style.background = p.color || '';
       applyBoxLayout(el._body, p, 'column');
     },
+  },
+  // The screens it goes to, as a row, or as one ☰ button that opens them (p.links: [{ name, here }], from core/every-screen.js)
+  menu: {
+    make: (design) => {
+      const el = h('nav', { class: 'mn' });
+      if (design) return el;
+      const open = (on) => {
+        el.classList.toggle('open', on);
+        el.querySelector('.mn-open')?.setAttribute('aria-expanded', String(on));
+        if (on) { const list = el.querySelector('.mn-list'), stage = el.closest('.stage'); el.classList.remove('up', 'end'); const r = list.getBoundingClientRect(), s = stage.getBoundingClientRect(); el.classList.toggle('up', r.bottom > s.bottom && r.height < el.getBoundingClientRect().top - s.top); el.classList.toggle('end', r.right > s.right); }
+      };
+      el.addEventListener('click', (e) => {
+        if (el.closest('.picking')) return;
+        if (e.target.closest('.mn-open')) { open(!el.classList.contains('open')); return; }
+        const to = e.target.closest('.mn-link');
+        if (!to) return;
+        open(false);
+        el._picked = to.dataset.screen;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.classList.contains('open')) { e.preventDefault(); e.stopPropagation(); open(false); el.querySelector('.mn-open').focus(); } });
+      el.addEventListener('focusout', (e) => { if (e.relatedTarget && !el.contains(e.relatedTarget)) open(false); });
+      const away = (e) => { if (!el.isConnected) document.removeEventListener('pointerdown', away); else if (!el.contains(e.target)) open(false); };
+      document.addEventListener('pointerdown', away);
+      return el;
+    },
+    write: (el, p) => {
+      const links = p.links || [], key = JSON.stringify([links, p.look]);
+      if (el._key === key) return;
+      el._key = key;
+      const folds = p.look === 'button', here = links.find((l) => l.here), had = el.contains(document.activeElement);
+      el.classList.toggle('folds', folds); el.classList.remove('open');
+      const list = h('div', { class: 'mn-list' }, links.map((l) => h('button', { type: 'button', class: 'mn-link' + (l.here ? ' on' : ''), 'data-screen': l.name, 'aria-current': l.here ? 'page' : null }, l.name)));
+      el.replaceChildren(...(folds ? [h('button', { type: 'button', class: 'mn-open', 'aria-expanded': 'false', 'aria-label': 'Menu' }, h('span', { 'aria-hidden': 'true' }, '☰'), h('span', { class: 'mn-here' }, here?.name ?? 'Menu'))] : []), list);
+      if (had) (folds ? el.querySelector('.mn-open') : el.querySelector('.on') ?? el.querySelector('.mn-link'))?.focus(); // chosen with the keyboard: it stays here
+    },
+    read: (el) => (el.closest('.mn') ?? el)._picked,
   },
   tabs: {
     make: (design) => {

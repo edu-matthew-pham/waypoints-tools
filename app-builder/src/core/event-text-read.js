@@ -582,11 +582,17 @@ function readProps(o, inst, parts, l, res) {
       case 'align': case 'justify': inst[key] = unquote(val); break;
       case 'wrap': case 'scroll': case 'border': case 'fill': inst[key] = yes(val); break;
       case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }
+      case 'every screen': case 'not on': {
+        if (inst !== (o.instances[0])) { err('Write that on the object’s own line: every copy goes with it'); break; }
+        if (key === 'every screen') { if (yes(val)) o.everyScreen = true; } else (res.notOn ||= []).push({ o, l, names: unquote(val).split(',').map((s) => s.trim()).filter(Boolean) });
+        if (key === 'every screen') (res.everyScreen ||= []).push({ o, l });
+        break;
+      }
       case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } { const nth = val.match(/^(.*\S)\s*\(copy (\d+)\)$/i); inst._in = unquote(nth ? nth[1] : val); inst._inCopy = nth ? Number(nth[2]) : 1; inst._inLine = l; } break;
       case 'tab': inst.tab = unquote(val); break;
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
-      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
+      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
         const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
         if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }
@@ -724,6 +730,7 @@ function readObjects(project, screen, lines, res) {
       startPart(part, screen, o, inst, own, l, res);
     }
     readProps(o, inst, parts, l, res);
+    if (o.kind === 'menu' && inst.screens) (res.menus ||= []).push({ l, names: inst.screens.split(',').map((s) => s.trim()).filter(Boolean) });
     if (part) { inst.w ??= Math.min(part.face.size.width, size.w - 16); inst.h ??= Math.min(part.face.size.height, size.h - 16); }
     screen.objects.push(o);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
@@ -1025,6 +1032,19 @@ export function readEventText(text) {
       err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name() and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function'])}`);
     }
   }
+  // every screen is known now: the ones a Menu names, and the ones an object on every screen isn't on
+  const screenCalled = (l, name) => { const s = project.screens.find((x) => x.name === name); if (!s) err(l, `There's no screen called "${name}".${meant(name, project.screens.map((x) => x.name))}`); return s; };
+  for (const { o, l, names } of res.notOn || []) {
+    if (!o.everyScreen) err(l, 'not on is for something with every screen: yes');
+    else {
+      const own = project.screens.find((s) => s.objects.includes(o));
+      if (names.includes(own.name)) err(l, `${o.name} was made on ${own.name}, so it's always there. Write it under a screen that shows it instead.`);
+      o.notOn = names.map((n) => screenCalled(l, n)?.id).filter(Boolean);
+    }
+  }
+  for (const { o, l } of res.everyScreen || []) if (o.everyScreen && o.instances.some((i) => i.parent)) err(l, `${o.name} is inside something. Put every screen: yes on what it's in, and it goes along.`);
+  for (const { l, names } of res.menus || []) for (const n of names) screenCalled(l, n);
+  for (const k of ['notOn', 'everyScreen', 'menus']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page').map((u) => u.name), err);
   delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });
