@@ -43,7 +43,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), and Export & Backup (CSV, Excel .xlsx, many pictures at once, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -327,6 +327,14 @@ sections:
         watch: Use match when the rows are already there, such as match = "code", so they're filled in and not added again. An AI can be wrong, so have someone check what it says.
       - type: onAnswerPasted
         what: Runs once an AI's answer is in the table (AI chat extension).
+      - type: importCsv
+        what: Lets someone open a CSV file, such as one saved from a spreadsheet, and adds its rows to a table (Export & Backup extension).
+        watch: The file's first line has to be the column names. The app shows the rows, or what's wrong, before anything goes in.
+      - type: importData
+        what: Fills a table from a free website (Data from websites extension). It can be the weather, places, earthquakes, holidays, money or wildlife.
+        watch: The rows take the place of the ones there, and arrive a moment later. Give the table columns with the website's names, such as date and high for the weather.
+      - type: onImported
+        what: Runs once new rows are in a table, from a CSV file, chosen pictures or a website.
       - type: importPictures
         what: Lets someone choose any number of pictures, and gives each a row (Export & Backup extension).
         watch: The table needs a picture column. A PDF has to be saved as pictures first.
@@ -422,6 +430,16 @@ sections:
         what: Runs when a MIDI key or pad is released (Music extension).
       - type: onMidiCC
         what: Runs when a MIDI knob, slider, pedal or joystick sends a control change (MIDI.cc and MIDI.value).
+      - type: sayAloud
+        what: Reads words aloud with one of the device's own voices, in the language you choose (Speech extension).
+        watch: Browsers stay silent until someone taps something, so don't rely on it when a screen starts.
+      - type: stopSpeech
+        what: Stops reading aloud.
+      - type: onSpeechFinished
+        what: Runs when everything has been read.
+      - type: listenFor
+        what: Types what someone says into a Text input (Speech extension).
+        watch: Not every browser can, and many send the sound to the browser's maker. The app says so first. Always let people type instead.
       - type: classifyPicture
         what: Runs a loaded Pattern Trainer (.json) image or pose model on a picture (Camera.picture, Pad.picture, or Pictures.cat).
       - type: onModelReady
@@ -466,6 +484,15 @@ sections:
         what: Downloads a table as a .csv spreadsheet (Export & Backup extension).
       - type: exportXlsx
         what: Downloads one or more tables as a multi-sheet Excel (.xlsx) workbook (Export & Backup extension).
+      - type: importText
+        what: Lets someone open a text file, and puts its words in a Text input (Export & Backup extension).
+      - type: findLocation
+        what: Asks the browser where this device is (Maps & location extension). The browser asks the person first.
+        watch: People can say no, and a laptop can be a long way out. Give another way too, such as tapping the map.
+      - type: onLocationFound
+        what: Runs once the place is known. Location.lat and Location.lon say where.
+      - type: centreMap
+        what: Moves a Map to a place, or with nothing filled in, shows every pin (Maps & location extension).
       - type: exportPictures
         what: Downloads every picture in a table, as one PDF or a zip of files, named by the first column (Export & Backup extension).
       - type: exportBackup

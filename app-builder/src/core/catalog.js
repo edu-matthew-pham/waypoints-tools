@@ -1,4 +1,5 @@
 import { COMPONENTS, tabNames } from './components.js';
+import { SERVICE_NAMES, WEB_OPTIONS } from './web-data.js';
 import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
@@ -272,7 +273,7 @@ export const CONDITIONS = {
   },
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', text: '{target}.item clicked', was: ['{target} item clicked'], trigger: 'itemClicked', object: 'target',
-    params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'grid'] })],
+    params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'map', 'grid'] })],
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
@@ -344,6 +345,19 @@ export const CONDITIONS = {
     category: 'Tables', label: 'An answer is pasted to {table}', text: '{table} pasted', trigger: 'answerPasted', table: 'table',
     params: [{ name: 'table', type: 'table' }],
     help: 'Runs once an AI\u2019s answer has been checked and is in the table.',
+  },
+  onImported: {
+    category: 'Tables', label: 'Rows are imported to {table}', text: '{table} imported', trigger: 'imported', table: 'table',
+    params: [{ name: 'table', type: 'table' }],
+    help: 'Runs once new rows are in the table: from a CSV file, pictures someone chose, or a website.',
+  },
+  onLocationFound: {
+    category: 'System', label: 'Location is found', text: 'Location found', trigger: 'locationFound', params: [],
+    help: 'Runs once Find location has an answer. Location.lat and Location.lon say where, and Location.accuracy is how far out that could be, in metres.',
+  },
+  onSpeechFinished: {
+    category: 'System', label: 'Reading aloud finishes', text: 'Speech finished', trigger: 'speechFinished', params: [],
+    help: 'Runs when everything Say was asked to read has been read. Not when Stop speech stops it.',
   },
   onBackupRestored: {
     category: 'Export', label: 'Backup is restored', text: 'Backup restored',
@@ -679,7 +693,7 @@ export const ACTIONS = {
   filterView: {
     category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target} by {field} {op} {value}', was: ['Filter {target}: {field} {op} {value}'],
     params: [
-      obj({ kinds: ['table', 'repeater', 'gallery', 'list', 'chart'] }),
+      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'list', 'chart'] }),
       expr('field', '"any"'),
       { name: 'op', type: 'filterOp' },
       expr('value', '""'),
@@ -906,6 +920,52 @@ export const ACTIONS = {
     help: 'Opens a box to paste the AI\u2019s answer into. It shows the rows it found, or what\u2019s wrong and what to tell the AI. Nothing goes in the table until the person says so.',
     run: (rt, ctx, p) => rt.pasteAnswer(p.table, { match: given(p.options?.match) ? fmt(rt.evalExpr(p.options.match, ctx)) : '' }),
   },
+  importCsv: {
+    category: 'Export', label: 'Open a CSV file into table {table} {options}', text: 'Import CSV to {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options({ match: 'The columns that say which row is which, like "code". A row that\u2019s already there is filled in, not added again. Empty: every row is added.' })],
+    help: 'The person chooses a CSV file, such as one saved from a spreadsheet. Its first line is the column names. They see the rows, or what\u2019s wrong, before anything goes in the table.',
+    run: (rt, ctx, p) => rt.importCsv(p.table, { match: given(p.options?.match) ? fmt(rt.evalExpr(p.options.match, ctx)) : '' }),
+  },
+  importText: {
+    category: 'Export', label: 'Open a text file into {target}', text: 'Import text to {target}',
+    params: [obj({ kinds: ['input'] })],
+    help: 'The person chooses a text file, and its words go in the box. Use a box that takes a long answer.',
+    run: (rt, ctx, p) => { const boxes = []; rt.each(ctx, p.target, (inst) => boxes.push(inst)); if (boxes.length) rt.importText(boxes[0]); },
+  },
+  importData: {
+    category: 'Tables', label: 'Get website data for table {table} {options}', text: 'Import data to {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options(WEB_OPTIONS, { from: () => SERVICE_NAMES })],
+    help: 'Asks a free website, and puts its rows in the table in place of the ones there. A column is filled in when its name is one the website gives.',
+    run: (rt, ctx, p) => rt.importData(p.table, Object.fromEntries(Object.entries(p.options || {}).filter(([, v]) => given(v)).map(([k, v]) => [k, rt.evalExpr(v, ctx)]))),
+  },
+  findLocation: {
+    category: 'System', label: 'Find where this device is', text: 'Find location', params: [],
+    help: 'The browser asks the person first. "Location found" runs if they say yes. If not, the app tells them why, so give another way too, such as tapping the map.',
+    run: (rt) => rt.findLocation(),
+  },
+  centreMap: {
+    category: 'Object', label: 'Centre {target} {options}', text: 'Centre {target}: {options}',
+    params: [obj({ kinds: ['map'] }), options({ lat: 'The middle of the map, with lon.', lon: 'The middle of the map, with lat.', zoom: 'How close: 1 is the world, 12 a town, 17 a street.' })],
+    help: 'Moves the map. With nothing filled in, it shows every pin.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { const of = (n) => (given(p.options?.[n]) ? rt.evalExpr(p.options[n], c) : null); rt.centreMap(inst, { lat: of('lat'), lon: of('lon'), zoom: of('zoom') }); }),
+  },
+  sayAloud: {
+    category: 'System', label: 'Say {words} {options}', text: 'Say {words}: {options}',
+    params: [expr('words', '"Hello!"'), options({ language: 'A language code, like "fr" or "en-AU". Empty: the device\u2019s own.', speed: 'From 0.5 (slow) to 2 (fast). Empty: 1.' })],
+    help: 'Reads the words aloud with one of the device\u2019s own voices. Two in a row are read one after the other.',
+    run: (rt, ctx, p) => { const of = (n) => (given(p.options?.[n]) ? rt.evalExpr(p.options[n], ctx) : null); rt.sayAloud(fmt(rt.evalExpr(p.words, ctx)), { language: of('language') == null ? '' : fmt(of('language')), speed: of('speed') == null ? 1 : num(of('speed')) }); },
+  },
+  stopSpeech: {
+    category: 'System', label: 'Stop reading aloud', text: 'Stop speech', params: [],
+    help: 'Stops what Say is reading, and anything waiting after it.',
+    run: (rt) => rt.stopSpeech(),
+  },
+  listenFor: {
+    category: 'Object', label: 'Type what\u2019s said into {target} {options}', text: 'Listen for {target}: {options}',
+    params: [obj({ kinds: ['input'] }), options({ language: 'The language they\u2019ll speak, like "fr" or "en-AU". Empty: the device\u2019s own.' })],
+    help: 'Types what the person says into the box, until they stop. Not every browser can, and many send the sound to the browser\u2019s maker, so the app says so first. People can always type instead.',
+    run: (rt, ctx, p) => { const boxes = []; rt.each(ctx, p.target, (inst) => boxes.push(inst)); if (boxes.length) rt.listenFor(boxes[0], given(p.options?.language) ? fmt(rt.evalExpr(p.options.language, ctx)) : ''); },
+  },
   importPictures: {
     category: 'Export', label: 'Add chosen pictures to table {table}: {values}', text: 'Import pictures to {table}: {values}',
     params: [{ name: 'table', type: 'table' }, { name: 'values', type: 'fields' }],
@@ -994,7 +1054,7 @@ export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
 // The tables a block can use. The online blocks need one whose rows come from elsewhere (own: a person's own rows in Supabase); adding or
 // changing rows needs one that doesn't read a sheet.
-const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'pasteAnswer', 'importPictures'].map((id) => ACTIONS[id]));
+const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'pasteAnswer', 'importPictures', 'importCsv', 'importData'].map((id) => ACTIONS[id]));
 export function tablesFor(entry, prm, scope) {
   const online = scope.onlineTables || [], sheets = scope.sheetTables || [];
   if (prm.sheet) return sheets;
