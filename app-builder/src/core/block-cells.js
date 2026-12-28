@@ -134,6 +134,7 @@ const CELLS = {
   copyPrompt: ['{table}', 'Copy a prompt {options}'],
   pasteAnswer: ['{table}', 'Paste an answer {options}'],
   importCsv: ['{table}', 'Open a CSV file {options}'],
+  importAnswers: ['{table}', 'Get new form answers {options}'],
   importText: ['{target}', 'Open a text file'],
   importData: ['{table}', 'Get website data {options}'],
   centreMap: ['{target}', 'Centre {options}'],

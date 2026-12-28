@@ -246,6 +246,7 @@ const RECIPES = {
   onTableLoaded: null, // these four need a Google Sheet or Supabase project of the reader's own
   onTableFailed: null,
   refreshTable: null,
+  importAnswers: null, // needs a Google Form of the reader's own
   openForm: null,
   showToast: { hint: 'Run it and press Try it to see a toast message.' },
   askConfirm: { hint: 'Run it and press Try it to open a confirm dialog.' },

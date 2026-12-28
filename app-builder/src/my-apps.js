@@ -5,6 +5,7 @@ import { h } from './ui/dom.js';
 import { DRIVE, configured } from './drive/config.js';
 import { createOneDrive } from './drive/onedrive.js';
 import { createGoogleDrive } from './drive/gdrive.js';
+import * as google from './drive/google-picker.js';
 import { HomeRecords, driveFile } from './drive/home-records.js';
 import { readProjectFile } from './project-file.js';
 import { load as loadMedia } from './media-store.js';
@@ -139,7 +140,7 @@ async function open(d, it) {
     const refs = collectRefs([project, home.values]);
     if (refs.size) await loadMedia([...refs]).catch(() => {});
     if (!area.isConnected) { done(); return; }
-    playing = playApp(area, project, { store: home.store, grow: true, maxHeight: () => area.clientHeight - 16 });
+    playing = playApp(area, project, { store: home.store, google, grow: true, maxHeight: () => area.clientHeight - 16 });
     if (project.screens.some((s) => s.objects.some((o) => o.kind === 'recorder'))) area.after(h('p', { class: 'my-note' }, 'Recordings you make stay on this device. Everything else goes with you.'));
   } catch (e) {
     done();

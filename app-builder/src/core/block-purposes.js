@@ -157,6 +157,7 @@ export const BLOCK_PURPOSE = {
   "pasteAnswer": "tables",
   "onAnswerPasted": "tables",
   "importCsv": "tables",
+  "importAnswers": "tables",
   "importData": "tables",
   "onImported": "tables",
   "importPictures": "tables",

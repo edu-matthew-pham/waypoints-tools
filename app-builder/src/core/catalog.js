@@ -1013,6 +1013,12 @@ export const ACTIONS = {
     help: 'The person chooses a CSV file, such as one saved from a spreadsheet. Its first line is the column names. They see the rows, or what\u2019s wrong, before anything goes in the table.',
     run: (rt, ctx, p) => rt.importCsv(p.table, { match: given(p.options?.match) ? fmt(rt.evalExpr(p.options.match, ctx)) : '' }),
   },
+  importAnswers: {
+    category: 'Tables', label: 'Get new form answers for table {table} {options}', text: 'Import form answers to {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options({ extra: 'The column for answers to any question the table has no column for, like "notes".' })],
+    help: 'Adds the answers people have sent with a Google Form, once each. Whoever uses the app signs in to Google and picks the sheet the form fills in. Name a text column timestamp, and the rest after the form\u2019s questions: howManyPeople for "How many people?"',
+    run: (rt, ctx, p) => rt.importAnswers(p.table, { extra: given(p.options?.extra) ? fmt(rt.evalExpr(p.options.extra, ctx)).trim() : '' }),
+  },
   importText: {
     category: 'Export', label: 'Open a text file into {target}', text: 'Import text to {target}',
     params: [obj({ kinds: ['input'] })],
@@ -1163,7 +1169,7 @@ export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
 // The tables a block can use. The online blocks need one whose rows come from elsewhere (own: a person's own rows in Supabase); adding or
 // changing rows needs one that doesn't read a sheet.
-const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'pasteAnswer', 'importPictures', 'importCsv', 'importData'].map((id) => ACTIONS[id]));
+const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'pasteAnswer', 'importPictures', 'importCsv', 'importData', 'importAnswers'].map((id) => ACTIONS[id]));
 export function tablesFor(entry, prm, scope) {
   const online = scope.onlineTables || [], sheets = scope.sheetTables || [];
   if (prm.sheet) return sheets;

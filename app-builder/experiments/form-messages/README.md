@@ -2,6 +2,8 @@
 
 One button in the pottery owner's app that brings in new answers from their website's Google Form. It's a test of whether this works well enough to build into App Builder. **App Builder itself isn't changed.**
 
+**Built into App Builder in 2.62.0** (Google Form answers, `../../README.md`). This page is kept as it was, for trying Google on its own.
+
 Try it: https://tools.learningwaypoints.com/app-builder/experiments/form-messages/ (made-up messages), then **Try it with a real Google Form**. Google's sign-in works only at registered addresses: that one and `http://localhost:8765`.
 
 **Where it's up to (29 Dec 2026):** **it works with real Google.** Matthew turned on the Google Picker API, signed in, picked his form's sheet, and its answer arrived in the app. A second answer came in by itself, without the first one again. Still to see: signing in again another day.

@@ -23,6 +23,7 @@ import { closeSensors } from './ui/sensor-view.js';
 import { partFiles } from './core/ready-made.js';
 import { Speech, findDevice } from './ui/speech.js';
 import { openCsv, openText } from './ui/open-file.js';
+import { getFormAnswers } from './ui/form-answers.js';
 import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
@@ -74,7 +75,8 @@ export class Player {
   // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
   // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows.
   // signIn: may people sign in to the app's Supabase project here (online-loader.js canSignIn)? checkRules: core/supabase.js's rulesProblem, to say if they've changed. Only App Builder passes it
-  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false } = {}) {
+  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false, google = null } = {}) {
+    this.google = google; // drive/google-picker.js, for Import form answers: only where people can sign in to Google
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
     this.stage = new Stage(host, {
@@ -186,6 +188,7 @@ export class Player {
         pickPictures: () => choosePictures(this),
         savePictures: (batch) => savePictures(this, batch),
         pickCsv: (ask) => openCsv(this, ask),
+        formAnswers: (ask) => getFormAnswers(this, ask),
         pickText: (id) => openText(this, id),
         runCode: (ask) => (ask.box ? this.code.check(ask) : this.code.run(ask)).then((r) => {
           if (this.rt !== rt || r.stopped) return;
