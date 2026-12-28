@@ -162,7 +162,7 @@ export function wireDrag(stage, spoken) {
     const go = e.key === 'Enter' || e.key === ' ';
     if (e.key === 'Escape' && press?.moving) { const { id } = stop(); on.cancelDrag?.(id); swallow = true; eat(); return; }
     const w = e.target.classList?.contains('w') ? e.target : null; // a button inside sends a click for Enter and Space
-    if (!held) { if (go && w && itemOf(w)?.drag === 'move') { hold(w.dataset.id, true); eat(); } return; }
+    if (!held) { if (go && w && itemOf(w)?.drag === 'move') { hold(w.dataset.id, true); if (itemOf(w).flipped !== undefined) on.click?.(w.dataset.id); eat(); } return; }
     const { id } = held, onHeld = wrapOf(id)?.contains(e.target);
     if (e.key === 'Escape') { putDown(); focusOn(id); say.textContent = `${nameOf(id)} put back.`; eat(); return; }
     if (!held.at && stage.items.get(id)?.keys && (ARROWS[e.key] || /^[wasd]$/i.test(e.key))) { putDown(); return; } // Moves with keys has it from here

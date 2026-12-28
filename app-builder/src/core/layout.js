@@ -3,6 +3,7 @@
 //   giveHeights(screen, size)  a Container or Tabs that holds things and was written with no height gets one (event-text-read.js)
 //   tooSmall(project)          -> [{ objectId, message }]  boxes too short or narrow for what's in them, and things past the screen's edge
 import { tabNames } from './components.js';
+import { hasSides, onSide } from './behaviours.js';
 import { sizeOf } from './project.js';
 
 const TAB_BAR = 40, SMALL = 100, CLOSE = 6; // SMALL: a box that scrolls still has to show this much. CLOSE: a few pixels over is fine
@@ -13,9 +14,9 @@ const edges = (b) => 2 * num(b.padding, 12) + (b.kind === 'container' && b.borde
 const bar = (b) => (b.kind === 'tabs' ? TAB_BAR : 0);
 
 // every object copy on a screen, with its kind and name; inst is the one in the project, to change
-const flat = (screen) => (screen.objects || []).flatMap((o) => o.instances.map((inst) => ({ ...inst, inst, kind: o.kind, name: o.name })));
-const inside = (all, box, tab) => { const first = tabNames(box.tabs)[0]; return all.filter((x) => x.parent === box.id && x.visible !== false && (box.kind !== 'tabs' || (x.tab || first) === tab)); };
-const tabsOf = (box) => (box.kind === 'tabs' ? tabNames(box.tabs) : [null]);
+const flat = (screen) => (screen.objects || []).flatMap((o) => o.instances.map((inst) => ({ ...inst, inst, kind: o.kind, name: o.name, sides: hasSides(o) })));
+const inside = (all, box, tab) => { const first = tabNames(box.tabs)[0]; return all.filter((x) => x.parent === box.id && x.visible !== false && (box.sides ? !tab || onSide(x, tab === 'back') : box.kind !== 'tabs' || (x.tab || first) === tab)); };
+const tabsOf = (box) => (box.kind === 'tabs' ? tabNames(box.tabs) : box.sides ? ['front', 'back'] : [null]);
 
 // The height (or width) of a box that would show everything in one tab of it. free: things sit where they're put
 function needs(all, box, tab, way = 'h') {
@@ -36,7 +37,7 @@ function space(all, box, size) {
   const room = num(parent.h) - bar(parent) - edges(parent), layout = layoutOf(parent);
   if (layout === 'row') return room;
   if (layout === 'free') return num(parent.h) - bar(parent) - num(box.y) - 2;
-  const others = inside(all, parent, box.tab || tabNames(parent.tabs)[0] || null).filter((x) => x.id !== box.id);
+  const others = inside(all, parent, parent.sides ? (box.side === 'back' ? 'back' : 'front') : box.tab || tabNames(parent.tabs)[0] || null).filter((x) => x.id !== box.id);
   return room - others.reduce((n, x) => n + (x.fill ? 40 : num(x.h)) + num(parent.gap, 10), 0);
 }
 
@@ -76,7 +77,7 @@ export function tooSmall(project) {
         for (const x of things) { const s = num(x[way]), from = layout === 'free' ? num(way === 'h' ? x.y : x.x) : (layout === 'column') === (way === 'h') ? at : box.align === 'center' ? (room - s) / 2 : box.align === 'end' ? room - num(box.padding, 12) - s : num(box.padding, 12); if (from + s > room + CLOSE || from < -CLOSE) cut.push(x); at += s + num(box.gap, 10); }
         if (!cut.length) continue;
         const there = way === 'h' ? Math.floor(space(all, box, size)) : Infinity, fits = tight.need <= there || there < 2 * SMALL;
-        const where = tight.tab ? `, on its ${tight.tab} tab` : '';
+        const where = tight.tab ? `, on its ${tight.tab}${box.sides ? '' : ' tab'}` : '';
         add(box, `${box.name} is too ${way === 'h' ? 'short' : 'narrow'} for what's in it${where}: ${list(cut)} ${cut.length > 1 ? 'are' : 'is'} cut off. It's ${has} and needs ${tight.need}, so give it ${word}: ${fits ? tight.need : there}${fits ? '' : ' (the space there is) and scroll: yes'}.`);
       }
     }
