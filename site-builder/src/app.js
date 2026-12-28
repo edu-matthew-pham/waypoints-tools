@@ -19,7 +19,7 @@ import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
 import { openShare } from './ui/share.js';
 import { startView } from './view-page.js';
-import { reporter } from '../../shared/report/window.js';
+import { reporter, suggester } from '../../shared/report/window.js';
 import { canShareByLink, encodeSite, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
@@ -130,12 +130,14 @@ const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'E
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const reportProblem = reporter({ tool: 'Site Builder', version: VERSION, attribute: 'data-do', lesson: reportLesson,
   share: async () => !blockedCss(state.project) && !blockedBehaviour(state.project) && canShareByLink(state.project) && 'https://tools.learningwaypoints.com/site-builder/#open=' + await encodeSite(state.project) });
+const suggestIdea = suggester({ tool: 'Site Builder', version: VERSION });
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
   ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
     item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : []),
   ...(behaviourAvailable() ? [h('hr'), item({role:'menuitemcheckbox','data-do':'toggle-behaviour','aria-checked':String(state.behaviourShown),onclick:()=>showBehaviour(!state.behaviourShown && behaviourHere())},'Show Events')] : []),
-  ...(reportProblem ? [h('hr'), item({ 'data-do': 'report-problem', onclick: reportProblem }, 'Report a problem')] : [])], { atEnd: true });
+  ...(reportProblem ? [h('hr'), item({ 'data-do': 'report-problem', onclick: reportProblem }, 'Report a problem')] : []),
+  ...(suggestIdea && !inLesson && !state.locked ? [item({ 'data-do': 'suggest-idea', onclick: suggestIdea }, 'Suggest an idea')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
 const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
 const partsWrap = h('label', { class: 'level-pick' }, 'Parts: ', parts);

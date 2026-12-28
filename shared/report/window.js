@@ -1,4 +1,4 @@
-import { fields, form, report, cloudLink, historyOfPresses } from './model.js';
+import { fields, form, ideaFields, ideaForm, report, cloudLink, historyOfPresses } from './model.js';
 
 function browserFamily() {
   const ua = navigator.userAgent;
@@ -6,6 +6,23 @@ function browserFamily() {
     if (pattern.test(ua)) return name;
   }
   return '';
+}
+
+// What each window says and sends. The rest is shared, so both follow the same rules.
+const PROBLEM = {
+  title: 'Report a problem', names: fields, form, second: 'result', copy: 'Copy report', copied: 'Report',
+  intro: 'In class? Ask your teacher to send it. Leave out names and email addresses.',
+  end: 'Opening the form shares these details with Google. Press Submit there to send the report. If it’s blocked, use Copy report.',
+};
+const IDEA = {
+  title: 'Suggest an idea', names: ideaFields, form: ideaForm, second: 'now', copy: 'Copy idea', copied: 'Idea',
+  intro: 'In class? Ask your teacher to send it. Leave out names, email addresses and your school.',
+  end: 'Opening the form shares these details with Google. Press Submit there to send your idea. We don’t ask who you are, so we can’t reply, and not every idea can be built. If the form is blocked, use Copy idea.',
+};
+
+// Nothing is recorded for an idea: it sends what's typed, the tool and its version.
+export function suggester({ tool, version }) {
+  return ideaForm && (() => review(IDEA, { tool, version }));
 }
 
 // No listeners or recording until the form is configured.
@@ -21,14 +38,15 @@ export function reporter({ tool, version, attribute, lesson, share }) {
   }, true);
   return () => {
     const context = lesson();
-    review({ tool, version, browser: browserFamily(), size: innerWidth + ' × ' + innerHeight,
+    review(PROBLEM, { tool, version, browser: browserFamily(), size: innerWidth + ' × ' + innerHeight,
       lesson: context?.title, step: context?.step, error }, commands.list(), share);
   };
 }
 
-function review(details, recent, share) {
+// Without share, there's no offer to include a link to their work.
+function review(kind, details, recent = [], share = null) {
   const dialog = document.createElement('dialog');
-  dialog.setAttribute('aria-label', 'Report a problem');
+  dialog.setAttribute('aria-label', kind.title);
   dialog.className = 'problem-report';
   // Static markup only. All variable content is set through textContent or value.
   dialog.innerHTML = `
@@ -53,10 +71,10 @@ function review(details, recent, share) {
       .problem-report :focus-visible { outline:3px solid #2775bf; outline-offset:2px }
     </style>
     <section>
-      <h2>Report a problem</h2>
-      <p>In class? Ask your teacher to send it. Leave out names and email addresses.</p>
-      <label>What were you trying to do?<textarea rows="2" name="goal" autofocus></textarea></label>
-      <label>What happened instead?<textarea rows="2" name="result"></textarea></label>
+      <h2>${kind.title}</h2>
+      <p>${kind.intro}</p>
+      <label>${kind.names.goal}<textarea rows="2" name="goal" autofocus></textarea></label>
+      <label>${kind.names[kind.second]}<textarea rows="2" name="${kind.second}"></textarea></label>
       <div class="tags"><strong>Details to include</strong> · Press × to leave anything out.<br></div>
       <div class="tags" hidden><strong>Last few things pressed</strong><br></div>
       <div class="work">
@@ -68,24 +86,25 @@ function review(details, recent, share) {
           <details hidden><summary>See the full link</summary><textarea aria-label="Full link" readonly rows="3"></textarea></details>
         </div>
       </div>
-      <p>Opening the form shares these details with Google. Press Submit there to send the report. If it’s blocked, use Copy report.</p>
+      <p>${kind.end}</p>
       <p role="status"></p>
-      <textarea aria-label="Report to copy" rows="5" readonly hidden></textarea>
+      <textarea aria-label="${kind.copied} to copy" rows="5" readonly hidden></textarea>
     </section>
-    <footer><button>Cancel</button><button>Copy report</button><button>Open Google Form</button></footer>`;
+    <footer><button>Cancel</button><button>${kind.copy}</button><button>Open Google Form</button></footer>`;
   const find = selector => dialog.querySelector(selector);
   const [cancel, copy, open] = dialog.querySelectorAll('footer button');
   const [tags, presses] = dialog.querySelectorAll('.tags');
-  const [goal, result, full, backup] = dialog.querySelectorAll('textarea');
+  const [goal, second, full, backup] = dialog.querySelectorAll('textarea');
   const [include, paste, url] = dialog.querySelectorAll('input');
   const status = find('[role=status]');
+  if (!share) find('.work').remove(); // its boxes stay unticked
   let generated = '', request = 0, pending = false;
 
   function removable(parent, key, value, remove) {
     if (!value) return;
     const button = document.createElement('button');
     button.textContent = (key === 'step' ? 'Step ' : '') + value + ' ×';
-    button.setAttribute('aria-label', 'Remove ' + fields[key] + ' ' + value);
+    button.setAttribute('aria-label', 'Remove ' + kind.names[key] + ' ' + value);
     button.onclick = () => {
       remove();
       button.remove();
@@ -100,7 +119,7 @@ function review(details, recent, share) {
 
   function snapshot() {
     const work = include.checked ? (paste.checked ? url.value.trim() : generated) : '';
-    return report(form, { ...details, goal: goal.value, result: result.value, recent: recent.filter(Boolean).join(' → '), work });
+    return report(kind.form, { ...details, goal: goal.value, [kind.second]: second.value, recent: recent.filter(Boolean).join(' → '), work }, kind.names);
   }
   function refresh() {
     backup.hidden = true;
@@ -110,9 +129,9 @@ function review(details, recent, share) {
     open.disabled = pending || invalid || !text || !href || !navigator.onLine;
     status.textContent = pending ? 'Making a link…'
       : invalid ? 'Paste a Drive or OneDrive link, or untick Include a link to my work.'
-      : !navigator.onLine ? 'You’re offline. Copy the report and save it to send later.'
-      : !href ? 'Too long for the form link. Copy the full report or remove a detail.'
-      : !text ? 'Add a detail to report.' : '';
+      : !navigator.onLine ? 'You’re offline. Copy it and save it to send later.'
+      : !href ? 'Too long for the form link. Copy it all, or remove a detail.'
+      : !text ? 'Add a detail to send.' : '';
   }
   async function chooseWork() {
     const id = ++request;
@@ -147,13 +166,13 @@ function review(details, recent, share) {
     if (!text) return refresh();
     try {
       await navigator.clipboard.writeText(text);
-      if (text === snapshot().text) status.textContent = pending ? 'Copied without the link. Copy again when it’s ready.' : 'Report copied.';
+      if (text === snapshot().text) status.textContent = pending ? 'Copied without the link. Copy again when it’s ready.' : kind.copied + ' copied.';
     } catch {
       backup.value = snapshot().text;
       backup.hidden = false;
       backup.focus();
       backup.select();
-      status.textContent = 'Press Ctrl+C or Command+C to copy the selected report.';
+      status.textContent = 'Press Ctrl+C or Command+C to copy the selected text.';
     }
   };
   open.onclick = () => {

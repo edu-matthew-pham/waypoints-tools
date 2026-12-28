@@ -17,7 +17,7 @@ import { embed } from './embed.js';
 import { checkInContext } from './edu/checkin.js';
 import { checkInLink } from '../../progress/link.js';
 import { parseSource, loadStarter, loadRef, solutionRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
-import { reporter } from '../../shared/report/window.js';
+import { reporter, suggester } from '../../shared/report/window.js';
 import { VERSION } from './version.js';
 import { startTutorial } from './ui/tutorial-panel.js';
 import { sheetText } from './core/sheet-text.js';
@@ -67,6 +67,7 @@ const tutorialLink = tutorialUrl(QS, location.href);
 const STORE_KEY = storeKeyFor(location.search, location.href); // ?store=, then a tutorial, then ?sample=, else the playground
 const reportProblem = reporter({ tool: 'App Builder', version: VERSION, attribute: 'data-ab', lesson: () => tutorial?.reportLesson(),
   share: async () => canShareByLink(S.project) && 'https://tools.learningwaypoints.com/app-builder/#open=' + await encodeApp(withoutAddresses(S.project)) }); // never a Google Sheet's address
+const suggestIdea = suggester({ tool: 'App Builder', version: VERSION }); // not offered in a locked lesson
 let tutorial = null; // the step card, once loaded
 const store = (fn) => { try { return fn(localStorage); } catch { return null; } };
 S.storeKey = STORE_KEY;
@@ -230,6 +231,7 @@ function renderTop() {
         title: 'For teachers: what App Builder is, example apps to open, and how students learn it',
       }, h('span', {}, 'For teachers'), h('small', {}, 'Examples and how students learn it'))] : []),
       ...reportItems,
+      ...(suggestIdea && !S.locked ? [menuItem({ 'data-ab': 'suggest-idea', onclick: () => queueMicrotask(suggestIdea) }, 'Suggest an idea')] : []),
     ];
   }, { atEnd: true });
   const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, and Create with text / AI', () => [
@@ -278,13 +280,16 @@ function openExtensions() {
     }));
   };
   draw();
+  const ideaBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'ext-idea' }, 'Suggest an idea');
   const body = h('div', {},
     h('p', { class: 'muted small' }, 'Turn on optional packs for this app. They stay off for beginners and only add blocks when switched on.'),
     list,
-    h('p', { class: 'muted small' }, 'Planned next: Pattern Trainer (image/pose/sound AI models), Web Serial (micro:bit/Pico sensors), Maps and Web Data.'));
+    h('p', { class: 'muted small' }, 'Planned next: Pattern Trainer (image/pose/sound AI models), Web Serial (micro:bit/Pico sensors), Maps and Web Data.'),
+    suggestIdea && !S.locked ? h('p', { class: 'ext-idea' }, 'Can’t find what you need? ', ideaBtn) : null);
   const doneBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'ext-done' }, 'Done');
   const { close } = modal('Extensions', body, doneBtn);
   doneBtn.addEventListener('click', close);
+  ideaBtn.addEventListener('click', () => { close(); suggestIdea(); });
 }
 // no confirm() in some hosts: ask by pressing twice within 4 seconds
 let armed = 0;
