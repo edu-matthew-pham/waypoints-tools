@@ -25,7 +25,10 @@ function behaviourLine(b) {
   return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ') || 'none'}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
 }
 
+const PRINT_SAID = ' (you can add `: title = "Tax invoice {number}", from = "Sparky Electrical\\nABN 00 000 000 000", to = "{customer}\\n{address}", date = asDate(today()), columns = "what, cost", money = "cost", totals = "GST: {asMoney(gst)}\\nTotal: {asMoney(total)}", note = "Please pay within 14 days"`, or `logo`)';
 function sampleTemplate(entry) {
+  if (entry.text === 'Print {table}: {options}') return `Print {table}${PRINT_SAID}`;
+  if (entry.text === 'Print {target}: {options}') return 'Print {target} (with the same settings as Print {table})';
   if (entry.once) return `${ONCE} {condition} (in front of a condition, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
@@ -76,6 +79,7 @@ function valueLines(extensions) {
       '  - Its answer comes a moment later, so never use it on the next line. Under `## OrderList finished`, use `OrderList.result`. For rows, put `### For each row in OrderList.result` under that, with `- Add row to orders: item = row.item, need = row.need` (after `- Clear orders`). Always write `## OrderList failed` as well, and say something in the app.',
       '  - It gets values and gives one back: a number, text, true or false, a list, or a list of rows. It can\u2019t see or change the screen, use the internet, ask with input(), or run for more than 5 seconds. Python has its own modules, such as math, datetime and statistics, but not numpy or pandas.',
     ] : []),
+    ...(extensions.includes('export') ? ['- For an invoice, a quote, a receipt or a report, use `Print` with settings, never extra rows for the totals. `Print LinesTable`, with the name of a Table, Cards or List, prints only the rows it is showing, so filter it to one customer first. `Print lines`, with the name of a table, prints every row. Put `\\n` between lines. Work out each total first, and write `Name: amount` for each line of `totals`. Money columns go in `money`. Ask people for their business name, ABN and how to pay, and keep them in remembered variables.'] : []),
     ...(extensions.includes('maps') ? ['- A `map` shows a pin for each row of its table: `FindsMap: map; x: 24; y: 80; width: 460; height: 320; shows: finds; titleField: "name"`, where finds has the number columns lat and lon. It shows every pin by itself. `## FindsMap clicked` gives `FindsMap.clickedLat` and `FindsMap.clickedLon`, for putting something where someone tapped. `Find location` answers later: use `Location.lat` and `Location.lon` under `## Location found`, and always give another way, as people can say no.'] : []),
   ];
 }

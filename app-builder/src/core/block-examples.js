@@ -200,6 +200,8 @@ export const EXAMPLES = {
     [{ type: 'exportXlsx', tables: '"songs"' }, 'Export Excel "songs"'],
     [{ type: 'exportBackup' }, 'Export backup'],
     [{ type: 'importBackup' }, 'Import backup'],
-    [{ type: 'printTable', table: 'songs' }, 'Print songs'],
+    [{ type: 'printTable', table: 'songs', options: {} }, 'Print songs'],
+    [{ type: 'printTable', table: 'songs', options: { title: '"Song list"', from: '"Westside Music"', totals: '"Songs: {count(songs)}"' } }, 'Print songs: title = "Song list", from = "Westside Music", totals = "Songs: {count(songs)}"'],
+    [{ type: 'printShown', target: 'Results', options: { title: '"What I found"' } }, 'Print Results: title = "What I found"'],
   ],
 };

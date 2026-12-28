@@ -1,6 +1,7 @@
 import { COMPONENTS, tabNames } from './components.js';
 import { SERVICE_NAMES, WEB_OPTIONS } from './web-data.js';
 import { emailLink, callLink, textLink } from './contact-links.js';
+import { PRINT_SETTINGS } from './print-page.js';
 import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
@@ -52,6 +53,7 @@ const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def }
 // { instrument: '"Piano"' }, as Add row keeps a value for each field. help: a line for each; pick: names to choose from
 const options = (help, pick = {}) => ({ name: 'options', type: 'fields', names: Object.keys(help), helps: help, pick });
 const given = (v) => (String(v ?? '').trim() === '' ? '' : v);
+const printSettings = (rt, ctx, p) => Object.fromEntries(Object.entries(p.options || {}).filter(([, v]) => given(v)).map(([k, v]) => [k, k === 'logo' ? rt.evalExpr(v, ctx) : fmt(rt.evalExpr(v, ctx))]));
 // a default that names the clicked item of the screen's first List or Table (Results.clickedItem.picture), or else
 // the fallback; LIST stands for the object's name
 const clickedDefault = (name, field, fallback) => ({ ...expr(name, `LIST.clickedItem.${field}`), fallback });
@@ -1065,10 +1067,16 @@ export const ACTIONS = {
     run: (rt) => rt.importBackup(),
   },
   printTable: {
-    category: 'Export', label: 'Print table {table}', text: 'Print {table}',
-    params: [{ name: 'table', type: 'table' }],
-    help: 'Opens a clean printable view of the table.',
-    run: (rt, ctx, p) => rt.printTable(p.table),
+    category: 'Export', label: 'Print table {table} {options}', text: 'Print {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options(PRINT_SETTINGS)],
+    help: 'Opens the table ready to print or save as a PDF. With a title, from, to and totals it\u2019s an invoice, a quote or a receipt.',
+    run: (rt, ctx, p) => rt.printTable(p.table, printSettings(rt, ctx, p)),
+  },
+  printShown: {
+    category: 'Object', label: 'Print the rows {target} shows {options}', text: 'Print {target}: {options}',
+    params: [obj({ kinds: ['table', 'repeater', 'list'] }), options(PRINT_SETTINGS)],
+    help: 'Prints only the rows a Table, Cards or List is showing, so a filtered one prints one customer\u2019s lines. The settings are the same as printing a table.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.printShown(inst, printSettings(rt, c, p))),
   },
 };
 

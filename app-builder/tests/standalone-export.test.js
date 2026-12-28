@@ -16,7 +16,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 495 KB since 2.48.0: about 30 KB for the map, speech, opening files and data from websites
   // 510 KB since 2.50.0: about 12 KB for code parts and the sealed place they run in. Python itself (10 MB) isn't in the file
   // 550 KB since 2.53.0: about 28 KB for the Code box and its web pages, 12 of them for saying Python's slips in plain words
-  assert.ok(shellHtml.length < 550_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 560 KB since 2.57.0: about 6 KB for printing an invoice or a report
+  assert.ok(shellHtml.length < 560_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

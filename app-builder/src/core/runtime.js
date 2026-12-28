@@ -12,6 +12,7 @@ import { meant } from '../../../event-core/names.js';
 import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
+import { columnsFor, printPage } from './print-page.js';
 import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
 import { CLOSEST, placeOf } from './geo.js';
 import { webProblem } from './web-data.js';
@@ -1033,12 +1034,21 @@ export class Runtime extends EventRuntime {
     this.fire('backupRestored', {});
     return res;
   }
-  printTable(tableName) {
-    const rows = this.tableOf(tableName);
-    const fields = this.fieldsOf(tableName).map((f) => f.name);
-    const html = tableToPrintHtml(`${this.project.name || 'App'} — ${tableName}`, fields, rows);
+  // settings: from the line, already worked out (print-page.js). None: the plain table
+  printTable(tableName, settings = {}, rows = this.tableOf(tableName)) {
+    const all = this.fieldsOf(tableName), { columns, money, ...rest } = settings;
+    const picked = columnsFor(all, columns, 'columns'), fields = picked.length ? picked : all, styled = Object.keys(settings).some((k) => k !== 'columns');
+    const html = styled
+      ? printPage({ ...rest, app: this.project.name, fields, rows, money: columnsFor(all, money, 'money').map((f) => f.name), pictureUrl: (v) => String(this.hooks.pictureUrl?.(v) ?? v) })
+      : tableToPrintHtml(`${this.project.name || 'App'} — ${tableName}`, fields.map((f) => f.name), rows);
     this.lastPrint = { table: tableName, html };
     this.hooks.print?.(html);
+  }
+  printShown(inst, settings = {}) {
+    const { source } = inst.props;
+    if (!this.tables.has(source)) throw new ExprError(`${inst.object} isn't showing a table, so there are no rows to print`);
+    const shown = inst.kind === 'table' ? String(inst.props.columns || '').split(',').map((c) => c.trim()).filter((c) => this.fieldsOf(source).some((f) => f.name === c)).join(', ') : '';
+    this.printTable(source, { ...settings, ...(settings.columns || !shown ? {} : { columns: shown }) }, this.viewItems(inst));
   }
   // ---------- the person's own AI chat (ai-chat.js) ----------
   // the values a column that links to another table can have: { pages: ['S01', …] }

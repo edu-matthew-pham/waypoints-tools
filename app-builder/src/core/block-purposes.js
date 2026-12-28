@@ -227,5 +227,6 @@ export const BLOCK_PURPOSE = {
   "exportBackup": "screens",
   "importBackup": "screens",
   "onBackupRestored": "screens",
-  "printTable": "screens"
+  "printTable": "screens",
+  "printShown": "screens"
 };
