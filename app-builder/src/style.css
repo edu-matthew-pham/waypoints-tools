@@ -2085,6 +2085,6 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .sns-msg { flex: none; margin: 0; padding: 6px 8px; border-radius: 8px; background: var(--kon); font-size: 13.5px; } .sns-msg:empty { display: none; }
 .sns-link { color: var(--kmark); font-weight: 600; }
 .sns-body { flex: 1 1 0; min-height: 0; overflow: auto; }
-.sns-row { display: flex; align-items: center; gap: 8px; min-height: 30px; border-bottom: 1px solid var(--kline); } .sns-row > span { flex: 1 1 42%; } .sns-row input { flex: 1 1 40%; min-width: 60px; accent-color: var(--kmark); }
+.sns-row { display: flex; align-items: center; gap: 8px; min-height: 26px; border-bottom: 1px solid var(--kline); } .sns-row > span { flex: 1 1 42%; } .sns-row input { flex: 1 1 40%; min-width: 60px; accent-color: var(--kmark); }
 .sns-val { min-width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.sns-press { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; } .sns-lights { color: var(--kdim); }
+.sns-press { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; } .sns-lights { color: var(--kdim); }

@@ -10,9 +10,9 @@ export default {
 
 - event text: 3
 - size: phone
-- extension sensors
 - extension charts
 - extension export
+- extension sensors
 - variable limit = 5 (remembered)
 - variable gap = 60 (remembered)
 - variable adjust = 0 (remembered)
@@ -52,7 +52,7 @@ export default {
 # Screen Now
 
 - MainMenu: menu; x: 0; y: 0; width: 390; height: 48; screens: "Now, Records, Settings"; every screen: yes
-- RoomBit: micro:bit; x: 16; y: 462; width: 358; height: 236; every screen: yes
+- RoomBit: micro:bit; x: 16; y: 446; width: 358; height: 250; every screen: yes
 - NowText: formatted text "# –"; x: 16; y: 64; width: 358; height: 72
 - StateText: text ""; x: 16; y: 146; width: 358; height: 52
 - CheckButton: button "I checked it"; x: 16; y: 206; width: 358; height: 48
@@ -80,8 +80,8 @@ export default {
 # Screen Records
 
 - ReadingsChart: chart; x: 16; y: 60; width: 358; height: 170; shows: readings; chartType: "line"; xField: "time"; yField: "degrees"
-- ReadingsTable: table; x: 16; y: 240; width: 358; height: 160; shows: readings
-- SaveFileButton: button "Save as a spreadsheet"; x: 16; y: 408; width: 358; height: 44
+- ReadingsTable: table; x: 16; y: 240; width: 358; height: 148; shows: readings
+- SaveFileButton: button "Save as a spreadsheet"; x: 16; y: 396; width: 358; height: 42
 
 ## SaveFileButton clicked
 - Export CSV readings
@@ -94,7 +94,7 @@ export default {
 - GapInput: text input; label: "Write it down every (seconds)"; takes: "number"; x: 16; y: 150; width: 358; height: 66
 - AdjustInput: text input; label: "Add to every reading (°C)"; takes: "number"; x: 16; y: 230; width: 358; height: 66
 - AdjustText: text "A micro:bit measures its own chip, so it reads a little high. Check it against a thermometer, then write the difference here, such as -3."; x: 16; y: 302; width: 358; height: 80
-- SaveButton: button "Save"; x: 16; y: 396; width: 358; height: 48
+- SaveButton: button "Save"; x: 16; y: 390; width: 358; height: 46
 
 ## Screen starts
 - LimitInput.text = limit
