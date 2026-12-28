@@ -2,7 +2,7 @@
 // (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, addFieldsText, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, signsIn, soundProject, ROW } from '../src/core/supabase.js';
+import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, signsIn, soundProject, ROW } from '../src/core/supabase.js';
 import { Account, SupabaseProblem } from '../src/supabase-client.js';
 import { OnlineData, canSignIn } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
@@ -81,7 +81,7 @@ test('new fields get a column of their own, and renamed ones keep theirs', () =>
   assert.deepEqual(log.source.columns, { title: 'book', pages: 'pages' });
   log.table.fields.push({ name: 'book', type: 'text' });
   assert.deepEqual(newColumns(log), { book: 'book_2' });
-  assert.match(addFieldsText(log), /add column if not exists "book_2" text/);
+  assert.match(changeText(log), /add column if not exists "book_2" text/);
 });
 test('the line for a forgotten password can’t be broken out of', () => {
   const sql = newPasswordText("o'x@example.com\n; drop table x", "a'b");
@@ -106,6 +106,33 @@ test('the rules check passes only the rules App Builder wrote', () => {
   assert.match(rulesProblem(answer(), 'log', ['book', 'stars']), /doesn’t have stars/);
 });
 
+test('each kind of sharing has its own rules, and Check it tells them apart', () => {
+  const now = { can_change: ['book', 'pages'] }, open = (...which) => answer().rules.map((r) => (which.includes(r.for) ? { ...r, using: 'true', ...(r.check && r.for === 'UPDATE' ? { check: 'true' } : {}) } : r));
+  const own = answer({ rules: open('SELECT') }), all = answer({ rules: open('SELECT', 'UPDATE', 'DELETE'), ...now }), says = (a, share) => rulesProblem(a, 'log', ['book', 'pages'], share);
+  assert.equal(says(own, 'own'), ''); assert.equal(says(all, 'all'), '');
+  assert.match(says(own, ''), /for “Shared, edit your own”, and this table is set to “Private”/);
+  assert.match(says(answer(), 'own'), /for “Private”/); assert.match(says(all, 'own'), /edit each other’s/);
+  assert.match(says(answer({ rules: open('SELECT', 'DELETE') }), 'own'), /aren’t the ones/);
+  assert.match(says({ ...all, can_change: ['_row_owner', 'book', 'pages'] }, 'all'), /who a row in log belongs to/);
+  assert.match(says({ ...all, can_change: ['book'] }, 'all'), /can’t change pages/);
+  assert.match(says({ ...all, can_change: undefined }, 'all'), /can’t change/); // the checker from before sharing
+});
+test('setup text for shared tables: anyone reads, adding is always in your own name', () => {
+  const own = setupText(book(), 'club', 'own'), all = setupText(book(), 'club', 'all');
+  for (const sql of [own, all]) { assert.match(sql, /"read all"[^\n]+using \(true\)/); assert.match(sql, /"add own"[^\n]+with check \(\(select auth\.uid\(\)\)/); assert.ok(!/create policy[^\n]+ to (anon|public)\b/.test(sql)); }
+  assert.equal(own.match(/using \(true\)/g).length, 1); assert.equal(all.match(/using \(true\)/g).length, 3);
+  assert.match(all, /grant update \("book", "pages"\)/); assert.ok(!/grant [^\n]*update,/.test(all));
+});
+test('a shared table can change who edits, and never becomes private, or the other way round', () => {
+  const p = app(), log = p.variables[0];
+  assert.throws(() => changeParts(log, 'own')); assert.deepEqual(changeParts(log), []);
+  log.source.share = 'own'; assert.equal(shareOf(log), 'own'); assert.throws(() => changeParts(log, ''));
+  log.table.fields.push({ name: 'stars', type: 'number' });
+  const sql = changeText(log, 'all');
+  assert.match(sql, /add column if not exists "stars"/); assert.match(sql, /grant update \("book", "pages", "stars"\)/); assert.match(sql, /revoke update/);
+  log.source.share = 'all'; assert.match(changeText(log), /grant update \("stars"\)/); assert.ok(!/policy/.test(changeText(log).split('create or replace')[0]));
+  assert.ok(soundTable(log.source)); assert.ok(!soundTable({ ...log.source, share: 'everyone' }));
+});
 test('changes are worked out row by row', () => {
   const s = app().variables[0].source, a = newRowId(), b = newRowId();
   assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
@@ -135,8 +162,8 @@ function project(rows = []) {
     if (u.pathname.startsWith('/auth/')) return reply(200, {});
     if (u.pathname.endsWith('/waypoints_rules')) return reply(200, p.answer || answer());
     if (!who) return reply(401, { code: '42501', message: 'permission denied' });
-    const eq = u.searchParams.get('_row_id'), hit = (r) => r.owner === who && (!eq || eq.includes(r._row_id));
-    if (method === 'GET') return reply(200, p.rows.filter(hit).reverse());
+    const eq = u.searchParams.get('_row_id'), mayDo = (r) => r.owner === who || p.share === 'all' || (p.share && method === 'GET'), hit = (r) => mayDo(r) && (!eq || eq.includes(r._row_id));
+    if (method === 'GET') return reply(200, p.rows.filter(hit).map((r) => ({ ...r, _row_owner: r.owner })).reverse());
     if (p.refuse?.(method, b)) return reply(400, { code: '23514', message: 'too long' });
     if (method === 'POST') { p.rows.push(...b.map((r) => ({ ...r, owner: who }))); return reply(201); }
     if (method === 'PATCH') { const got = p.rows.filter(hit); got.forEach((r) => Object.assign(r, b)); return reply(200, got); }
@@ -145,9 +172,10 @@ function project(rows = []) {
   p.account = () => new Account({ address: ADDRESS, key: KEY }, { fetch: p.fetch, now: () => p.clock, tab: p.tab, kept: p.kept });
   return p;
 }
-async function running(p, { who = 'ana', events = [], checkRules = false } = {}) {
+async function running(p, { who = 'ana', events = [], checkRules = null, share } = {}) {
   const project1 = app(), account = p.account(), out = { signedOut: 0 };
   project1.screens[0].events = events;
+  if (share) project1.variables[0].source.share = share;
   if (who) await account.signIn(who + '@example.com', 'x');
   const online = new OnlineData({ signIn: true, checkRules, account: () => account, now: () => p.clock, onSignedOut: () => { out.signedOut++; } });
   const rt = new Runtime(online.prepare(project1), { hooks: { canChange: (t) => online.canChange(t), tableChanged: (t) => online.changed(t), refreshTable: (t) => online.refresh(t) } });
@@ -199,6 +227,26 @@ test('each person gets only their own rows, and their changes are saved', async 
   assert.equal(p.rows.find((r) => r.owner === 'ben').pages, 2);
   assert.match(t.online.view('Log').text, /^Saved /);
 });
+test('a shared table: everyone’s rows, and someone else’s goes back where it was', async () => {
+  const p = project([row(1, { owner: 'ben' }), row(2), row(3, { owner: 'ben' })]); p.share = 'own';
+  const t = await running(p, { share: 'own' }), n = p.calls.length;
+  assert.deepEqual(t.log().map((r) => r.book), ['B1', 'B2', 'B3']);
+  t.act({ type: 'tableSet', table: 'Log', index: '2', field: 'pages', value: '99' });
+  t.act({ type: 'tableRemove', table: 'Log', index: '0' }); await t.save();
+  assert.deepEqual(t.log().map((r) => [r.book, r.pages]), [['B1', 1], ['B2', 2], ['B3', 3]]);
+  assert.equal(p.calls.length, n); // it isn't sent: Supabase would say fine and do nothing
+  assert.match(t.online.view('Log').text, /Someone else added that/);
+  t.act({ type: 'tableRemove', table: 'Log', index: '1' }); await t.save();
+  assert.deepEqual(p.rows.map((r) => r.book), ['B1', 'B3']); assert.match(t.online.view('Log').text, /^Saved/);
+});
+test('a shared table people may edit together', async () => {
+  const p = project([row(1, { owner: 'ben' }), row(2)]); p.share = 'all';
+  const t = await running(p, { share: 'all' });
+  t.act({ type: 'tableSet', table: 'Log', index: '0', field: 'pages', value: '99' }); await t.save();
+  assert.equal(p.rows[0].pages, 99); assert.equal(p.rows[0].owner, 'ben');
+  t.act({ type: 'tableRemove', table: 'Log', index: '0' }); await t.save();
+  assert.deepEqual(p.rows.map((r) => r.book), ['B2']);
+});
 test('offline, a change stays on the screen and is sent later', async () => {
   const p = project([row(1)]), t = await running(p);
   p.down = true;
@@ -239,7 +287,7 @@ test('someone else signing in in another tab: nothing is sent as them', async ()
 });
 test('changed rules are reported to the maker', async () => {
   const p = project([]); p.answer = answer({ locked: false });
-  const t = await running(p, { checkRules: true });
+  const t = await running(p, { checkRules: rulesProblem });
   assert.match(t.online.problems().join(), /switched off/);
 });
 
@@ -258,6 +306,9 @@ test('links never carry the project, and exports of the event text say only that
   assert.match(text, /own rows, from Supabase/);
   assert.ok(!text.includes('abcdefghijklmnopqrst') && !text.includes('sb_publishable'));
   for (const said of [buildAppSpec(p), buildHandoffPrompt(p), buildCreatePrompt({ mode: 'edit', currentProject: p }), JSON.stringify(withoutAddresses(p))]) assert.ok(!/abcdefghijklmnopqrst|sb_publishable/.test(typeof said === 'string' ? said : JSON.stringify(said)));
+  const shared = app(); shared.variables[0].source.share = 'all';
+  const heard = readEventText(eventText(shared)); assert.match(eventText(shared), /shared rows, from Supabase/);
+  keepSources(heard.project, shared); assert.equal(heard.project.variables.find((v) => v.name === 'Log').source.share, 'all');
   const read = readEventText(text), project1 = read.project || read;
   assert.equal(project1.variables.find((v) => v.name === 'Log').source.kind, 'supabase');
   keepSources(project1, p);

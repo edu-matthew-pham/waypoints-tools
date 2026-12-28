@@ -18,13 +18,15 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 // ---------- Supabase: its own software, or a stand-in that keeps each person's rows apart ----------
 const psql = (text) => execSync(`${PSQL} -v ON_ERROR_STOP=1 -qAt`, { input: text, encoding: 'utf8' }).trim();
 const mine = '(( SELECT auth.uid() AS uid) = _row_owner)', rule = (f, ...sides) => ({ for: f, to: ['authenticated'], ...Object.fromEntries(sides.map((s) => [s, mine])) });
+const open = (r, yes) => (yes ? { ...r, ...(r.using ? { using: 'true' } : {}), ...(r.check ? { check: 'true' } : {}) } : r);
 function standIn() {
-  const s = { signUps: true, columns: null, people: new Map(), rows: [], open: false };
+  const s = { signUps: true, columns: null, people: new Map(), rows: [], open: false, share: '' };
   const fail = (status, code) => ({ status, body: { code, error_code: code, message: code } });
   return {
     sql(text) {
       if (/create table/.test(text)) s.columns = ['_row_id', '_row_owner', '_row_added', ...[...text.matchAll(/^ {2}"(\w+)" (?:text|double precision|jsonb)/gm)].map((m) => m[1])];
       for (const m of text.matchAll(/add column if not exists "(\w+)"/g)) s.columns.push(m[1]);
+      if (/create policy/.test(text)) s.share = /"change all" on [^\n]+using/.test(text) ? 'all' : /"read all"/.test(text) || s.share ? 'own' : '';
       const pw = /crypt\('(.+?)'[^]*where email = '(.+?)'/.exec(text); if (pw) s.people.set(pw[2], pw[1]);
     },
     closeSignUps() { s.signUps = false; },
@@ -39,12 +41,13 @@ function standIn() {
       if (path === '/auth/v1/settings') return { status: 200, body: { disable_signup: !s.signUps } };
       if (path === '/auth/v1/user') { s.people.set(token, body.password); return { status: 200, body: {} }; }
       if (path.startsWith('/auth/')) return { status: 204 };
-      if (path.endsWith('/waypoints_rules')) return s.columns ? { status: 200, body: { locked: true, signed_out: false, columns: s.columns, rules: [rule('DELETE', 'using'), rule('INSERT', 'check'), { ...rule('SELECT', 'using'), ...(s.open ? { using: 'true' } : {}) }, rule('UPDATE', 'using', 'check')] } } : fail(404, 'PGRST202');
+      if (path.endsWith('/waypoints_rules')) return s.columns ? { status: 200, body: { locked: true, signed_out: false, columns: s.columns, can_change: s.columns.slice(s.share === 'all' ? 3 : 0), rules: [open(rule('DELETE', 'using'), s.share === 'all'), rule('INSERT', 'check'), open(rule('SELECT', 'using'), s.open || s.share), open(rule('UPDATE', 'using', 'check'), s.share === 'all')] } } : fail(404, 'PGRST202');
       if (!token) return fail(401, '42501');
-      const id = query.get('_row_id'), not = query.get('_row_owner')?.slice(4), sees = (r) => r.who === token || (s.open && method === 'GET'), hit = (r) => sees(r) && (!id || id.includes(r._row_id)) && 'id-' + r.who !== not;
+      const id = query.get('_row_id'), not = query.get('_row_owner')?.slice(4), sees = (r) => r.who === token || ((s.open || s.share) && method === 'GET') || s.share === 'all', hit = (r) => sees(r) && (!id || id.includes(r._row_id)) && 'id-' + r.who !== not;
+      if (method === 'PATCH' && s.share === 'all' && body._row_owner) return fail(403, '42501');
       if (method === 'POST' && body.some((r) => r._row_owner && r._row_owner !== 'id-' + token)) return fail(403, '42501');
       if (Object.values(body || {}).flat().some((x) => x && Object.values(x).some((v) => String(v).length > 10000))) return fail(400, '23514');
-      if (method === 'GET') return { status: 200, body: s.rows.filter(hit).reverse() };
+      if (method === 'GET') return { status: 200, body: s.rows.filter(hit).map((r) => ({ ...r, _row_owner: 'id-' + r.who })).reverse() };
       if (method === 'POST') { s.rows.push(...body.map((r) => ({ _row_added: '2026-12-28T00:00:00Z', ...r, who: token }))); return { status: 201 }; }
       if (method === 'PATCH') { const got = s.rows.filter(hit); got.forEach((r) => Object.assign(r, body)); return { status: 200, body: got }; }
       s.rows = s.rows.filter((r) => !hit(r)); return { status: 204 };
@@ -54,13 +57,13 @@ function standIn() {
 function realOne() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), head = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ role: 'service_role', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 });
   const admin = head + '.' + createHmac('sha256', SECRET).update(head).digest('base64url');
-  psql('drop table if exists public.reading_log; drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
+  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list; drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
   return {
     sql(text) { psql(text); execSync('sleep 1.5'); }, // PostgREST reads the new table a moment later
     closeSignUps() { this.closed = true; }, // the program here has them off already: its answer is changed, below
     loosen() { psql(`alter policy "read own" on public.reading_log using (true);`); },
     tighten() { psql(`alter policy "read own" on public.reading_log using ((select auth.uid()) = _row_owner);`); },
-    rows() { return Number(psql('select count(*) from public.reading_log;')); },
+    rows(table = 'reading_log') { return Number(psql(`select count(*) from public.${table};`)); },
     async person(email, password) {
       const r = await fetch(AUTH + '/admin/users', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + admin }, body: JSON.stringify({ email, password, email_confirm: true }) });
       assert.ok(r.ok, await r.text());
@@ -172,7 +175,7 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await p.click('.supa-dlg ' + at('risks') + ' summary'); await p.locator('.supa-dlg ' + at('risks')).scrollIntoViewIfNeeded(); await shot(p, 'risks');
   await p.click(at('keep'));
   assert.deepEqual((await saved())[1], { kind: 'supabase', table: 'reading_log', columns: { book: 'book', pages: 'pages' } });
-  assert.match(await p.textContent(at('table:readingLog')), /Kept in Supabase/); await shot(p, 'kept');
+  assert.match(await p.textContent(at('table:readingLog')), /Private/); await shot(p, 'kept');
   // the Table on the screen has the same choice in its Properties
   await p.click(ab('object:List')); assert.equal(await p.inputValue(ab('props-rows-from:readingLog')), 'supabase'); await shot(p, 'table-properties');
   await p.click(ab('props-to-supabase:readingLog')); await p.waitForSelector(at('connected'));
@@ -239,6 +242,51 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await p.click('.dlg .x, [data-ab="share-close"]').catch(() => p.keyboard.press('Escape'));
   db.loosen(); await p.click(ab('tab:run')); await p.waitForSelector(ab('signin'));
   await signIn(p, 'ana@example.com', 'made-up-ana-2');
-  await p.locator('.view-run ' + ab('online-problem'), { hasText: 'aren’t the ones App Builder wrote' }).waitFor(); await shot(p, 'rules-changed');
+  await p.locator('.view-run ' + ab('online-problem'), { hasText: 'People can see each other’s rows' }).waitFor(); await shot(p, 'rules-changed');
   for (const x of [p, q, f]) assert.deepEqual(x.errors || [], []);
+});
+
+test('a shared table: a book club’s list', async () => {
+  const db = PSQL ? realOne() : standIn(), net = { asked: [], down: false };
+  const p = await page({ view: [1300, 900], dpr: process.env.SHOTS ? 2 : 1 }); p.setDefaultTimeout(8000);
+  await connect(p, db, net);
+  await openApp(p);
+  const app = reading(); app.supabase = { address: ADDRESS, key: KEY }; app.name = 'Book club';
+  app.variables[0].name = 'clubList'; app.screens[0].objects.at(-1).instances[0].source = 'clubList';
+  for (const e of app.screens[0].events) for (const a of e.actions) if (a.table) a.table = 'clubList';
+  await loadProject(p, app); db.closeSignUps();
+  await db.person('ana@example.com', 'made-up-ana-1'); await db.person('ben@example.com', 'made-up-ben-1');
+  const source = () => p.evaluate(() => window.__app.S.project.variables[0].source), ready = () => p.waitForSelector(at('keep') + ':enabled');
+  const tries = async () => { await p.click(at('break-rules') + ' summary'); await p.fill(at('owner-password'), 'made-up-ana-1'); await p.fill(at('other-password'), 'made-up-ben-1'); await p.click(at('break')); await p.waitForSelector('.supa-tries'); await p.locator(at('tries')).scrollIntoViewIfNeeded(); return p.locator('.supa-tries li').allTextContents(); };
+
+  // the choice changes the setup text, and Check it won't take one kind for another
+  await p.selectOption(ab('rows-from:clubList'), 'supabase'); const secret = await p.textContent(at('copy-text'));
+  await p.check(at('share:own')); const shared = await p.textContent(at('copy-text')); assert.notEqual(shared, secret); await shot(p, 'share-choice');
+  db.sql(shared); await p.check(at('share:private')); await p.click(at('check')); await problem(p, /for “Shared, edit your own”/); assert.ok(await p.isDisabled(at('keep')));
+  await p.check(at('share:own')); await p.click(at('check')); await ready();
+  const own = await tries(); assert.match(own[0], /^• ben could see ana’s row/); assert.deepEqual(own.slice(1).map((t) => t[0]), ['✓', '✓', '✓', '✓']); await shot(p, 'share-own-tries');
+  await p.click(at('keep')); assert.deepEqual(await source(), { kind: 'supabase', table: 'club_list', columns: { book: 'book', pages: 'pages' }, share: 'own' });
+  assert.equal(await p.inputValue(ab('share:clubList')), 'own'); await shot(p, 'share-setting');
+
+  // Ana adds one. Ben sees it, and can't remove it
+  await p.click(ab('tab:run')); assert.match(await p.textContent(ab('signin')), /everyone who signs in can see/);
+  await signIn(p, 'ana@example.com', 'made-up-ana-1'); await says(p, /^Updated/); await p.fill(SEEN('.stage input'), 'Paper Kite'); await press(p, 'Add'); await says(p, /^Saved/);
+  await p.click(ab('sign-out')); await signIn(p, 'ben@example.com', 'made-up-ben-1'); await says(p, /^Updated/); await shows(p, ['Paper Kite 10']);
+  await press(p, 'Drop'); await says(p, /Someone else added that/); await shows(p, ['Paper Kite 10']); await shot(p, 'share-refused');
+  await p.click(ab('sign-out')); await p.waitForSelector(ab('signin')); await p.click(ab('tab:design'));
+
+  // changing who can edit: nothing changes until the rules have
+  await p.selectOption(ab('share:clubList'), 'all'); assert.equal(await p.inputValue(ab('share:clubList')), 'own');
+  await p.click(at('check')); await problem(p, /for “Shared, edit your own”/); await shot(p, 'share-change');
+  db.sql(await p.textContent(at('copy-text'))); await p.click(at('check')); await ready();
+  const all = await tries(); assert.deepEqual(all.map((t) => t[0]), ['•', '•', '✓', '•', '✓', '✓'], all.join()); assert.match(all[2], /make ana’s row their own/); await shot(p, 'share-all-tries');
+  await p.click(at('keep')); assert.equal((await source()).share, 'all');
+  await p.click(ab('tab:run')); await signIn(p, 'ben@example.com', 'made-up-ben-1'); await says(p, /^Updated/); await shows(p, ['Paper Kite 10']);
+  await press(p, 'More'); await says(p, /^Saved/); await shows(p, ['Paper Kite 15']); await press(p, 'Drop'); await says(p, /^Saved/); await shows(p, []);
+  await p.click(ab('sign-out')); await p.waitForSelector(ab('signin')); await p.click(ab('tab:design'));
+
+  // private again is a new table, and it says why
+  await p.selectOption(ab('share:clubList'), ''); assert.equal(await p.inputValue(at('name')), 'club_list_private'); assert.match(await p.textContent(at('new-table')), /new, empty table/); await shot(p, 'share-new-table');
+  await p.click(at('close')); assert.equal((await source()).share, 'all');
+  assert.deepEqual(p.errors || [], []);
 });

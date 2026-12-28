@@ -23,7 +23,7 @@ import { validateHead } from '../core/pattern-model.js';
 import { nowText, liveTable, rememberStore } from '../run-engine.js';
 import { openOnlineSetup } from '../ui/online-setup.js';
 import { useSource, isOnline, isConnected, isSheet } from '../core/online-source.js';
-import { isOwn, projectOf, newColumns } from '../core/supabase.js';
+import { isOwn, projectOf, newColumns, SHARES, shareOf } from '../core/supabase.js';
 import { openTableSetup } from '../ui/supabase-setup.js';
 import { forgetCopies } from '../online-loader.js';
 import { newEvent } from '../core/project.js';
@@ -479,9 +479,13 @@ export function rowsFrom(v, { short = false } = {}) {
   } }, h('option', { value: 'app', selected: !online }, 'This app'),
   sheets ? h('option', { value: 'sheet', selected: isSheet(v) }, 'A Google Sheet') : null,
   supabase ? h('option', { value: 'supabase', selected: own }, 'Supabase') : null);
+  // the rules are in Supabase, so choosing another opens its window, and nothing changes until they've been checked
+  const who = own && ready ? h('select', { class: 'ctl', 'data-ab': id('share'), 'aria-label': `Who can use the rows of ${name}`, onchange: () => { const to = who.value; who.value = shareOf(v); openTableSetup(name, { share: to }); } },
+    ...Object.entries(SHARES).map(([value, s]) => h('option', { value, selected: value === shareOf(v) }, s.label))) : null;
   const warn = (text, what) => h('p', { class: 'online-warn small', 'data-ab': what ? id(what) : null }, text);
   return h('div', { class: 'rows-from' },
     h('label', {}, 'Rows come from ', pick),
+    who ? h('label', {}, 'Who can use them ', who) : null,
     online ? h('div', { class: 'rows-from-btns' },
       h('button', { class: 'btn small' + (ready && !missing.length ? '' : ' primary'), type: 'button', 'data-ab': id('online-setup'), onclick: setUp[now] }, own && ready ? (missing.length ? 'Add the new fields…' : 'Check…') : 'Set up…'),
       own ? h('button', { class: 'btn small', type: 'button', 'data-ab': id('to-supabase'), onclick: () => hooks.openSupabase() }, 'Supabase settings') : null,
@@ -489,7 +493,7 @@ export function rowsFrom(v, { short = false } = {}) {
     missing.length ? warn(`${missing.join(' and ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} in Supabase yet, so nothing there is saved.`, 'not-there') : null,
     online && !ready ? warn(own ? 'It isn’t set up in Supabase yet, so the app shows the example rows.' : 'No sheet is connected yet, so the app shows the example rows.') : null,
     own && ready && !projectOf(S.project) ? warn('No Supabase project is connected, so the app shows the example rows. Choose Supabase settings.') : null,
-    short ? null : h('p', { class: 'muted small' }, own ? 'People sign in. Each person sees and changes only their own rows, on any device.' : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
+    short ? null : h('p', { class: 'muted small' }, own ? `People sign in. ${SHARES[shareOf(v)].says}` : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
     ready && !own && !short ? warn('Anyone who uses your app can open the whole spreadsheet, every tab and column.') : null);
 }
 

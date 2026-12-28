@@ -1629,6 +1629,12 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .play-fit .ab-signin { margin: 0 auto; border: 0; max-height: 100vh; overflow: auto; }
 .supa-sql { max-height: 190px; overflow: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #f6f8fb; font: 12.5px/1.55 ui-monospace, monospace; }
 @media (min-width: 720px) { .supa-dlg { width: min(900px, 94vw); } }
+.supa-share { margin: 0; border: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.supa-share legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.supa-share label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.supa-share label:has(:checked) { border-color: var(--accent, #205fd6); background: #eef4ff; }
+.supa-share label > span > span { display: block; }
+.supa-dlg [hidden] { display: none; }
 .supa-parts { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 8px; }
 .supa-part { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; padding: 12px; }
 .supa-part + .supa-part { border-top: 1px solid var(--line-strong); }

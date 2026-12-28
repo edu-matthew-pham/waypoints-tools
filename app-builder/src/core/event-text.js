@@ -40,7 +40,7 @@ import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { COMPONENTS } from './components.js';
 import { isOnline } from './online-source.js';
-import { isOwn } from './supabase.js';
+import { isOwn, shareOf } from './supabase.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
 
 // v1 (2.0.0): each line was the block's English label. v2 (2.1.0): the short, code-shaped lines. v3 (2.16.0): the standard
@@ -107,13 +107,13 @@ const KNOWN_TOP = new Set(['supabase', 'webPage','version', 'name', 'features', 
 
 function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
-const FROM_SHEET = ' (from a Google Sheet)', OWN_ROWS = ' (own rows, from Supabase)';
+const FROM_SHEET = ' (from a Google Sheet)', OWN_ROWS = ' (own rows, from Supabase)', SHARED_ROWS = ' (shared rows, from Supabase)';
 function variableLines(v) {
   const rem = v.remember ? ' (remembered)' : '';
   if (!v.table) return [`- ${Array.isArray(v.value) ? 'list' : 'variable'} ${v.name} = ${json(v.value)}${rem}`];
   const fields = v.table.fields || [];
   const head = fields.map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.type && f.type !== 'text' ? `${f.name} (${f.type})` : f.name));
-  const out = [`- table ${v.name}: ${head.join(', ')}${isOwn(v) ? OWN_ROWS : isOnline(v) ? FROM_SHEET : ''}${rem}`]; // which sheet or project stays out: this text goes to AI chats
+  const out = [`- table ${v.name}: ${head.join(', ')}${shareOf(v) ? SHARED_ROWS : isOwn(v) ? OWN_ROWS : isOnline(v) ? FROM_SHEET : ''}${rem}`]; // which sheet or project stays out: this text goes to AI chats
   if (fields.length && (v.value || []).length) {
     out.push('', `  | ${fields.map((f) => cell(f.name)).join(' | ')} |`, `  |${fields.map(() => '---|').join('')}`);
     for (const row of v.value) out.push(`  | ${fields.map((f) => cell(row[f.name])).join(' | ')} |`);

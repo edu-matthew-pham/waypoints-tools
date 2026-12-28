@@ -16,6 +16,7 @@ import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
+import { ownTables, shareOf } from './core/supabase.js';
 import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
@@ -60,7 +61,7 @@ export class Player {
   // itself; the editor keeps files in the media store and gives a reference), and hooks: onDraw(rt), onEventRan(id),
   // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
   // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows.
-  // signIn: may people sign in to the app's Supabase project here (online-loader.js canSignIn)? checkRules: say if its rules have changed
+  // signIn: may people sign in to the app's Supabase project here (online-loader.js canSignIn)? checkRules: core/supabase.js's rulesProblem, to say if they've changed. Only App Builder passes it
   constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false } = {}) {
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
@@ -207,7 +208,7 @@ export class Player {
   }
   #askToSignIn(project, account, screenId) {
     this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
-    this.signInEl = signInBox({ name: project.name, account, onDone: () => { this.start(...this.last); this.focus(); } });
+    this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some((v) => shareOf(v)), onDone: () => { this.start(...this.last); this.focus(); } });
     this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;
     this.stage.el.before(this.signInEl);
   }

@@ -5,7 +5,7 @@
 ## Where it's up to
 **Stage 1 is built on a branch (2.33.0), not live.** Matthew asked for it on 28 Dec 2026, to try with his own project, after the small test "looks good".
 **Waiting for Matthew:** trying it, then whether to merge.
-**Next:** what a real project changes. Then stage 2, rows a group shares, which matters more now that shared rows through a Google Form are on hold.
+**Next:** what a real project changes. An organiser and several groups wait for an app that needs them.
 
 **After the first try (28 Dec 2026).** Matthew couldn't find where the maker connects the project, and expected "a supabase object or something to configure, and/or supabase extension". So:
 - **Supabase is its own extension.** Turning it on puts Supabase in the Project list, and goes straight to it.
@@ -20,11 +20,14 @@
 
 **Layers.** Matthew sees more advanced setups as layers that could come later. Suggested order: 1. private rows (stage 1); 2. shared rows, with a choice of who can edit; 3. an organiser; 4. several groups people join.
 
-**Layer 2, sketched and not agreed: a book club's shared list.** The maker chooses for each table: Private; Shared, edit your own; or Shared, edit each other's (Matthew's idea of a toggle). Tried on Postgres:
+**Layer 2 is built on the branch, for Matthew to try.** Under **Rows come from**, each table in Supabase has **Who can use them**: Private; Shared, edit your own; or Shared, edit each other's (`source.share`, `SHARES` in `core/supabase.js`).
 - Shared, edit your own changes one rule: anyone signed in can read.
-- Edit each other's also opens change and delete. Its `grant update` must name the app's own fields, or a member can make someone else's row theirs. Check it has to look at that grant too.
-- A private table is never switched to shared, as it would show what people saved privately. A shared list is a new table.
-- Names beside rows are typed, so they can be faked until there's a list of members (layer 3).
+- Edit each other's also opens change and delete. Its `grant update` names the app's own fields, or a member could make someone else's row theirs. Check it looks at that too (`can_change`).
+- The two shared kinds change into each other with a short text. Private and shared never do, as that would show what people saved privately. It's a new table.
+- Supabase says "fine" and does nothing when someone changes a row that isn't theirs, so the app knows who added each row, puts it back, and says so.
+- The sign-in box says when an app has shared lists.
+- Names beside rows are typed, so they can be faked until there's a list of members (layer 3). There's no way yet for events to ask "is this row mine?".
+- Others' changes show when the app opens or someone presses Refresh, not live.
 
 **Built differently from the plan below**
 - A change that can't be sent stays on the screen as "Not saved yet" and goes later. Only one that Supabase refuses is undone.

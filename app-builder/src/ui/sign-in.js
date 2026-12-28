@@ -9,7 +9,8 @@ const wordsFor = (e) => { if (!(e instanceof SupabaseProblem)) throw e; return e
 const field = (label, attrs) => { const id = `ab-sign-${++n}`; const input = h('input', { class: 'ctl', id, ...attrs }); return { input, el: h('div', { class: 'signin-field' }, h('label', { for: id }, label), input) }; };
 
 // In place of the app until someone signs in
-export function signInBox({ name, account, onDone }) {
+// shares: can other people see some of what's saved?
+export function signInBox({ name, account, shares = false, onDone }) {
   const email = field('Email', { type: 'email', autocomplete: 'username', required: '', 'data-ab': 'signin-email' });
   const password = field('Password', { type: 'password', autocomplete: 'current-password', required: '', 'data-ab': 'signin-password' });
   const stay = h('input', { type: 'checkbox', 'data-ab': 'signin-stay' });
@@ -33,7 +34,7 @@ export function signInBox({ name, account, onDone }) {
     email.el, password.el,
     h('label', { class: 'signin-stay' }, stay, ' Keep me signed in on this device'),
     say, go,
-    h('p', { class: 'signin-note' }, 'The person who runs this app can see what you save here. If you’ve forgotten your password, ask them.'),
+    h('p', { class: 'signin-note' }, `The person who runs this app can see what you save here${shares ? ', and everyone who signs in can see what’s in its shared lists' : ''}. If you’ve forgotten your password, ask ${shares ? 'the person who runs it' : 'them'}.`),
     h('p', { class: 'signin-note' }, 'This signs in to ', h('strong', {}, new URL(account.address).hostname), '. Don’t use a password you use anywhere else.'));
 }
 

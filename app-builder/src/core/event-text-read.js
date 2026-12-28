@@ -459,8 +459,8 @@ function readAppLine(project, l, res) {
   }
   const rem = /\s*\(remembered\)\s*$/i.test(t);
   const line = t.replace(/\s*\(remembered\)\s*$/i, '');
-  const from = line.match(/^(table\b.*?)\s*\((from a Google Sheet|own rows, from Supabase)\)\s*$/i), body = from ? from[1] : line;
-  const source = from && { kind: /supabase/i.test(from[2]) ? 'supabase' : 'google-sheet' };
+  const from = line.match(/^(table\b.*?)\s*\((from a Google Sheet|(?:own|shared) rows, from Supabase)\)\s*$/i), body = from ? from[1] : line;
+  const source = from && { kind: /supabase/i.test(from[2]) ? 'supabase' : 'google-sheet', ...(/^shared/i.test(from[2]) ? { share: 'own' } : {}) }; // which kind of shared comes back with the open app's connection
   if ((m = body.match(/^(variable|list)\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
     const v = jsonValue(m[3]);
     if (v.error) return err(v.error);

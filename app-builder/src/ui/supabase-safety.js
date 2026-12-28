@@ -8,15 +8,16 @@ const b = (text) => h('strong', {}, text);
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 
 const SAYS = {
-  read: { held: (a, x) => `${x} asked for everyone’s rows. None of ${a}’s came back.`, broke: (a, x) => `${x} could read other people’s rows.` },
-  change: { held: (a, x) => `${x} tried to change ${a}’s row. It stayed the same.`, broke: (a, x) => `${x} changed ${a}’s row.` },
-  delete: { held: (a, x) => `${x} tried to delete ${a}’s row. It’s still there.`, broke: (a, x) => `${x} deleted ${a}’s row.` },
+  read: { held: (a, x) => `${x} asked for everyone’s rows. None of ${a}’s came back.`, broke: (a, x) => `${x} could read other people’s rows.`, shared: (a, x) => `${x} could see ${a}’s row.` },
+  change: { held: (a, x) => `${x} tried to change ${a}’s row. It stayed the same.`, broke: (a, x) => `${x} changed ${a}’s row.`, shared: (a, x) => `${x} could change ${a}’s row.` },
+  take: { held: (a, x) => `${x} tried to make ${a}’s row their own. It’s still ${a}’s.`, broke: (a, x) => `${x} made ${a}’s row their own.` },
+  delete: { held: (a, x) => `${x} tried to delete ${a}’s row. It’s still there.`, broke: (a, x) => `${x} deleted ${a}’s row.`, shared: (a, x) => `${x} could delete ${a}’s row.` },
   add: { held: (a, x) => `${x} tried to add a row in ${a}’s name. Supabase refused it.`, broke: (a, x) => `${x} added a row in ${a}’s name.` },
   stranger: { held: () => 'Someone who hasn’t signed in asked to read the table. Supabase refused.', broke: () => 'Someone who hasn’t signed in could read the table.' },
 };
 
-// Signs in as two made-up people, and has the second go after the first's row. source: the table's { table, columns }
-export function breakRules(project, source) {
+// Signs in as two made-up people, and has the second go after the first's row. source: the table's { table, columns, share }; field: one of its fields
+export function breakRules(project, source, field) {
   const person = (legend, id, email) => {
     const at = h('input', { class: 'ctl', type: 'email', value: email, autocomplete: 'off', required: '', 'aria-label': `${legend}: email`, 'data-ab': `supa-${id}-email` });
     const password = h('input', { class: 'ctl', type: 'password', placeholder: 'Password', autocomplete: 'new-password', required: '', 'aria-label': `${legend}: password`, 'data-ab': `supa-${id}-password` });
@@ -31,12 +32,14 @@ export function breakRules(project, source) {
     const who = [owner, other].map((p) => ({ email: p.at.value, password: p.password.value }));
     go.disabled = true; go.textContent = 'Trying…'; say.textContent = ''; out.replaceChildren();
     try {
-      const { same, tries, left } = await tryRules(project, source, ...who);
+      const { same, tries, left } = await tryRules(project, source, field, ...who);
       owner.password.value = other.password.value = '';
       if (same) { say.textContent = 'Those are the same person. Use two.'; return; }
       const names = who.map((p) => p.email.trim().split('@')[0]);
-      out.replaceChildren(h('ul', { class: 'supa-tries' }, ...tries.map((t) => h('li', { class: t.held ? 'held' : 'broke' }, `${t.held ? '✓' : '✗'} ${SAYS[t.what][t.held ? 'held' : 'broke'](...names)}`))),
-        h('p', {}, tries.every((t) => t.held) ? 'All five were stopped by Supabase, not by your app.' : 'The rules aren’t holding. Don’t put real rows in this table.', left ? ` A blank row may be left in ${names[0]}’s rows.` : ''));
+      out.replaceChildren(h('ul', { class: 'supa-tries' }, ...tries.map((t) => h('li', { class: t.allowed ? '' : t.held ? 'held' : 'broke' }, t.allowed
+          ? `• ${t.held ? SAYS[t.what].held(...names) : SAYS[t.what].shared(...names)} ${t.held ? 'This table is shared, so that should have worked.' : 'That’s what this kind of sharing allows.'}`
+          : `${t.held ? '✓' : '✗'} ${SAYS[t.what][t.held ? 'held' : 'broke'](...names)}`))),
+        h('p', {}, tries.every((t) => t.held || t.allowed) ? `${source.share ? 'Everything with a tick was' : 'All five were'} stopped by Supabase, not by your app.` : 'The rules aren’t holding. Don’t put real rows in this table.', left ? ` A blank row may be left in ${names[0]}’s rows.` : ''));
     } catch (err) {
       if (!(err instanceof SupabaseProblem)) throw err;
       say.textContent = err.message + (err.detail ? ` It said: “${err.detail}”` : '');
@@ -55,6 +58,7 @@ export function whatCouldGoWrong(address) {
       h('li', {}, b('A secret key gets out.'), ' The rules don’t apply to it: whoever has it can read and change everything. Never paste it into an app, a chat or an AI tool. If it gets out, make a new one in Supabase and delete the old one. The publishable key is meant to be seen.'),
       h('li', {}, b('A table has no rules.'), ' Anyone with your app’s address and publishable key may be able to read it, and both are in the page. Early in 2026, security researchers found ', link('https://www.wiz.io/blog/exposed-moltbook-database-reveals-millions-of-api-keys', '35,000 email addresses open this way'), ' on one site. App Builder checks only the tables it made. For others, look at Supabase’s ', link(page, 'Security Advisor'), '.'),
       h('li', {}, b('An AI tool is connected to your project.'), ' It works with your access, not Ana’s, so these rules may not stop it. Words hidden in someone’s row can trick it into showing or changing other rows, and it can make mistakes. Supabase ', link('https://supabase.com/blog/defense-in-depth-mcp', 'warns against connecting one to real data'), '. Give it a separate project with made-up rows.'),
+      h('li', {}, b('Something private goes in a shared table.'), ' Everyone who signs in can read it, so only add people you’d trust with what’s there.'),
       h('li', {}, b('Someone gets into your Supabase account.'), ' You can see every row, so they could too. Use a password you don’t use anywhere else, and turn on ', link('https://supabase.com/dashboard/account/security', 'two-step sign-in'), '.'),
       h('li', {}, b('The rules are changed later.'), ' If you, or an AI tool, change anything in the SQL Editor, come back and press Check it.')));
 }

@@ -5,7 +5,7 @@ import { HIDDEN } from './core/supabase.js';
 export const WAIT = 15000;
 
 // code: signedout (sign in again), unreachable (offline, blocked or paused), busy (try again soon), refused (it will never work as it is), wrong (email or password),
-// unconfirmed, limited (too many tries), key, weak, same
+// unconfirmed, limited (too many tries), key, weak, same, theirs (someone else's row in a shared table)
 const SAYS = {
   signedout: 'Please sign in again.',
   unreachable: 'Couldn’t reach Supabase. You may be offline, this network may block it, or the project may be paused.',
@@ -16,6 +16,7 @@ const SAYS = {
   limited: 'Too many tries. Wait a few minutes, then try again.',
   key: 'Supabase didn’t accept that key. Copy the publishable key again.',
   weak: 'Choose a longer or less common password.',
+  theirs: 'Someone else added that, so only they can change it.',
   same: 'That’s the password you have now. Choose a different one.',
 };
 export class SupabaseProblem extends Error {
@@ -119,8 +120,8 @@ export class Account {
     return this.ask(`/rest/v1/${encodeURIComponent(table)}?${new URLSearchParams(query)}`, { ...options, token: await this.token() });
   }
   // The newest `most`, oldest first
-  async read({ table, columns }, most) {
-    const got = await this.#rows(table, { select: [HIDDEN.id, ...new Set(Object.values(columns))].join(','), order: `${HIDDEN.added}.desc`, limit: String(most) });
+  async read({ table, columns, share }, most) {
+    const got = await this.#rows(table, { select: [HIDDEN.id, ...(share ? [HIDDEN.owner] : []), ...new Set(Object.values(columns))].join(','), order: `${HIDDEN.added}.desc`, limit: String(most) });
     if (!Array.isArray(got)) throw new SupabaseProblem('unreachable');
     return got.reverse();
   }

@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { copyText } from './event-text-view.js';
 import { Account, SupabaseProblem } from '../supabase-client.js';
 import { isOnline } from '../core/online-source.js';
-import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, newPasswordText, madePassword } from '../core/supabase.js';
+import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, SHARES, shareOf, newPasswordText, madePassword } from '../core/supabase.js';
 import { openTableSetup } from './supabase-setup.js';
 import { whatCouldGoWrong } from './supabase-safety.js';
 
@@ -22,7 +22,7 @@ export function supabaseProps() {
   if (draft.of !== S.storeKey + S.project.name) draft = { address: '', key: '', adult: false, changing: false, of: S.storeKey + S.project.name };
   const on = projectOf(S.project);
   return [h('h4', { class: 'supa-title' }, 'Supabase'),
-    muted('People sign in to your app, and each person sees and changes only their own rows, on any device. Supabase isn’t shown on the screen.'),
+    muted('People sign in to your app, and their rows are kept on any device. You choose whether each table is private or shared. Supabase isn’t shown on the screen.'),
     ...(on && !draft.changing ? connected(on) : connect(on))];
 }
 
@@ -70,7 +70,7 @@ function connected(on) {
   const tables = S.project.variables.filter((v) => v.table);
   const row = (v) => {
     const there = ownTables(S.project).includes(v), missing = there ? Object.keys(newColumns(v)) : [];
-    const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : 'Kept in Supabase';
+    const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : SHARES[shareOf(v)].label;
     return h('div', { class: 'supa-table' + (there && !missing.length ? ' on' : ''), 'data-ab': `supa-table:${v.name}` },
       h('span', { class: 'supa-name' }, v.name), h('span', { class: 'muted small' }, says),
       isOnline(v) && !isOwn(v) ? null : button(!there ? 'Keep it there…' : missing.length ? 'Add…' : 'Check…', `keep:${v.name}`, () => openTableSetup(v.name), 'small' + (there && !missing.length ? '' : ' primary')));
@@ -112,7 +112,7 @@ function people(on) {
   return [
     h('h4', {}, 'People'), open,
     h('p', { class: 'small' }, 'Only people you add can sign in. In Supabase, open ', link(page(on.address, '/auth/users'), 'Users', 'supa-users'), ', choose ', b('Add user'), ', and type their email and a first password. They can change it in your app.'),
-    muted('Try it first with two made-up people, such as ana@example.com and ben@example.com. Neither should see the other’s rows. If Supabase can’t add someone, wait a few minutes and try again.'),
+    muted('Try it first with two made-up people, such as ana@example.com and ben@example.com. Neither should see the other’s rows in a private table. If Supabase can’t add someone, wait a few minutes and try again.'),
     h('details', { class: 'supa-forgot' }, h('summary', {}, 'Someone forgot their password'),
       muted('Set a new one for them. Don’t delete them and add them again, because that deletes their rows.'), email, h('div', {}, reset), made),
   ];

@@ -15,7 +15,7 @@
 // Tables of a person's own rows in Supabase (core/supabase.js) go through here too, once they've signed in: own-rows.js gets
 // and saves them. They have more phases: saving, unsaved (kept on the screen, to send later) and undone (Supabase refused).
 import { isOnline, isConnected, sheetAddress, readAnswer, rowsFor, OnlineProblem, MAX_ROWS } from './core/online-source.js';
-import { isOwn, signsIn, soundTable, rulesProblem } from './core/supabase.js';
+import { isOwn, shareOf, signsIn, soundTable } from './core/supabase.js';
 import { Account, SupabaseProblem } from './supabase-client.js';
 import { OwnRows } from './own-rows.js';
 
@@ -58,7 +58,7 @@ const copyKey = (v) => JSON.stringify([v.source.kind, v.source.id, v.source.gid 
 export class OnlineData {
   // store: { load, save } (player.js localStore), or a function giving one. ask: is this a page that can? (canAsk)
   // examples: always the example rows (the Tests tab)
-  constructor({ store = null, onState, fetch, wait = WAIT, ask = canAsk, now = () => Date.now(), examples = false, signIn, onSignedOut, checkRules = false, account } = {}) {
+  constructor({ store = null, onState, fetch, wait = WAIT, ask = canAsk, now = () => Date.now(), examples = false, signIn, onSignedOut, checkRules = null, account } = {}) {
     this.getStore = typeof store === 'function' ? store : () => store;
     Object.assign(this, { onState, fetch, wait, ask: examples ? () => false : ask, now, examples, onSignedOut, checkRules });
     // signIn: may people sign in on this page? Left out: where canSignIn says
@@ -107,7 +107,7 @@ export class OnlineData {
     this.#say(run, v.name, { phase: 'loading' });
     this.leaving.then(() => (this.run === run ? this.refresh(v.name) : null));
     if (!this.checkRules) return;
-    account.rules(v.source.table).then((answer) => rulesProblem(answer, v.source.table, Object.values(v.source.columns)), () => '') // no answer: loading says why
+    account.rules(v.source.table).then((answer) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v)), () => '') // no answer: loading says why
       .then((problem) => { if (problem && this.run === run) { run.rules.push(problem); this.onState?.(v.name, run.states.get(v.name)); } });
   }
   // Can an event change this table's rows yet? changed: one has
@@ -189,13 +189,14 @@ export function stateText(table, s, time = (at) => clockText(at)) {
 // The same for a person's own rows
 const WARN = new Set(['old', 'none', 'unsaved', 'undone']);
 function ownText(s, time = (at) => clockText(at)) {
-  if (s.phase === 'loading') return 'Getting your rows…';
+  if (s.phase === 'loading') return 'Getting the rows…';
   if (s.phase === 'saving') return 'Saving…';
-  if (s.phase === 'loaded') return `${s.saved ? 'Saved' : 'Updated'} ${time(s.at)}` + (s.more ? `. Only your newest ${MAX_ROWS.toLocaleString('en')} rows are here.` : '');
+  if (s.phase === 'loaded') return `${s.saved ? 'Saved' : 'Updated'} ${time(s.at)}` + (s.more ? `. Only the newest ${MAX_ROWS.toLocaleString('en')} rows are here.` : '');
   if (s.phase === 'unsaved') return 'Not saved yet. Keep this page open, and try again when you’re online.';
+  if (s.phase === 'undone' && s.problem?.code === 'theirs') return s.problem.message;
   if (s.phase === 'undone') return 'That couldn’t be saved, so it’s been undone.';
   if (s.phase === 'old') return `These may be out of date. They’re from ${time(s.at)}.`;
-  if (s.phase === 'none') return 'Couldn’t get your rows. You may be offline, or this network may block them.';
+  if (s.phase === 'none') return 'Couldn’t get the rows. You may be offline, or this network may block them.';
   return 'These are example rows. Nothing you change here is saved.';
 }
 // "3:40 pm" today, "Tue 22 Dec, 3:40 pm" another day

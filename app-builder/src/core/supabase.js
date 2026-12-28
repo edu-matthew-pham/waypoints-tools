@@ -1,16 +1,24 @@
 // A table whose rows live in the maker's own Supabase project (plans/supabase-plan.md): people sign in, and each person
-// reads and changes only their own rows. This file knows the address, the key, the setup text (SQL) and the rules; it never
+// reads and changes only their own rows, unless the maker shares the table. This file knows the address, the key, the setup text (SQL) and the rules; it never
 // uses the network (../supabase-client.js does) and has no DOM in it.
 //
 //   project.supabase = { address, key }   one for the whole app. The key is the publishable one, never a secret one
-//   variable.source = { kind: 'supabase', table: 'reading_log', columns: { book: 'book' } }
+//   variable.source = { kind: 'supabase', table: 'reading_log', columns: { book: 'book' }, share: 'own' }
 //     table          its name in Supabase
 //     columns        the table's field -> its column in Supabase. A field that isn't here isn't kept there yet
+//     share          who can use the rows (SHARES). Left out: private
 //   Without a table it isn't set up yet: the app shows its example rows.
 export const isOwn = (v) => !!v?.table && v.source?.kind === 'supabase';
 
 // Every table in Supabase also has these. App Builder doesn't show them
 export const HIDDEN = { id: '_row_id', owner: '_row_owner', added: '_row_added' };
+// Who can use a table's rows. '' is private. The rules in Supabase do the work: this only says which ones they should be
+export const SHARES = {
+  '': { label: 'Private', says: 'Each person sees and changes only their own rows.' },
+  own: { label: 'Shared, edit your own', says: 'Everyone who signs in sees every row. They can change or remove only the ones they added.' },
+  all: { label: 'Shared, edit each other’s', says: 'Everyone who signs in sees every row, and can change or remove any of them.' },
+};
+export const shareOf = (table) => (isOwn(table) && table.source.share) || '';
 export const MOST_TEXT = 10000; // letters in one text field
 const TYPES = { number: 'double precision', list: 'jsonb' }; // any other kind is text
 
@@ -37,7 +45,7 @@ export function keyProblem(text) {
 }
 // Is what's saved what App Builder would have made? A file can say anything, so it's looked at again before it's used
 export const soundProject = (p) => !!p?.address && readProjectAddress(p.address) === p.address && !keyProblem(p.key);
-export const soundTable = (s) => !tableNameProblem(s?.table)
+export const soundTable = (s) => !tableNameProblem(s?.table) && (s.share === undefined || s.share === 'own' || s.share === 'all')
   && !!s.columns && typeof s.columns === 'object' && Object.values(s.columns).every((c) => COLUMN.test(c));
 
 // ---------- names ----------
@@ -67,6 +75,7 @@ create or replace function public.waypoints_rules(table_name text) returns jsonb
     'locked', c.relrowsecurity,
     'signed_out', has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate'),
     'columns', (select coalesce(jsonb_agg(a.attname order by a.attnum), '[]') from pg_catalog.pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped),
+    'can_change', (select coalesce(jsonb_agg(a.attname order by a.attnum), '[]') from pg_catalog.pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and has_column_privilege('authenticated', c.oid, a.attnum, 'update')),
     'rules', (select coalesce(jsonb_agg(jsonb_build_object('for', p.cmd, 'to', p.roles, 'using', p.qual, 'check', p.with_check) order by p.cmd), '[]')
               from pg_catalog.pg_policies p where p.schemaname = 'public' and p.tablename = c.relname))
   from pg_catalog.pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname = table_name
@@ -75,13 +84,32 @@ revoke all on function public.waypoints_rules(text) from public;
 grant execute on function public.waypoints_rules(text) to anon, authenticated;
 notify pgrst, 'reload schema';`;
 
+const WHO = {
+  '': 'each person who signs in sees and changes only their own rows.',
+  own: 'everyone who signs in sees every row, and changes only their own.',
+  all: 'everyone who signs in sees every row, and can change any of them.',
+};
+const RULES_SAY = {
+  '': 'Each one asks the same question: is the person signed in, auth.uid(), the owner of this row?',
+  own: 'Reading says true: anyone who has signed in sees every row. The other three ask a question: is the person signed in, auth.uid(), the owner of this row?',
+  all: 'Reading, changing and deleting say true: anyone who has signed in can do them to any row. Adding still asks whether the row is in your own name, auth.uid().',
+};
+// Policies are named for who they let in: "change own", "change all"
+const editRules = (t, share) => (share === 'all'
+  ? `create policy "change all" on ${t} for update to authenticated using (true) with check (true);
+create policy "delete all" on ${t} for delete to authenticated using (true);`
+  : `create policy "change own" on ${t} for update to authenticated using (${MINE}) with check (${MINE});
+create policy "delete own" on ${t} for delete to authenticated using (${MINE});`);
+// When people may change each other's rows, they may change the app's fields and nothing else: not whose the row is
+const mayChange = (t, columns) => `grant update (${columns.map(id).join(', ')}) on ${t} to authenticated;`;
+
 // A new table with its rules. It never replaces or deletes anything: if the table is there already, it stops.
 // In parts, each with what it does in plain words: a maker shouldn't have to run something they can't follow. The parts
 // joined up are the whole text -> [{ title, says, sql }]
-export function setupParts(table, name) {
-  const t = `public.${id(name)}`;
+export function setupParts(table, name, share = '') {
+  const t = `public.${id(name)}`, fields = table.table.fields.map((f) => f.name);
   return [
-    { title: 'Start', says: 'It all happens together, or not at all. If you already have a table with this name, it stops and changes nothing.', sql: `-- ${name}: each person who signs in sees and changes only their own rows.
+    { title: 'Start', says: 'It all happens together, or not at all. If you already have a table with this name, it stops and changes nothing.', sql: `-- ${name}: ${WHO[share]}
 -- Made by App Builder. Paste all of this into Supabase's SQL Editor and press Run.
 -- If a table called ${name} is already there, it stops without changing it.
 begin;
@@ -94,16 +122,16 @@ begin;
 );
 create index on ${t} (${id(HIDDEN.owner)}, ${id(HIDDEN.added)});
 ` },
-    { title: 'Lock it', says: 'Row level security means Supabase checks every row against the rules below. The second line takes everyone’s access away. The third lets people who have signed in ask, and the rules decide what they get.', sql: `-- Nobody can use the table, then people who sign in can.
+    { title: 'Lock it', says: `Row level security means Supabase checks every row against the rules below. The second line takes everyone’s access away. The third lets people who have signed in ask, and the rules decide what they get.${share === 'all' ? ' The last one names only your fields, so nobody can change who a row belongs to.' : ''}`, sql: `-- Nobody can use the table, then people who sign in can.
 alter table ${t} enable row level security;
 revoke all on ${t} from public, anon, authenticated;
-grant select, insert, update, delete on ${t} to authenticated;
+${share === 'all' ? `grant select, insert, delete on ${t} to authenticated;
+${mayChange(t, fields)}` : `grant select, insert, update, delete on ${t} to authenticated;`}
 ` },
-    { title: 'Four rules: read, add, change, delete', says: 'Each one asks the same question: is the person signed in, auth.uid(), the owner of this row? Supabase asks it itself, so it still holds if someone skips your app and writes to your project directly.', sql: `-- The rules: only rows you own.
-create policy "read own" on ${t} for select to authenticated using (${MINE});
+    { title: 'Four rules: read, add, change, delete', says: `${RULES_SAY[share]} Supabase checks this itself, so it still holds if someone skips your app and writes to your project directly.`, sql: `-- The rules: ${share ? 'every row can be read by anyone who has signed in' : 'only rows you own'}.
+create policy "read ${share ? 'all' : 'own'}" on ${t} for select to authenticated using (${share ? 'true' : MINE});
 create policy "add own" on ${t} for insert to authenticated with check (${MINE});
-create policy "change own" on ${t} for update to authenticated using (${MINE}) with check (${MINE});
-create policy "delete own" on ${t} for delete to authenticated using (${MINE});
+${editRules(t, share)}
 ` },
     { title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
 
@@ -111,7 +139,29 @@ commit;
 ` },
   ];
 }
-export const setupText = (table, name) => setupParts(table, name).map((p) => p.sql).join('\n');
+export const setupText = (table, name, share) => setupParts(table, name, share).map((p) => p.sql).join('\n');
+// What a table that's in Supabase already still needs: new fields, or the other kind of sharing. Private and shared never
+// change into each other, because people saved their private rows thinking nobody else would see them. That's a new table
+export function changeParts(table, share = shareOf(table)) {
+  const t = `public.${id(table.source.table)}`, columns = newColumns(table), was = shareOf(table), out = [];
+  if (!!share !== !!was) throw new Error('A private table can’t become a shared one, or a shared one private');
+  if (Object.keys(columns).length) out.push({ title: 'Add the new fields', says: 'The rows already there stay as they are, and the rules on the table cover the new fields too.', sql: `-- Adds the new fields to ${table.source.table}. The rows already there stay as they are.
+${table.table.fields.filter((f) => f.name in columns).map((f) => `alter table ${t} add column if not exists ${columnLine(f, columns[f.name])};`).join('\n')}
+${was === 'all' && share === 'all' ? mayChange(t, Object.values(columns)) + '\n' : ''}` });
+  if (share !== was) out.push({ title: 'Change who can edit', says: `${share === 'all' ? 'Two rules are swapped, so anyone who signs in can change and remove any row. The last line names only your fields, so nobody can change who a row belongs to.' : 'Two rules are swapped, so people can change and remove only the rows they added.'} The rows stay as they are.`, sql: `-- ${table.source.table}: ${WHO[share]}
+${['change own', 'change all', 'delete own', 'delete all'].map((p) => `drop policy if exists "${p}" on ${t};`).join('\n')}
+${editRules(t, share)}
+revoke update on ${t} from authenticated;
+${share === 'all' ? mayChange(t, Object.values({ ...table.source.columns, ...columns })) : `grant update on ${t} to authenticated;`}
+` });
+  if (!out.length) return [];
+  out[0].sql = 'begin;\n' + out[0].sql;
+  out.push({ title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
+commit;
+` });
+  return out;
+}
+export const changeText = (table, share) => changeParts(table, share).map((p) => p.sql).join('\n');
 // The fields App Builder has that Supabase doesn't yet -> { field: column }. A renamed field keeps its old column, so a new
 // field with that name needs another
 export function newColumns(table) {
@@ -123,15 +173,6 @@ export function newColumns(table) {
     taken.add(column); out[f.name] = column;
   }
   return out;
-}
-export function addFieldsText(table) {
-  const columns = newColumns(table);
-  return `-- Adds the new fields to ${table.source.table}. The rows already there stay as they are.
-begin;
-${table.table.fields.filter((f) => f.name in columns).map((f) => `alter table public.${id(table.source.table)} add column if not exists ${columnLine(f, columns[f.name])};`).join('\n')}
-notify pgrst, 'reload schema';
-commit;
-`;
 }
 // For someone who has forgotten theirs. Supabase's own email only reaches the project's team
 export const newPasswordText = (email, password) => `-- Gives ${String(email).trim().replace(/\s+/g, ' ')} a new password. If it says 0 rows, check the email.
@@ -149,17 +190,30 @@ export function madePassword(random = (n) => crypto.getRandomValues(new Uint32Ar
 // ---------- are the rules the ones above? ----------
 // What waypoints_rules answers with (null: no such table) -> '' when they're the ones App Builder wrote, or what's wrong
 const WANT = { SELECT: ['using'], INSERT: ['check'], UPDATE: ['using', 'check'], DELETE: ['using'] };
+// share -> the rules that aren't "is it your row?" but "yes, if you've signed in"
+const OPEN = { '': [], own: ['SELECT'], all: ['SELECT', 'UPDATE', 'DELETE'] };
 const mine = (x) => new RegExp(`^\\(+\\s*SELECT auth\\.uid\\(\\) AS uid\\) = ${HIDDEN.owner}\\)$`).test(x || '');
-export function rulesProblem(answer, name, columns = []) {
+export function rulesProblem(answer, name, columns = [], share = '') {
   if (!answer) return `There’s no table called ${name} in that project yet. Run the setup text first. If you’ve just run it, wait a few seconds and check again.`;
-  if (!answer.locked) return `The rules on ${name} are switched off, so everyone who signs in can see every row. In Supabase, turn on Row Level Security for it.`;
+  if (!answer.locked) return `The rules on ${name} are switched off, so everyone who signs in can see and change every row. In Supabase, turn on Row Level Security for it.`;
   if (answer.signed_out) return `People who haven’t signed in can use ${name}.`;
   const rules = Array.isArray(answer.rules) ? answer.rules : [];
-  const fine = rules.length === 4 && new Set(rules.map((r) => r.for)).size === 4
-    && rules.every((r) => WANT[r.for]?.every((side) => mine(r[side])) && String(r.to) === 'authenticated');
-  if (!fine) return `The rules on ${name} aren’t the ones App Builder wrote. They may let people see each other’s rows.`;
+  const are = (kind) => rules.length === 4 && new Set(rules.map((r) => r.for)).size === 4
+    && rules.every((r) => WANT[r.for]?.every((side) => (OPEN[kind].includes(r.for) ? r[side] === 'true' : mine(r[side]))) && String(r.to) === 'authenticated');
+  if (!are(share)) {
+    const other = Object.keys(SHARES).find(are);
+    return other !== undefined ? `The rules on ${name} are for “${SHARES[other].label}”, and this table is set to “${SHARES[share].label}”.${share ? '' : ' People can see each other’s rows.'}`
+      : `The rules on ${name} aren’t the ones App Builder wrote. They may let people ${share ? 'change rows they shouldn’t' : 'see each other’s rows'}.`;
+  }
   const gone = [...Object.values(HIDDEN), ...columns].filter((c) => !(answer.columns || []).includes(c));
-  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : '';
+  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : share === 'all' ? grantProblem(answer, name, columns) : '';
+}
+// "Edit each other's" also depends on which fields people may change
+function grantProblem(answer, name, columns) {
+  const may = answer.can_change || [];
+  if (Object.values(HIDDEN).some((c) => may.includes(c))) return `People can change who a row in ${name} belongs to. Run the setup text again.`;
+  const stuck = columns.filter((c) => !may.includes(c));
+  return stuck.length ? `People can’t change ${stuck.join(' or ')} in ${name} yet. Run the setup text for ${stuck.length === 1 ? 'it' : 'them'}.` : '';
 }
 
 // ---------- rows ----------
@@ -189,8 +243,9 @@ export function changesBetween(rows, known, source) {
 export const projectOf = (project) => (soundProject(project?.supabase) ? project.supabase : null); // the connected one, or null
 export const ownTables = (project) => (project?.variables || []).filter((v) => isOwn(v) && soundTable(v.source));
 export const signsIn = (project) => (ownTables(project).length ? projectOf(project) : null); // does the app ask people to sign in, and to what?
-export function useSupabase(table, { name, columns = null }) {
+export function useSupabase(table, { name, columns = null, share = '' }) {
   table.source = { kind: 'supabase', table: name, columns: columns || Object.fromEntries(table.table.fields.map((f) => [f.name, f.name])) };
+  if (share) table.source.share = share;
   delete table.remember;
 }
 // The tables keep their fields and example rows, and go back to being the app's own. Nothing in Supabase changes
