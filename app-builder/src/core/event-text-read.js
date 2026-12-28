@@ -284,6 +284,11 @@ function readPiece(prm, piece, item, names, { old } = {}) {
   }
 }
 
+// Confirm clear: …, or Export Excel songs, scores: a name that is text, written without its quote marks
+const QUOTED = new Set(['tag', 'tables']);
+const needsQuotes = (entry, item, v) => (entry.params.some((p) => p.type === 'expr' && QUOTED.has(p.name) && item[p.name] === v) && /^[A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*$/.test(v.trim())
+  ? `Put quote marks round it: "${v.trim()}"` : '');
+
 // The values (formulas) in a block, for checking
 function valuesOf(entry, item) {
   const out = [];
@@ -341,7 +346,7 @@ function matchPlain(kind, line, names) {
       }
       if (!problem) for (const v of valuesOf(t.entry, item)) { // a value that doesn't read counts against this fit
         const msg = check(v, names.exprScope);
-        if (msg) { problem = msg; nameProblems++; break; }
+        if (msg) { problem = needsQuotes(t.entry, item, v) || msg; nameProblems++; break; }
       }
       tried.push({ t, item, problem, nameProblems, oldOp });
     }

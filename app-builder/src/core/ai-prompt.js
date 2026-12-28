@@ -41,6 +41,8 @@ function sampleTemplate(entry) {
     .replace(/\{fields\}/g, 'field = value')
     .replace(/\{args\}/g, 'arg = value')
     .replace(/\{note\}/g, '60')
+    .replace(/\{tag\}/g, '"clear"').replace(/\{message\}/g, '"Clear the list?"')
+    .replace(/\{tables\}/g, '"songs, scores"')
     .replace(/^(Filter \{target\} by )\{field\}/, '$1"column"')
     .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search, or `contains all`)')
     .trim();
@@ -149,7 +151,13 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     ...(allow.ids.includes('music') ? ['- `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(tasks)}"`) and 0-based indexing (`tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.',
-    '- After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
+    '- Confirm and Prompt each have a short name in quotes, and so does the event that follows: `Confirm "clear": message = "Clear the list?"`, then `## Dialog "clear" confirmed`. After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
+    '- A function run as an action has its values named: `- AddPoints(amount = 5)`. One that gives a value back with `Return` goes inside a formula, with its values in order and no names: `price = PriceFor(SizePicker.value)`.',
+    '- In an object\'s own words, `{...}` is only worked out inside Cards. Anywhere else, start with `text ""` and set the words in an event, such as `## Screen starts`.',
+    '- Going to another screen starts that screen again: its boxes, dropdowns, toggles and filters go back to how they began. Keep anything that must last in a variable or a table, and put it back under `## Screen starts`: `WhoPicker.value = who`. Another screen\'s objects can\'t be read, so use a variable for that too.',
+    '- A dropdown starts on its first choice, and its `changed` event only runs when someone chooses. If the screen depends on the choice, do the same work under `## Screen starts` as well: put it in a function.',
+    '- Two rows can have the same name, such as two customers called Sam. Give a table of people, jobs or orders an `id (number)` column, set `id = if(count(jobs) == 0, 1, max(jobs, "id") + 1)` when adding a row, and use the id to find, link or open one, never the name.',
+    '- What an app remembers stays in one browser on one device, unless a table\'s own mark says otherwise. If the idea needs several people or devices to share it, say in the overview that this version doesn\'t. A PIN or password you make with events keeps nobody out: anyone with the app can open a copy and read it. Say so if the idea asks for one.',
     ...valueLines(allow.ids),
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',

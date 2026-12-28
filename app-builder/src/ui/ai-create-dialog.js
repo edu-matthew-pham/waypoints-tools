@@ -96,7 +96,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
       : 'e.g. A classroom exit-ticket app with 3 quick questions, a table of responses, and a summary chart.';
     if (m === 'edit' && project) {
       for (const id of enabledExtensions(project)) selectedExts.add(id);
-      for (const ext of EXTENSION_LIST) {
+      for (const ext of AI_EXTENSIONS) {
         const cb = promptPanel.querySelector(`[data-ab="ai-ext:${ext.id}"]`);
         if (cb) cb.checked = selectedExts.has(ext.id);
       }

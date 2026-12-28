@@ -16,7 +16,7 @@ import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './
 import { CLOSEST, placeOf } from './geo.js';
 import { webProblem } from './web-data.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
+import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
@@ -283,6 +283,7 @@ export class Runtime extends EventRuntime {
       if (inst.props.takes === 'number') return inputValue(inst.props);
       throw new ExprError(`${o} only has a value when it takes numbers. Use ${o}.text`);
     }
+    if (p === 'value' && inst.kind === 'dropdown' && !(p in inst.vars)) return this.choiceOf(inst);
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
     if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
@@ -465,7 +466,7 @@ export class Runtime extends EventRuntime {
   // Checks form: what's wrong with each box that's showing, kept on it as inst.problem for the stage to draw, and the first
   // one to go to (formFocus). A message goes as soon as its box is right, and none is shown before the button is pressed.
   #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, tab: i.props.tab, tabs: i.props.tabs, inst: i })); }
-  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.props, this.working(inst, 'mustBeFilledIn')); }
+  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.kind === 'dropdown' ? { ...inst.props, value: this.choiceOf(inst) } : inst.props, this.working(inst, 'mustBeFilledIn')); }
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;
@@ -736,6 +737,7 @@ export class Runtime extends EventRuntime {
   }
   // what a Dropdown or Tick list offers now, from its own options or the list or table it shows
   optionsOf(inst) { const { source } = inst.props; return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name)); }
+  choiceOf(inst) { return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn')); }
   setTicked(inst, value) { this.setProp(inst, 'chosen', tickedFrom(value, this.optionsOf(inst))); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
