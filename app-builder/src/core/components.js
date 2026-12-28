@@ -35,6 +35,7 @@ export const READABLE_PROPS = {
   container: { ...PLACE, colour: 'color' },
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   gallery: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
+  map: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   progress: { ...PLACE, colour: 'color' },
   grid: { ...PLACE, clickedItem: 'clickedItem', clickedRow: 'clickedRow', clickedCol: 'clickedCol', shows: 'source', colour: 'color' },
   chart: { ...PLACE, shows: 'source' },
@@ -103,6 +104,8 @@ export const COMPONENTS = {
   lineargraph: { id: 'lineargraph', label: 'Linear graph', category: 'Data', hint: 'Explore a line y = mx + c (Interactive Graphs extension).', base: 'Graph', props: { text: '', w: 360, h: 300 }, extra: { value: 1, intercept: 1 }, exposes: ['value', 'intercept'] },
   // titleField: the words under a photo. opens: a tap shows it big, with the ones before and after
   gallery: { id: 'gallery', label: 'Photo gallery', category: 'Media', hint: 'Pictures from a table or list. Tap one to see it big.', base: 'Gallery', props: { text: '', w: 460, h: 300 }, extra: { source: '', pictureField: '', titleField: '', cols: 3, opens: true } },
+  // latField, lonField: the columns that say where, or '' for ones called lat and lon. zoom 0: wide enough for every pin
+  map:    { id: 'map',    label: 'Map',        category: 'Data', hint: 'A street map with a pin for each row of a table (Maps & location extension).', base: 'Map', props: { text: '', w: 460, h: 320 }, extra: { source: '', titleField: '', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 }, exposes: ['lat', 'lon', 'zoom', 'clickedLat', 'clickedLon'] },
   chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
   // note, noteName: the last key played. runtime.js also keeps keysDown and marked (the highlighted keys), for drawing it
   piano:  { id: 'piano',  label: 'Piano',      category: 'Music', hint: 'Two octaves of keys people can play. It makes its own sound (Music extension).', base: 'Piano', props: { text: '', w: 342, h: 150 }, extra: { instrument: 'Piano', noteNames: true, midiKeyboard: false }, exposes: ['note', 'noteName'] },

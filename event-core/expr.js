@@ -288,6 +288,12 @@ FUNCS.item = { n: 2, f: (l, i) => { // item(songs, 0) is the first, the same as 
   }
   return l[i];
 } };
+// How far apart two places are, in kilometres, along the ground. A blank place: a blank answer
+FUNCS.distance = { n: 4, f: (...at) => {
+  if (at.some((v) => v === null || v === '')) return null;
+  const [a, b, c, d] = at.map((v) => (needNum(v) * Math.PI) / 180), h = Math.sin((c - a) / 2) ** 2 + Math.cos(a) * Math.cos(c) * Math.sin((d - b) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+} };
 FUNCS.contains = { n: 2, f: (t, part) => fmt(t).includes(fmt(part)) };
 FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) };
 FUNCS.split = { n: 2, f: (t, sep) => { const s = fmt(t); return s === '' ? [] : s.split(fmt(sep)).map((x) => x.trim()); } };
@@ -608,6 +614,7 @@ export const FUNCTION_HELP = {
   time:      ['time()', 'The current 24-hour time as HH:MM.', 'time()'],
   minutesBetween: ['minutesBetween(start, end)', 'Minutes from start to end ("HH:MM" or "YYYY-MM-DD HH:MM").', 'minutesBetween(row.exitTime, time())'],
   daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
+  distance:  ['distance(lat1, lon1, lat2, lon2)', 'How far apart two places are, in kilometres.', 'round(distance(Location.lat, Location.lon, row.lat, row.lon), 1)'],
   weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
   average:   ['average(list) or average(table, "field")', 'All the numbers in a list, or in one field of a table, added up and divided by how many there are.', 'round(average(trials, "time"), 2)'],
   sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(expenses, "amount")'],

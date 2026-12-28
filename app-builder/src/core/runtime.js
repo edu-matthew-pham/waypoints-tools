@@ -13,6 +13,8 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
+import { CLOSEST, placeOf } from './geo.js';
+import { webProblem } from './web-data.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
@@ -46,6 +48,7 @@ export class Runtime extends EventRuntime {
     this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
+    this.location = { lat: null, lon: null, accuracy: null };
     this.dialog = { tag: '', value: '' };
     this.lastToast = '';
     this.pendingDialog = null;
@@ -205,6 +208,10 @@ export class Runtime extends EventRuntime {
       if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value, MIDI.device, MIDI.input');
       return this.midi[p];
     }
+    if (o === 'Location') {
+      if (!(p in this.location)) throw new ExprError('Location has: Location.lat, Location.lon and Location.accuracy');
+      return this.location[p];
+    }
     if (o === 'Model') {
       if (!(p in this.model)) throw new ExprError('Model has: Model.label, Model.confidence, Model.scores, Model.classes, Model.probs');
       return this.model[p];
@@ -212,7 +219,7 @@ export class Runtime extends EventRuntime {
     return NOT_SYSTEM;
   }
   readObject(o, p, inst, kind, ctx) {
-    if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'gallery' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
+    if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'gallery' || kind === 'map' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
       // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
       const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
       if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o}.item clicked" event`);
@@ -731,6 +738,12 @@ export class Runtime extends EventRuntime {
       inst.props.file = value.ref;
       inst.props.length = Math.round((Number(value.length) || 0) * 10) / 10;
       inst.props.start = 0; inst.props.end = inst.props.length;
+    } else if (inst.kind === 'map') { // { at }: where it was tapped, just before its click. { view }: what it shows now
+      const { at, view } = value || {};
+      if (at) Object.assign(inst.props, { clickedLat: at.lat, clickedLon: at.lon });
+      if (view) Object.assign(inst.props, view);
+      this.changed();
+      return;
     } else if (inst.kind === 'photo') {
       if (value?.shoot) { // the Photo's own take-photo button: take it, then "a photo is taken" runs
         try { this.takePhoto(inst); } catch (e) { this.reportError(null, e.message); return; }
@@ -969,12 +982,12 @@ export class Runtime extends EventRuntime {
     this.lastCopied = { table: name, text };
     this.hooks.copyPrompt?.({ text, sent: tables.map((t) => ({ name: t.name, count: t.rows.length })) });
   }
-  pasteAnswer(name, { match } = {}) {
+  pasteAnswer(name, { match, file = false } = {}) {
     if (isSheet(this.#online(name))) this.tableChange(name, () => {}); // says it can't be changed
     const { fields, error } = match ? fieldsNamed(this.fieldsOf(name), match) : { fields: [] };
     if (error) throw new ExprError(error);
-    this.pendingAnswer = { table: name, match: fields };
-    this.hooks.pasteAnswer?.({ table: name, fields: this.fieldsOf(name).filter((f) => f.type !== 'picture' && f.type !== 'sound') });
+    this.pendingAnswer = { table: name, match: fields, file };
+    this.hooks[file ? 'pickCsv' : 'pasteAnswer']?.({ table: name, fields: this.fieldsOf(name).filter((f) => f.type !== 'picture' && f.type !== 'sound') });
   }
   readAnswer(text) {
     const { table, match } = this.pendingAnswer, fields = this.fieldsOf(table);
@@ -983,7 +996,7 @@ export class Runtime extends EventRuntime {
   // the person looked it over and said yes. -> what readAnswer says; the table only changes when there are no problems
   putAnswer(text) {
     if (!this.pendingAnswer) return null;
-    const { table } = this.pendingAnswer, got = this.readAnswer(text);
+    const { table, file } = this.pendingAnswer, got = this.readAnswer(text);
     if (got.problems.length) return got;
     this.pendingAnswer = null;
     try {
@@ -992,10 +1005,77 @@ export class Runtime extends EventRuntime {
         for (const values of got.add) rows.push(this.#blankRow(table, values));
       });
     } catch (e) { this.reportError(null, e.message); return got; }
-    this.fire('answerPasted', { table });
+    this.fire(file ? 'imported' : 'answerPasted', { table });
     return got;
   }
   #blankRow(table, values) { return Object.fromEntries(this.fieldsOf(table).map((f) => [f.name, values[f.name] ?? (f.type === 'number' ? null : f.type === 'list' ? [] : '')])); }
+
+  // ---------- opening a file ----------
+  importCsv(name, { match } = {}) {
+    this.pasteAnswer(name, { match, file: true });
+  }
+  importText(inst) { this.hooks.pickText?.(inst.id); }
+
+  // ---------- data from websites (web-data.js) ----------
+  importData(name, asked) {
+    const fields = this.fieldsOf(name), problem = webProblem(asked, fields);
+    if (problem) throw new ExprError(problem);
+    if (isSheet(this.#online(name))) this.tableChange(name, () => {}); // says it can't be changed
+    this.lastAsked = { table: name, ...asked };
+    this.hooks.webData?.({ table: name, asked });
+  }
+  // its rows arrived: they take the place of the ones there. Only the columns the table has
+  putRows(name, rows) {
+    try {
+      this.tableChange(name, (old) => old.splice(0, old.length, ...rows.map((r) => this.#blankRow(name, Object.fromEntries(this.fieldsOf(name).filter((f) => r[f.name] != null).map((f) => [f.name, this.toField(name, f.name, r[f.name])]))))));
+    } catch (e) { this.reportError(null, e.message); return; }
+    this.fire('imported', { table: name });
+  }
+
+  // ---------- where the device is, and maps (geo.js) ----------
+  findLocation() { this.hooks.locate?.(); }
+  located({ lat, lon, accuracy }) {
+    const five = (n) => Math.round(n * 1e5) / 1e5; // about a metre
+    this.location = { lat: five(lat), lon: five(lon), accuracy: Math.round(accuracy) };
+    this.changed();
+    this.fire('locationFound', {});
+  }
+  centreMap(inst, { lat, lon, zoom }) {
+    const at = placeOf(lat, lon);
+    if (!at && (lat !== null || lon !== null)) throw new ExprError('Centre needs both a lat from -90 to 90 and a lon from -180 to 180');
+    const close = zoom === null ? null : Math.round(Number(zoom));
+    if (close !== null && !(close >= 1 && close <= CLOSEST)) throw new ExprError(`A map's zoom goes from 1 (the world) to ${CLOSEST} (a building)`);
+    if (at || close === null) Object.assign(inst.props, { lat: at?.lat ?? 0, lon: at?.lon ?? 0, zoom: at ? close ?? (inst.props.zoom || 12) : 0 });
+    else inst.props.zoom = close;
+    inst.props.viewSeq = (inst.props.viewSeq || 0) + 1; // tells the picture to go there
+    this.changed();
+  }
+
+  // ---------- speech ----------
+  sayAloud(words, { language, speed }) {
+    if (!words.trim()) return;
+    this.lastSaid = { words, language, speed: Math.max(0.5, Math.min(2, speed || 1)) };
+    this.hooks.say?.(this.lastSaid);
+  }
+  stopSpeech() { this.hooks.stopSpeech?.(); }
+  speechFinished() { this.fire('speechFinished', {}); }
+  listenFor(inst, language) {
+    if (inst.props.takes === 'number' || inst.props.takes === 'date' || inst.props.takes === 'time') throw new ExprError(`${inst.object} takes a ${inst.props.takes}, so it can't take what's said`);
+    this.hooks.listen?.({ id: inst.id, language });
+  }
+  // some words were heard: after what's in the box
+  typeHeard(id, words) {
+    const inst = this.byId.get(id), now = String(inst?.props.text ?? '');
+    if (words.trim()) this.typeFor(id, now + (now && !/\s$/.test(now) ? ' ' : '') + words.trim());
+  }
+  // puts words in a box as if the person had typed them
+  typeFor(id, words) {
+    const inst = this.byId.get(id);
+    if (!inst) return;
+    this.setProp(inst, 'text', words);
+    this.#lookAgain(inst);
+    this.fire('changed', { object: inst.object, instance: inst });
+  }
 
   // ---------- many pictures at once ----------
   #pictureField(name) {
@@ -1024,7 +1104,8 @@ export class Runtime extends EventRuntime {
         });
         rows.push(...more);
       });
-    } catch (e) { this.reportError(null, e.message); }
+    } catch (e) { this.reportError(null, e.message); return; }
+    this.fire('imported', { table: p.table });
   }
   exportPictures(name, as) {
     const pic = this.#pictureField(name), rows = this.tableOf(name), names = pictureNames(name, this.fieldsOf(name), rows);

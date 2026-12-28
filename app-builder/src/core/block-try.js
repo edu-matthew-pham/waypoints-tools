@@ -49,10 +49,14 @@ const WORLD = {
   Cheer: () => O('Cheer', 'sound', I('o_cheer', 24, 160, 342, 54, '', { sound: 'win', player: true })),
   Results: () => O('Results', 'list', I('o_res', 24, 150, 342, 220, '', { source: 'journal' })),
   SongTable: () => O('SongTable', 'table', I('o_songs', 24, 150, 342, 220, '', { source: 'songs', columns: '' })),
+  TownMap: () => O('TownMap', 'map', I('o_map', 24, 150, 342, 300, '', { source: 'towns', titleField: 'town', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 })),
+  Forecast: () => O('Forecast', 'table', I('o_fc', 24, 150, 342, 300, '', { source: 'forecast', columns: '' })),
   Photos: () => O('Photos', 'gallery', I('o_photos', 24, 150, 342, 220, '', { source: 'album', pictureField: 'photo', titleField: 'code', cols: 3, opens: true })),
   Chore: () => O('Chore', 'button', I('o_chore', 24, 160, 342, 52, 'Walk the dog', { vars: { done: 0 } }), [{ name: 'done', value: 0 }]),
 };
 const VARS = {
+  towns: { name: 'towns', table: { fields: [{ name: 'town', type: 'text' }, { name: 'lat', type: 'number' }, { name: 'lon', type: 'number' }] }, value: [{ town: 'Ballarat', lat: -37.56, lon: 143.86 }, { town: 'Bendigo', lat: -36.76, lon: 144.28 }, { town: 'Geelong', lat: -38.15, lon: 144.36 }] },
+  forecast: { name: 'forecast', table: { fields: [{ name: 'date', type: 'text' }, { name: 'high', type: 'number' }, { name: 'sky', type: 'text' }] }, value: [] },
   album: { name: 'album', table: { fields: [{ name: 'code', type: 'text' }, { name: 'photo', type: 'picture' }] }, value: [{ code: 'P1', photo: 'star' }, { code: 'P2', photo: 'heart' }] },
   dark: { name: 'dark', value: false }, minutes: { name: 'minutes', value: 0 }, goal: { name: 'goal', value: 30 },
   total: { name: 'total', value: 4 }, choice: { name: 'choice', value: 'win' }, count: { name: 'count', value: 0 },
@@ -224,6 +228,17 @@ const RECIPES = {
   onAnswerPasted: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it. Copy a table from any AI chat or spreadsheet with title and length at the top, and paste it.', events: [E('t1', [click('TryIt')], [{ type: 'pasteAnswer', table: 'songs', options: {} }]), E('t2', [CHECK], [text('Show', '"There are {count(songs)} songs now"')])] },
   copyPrompt: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it, then paste into your own AI chat.' },
   pasteAnswer: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it. Paste an AI\u2019s answer, or cells from a spreadsheet, with title and length at the top.' },
+  onImported: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it. Choose a CSV file with title and length on its first line.', events: [E('t1', [click('TryIt')], [{ type: 'importCsv', table: 'songs', options: {} }]), E('t2', [CHECK], [text('Show', '"There are {count(songs)} songs now"')])] },
+  onLocationFound: { hint: 'Run it and press Try it. Your browser asks if it may share where you are.', events: [E('t1', [click('TryIt')], [{ type: 'findLocation' }]), E('t2', [CHECK], [text('Show', '"You’re at {Location.lat}, {Location.lon}"')])] },
+  onSpeechFinished: { hint: 'Run it, turn the sound up and press Try it.', events: [E('t1', [click('TryIt')], [text('Show', '"Reading…"'), { type: 'sayAloud', words: '"Hello! This is your app."', options: {} }]), E('t2', [CHECK], [text('Show', '"Finished"')])] },
+  importCsv: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it. Choose a CSV file with title and length on its first line.' },
+  importText: { objs: ['Name'], hint: 'Run it, press Try it, and choose a text file.' },
+  importData: { objs: ['Forecast'], vars: ['forecast'], hint: 'Run it and press Try it to get the forecast. It needs the internet.' },
+  findLocation: { hint: 'Run it and press Try it. Your browser asks if it may share where you are.', events: [E('a1', [click('TryIt')], [CHECK]), E('a2', [{ type: 'onLocationFound' }], [text('Show', '"You’re at {Location.lat}, {Location.lon}"')])] },
+  centreMap: { objs: ['TownMap'], vars: ['towns'], hint: 'Run it, move the map, then press Try it.' },
+  sayAloud: { hint: 'Run it, turn the sound up and press Try it.' },
+  stopSpeech: { hint: 'Run it and press Try it. It stops as soon as it starts.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"This is never heard."', options: {} }, CHECK, text('Show', '"Stopped"')])] },
+  listenFor: { objs: ['Name'], hint: 'Run it, press Try it, and say something. Not every browser can.' },
   importPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it, press Try it, and choose some pictures.' },
   exportPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it and press Try it to download the pictures.' },
   exportCsv: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to download songs as a .csv file.' },
@@ -275,6 +290,7 @@ export function tryApp(kind, example) {
 
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
   if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
+  for (const id of ['maps', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
   if (r.screens) {
     // Go back: Try it is on the second screen, and a button leads there
     if (item.type === 'goBack') project.screens = [
