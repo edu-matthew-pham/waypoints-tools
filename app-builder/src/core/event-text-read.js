@@ -24,7 +24,7 @@
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, KEYS, objectFits } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
-import { BEHAVIOURS, copyKey, copyValues, readBehaviour } from './behaviours.js';
+import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
@@ -577,6 +577,7 @@ function readProps(o, inst, parts, l, res) {
       case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }
       case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } inst._in = unquote(val); inst._inLine = l; break;
       case 'tab': inst.tab = unquote(val); break;
+      case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
       case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
@@ -672,6 +673,9 @@ function readObjects(project, screen, lines, res) {
   const byName = new Map(screen.objects.map((ob) => [ob.name, ob]));
   for (const ob of screen.objects) {
     for (const i of ob.instances) {
+      const sideLine = i._sideLine;
+      delete i._sideLine;
+      if (sideLine && !hasSides(byName.get(i._in))) { delete i.side; res.errors.push({ line: sideLine.n, text: sideLine.text, message: `side is for something in a container that has the Flips behaviour.${i._in ? ` Write "- behaviour Flips" under ${i._in}.` : ''}` }); }
       if (!i._in) continue;
       const pName = i._in, l = i._inLine;
       delete i._in; delete i._inLine;

@@ -4,11 +4,11 @@ import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { drawEventText, copyText } from './event-text-view.js';
 import { eventsFor } from '../core/behaviour-events.js';
-import { BEHAVIOURS, behaviourOf, behavioursFor, newBehaviour } from '../core/behaviours.js';
+import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
 
 // obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group']] a setting could name; can: may more be added at this level?
-// changed(): save it; project, screen: for Show the events
-export function behaviourProps(obj, { inst, places, can, changed, project, screen }) {
+// turned: { is, flip() } for a card that shows one side at a time in Design. changed(): save it; project, screen: for Show the events
+export function behaviourProps(obj, { inst, turned, places, can, changed, project, screen }) {
   const suits = behavioursFor(obj.kind), have = obj.behaviours || [];
   if (!have.length && (!can || !suits.length)) return [];
   const add = (id) => { (obj.behaviours ||= []).push(newBehaviour(id)); changed(); };
@@ -32,8 +32,9 @@ export function behaviourProps(obj, { inst, places, can, changed, project, scree
       h('div', { class: 'beh-top' }, h('strong', {}, def.title),
         h('button', { class: 'icon danger', type: 'button', title: `Take ${def.title} off ${obj.name}`, 'aria-label': `Take ${def.title} off ${obj.name}`, 'data-ab': 'remove-behaviour:' + b.id, onclick: () => remove(b) }, '×')),
       ...def.settings.filter((s) => !s.when || s.when(b)).map((s) => control(b, s)),
-      ...(def.ofCopy || []).map((v) => words(b, v)),
-      h('p', { class: 'muted small' }, `${many ? `All ${obj.instances.length} copies have it. ` : ''}${def.help}`),
+      ...copyValues({ kind: obj.kind, behaviours: [b] }).map((v) => words(b, v)),
+      b.id === 'flips' && turned && obj.kind === 'container' ? h('button', { class: 'btn', type: 'button', 'data-ab': 'see-side', onclick: turned.flip }, turned.is ? 'See the front' : 'See the back') : null,
+      h('p', { class: 'muted small' }, `${many ? `All ${obj.instances.length} copies have it. ` : ''}${helpFor(b, obj.kind)}`),
       eventsFor(project, screen, obj, b) ? h('button', { class: 'btn', type: 'button', 'data-ab': 'show-events:' + b.id, onclick: () => showEvents(b) }, 'Show the events') : null);
   }
 

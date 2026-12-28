@@ -208,14 +208,14 @@ export class Player {
     this.stage.setArrows(rt.screenArrows());
     const shown = rt.allInstances.filter((i) => i.id !== this.webPageId);
     if (rt.drops) shown.sort((a, b) => (a.dropped || 0) - (b.dropped || 0)); // what was dropped last goes last
-    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i), keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped') } : {}),
+    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i), keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
-          : rt.ruleOf(i, 'flips') ? { ...i.props, text: rt.sideShown(i) } : i.props })));
+          : rt.ruleOf(i, 'flips') && !rt.isCard(i) ? { ...i.props, text: rt.sideShown(i) } : i.props })));
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)
     this.on.onDraw?.(rt);
     this.afterDraw?.(rt);

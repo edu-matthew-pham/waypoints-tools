@@ -173,7 +173,7 @@ sections:
       - type: setFlipped
         what: Turns an object with the Flips behaviour to its back (true), or to its front again (false), such as before the next card.
       - type: setBack
-        what: Changes the words on the back of an object with the Flips behaviour. Set its text to change the front.
+        what: Changes the words on the back of a Button or Text with the Flips behaviour. Set its text to change the front.
       - type: setFlips
         what: Stops people turning a card over (false), or lets them again (true). It stays on the side it’s showing.
       - type: setSlider

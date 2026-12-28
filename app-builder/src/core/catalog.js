@@ -579,7 +579,7 @@ export const ACTIONS = {
   },
   setBack: {
     category: 'Object', label: 'Set {target} back to {value}', text: '{target}.Flips.back = {value}',
-    params: [obj({ kinds: BEHAVIOURS.flips.suits, behaviour: 'flips' }), expr('value', '"Answer"')],
+    params: [obj({ kinds: ['button', 'text'], behaviour: 'flips' }), expr('value', '"Answer"')],
     help: 'Changes the words on its back. Set its text to change the front.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setBack(inst, fmt(rt.evalExpr(p.value, c)))),
   },

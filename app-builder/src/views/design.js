@@ -6,7 +6,7 @@ import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
-import { S, screen, hooks } from '../state.js';
+import { S, screen, hooks, showSide, turned } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
@@ -16,7 +16,7 @@ import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
-import { BEHAVIOURS } from '../core/behaviours.js';
+import { BEHAVIOURS, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
@@ -54,7 +54,7 @@ function addInsideContainer(sc, containerInst, tab = null) {
       const { inst: created } = addObject(sc, k, sizeOf(S.project));
       const parentHit = findInstance(sc, containerInst.id);
       if (parentHit?.obj.kind === 'tabs' && (Number(containerInst.h) || 0) <= 64) containerInst.h = 260;
-      reparentInstance(sc, created.id, containerInst.id, { tab, x: 12, y: 12 });
+      reparentInstance(sc, created.id, containerInst.id, { tab, side: turned.has(containerInst.id) ? 'back' : null, x: 12, y: 12 });
       S.selId = created.id;
       hooks.commit();
     },
@@ -105,7 +105,7 @@ export function initDesign(root) {
   });
 
   stage.fitTo(stageCol, () => innerHeight - 170);
-  const items = () => screenItems(S.project, screen());
+  const items = () => screenItems(S.project, screen(), turned);
   function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
   addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
@@ -552,12 +552,17 @@ export function initDesign(root) {
             tHit.inst.index = Math.max(0, tabNames(tHit.inst.tabs).indexOf(tab));
           }
         } else {
-          reparentInstance(sc, inst.id, val);
+          reparentInstance(sc, inst.id, val, { side: turned.has(val) ? 'back' : null });
         }
         hooks.commit();
       } },
         h('option', { value: '', selected: !curParentVal }, 'Screen (top level)'),
         parentChoices.map((c) => h('option', { value: c.value, selected: curParentVal === c.value }, c.label)))) : null;
+
+    // on a card that Flips, which side it's on
+    const sidePicker = parentHit && hasSides(parentHit.obj) ? h('label', { class: 'f wide' }, h('span', {}, 'Shows on'),
+      h('select', { class: 'ctl', 'data-ab': 'prop:side', onchange: (e) => { if (e.target.value === 'front') delete inst.side; else inst.side = e.target.value; showSide(sc, inst.id); hooks.commit(); } },
+        SIDES.map(([v, words]) => h('option', { value: v, selected: (inst.side || 'front') === v }, words)))) : null;
 
     const flowControls = inFlow ? [
       h('div', { class: 'order-row' },
@@ -577,11 +582,12 @@ export function initDesign(root) {
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
       parentPicker,
+      sidePicker,
       ...flowControls,
       ...extra,
       h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
       ...behaviourProps(obj, {
-        inst,
+        inst, turned: { is: turned.has(inst.id), flip: () => { if (!turned.delete(inst.id)) turned.add(inst.id); hooks.refresh(); } },
         places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object']), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],
         project: S.project, screen: sc,
         can: !S.rf || S.rf.behaviours,

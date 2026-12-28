@@ -34,7 +34,7 @@
 // Add object places it (core/project.js).
 //
 // No DOM in here.
-import { behaviourText, copyKey, copyValues } from './behaviours.js';
+import { behaviourText, copyKey, copyValues, hasSides } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
@@ -151,7 +151,7 @@ function appLines(project) {
 // ---- objects ----
 
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
-const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'fill']);
+const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill']);
 
 // An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
 // can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
@@ -211,6 +211,7 @@ function instanceWords(o, inst, lead, screen) {
   if (parentHit) {
     parts.push(`in: ${word(parentHit.obj.name)}`);
     if (inst.tab) parts.push(`tab: ${q(inst.tab)}`);
+    if (inst.side && hasSides(parentHit.obj)) parts.push(`side: ${inst.side}`);
     if (inst.fill) parts.push('fill: yes');
   }
   // a copy's own value for an object variable ("variable" in front, so it can't clash with a property's name)

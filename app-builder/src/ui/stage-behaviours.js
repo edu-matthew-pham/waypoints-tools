@@ -1,7 +1,8 @@
 // What behaviours look like while an app runs, beside dragging (stage-drag.js): the mark on the one that's chosen, a card
 // turning over, and the arrows to press for Moves with keys. What they do is the runtime's (core/runtime.js), through stage.on.
 //   item.chosen   true or false for an item with One chosen; left out for the rest
-//   item.flipped  true or false for an item with Flips; left out for the rest. Its words are already the side that's showing
+//   item.flipped  true or false for an item with Flips; left out for the rest. What it shows is already the side that's up
+//   item.taps     a tap turns it over. A Container has a button of its own for that, as it can hold other controls
 //   arrows        { across, upDown, keys: 'arrows' | 'wasd' | 'both' }: the ones to show, or null
 import { h } from './dom.js';
 
@@ -70,9 +71,27 @@ export function wireBehaviours(stage, spoken) {
   el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) { held.clear(); light(); } });
 
   // The words have changed already: it swings round from its edge. The words are said if it's the one being used
+  let last = null; // what was used last: a thing that's hidden loses the focus
+  el.addEventListener('focusin', (e) => { last = e.target; });
+  el.addEventListener('focusout', (e) => { if (e.relatedTarget) last = null; });
+  // the words on the side that's up, each thing's in turn
+  const wordsOn = (n) => (n.body ? [...n.body.children].filter((c) => !c.matches('.tab-off, .hidden')).map((c) => c.textContent.trim() || c.getAttribute('aria-label') || c.querySelector('[alt]')?.alt || '').filter(Boolean).join('. ') : n.inner.textContent.trim());
+  function turnButton(n, wanted, name) {
+    if (!!n.turnBtn === wanted) return;
+    n.turnBtn?.remove();
+    n.turnBtn = wanted ? h('button', { type: 'button', class: 'turn-btn', 'aria-label': `Turn over ${spoken(name ?? 'the card')}`, 'data-ab': 'turn:' + name }, h('span', { 'aria-hidden': 'true' }, '↻')) : null;
+    if (wanted) n.wrap.append(n.turnBtn);
+  }
   function turn(n, flipped) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) n.inner.animate([{ transform: `perspective(900px) rotateY(${flipped ? -90 : 90}deg)` }, { transform: 'perspective(900px) rotateY(0deg)' }], { duration: TURN, easing: 'ease-out' });
-    if (n.wrap.contains(document.activeElement)) say.textContent = `${flipped ? 'Back' : 'Front'}: ${n.inner.textContent.trim() || 'blank'}`;
+    if (!n.wrap.contains(document.activeElement) && !n.wrap.contains(last)) return;
+    say.textContent = `${flipped ? 'Back' : 'Front'}: ${wordsOn(n) || 'blank'}`;
+    const at = document.activeElement;
+    if (n.body && (!at || at === document.body || !n.wrap.contains(at) || at.closest('.tab-off'))) { // what was being used is on the other side now
+      const to = n.turnBtn || n.wrap;
+      if (to === n.wrap) to.tabIndex = -1;
+      to.focus({ preventScroll: true });
+    }
   }
 
   // A Box, Text or Image that can be chosen or turned over is a button to the keyboard and a screen reader. A real Button is one already
@@ -84,10 +103,10 @@ export function wireBehaviours(stage, spoken) {
   });
   function drawn() {
     for (const [id, n] of stage.nodes) {
-      const { chosen, flipped, drag, name, props } = stage.items.get(id) || {}, picks = chosen !== undefined, can = picks || flipped !== undefined, w = n.wrap;
+      const { chosen, flipped, taps, drag, kind, name, props } = stage.items.get(id) || {}, picks = chosen !== undefined, card = kind === 'container' && flipped !== undefined, can = picks || (!card && !!taps), w = n.wrap;
+      if (card || n.turnBtn) turnButton(n, card && !!taps, name);
       if (n.flipped !== undefined && flipped !== undefined && n.flipped !== flipped) turn(n, flipped);
       n.flipped = flipped;
-      w.classList.toggle('flipped', !!flipped);
       if (!can && !n.choice) continue;
       n.choice = can;
       w.classList.toggle('chosen', !!chosen);

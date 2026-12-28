@@ -82,6 +82,7 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.hidden { display: none; }
 /* a control an event turned off (SubmitBtn.enabled = false): faded, whatever its colour or theme */
 .beh { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.beh > .btn { margin-top: 6px; }
 .beh-say { margin: 4px 0 8px; }
 .beh-text { overflow: auto; max-height: 46vh; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; font: 13px/1.6 ui-monospace, monospace; }
 .beh-top { display: flex; justify-content: space-between; align-items: center; }
@@ -112,13 +113,17 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.option.chosen:not(.wide)::after { top: -8px; right: -8px; } /* on the corner, clear of the words */
 .w.option.chosen.wide::after { top: 50%; right: 14px; margin-top: -10px; }
 /* Flips: a card, with a mark in the corner that says it turns. The back is tinted, with a line round it */
-.stage .w.flips { cursor: pointer; }
+.stage .w.turns { cursor: pointer; }
 .stage .w.w-button.flips > button { background: var(--opt); color: var(--opt-ink); border: 2px solid var(--opt-line); box-shadow: 0 2px 6px rgba(20, 30, 60, .14); }
 .stage .w.w-button.flips.flipped > button { background: var(--opt-on); border-color: var(--opt-mark); }
 .stage .w.w-button.flips.tinted.flipped > button, .w.w-text.flips.flipped > .t { box-shadow: inset 0 0 0 2px currentColor; }
 .w-button.flips > button, .w-text.flips > .t { position: relative; }
-.w-button.flips > button::after, .w-text.flips > .t::after { content: '↻' / ''; position: absolute; right: 8px; bottom: 5px; font: 700 15px/1 system-ui, sans-serif; opacity: .7; }
-.w-button.flips.option > button::after, .w-text.flips.option > .t::after { right: auto; left: 8px; } /* the tick is on the right */
+.w-button.turns > button::after, .w-text.turns > .t::after { content: '↻' / ''; position: absolute; right: 8px; bottom: 5px; font: 700 15px/1 system-ui, sans-serif; opacity: .7; }
+.w-button.turns.option > button::after, .w-text.turns.option > .t::after { right: auto; left: 8px; } /* the tick is on the right */
+.stage .w.w-container.flips.flipped > .cnt.cnt-border { border-color: var(--opt-mark); background: var(--opt-on); }
+.turn-btn { position: absolute; z-index: 2; right: 0; bottom: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--opt-ink); font: 700 20px/44px system-ui, sans-serif; cursor: pointer; }
+.turn-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; }
+.design .w-container.turns > .cnt::after { content: '↻'; position: absolute; right: 12px; bottom: 9px; font: 700 20px/1 system-ui, sans-serif; color: var(--opt-ink); opacity: .6; pointer-events: none; }
 .snap-lines { position: absolute; z-index: 15; pointer-events: none; border: solid rgba(53, 99, 233, .55); border-width: 0 1px 1px 0; background-image: linear-gradient(to right, rgba(53, 99, 233, .55) 1px, transparent 1px), linear-gradient(to bottom, rgba(53, 99, 233, .55) 1px, transparent 1px); }
 .snap-lines[hidden] { display: none; }
 .screen-arrows { position: sticky; bottom: 0; height: 0; z-index: 30; }
