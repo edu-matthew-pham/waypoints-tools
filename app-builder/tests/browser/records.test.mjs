@@ -25,7 +25,14 @@ ${extra}
 - Add row to jobs: name = "Sam"
 `;
 const at = (p, n) => p.locator(`.stage:not(.design) ${ab('widget:' + n)}`);
-const cards = async (p, want) => { await at(p, 'JobCards').getByText(want.at(-1), { exact: true }).first().waitFor({ timeout: 5000 }); assert.deepEqual((await at(p, 'JobCards').innerText()).split('\n').filter(Boolean), want); };
+// The app draws a moment after a click, so wait for the whole list, not just its last name
+const cards = async (p, want) => {
+  const now = async () => (await at(p, 'JobCards').innerText()).split('\n').filter(Boolean);
+  await at(p, 'JobCards').waitFor();
+  let got = await now();
+  for (const end = Date.now() + 5000; got.join() !== want.join() && Date.now() < end; got = await now()) await p.waitForTimeout(50);
+  assert.deepEqual(got, want);
+};
 const run = (p) => p.evaluate(() => window.__app.setTab('run'));
 async function make(p, words, { edit = false, keep } = {}) {
   await clickTop(p, 'ai-create');
