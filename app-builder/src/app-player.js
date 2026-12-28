@@ -6,6 +6,7 @@
 // The editor's Run view wraps the same Player (run-engine.js), adding live values and the Problems panel.
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
+import { exportBase } from './records.js';
 import { checkProject } from './core/project.js';
 import { partFiles } from './core/ready-made.js';
 import { collectRefs } from './core/media.js';
@@ -48,7 +49,9 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   area.classList.add('play-stage');
   const host = h('div', { class: 'stage-host' });
   area.replaceChildren(host);
-  const kept = store || localStore('appbuilder.standalone.' + slugOf(project.name));
+  let storage = null;
+  try { storage = localStorage; } catch { /* storage blocked */ }
+  const kept = store || localStore(exportBase(storage, project, slugOf(project.name)));
   const player = new Player(host, {
     store: kept,
     // A recording is a file: it goes in this browser's media store, so a remembered one still plays after a reload.

@@ -5,6 +5,7 @@ import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
 import { checkProject } from './core/project.js';
 import { decodeApp, linkKey } from './core/share-link.js';
+import { playBase, earlierLink, bringRecords, noteLink } from './records.js';
 
 export async function startPlay(code, { soundBase } = {}) {
   document.title = 'App Builder: shared app';
@@ -19,6 +20,7 @@ export async function startPlay(code, { soundBase } = {}) {
     return;
   }
   document.title = `${project.name || 'App'} (made with App Builder)`;
+  const link = linkKey(code);
   const host = h('div', { class: 'stage-host' }), area = h('div', { class: 'play-stage' }, host);
   const playUrl = new URL(location.href);
   playUrl.searchParams.delete('embed');
@@ -53,8 +55,34 @@ export async function startPlay(code, { soundBase } = {}) {
       compact ? h('a', { class: 'btn', href: playUrl.href, target: '_blank', rel: 'noopener', 'data-ab': 'play-open-app' }, 'Open app') : null,
       h('a', { class: compact ? 'btn play-copy' : 'btn primary', href: openCopy, target: '_blank', rel: 'noopener', 'data-ab': 'open-copy', title: 'Open your own copy to look inside or change it. The original stays as it is.' }, 'Open a copy in App Builder'), fullscreenStatus),
     area);
-  const player = new Player(host, { store: localStore('appbuilder.play.' + linkKey(code)), media: projectMedia(() => project, { soundBase }), signIn: false });
+  const player = new Player(host, { store: localStore(playBase(link)), media: projectMedia(() => project, { soundBase }), signIn: false });
   player.stage.fitTo(area, () => innerHeight - 100);
   const start = () => { player.start(project); player.focus(); };
+  await askForRecords(project, link);
   start();
+}
+
+// A changed app has a new link, and each link keeps its own records. If this browser has some from the link before, offer them
+function askForRecords(project, link) {
+  let ls;
+  try { ls = localStorage; } catch { return null; } // storage blocked: nothing kept
+  const from = earlierLink(ls, project, link);
+  if (!from) { noteLink(ls, project, link); return null; }
+  return new Promise((done) => {
+    const box = h('div', { class: 'ab-dlg-wrap', 'data-ab': 'earlier-records', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Records from an earlier version' });
+    const finish = (opts) => { noteLink(ls, project, link, opts); box.remove(); done(); };
+    const msg = h('p', { class: 'ab-dlg-msg' }, `You’ve used an earlier version of ${project.name || 'this app'} in this browser. Use the records you added there in this version too?`);
+    const start = h('button', { class: 'btn', type: 'button', 'data-ab': 'earlier-no', onclick: () => finish({ no: true }) }, 'Start without them');
+    const bring = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'earlier-yes', onclick: () => {
+      if (bringRecords(ls, project, from, link)) { finish(); return; }
+      bring.remove();
+      msg.textContent = 'There isn’t enough room in this browser for a second copy, so nothing was copied. Your records are still in the earlier version.';
+      start.focus();
+    } }, 'Use my records');
+    box.append(h('div', { class: 'ab-dlg' }, msg,
+      h('p', { class: 'muted small' }, 'Only do this if the link came from someone you trust. The earlier version keeps its own copy.'),
+      h('div', { class: 'ab-dlg-btns' }, start, bring)));
+    document.body.append(box);
+    bring.focus();
+  });
 }

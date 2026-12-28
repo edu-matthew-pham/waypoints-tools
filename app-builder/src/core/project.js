@@ -488,6 +488,7 @@ export function checkProject(p) {
     const fit = fitOf(p.fit);
     if (fit === undefined) delete p.fit; else p.fit = fit;
   }
+  if (p.appId !== undefined && !/^[a-z0-9]{12,32}$/.test(p.appId)) delete p.appId; // whose records it uses (records.js)
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }
   for (const v of p.variables) for (const f of v.table?.fields || []) if (f.type === 'link' && !p.variables.some((t) => t.table && t.name === f.to && t !== v)) { f.type = 'text'; delete f.to; }

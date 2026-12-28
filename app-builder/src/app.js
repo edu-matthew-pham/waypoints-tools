@@ -44,6 +44,7 @@ import { withoutAddresses } from './core/online-source.js';
 import { startPlay } from './play-page.js';
 import { openAiCreateDialog } from './ui/ai-create-dialog.js';
 import { openShareDialog } from './ui/share-dialog.js';
+import { newAppId, appIdOf, setAppId, recordsBase, withAppId } from './records.js';
 import { storeKeyFor, readProgress, writeProgress, fitsInLink, encodeCarry, decodeCarry, tutorialLinkPart } from './carry.js';
 import qrcode from 'qrcode-generator';
 import { DRIVE, configured } from './drive/config.js';
@@ -71,7 +72,6 @@ const reportProblem = reporter({ tool: 'App Builder', version: VERSION, attribut
 const suggestIdea = suggester({ tool: 'App Builder', version: VERSION }); // not offered in a locked lesson
 let tutorial = null; // the step card, once loaded
 const store = (fn) => { try { return fn(localStorage); } catch { return null; } };
-S.storeKey = STORE_KEY;
 let history;
 
 // ?level=1&allow=onClicked,addTo&lock=1  (teachers link students into a lesson with exactly the blocks it needs)
@@ -102,19 +102,20 @@ mediaStore.setNotify(notify);
 // remembered values use, so pictures and sounds show instantly. Changes p.
 async function prepareMedia(p) {
   await mediaStore.moveUploads(p);
-  const missing = await mediaStore.load(p) + await mediaStore.load(remembered());
+  const missing = await mediaStore.load(p) + await mediaStore.load(remembered(p));
   if (missing) notify(`${missing === 1 ? 'A picture or recording' : missing + ' pictures or recordings'} in this project ${missing === 1 ? 'isn\u2019t' : 'aren\u2019t'} in this browser (made on another computer, or the site\u2019s data was cleared). Open a saved file of the project to bring ${missing === 1 ? 'it' : 'them'} back.`);
 }
-// what "Remember between visits" kept for this App Builder (lists and tables can hold media references)
-function remembered() {
-  const out = [];
-  store((ls) => { for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k?.startsWith(STORE_KEY + '.remember.')) out.push(ls.getItem(k)); } });
+// what "Remember between visits" kept for this app (lists and tables can hold media references)
+function remembered(p) {
+  const out = [], base = recordsBase(STORE_KEY, p);
+  store((ls) => { for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k?.startsWith(base + '.remember.')) out.push(ls.getItem(k)); } });
   return out.map((t) => { try { return JSON.parse(t); } catch { return null; } });
 }
 
 // ---------------- project state ----------------
 function setProject(p, { resetHistory = true } = {}) {
   S.project = checkProject(p);
+  S.storeKey = recordsBase(STORE_KEY, S.project);
   S.rf = resolve(S.project.features, S.project.extensions || []);
   if (!S.project.screens.some((s) => s.id === S.screenId)) S.screenId = S.project.screens[0].id;
   if (S.selId && S.selId !== SUPABASE && !findInstance(screen(), S.selId)) S.selId = null;
@@ -161,7 +162,7 @@ const map = initMap(els.map);
 const tests = initTests(els.tests);
 const howto = initHowto(els.howto);
 const tabViews = { design: null, events, run, map, tests, howto };
-Object.assign(hooks, { commit, refresh, select, notify, setTab, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p) => loadProject(p) });
+Object.assign(hooks, { commit, refresh, select, notify, setTab, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {
@@ -184,7 +185,7 @@ function renderTop() {
         ? menuItem({ 'data-ab': 'start-again', title: 'Throw away your changes and reload the lesson project', onclick: () => {
           if (confirmTwice('Start again? Your changes to this lesson will be lost.')) loadProject(lessonStart());
         } }, 'Start again')
-        : menuItem({ 'data-ab': 'new', title: 'Start a new app', onclick: () => loadProject(newProject()) }, 'New'),
+        : menuItem({ 'data-ab': 'new', title: 'Start a new app', onclick: () => loadProject(newProject(), { records: 'new' }) }, 'New'),
       menuItem({
         'data-ab': 'open', 'data-keys': 'Ctrl + O',
         title: hasDrives ? 'Open a saved app: from this computer, or from your drive' : 'Open a saved app (.json, .zip or .html)',
@@ -244,7 +245,7 @@ function renderTop() {
       h('span', {}, 'Tutorials'), h('small', {}, 'Build an app step by step')),
     ...(S.rf?.level >= 4 ? [menuItem({
       'data-ab': 'ai-create', title: 'Create or update an app using Event Text or an external AI chat',
-      onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p) => { loadProject(p); notify('Made a new app from text. The app you had is in File › Recent.'); } }),
+      onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p, opts) => { loadProject(p, opts); notify('Made a new app from text. The app you had is in File › Recent.'); } }),
     }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe an app, then paste the reply'))] : []),
     menuItem({ 'data-ab': 'howto', title: 'Show people how to use your app: a script that plays in it, and written steps', onclick: () => setTab('howto') },
       h('span', {}, 'How-to'), h('small', {}, 'Show people how to use your app')),
@@ -336,8 +337,11 @@ function recentMenu(btn) {
     : [{ label: 'No recent apps yet: when you start a new app or open another, the one you had goes here', fn: () => {}, disabled: true }] });
 }
 
-async function loadProject(p, { toRecent = true, guard = null } = {}) {
+// records: 'new' for an app starting out (its own, so none yet), 'same' for this app in a new version (the ones it has).
+// Otherwise as the project says: a file, a recent app or a Continue link is the app it was.
+async function loadProject(p, { toRecent = true, guard = null, records = null } = {}) {
   p = checkProject(p); applyParams(p);
+  if (records) setAppId(p, records === 'new' ? newAppId() : appIdOf(S.project));
   await prepareMedia(p);
   if (guard && !guard()) throw new Error('Project changed before the update could be applied.');
   const before = history && S.project;
@@ -359,7 +363,7 @@ function rememberedNow() {
   const out = {};
   for (const v of S.project.variables) {
     if (!v.remember) continue;
-    const t = store((ls) => ls.getItem(`${STORE_KEY}.remember.${v.name}`));
+    const t = store((ls) => ls.getItem(`${S.storeKey}.remember.${v.name}`));
     if (t == null) continue;
     try { out[v.name] = JSON.parse(t); } catch { /* skip */ }
   }
@@ -464,10 +468,18 @@ async function openFrom(fileObj, handle) {
   try { await openRead(await readProjectFile(fileObj), handle && !isHtml ? { handle, zip: /\.zip$/i.test(handle.name) } : null); }
   catch (e) { notify('Could not open that file: ' + e.message); }
 }
+// What came with an app (in a file or a Continue link) goes where that app keeps it. An app from before apps had their own
+// place gets one now, so it doesn't write over the app that's open.
+function putBack(project, remembered) {
+  if (!remembered) return;
+  if (!appIdOf(project)) setAppId(project, newAppId());
+  const base = recordsBase(STORE_KEY, project);
+  store((ls) => { for (const [k, v] of Object.entries(remembered)) ls.setItem(`${base}.remember.${k}`, JSON.stringify(v)); });
+}
 // a project read from a file (on the computer or in a drive); target: where Save goes back to, or null
 async function openRead({ project, remembered, progress, missing }, target) {
   // what the app kept while running goes back first, so its pictures and recordings load with the project
-  if (remembered) store((ls) => { for (const [k, v] of Object.entries(remembered)) ls.setItem(`${STORE_KEY}.remember.${k}`, JSON.stringify(v)); });
+  putBack(project, remembered);
   await loadProject(project);
   if (target) setTarget({ ...target, kept: !!remembered });
   if (missing) notify(`${missing} picture${missing === 1 ? '' : 's'} or recording${missing === 1 ? '' : 's'} weren’t in the file.`);
@@ -550,7 +562,7 @@ function carryOn({ project, remembered, progress }) {
           // anything already being built there on this computer goes into that page's Recent, never lost
           try { keepInRecent(JSON.parse(store((ls) => ls.getItem(key)) || 'null'), key + '.recent'); } catch { /* none */ }
           store((ls) => ls.setItem(key, JSON.stringify(project)));
-          if (remembered) store((ls) => { for (const [k, v] of Object.entries(remembered)) ls.setItem(`${key}.remember.${k}`, JSON.stringify(v)); });
+          if (remembered) store((ls) => { for (const [k, v] of Object.entries(remembered)) ls.setItem(`${recordsBase(key, project)}.remember.${k}`, JSON.stringify(v)); });
         }
         writeProgress(store, progress);
         location.href = location.pathname + progress.link;
@@ -569,7 +581,7 @@ function openTemplates() {
     close();
     const res = await loadTemplate(tpl.id);
     if (!res) return;
-    if (res.project) await loadProject(res.project);
+    if (res.project) await loadProject(res.project, { records: 'new' });
     if (res.warning) notify(res.warning);
   };
   const show = (tierId) => {
@@ -711,7 +723,7 @@ function qrFor(url) {
 // Share by link (core/share-link.js): the whole app inside the link; it opens just the working app (#play=), with a
 // button there to open a copy in App Builder (#open=). Apps with their own pictures or sounds are shared as a file.
 async function shareApp() {
-  await openShareDialog({ project: S.project, locked: S.locked, level: S.rf?.level ?? 4, onSaveFile: () => saveFile(), notify });
+  await openShareDialog({ project: S.project, linked: store((ls) => withAppId(S.project, STORE_KEY, ls)) || S.project, locked: S.locked, level: S.rf?.level ?? 4, onSaveFile: () => saveFile(), notify });
 }
 
 function renderTabs() {
@@ -923,7 +935,7 @@ mediaStore.tidy(S.project).catch(() => {});
 if (location.hash.startsWith('#open=')) {
   const code = location.hash.slice(6);
   window.history.replaceState(null, '', location.pathname + location.search);
-  try { await loadProject(await decodeApp(code)); notify('This is your own copy of the shared app. The app you had before is in File › Recent.'); }
+  try { await loadProject(await decodeApp(code), { records: 'new' }); notify('This is your own copy of the shared app. The app you had before is in File › Recent.'); }
   catch { notify('That link couldn\u2019t be opened: it may have been cut short.'); }
 }
 // #template=<id> (21 Dec 2026): "Open it" on the For teachers page (teachers.html). Opens a fresh copy of that template,
@@ -932,7 +944,7 @@ if (location.hash.startsWith('#template=')) {
   const id = decodeURIComponent(location.hash.slice(10));
   window.history.replaceState(null, '', location.pathname + location.search);
   const res = S.locked ? null : await loadTemplate(id);
-  if (res?.project) { await loadProject(res.project); notify(`This is your own copy of ${templateById(id)?.title || 'the template'}. The app you had before is in File › Recent.`); }
+  if (res?.project) { await loadProject(res.project, { records: 'new' }); notify(`This is your own copy of ${templateById(id)?.title || 'the template'}. The app you had before is in File › Recent.`); }
   else notify(res?.warning || 'That template couldn\u2019t be found. Try Create › Templates in the top bar.');
 }
 // #continue=…: "Continue on another device" from this student's own app (carry.js): the app, what it kept, and the
@@ -943,7 +955,7 @@ if (location.hash.startsWith('#continue=')) {
   window.history.replaceState(null, '', location.pathname + location.search);
   try {
     carried = await decodeCarry(code);
-    if (carried.remembered) store((ls) => { for (const [k, v] of Object.entries(carried.remembered)) ls.setItem(`${STORE_KEY}.remember.${k}`, JSON.stringify(v)); });
+    putBack(carried.project, carried.remembered);
     await loadProject(carried.project);
     if (carried.progress && lesson && carried.progress.tutorial === tutorialLink.id) { writeProgress(store, carried.progress); carried = null; }
     notify('Carrying on from the other device. The app you had here before is in File › Recent.');
@@ -960,7 +972,7 @@ const agentAllowed = () => QS.get('agent') === '1' && self === top && !S.locked 
 if (agentAllowed()) {
   const agent = createAgentApi({
     allowed: agentAllowed, getProject: () => S.project,
-    applyProject: (p, guard) => loadProject(p, { guard }),
+    applyProject: (p, guard) => loadProject(p, { guard, records: 'same' }),
     start: (id) => { if (id) S.screenId = id; setTab('run'); },
     stop: () => { if (S.tab === 'run') setTab('design'); },
     getRunner: () => S.tab === 'run' ? run.getRunner() : null,
