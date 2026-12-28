@@ -699,6 +699,8 @@ student's own school drive; App Builder stores nothing. One provider first: whic
   **separate video tool** might be worth more anyway: students sharing videos for discussion, or questions placed in a
   video (like Edpuzzle). Note that sharing between students needs a server, unlike today's tools, which keep
   everything in the browser.
+  **Reopened as an idea** (Matthew, 28 Dec 2026): this was judged on educational value; now the aim is full-featured
+  prototypes, video is worth more. Not planned in detail; the size and compression problems above still stand.
 
 - **Code snippets (HTML/CSS/JS inside App Builder)** *(25 Nov 2026)*: speculative, probably never. Teachers usually move a
   class to text code at a unit boundary rather than mixing the two; "show as code" (a read-only JavaScript view of the

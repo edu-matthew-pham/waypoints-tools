@@ -9,6 +9,7 @@ import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
 import { INSTRUMENT_NAMES } from './instruments.js';
 import { INPUT_KINDS, INPUT_SETTINGS, LABEL_ROOM } from './input-kinds.js';
 import { FUNCTION_HELP, FUNCTION_NAMES } from '../../../event-core/expr.js';
+import { SERVICES } from './web-data.js';
 import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, extensionIds } from './extensions.js';
 import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
 import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
@@ -30,7 +31,7 @@ function sampleTemplate(entry) {
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
     .replace(/^(\{target\}\.(?:[A-Z]\w+\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
-    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"', ask: '"Mark each answer"', using: '"questions, answers"', columns: '"code, mark"', match: '"code"', as: '"PDF"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
+    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"', ask: '"Mark each answer"', using: '"questions, answers"', columns: '"code, mark"', match: '"code"', as: '"PDF"', from: '"weather"', place: '"Ballarat"', lat: '-37.56', lon: '143.86', zoom: 12, language: '"fr"', speed: 1, days: 7, country: '"AU"', year: 2027, size: 4.5, currency: '"AUD"', km: 10, name: '"kookaburra"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')
@@ -59,6 +60,12 @@ function valueLines(extensions) {
     `- Built-in sounds: ${Object.entries(BUILTIN_SOUNDS).map(([n, b]) => `Sounds.${n} (${b.title})`).join(', ')}.`,
     `- Keys, for \`Key … pressed\`: ${KEYS.map(([k]) => k).filter((k) => k.length > 1).map((k) => (k === 'any' ? 'Any' : k)).join(', ')}, A to Z and 0 to 9.`,
     ...(extensions.includes('music') ? [`- Instruments: ${INSTRUMENT_NAMES.map((n) => `"${n}"`).join(', ')}, or a General MIDI number from 0 to 127.`] : []),
+    ...(extensions.includes('webdata') ? [
+      '- `Import data to forecast: from = "weather", place = "Ballarat"` fills a table from a website. Give the table columns with these exact names (any of them), and use only these options with each:',
+      ...Object.entries(SERVICES).map(([n, s]) => `  - \`"${n}"\`: ${s.what}. Columns: ${s.columns.join(', ')}. Options: ${s.options.join(', ')}.`),
+      '  - No other website can be asked. The rows arrive a moment later, so write what comes next under `## forecast imported`, never on the line after.',
+    ] : []),
+    ...(extensions.includes('maps') ? ['- A `map` shows a pin for each row of its table: `FindsMap: map; x: 24; y: 80; width: 460; height: 320; shows: finds; titleField: "name"`, where finds has the number columns lat and lon. It shows every pin by itself. `## FindsMap clicked` gives `FindsMap.clickedLat` and `FindsMap.clickedLon`, for putting something where someone tapped. `Find location` answers later: use `Location.lat` and `Location.lon` under `## Location found`, and always give another way, as people can say no.'] : []),
   ];
 }
 

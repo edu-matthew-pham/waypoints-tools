@@ -707,7 +707,7 @@ test('what each template keeps between visits: comes back after a reload, and ev
   assert.deepEqual(kept, {
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
-    'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'], 'mark-class-set': ['place', 'questions', 'pages', 'marks'],
+    'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'], 'fieldwork-log': ['finds'], 'mark-class-set': ['place', 'questions', 'pages', 'marks'],
   });
   const disk = new Map(), store = { load: (k) => (disk.has(k) ? JSON.parse(disk.get(k)) : undefined), save: (k, v) => disk.set(k, JSON.stringify(v)) };
   const visit = (id) => { const rt = new Runtime(buildTemplate(id), { store }); rt.start(); rt.tick(); return rt; }, one = (rt, name) => rt.instancesOf(name)[0];

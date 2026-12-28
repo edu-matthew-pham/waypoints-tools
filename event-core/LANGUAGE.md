@@ -123,8 +123,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
-- **The verbs are a closed list of 32:** Add, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Go, Hide, Highlight, Import, Match, Open, Paste, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
-- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures.
+- **The verbs are a closed list of 36:** Add, Centre, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Find, Go, Hide, Highlight, Import, Listen, Match, Open, Paste, Play, Print, Prompt, Refresh, Remove, Reset, Return, Say, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
+- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures, data, text, speech, location.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
@@ -133,7 +133,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -146,8 +146,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no condition of its own |
 | | `and` `or` | All the conditions, or any one of them |
-| **Command** | [The 32 verbs](#the-five-types-of-command) | What to do |
-| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` | Tells two commands with one verb apart, or says what's made |
+| **Command** | [The 36 verbs](#the-five-types-of-command) | What to do |
+| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` `data` `text` `speech` `location` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |
 | | `item` | One thing in a list |
@@ -160,7 +160,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `in` | The list or table to go through |
 | | `at` | The place |
 | | `by` | The field to sort or filter with |
-| | `for` | How long, or which table a form or a prompt is for |
+| | `for` | How long, or what a form, a prompt or listening is for |
 | | `with` | The camera that takes the photo |
 | **Comparison** | `contains` | The list has this in it. The rest are signs: `==` `!=` `<` `<=` `>` `>=` |
 | **Unit** | `seconds` | The number is a time |
@@ -339,6 +339,43 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`marks pasted` runs only when the rows are in.** A bad answer is handled in the box, with words to send back to the AI.
 - **`Import pictures to` is written as `Add row to` is,** and gives a row for each picture chosen. `index` is the row's place, as in a loop.
 - Turned down: one action for the whole round trip, as nobody could see where one step ends; and a table's rows as text in a value, as the maker would have to write the answer's format too.
+
+## The outside world (App Builder, from 2.48.0)
+```text
+- FindsMap: map; shows: finds; titleField: "what"
+
+## FindsMap clicked
+- lat = FindsMap.clickedLat
+
+## HereButton clicked
+- Find location
+
+## Location found
+- Centre FindsMap: lat = Location.lat, lon = Location.lon, zoom = 15
+
+## ReadButton clicked
+- Say "Bonjour {Name.text}": language = "fr", speed = 0.8
+
+## SpeakButton clicked
+- Listen for NotesInput
+
+## OpenButton clicked
+- Import CSV to finds: match = "code"
+
+## WeatherButton clicked
+- Import data to forecast: from = "weather", place = TownInput.text
+
+## forecast imported
+- Note.text = "{forecast[0].high} degrees today"
+```
+
+- **`Import … to` is one family:** pictures, a CSV file, text, or a website's data. Whatever brought them, `forecast imported` runs when the rows are in.
+- **A website is a name, not an address.** `from = "weather"` picks one from a list the tool looks after, with no key to keep. The maker names the columns they want, and never meets a URL, JSON or a request. An address of the maker's own is turned down: most need a key, which an app can't hide, and it would send people's data anywhere.
+- **`place = "Ballarat"` is enough.** The tool finds where that is. `lat` and `lon` are for a place that's already known.
+- **A map shows every pin by itself.** Zoom and the middle are only for a maker who wants something else, and `Centre FindsMap` with nothing after it goes back to every pin.
+- **Tapping a map is `clicked`, as on anything else,** and `clickedLat` and `clickedLon` say where. There's no word of its own for it.
+- **What's said goes in a box,** as if it had been typed, so `NotesInput.text changed` runs and nothing new is needed to read it.
+- **When something can't be done** (no permission, no internet, a browser that can't), the app says so itself.
 
 ## Ready-made parts (App Builder, from 2.41.0)
 A ready-made part, such as a number line, a spreadsheet or a 3D viewer, is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.

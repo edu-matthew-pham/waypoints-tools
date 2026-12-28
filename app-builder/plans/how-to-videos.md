@@ -1,6 +1,6 @@
 # How-to videos of an app
 
-**Where it's up to (29 Dec 2026, Sydney time):** step 1 is built, on `claude/project-thread-0z3cbg`, waiting for PRs 65 and 66 to go in first. Steps 2 and 3 aren't started.
+**Where it's up to (29 Dec 2026, Sydney time):** step 1 is built (2.49.0, PR 67), for Matthew to try. Steps 2 and 3 aren't started.
 
 ## What it's for
 People who make an app can show others how to use it, the way the tutorials' clips do. They, or an AI chat, write a short text script. App Builder plays it in the app, and later records it as a video.

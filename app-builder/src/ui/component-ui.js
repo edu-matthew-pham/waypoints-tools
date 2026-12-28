@@ -8,6 +8,7 @@ import { dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/compo
 import { heldText } from '../core/input-kinds.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
+import { mapUi } from './map-view.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const JUSTIFY_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' };
@@ -64,6 +65,7 @@ export const ICONS = {
   ticklist: svg('<rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 14l2 2 4-5"/><rect x="6" y="28" width="12" height="12" rx="3"/><path d="M25 14h17M25 34h17"/>'),
   container: svg('<rect x="6" y="7" width="36" height="34" rx="5"/><rect x="12" y="13" width="24" height="8" rx="2"/><rect x="12" y="25" width="24" height="8" rx="2"/>'),
   gallery:  svg('<rect x="5" y="8" width="17" height="14" rx="3"/><rect x="26" y="8" width="17" height="14" rx="3"/><rect x="5" y="26" width="17" height="14" rx="3"/><path d="M26 40l6-8 4 4 3-3 4 7z"/>'),
+  map:      svg('<path d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4z"/><path d="M18 8v28M30 12v28"/>'),
   progress: svg('<rect x="5" y="18" width="38" height="12" rx="6"/><path d="M11 24h14" stroke-width="6"/>'),
   menu:     svg('<rect x="5" y="10" width="38" height="28" rx="5"/><path d="M11 18h10M11 24h14M11 30h8"/>'),
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
@@ -562,6 +564,7 @@ export const RENDER = {
       if (had) el.querySelector(`[data-index="${had}"]`)?.focus();
     },
   },
+  map: mapUi({ report, emptyWords }),
   progress: {
     make: () => h('div', { class: 'prog' }),
     write: (el, p) => {
