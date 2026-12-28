@@ -60,3 +60,8 @@ test('inlineProjectMedia and resolveEmbedHtmlMap resolve media: refs cleanly', a
   const embeds = await resolveEmbedHtmlMap(proj, getFile);
   assert.equal(embeds.sim, '<h1>Sim</h1>');
 });
+
+test('app-player.js can be written inside a page (Site Builder does), so it has no <script or </script', () => {
+  const js = readFileSync(new URL('../app-player.js', import.meta.url), 'utf8');
+  assert.equal(/<\/?script/i.test(js), false);
+});
