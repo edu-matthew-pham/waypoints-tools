@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.45.0 (28 Dec 2026):** a behaviour, **Can be reordered** (`Reorders`), for a List, Table or Cards. Each row gets a grip to drag, or the arrow keys, and the list or table itself changes order. `## Tasks reordered` runs after.
+
 **2.44.0 (28 Dec 2026):** **Cards you design.** Choose Cards, then **Design your own card**: put any objects on the first card, and every row gets the same. Words use `{row.title}`; a picture, colour, tick, value or Hidden can come from a column. A button on a card knows its row: `songs[Likes.index].likes += 1`. How it works: `src/core/cards.js`.
 
 **2.43.0 (28 Dec 2026):** a **Progress bar** (Basics, from Level 3), as a bar (`40%`, `4 of 10`) or as named steps, set with `Bar.value`; and a **Photo gallery** (Media, Level 4), pictures from a table or list with words under them. A tap opens one big, with the ones before and after, the arrow keys and Escape.

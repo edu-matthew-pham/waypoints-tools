@@ -71,6 +71,7 @@ export class Player {
         click: (id) => this.rt?.click(id),
         refresh: (table) => this.online.refresh(table),
         itemClick: (id, index) => this.rt?.itemClick(id, index),
+        reorder: (id, from, to) => this.rt?.reorder(id, from, to),
         gridClick: (id, row, col) => this.rt?.gridClick(id, row, col),
         // a finished recording arrives as a file: keep it, and pass on its reference
         input: (id, v) => this.rt?.userChange(id, v?.blob instanceof Blob ? { ref: this.keepMedia(v.blob), length: v.length } : v),
@@ -256,7 +257,7 @@ export class Player {
     const shown = rt.allInstances.filter((i) => i.id !== this.webPageId);
     if (rt.drops) shown.sort((a, b) => (a.dropped || 0) - (b.dropped || 0)); // what was dropped last goes last
     const optional = rt.optionalBoxes();
-    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, ...(i.top ? { card: i.card.key } : {}), drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
+    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, ...(i.top ? { card: i.card.key } : {}), drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), reorders: rt.canReorder(i), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }

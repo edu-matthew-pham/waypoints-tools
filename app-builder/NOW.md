@@ -14,7 +14,8 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Event text for the ready-made parts' settings** (2.41.0, PR 58).
 - **On every screen, Menu and Go back** (2.42.0, PR 59).
 - **Progress bar and Photo gallery** (2.43.0, PR 60).
-- **Cards you design** (2.44.0): anything put inside a Cards object is on every row's card.
+- **Cards you design** (2.44.0, PR 61): anything put inside a Cards object is on every row's card.
+- **Can be reordered** (2.45.0). That finishes Lists and menus: **stop here for Matthew to try it.**
 
 ## Being worked on
 

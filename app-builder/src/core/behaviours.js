@@ -134,6 +134,16 @@ export const BEHAVIOURS = {
     helpFor: { container: 'Put anything inside it. Select each thing to choose the side it shows on. Tapping a control inside, such as a button, uses it and doesn’t turn the card.', button: 'Its text is the front.', text: 'Its text is the front.' },
     forAi: 'Write each copy’s back on its own line: `copy "Cat"; Flips.back: "Chat"; x: 24; y: 200`. It turns itself over when tapped, so don’t also write a clicked event for that. `Card.text` is always the front, and `Card.Flips.back` the back, whichever is showing. For one card that shows many, set both and turn it to the front: `Card.Flips.flipped = false`, `Card.text = Words[n].front`, `Card.Flips.back = Words[n].back`. It has turned before its clicked event runs. A container can have it too, for a card with pictures, choices or a text input: what is inside shows on the front unless its line says `in: Card; side: back` or `in: Card; side: both`. When each card has its own events, make each a container of its own, not a copy, as an event about a name acts on every copy. For a card that turns only when the answer is right, use onTap: no, and `Card.Flips.flipped = true` in your event. Leave the bottom right corner of a container that turns when tapped free: its turn button is there.',
   },
+  reorders: {
+    id: 'reorders', name: 'Reorders', title: 'Can be reordered', hint: 'People can drag its rows into a different order.',
+    suits: ['list', 'table', 'repeater'],
+    settings: [],
+    gives: ['enabled'],
+    blocks: { cond: ['onReordered'], act: ['setReorders'] },
+    reads: [],
+    help: 'Each row gets a grip to drag. With a keyboard: Tab to a grip, then use the arrow keys. It changes the order in the list or table itself. When some rows are filtered out, the row goes beside the ones you can see.',
+    forAi: 'It moves the row in the list or table it shows, so don’t write events that swap rows. To keep a number for each place, use `## Tasks reordered`, then `### For each row in tasks` and `tasks[index].place = index + 1`. Not for a table whose rows come from outside the app: sort by a column instead.',
+  },
   // Forms (what they check, and what they say: form-check.js)
   mustBeFilledIn: {
     id: 'mustBeFilledIn', name: 'MustBeFilledIn', title: 'Must be filled in', hint: 'A form can’t go on while this is empty.',

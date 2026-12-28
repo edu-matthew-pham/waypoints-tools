@@ -300,6 +300,21 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **A tap on a card's words or picture still chooses the card** (`SongCards.item clicked`). A tap on a button or a box doesn't.
 - Not allowed: Cards inside Cards, and dragging things off a card.
 
+## Putting things in order (App Builder, from 2.45.0)
+```text
+- TaskList: cards; shows: tasks; layout: "stack"
+  - behaviour Reorders
+
+## TaskList reordered
+### For each row in tasks
+- tasks[index].place = index + 1
+```
+
+- **A behaviour, with no settings.** It moves the row in the list or table itself, so there's nothing to write for the usual case. The trigger is for what comes after, such as numbering the places.
+- **With some rows filtered out, a row goes beside the one it was put next to,** so its place still makes sense when the rest come back.
+- **Not for rows from a Google Sheet or Supabase,** where the order comes from there. The app says so, and shows no grips.
+- Turned down: moving rows between two lists. That's Draggable's job for now.
+
 ## Ready-made parts (App Builder, from 2.41.0)
 A number line, a timeline or probability trials is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
 

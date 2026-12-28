@@ -753,6 +753,23 @@ export class Runtime extends EventRuntime {
     if (inst.selected !== index) { inst.selected = index; this.changed(); }
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
   }
+  // Reorders: may its rows be put in a new order now? Not when the order comes from a sheet or a database
+  canReorder(inst) {
+    const name = inst.props.source;
+    return !!name && !!this.working(inst, 'reorders') && !inst.props.disabled && !isOnline(this.project.variables.find((v) => v.name === name)) && Array.isArray(this.globals.get(name));
+  }
+  // from, to: places among the rows showing. With some filtered out, it goes beside the one it was put next to
+  reorder(instanceId, from, to) {
+    const inst = this.byId.get(instanceId);
+    if (!inst || !this.canReorder(inst)) return;
+    const name = inst.props.source, all = this.globals.get(name), places = [];
+    let at = 0;
+    for (const row of this.viewItems(inst)) { while (at < all.length && all[at] !== row) at++; places.push(at++); }
+    if (!(from in places) || !(to in places) || from === to) return;
+    const change = (rows) => { const [row] = rows.splice(places[from], 1); rows.splice(places[to], 0, row); };
+    if (this.tables.has(name)) { this.sorts.delete(name); this.tableChange(name, change); } else this.listChange(name, change);
+    this.fire('reordered', { object: inst.object, instance: inst });
+  }
   gridClick(instanceId, row, col) {
     const inst = this.byId.get(instanceId);
     const items = inst && this.gridRows(inst);
