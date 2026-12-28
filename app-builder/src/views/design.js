@@ -10,6 +10,8 @@ import { cardWidth, cardsOf, rowProps } from '../core/cards.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { CLOSEST, placeFields } from '../core/geo.js';
+import { calendarFields } from '../core/calendar.js';
+import { linksIn, placeFor } from '../core/formatted.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, SUPABASE, showSide, turned } from '../state.js';
 import { supabaseProps } from '../ui/supabase-props.js';
@@ -539,7 +541,7 @@ export function initDesign(root) {
         extra.push(...(parts.length ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
       }
     }
-    if (['table', 'repeater', 'gallery', 'map', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
+    if (['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Match filters'),
         h('select', { class: 'ctl', 'data-ab': 'prop:filterMode', 'aria-label': 'Match filters',
           onchange: (e) => { if (e.target.value === 'any') inst.filterMode = 'any'; else delete inst.filterMode; hooks.commit(); } },
@@ -592,6 +594,30 @@ export function initDesign(root) {
         } }));
       extra.push(h('div', { class: 'grid4' }, num('Starting slope', 'value'), num('Y-intercept', 'intercept')));
     }
+    if (obj.kind === 'calendar') {
+      const tables = S.project.variables.filter(isTable), fields = tableFields(tables.find((v) => v.name === inst.source)), found = calendarFields(fields, { ...inst, dateField: '', titleField: '' });
+      const choose = (label, key, options, wide) => h('label', { class: 'f' + (wide ? ' wide' : '') }, h('span', {}, label), h('select', { class: 'ctl', 'data-ab': 'prop:' + key, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
+        options.map(([v, words]) => h('option', { value: v, selected: (inst[key] ?? '') === v }, words))));
+      const pick = (label, key, none) => choose(label, key, [['', none], ...fields.map((f) => [f, f])]);
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows the rows of'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:source', onchange: (e) => { Object.assign(inst, { source: e.target.value, dateField: '', endField: '', timeField: '', titleField: '', colourField: '', rowField: '' }); hooks.commit(); } },
+          h('option', { value: '' }, tables.length ? '— choose —' : 'Add a table on the left first'), tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))));
+      if (fields.length) extra.push(pick('Day from', 'dateField', found.date || '— choose —'), pick('Words from', 'titleField', found.title || 'None'), pick('Time from', 'timeField', found.time || 'None'), pick('Last day from', 'endField', 'Only one day'), pick('Colour from', 'colourField', 'One colour'), pick('A row for each (in a week)', 'rowField', 'No rows'));
+      if (inst.rowField) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Rows always there (with commas between)'), h('input', { class: 'ctl', value: inst.rows || '', placeholder: 'e.g. Sam, Ada, Noor', 'data-ab': 'prop:rows', onchange: (e) => { inst.rows = e.target.value.trim(); hooks.commit(); } })));
+      extra.push(choose('Opens as', 'view', [['month', 'A month'], ['week', 'A week'], ['list', 'A list']]), choose('A week starts on', 'weekStarts', ['Monday', 'Sunday', 'Saturday'].map((d) => [d, d])),
+        h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: inst.viewButtons !== false, 'data-ab': 'prop:viewButtons', onchange: (e) => { inst.viewButtons = e.target.checked; hooks.commit(); } }), h('span', {}, 'People can choose Month, Week or List')),
+        h('p', { class: 'muted small' }, 'Days are written like 2027-02-13, as a Text input that takes a date gives them.'));
+    }
+    if (obj.kind === 'formatted') {
+      const screens = S.project.screens.map((s) => s.name), lost = linksIn(inst.text).filter((to) => !placeFor(to, screens));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Words'), h('textarea', { class: 'ctl', rows: '9', 'data-ab': 'prop:text', oninput: (e) => { inst.text = e.target.value; sync(); }, onchange: () => hooks.commit() }, inst.text)),
+        h('p', { class: 'muted small' }, '# Heading, **bold**, *italic*, - list, 1. list, > quote, | table |. A link is [words](https://…), or [words](Shop) for a screen called Shop.'),
+        lost.length ? h('p', { class: 'small', role: 'status' }, `A link goes to “${lost[0]}”, which isn’t a web address or one of your screens.`) : null);
+    }
+    if (obj.kind === 'scanner') extra.push(
+      h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowCamera, 'data-ab': 'allow-camera', onchange: (e) => { S.project.allowCamera = e.target.checked; hooks.commit(); } }),
+        h('span', {}, 'Allow camera in this app (off by default; the browser also asks the person)')),
+      h('p', { class: 'muted small' }, 'Reads QR codes and the barcodes on packets. People can also type a code, or choose a picture of one, so it works with no camera. A hand-held reader that plugs in types the code for them. The camera’s picture stays on the device.'));
     if (obj.kind === 'map') {
       const tables = S.project.variables.filter(isTable), fields = tableFields(tables.find((v) => v.name === inst.source)), found = placeFields(fields);
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'A pin for each row of'),
@@ -749,7 +775,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

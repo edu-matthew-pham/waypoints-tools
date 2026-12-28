@@ -276,8 +276,18 @@ export const CONDITIONS = {
   },
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', text: '{target}.item clicked', was: ['{target} item clicked'], trigger: 'itemClicked', object: 'target',
-    params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'map', 'grid'] })],
+    params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'grid'] })],
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
+  },
+  onDayClicked: {
+    category: 'Object', label: 'A day in {target} is clicked', text: '{target}.day clicked', trigger: 'dayClicked', object: 'target',
+    params: [obj({ kinds: ['calendar'] })],
+    help: 'Runs when someone taps a day, not something on it. Calendar.clickedDate is that day, written like today(). In a week with a row for each person, Calendar.clickedRow is whose row it was.',
+  },
+  onScanned: {
+    category: 'Object', label: '{target} scans a code', text: '{target} scanned', trigger: 'scanned', object: 'target',
+    params: [obj({ kinds: ['scanner'] })],
+    help: 'Runs when the camera reads a QR code or barcode, or someone types one in. Scanner.code is what it says. The same code runs it again once it has been taken away and shown again.',
   },
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each', gives: 'row',
@@ -663,6 +673,18 @@ export const ACTIONS = {
     help: 'Ticks these, and clears the rest. [] clears them all, such as after a form is sent. Words with commas between them work too, such as a cell that kept the last answer.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setTicked(inst, rt.evalExpr(p.value, c))),
   },
+  setCalendarDate: {
+    category: 'Object', label: 'Show {value} in {target}', text: '{target}.date = {value}',
+    params: [expr('value', 'today()'), obj({ kinds: ['calendar'] })],
+    help: 'Moves a Calendar to the month or week with this day in it. Write it like "2027-02-13", as today() and a date box do.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.showDay(inst, rt.evalExpr(p.value, c))),
+  },
+  setCalendarView: {
+    category: 'Object', label: 'Show {target} as a {value}', text: '{target}.view = {value}',
+    params: [obj({ kinds: ['calendar'] }), expr('value', '"week"')],
+    help: '"month", "week", or "list" for one day under another.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.showAs(inst, fmt(rt.evalExpr(p.value, c)))),
+  },
   setTab: {
     category: 'Object', label: 'Switch {target} to tab {value}', text: '{target}.value = {value}',
     params: [obj({ kinds: ['tabs'] }), expr('value', '"Overview"')],
@@ -741,7 +763,7 @@ export const ACTIONS = {
   filterView: {
     category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target} by {field} {op} {value}', was: ['Filter {target}: {field} {op} {value}'],
     params: [
-      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'list', 'chart', 'codebox'] }),
+      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart', 'codebox'] }),
       expr('field', '"any"'),
       { name: 'op', type: 'filterOp' },
       expr('value', '""'),
@@ -1181,7 +1203,7 @@ export function defaultParams(entry, scope, preset = {}) {
       default: {
         let d = prm.default ?? '';
         if (d.startsWith('LIST.')) { // the clicked item of the first List or Table: Results.clickedItem.picture
-          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table' || o.kind === 'repeater' || o.kind === 'gallery');
+          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table' || o.kind === 'repeater' || o.kind === 'gallery' || o.kind === 'calendar');
           d = list ? list.name + d.slice(4) : prm.fallback ?? '';
         }
         out[prm.name] = d;

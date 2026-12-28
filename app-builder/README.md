@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.58.0 (29 Dec 2026):** three new parts. A **Calendar** shows a table's rows on their days, as a month, a week, a list, or a week with a row for each person or thing (Tables). **Formatted text** has headings, bold, lists, tables and links, which can go to a screen (Basic). **QR code** shows its text as a code, and **Scanner** reads QR codes and the barcodes on packets with the camera, a picture or typing (the new QR codes & barcodes extension). Example: the **Hire Desk** template.
+
 **2.57.0 (29 Dec 2026):** `Print` can make an invoice, a quote, a receipt or a report (the Export extension).
 - **Settings:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`, as in `Print LinesTable: title = "Tax invoice 7", money = "cost"`. With none, it prints the same plain table as before. The page is made in `src/core/print-page.js`.
 - **`Print` takes a Table, Cards or List object too,** and prints only the rows it's showing, so one customer's lines can be filtered and printed.

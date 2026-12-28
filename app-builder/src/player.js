@@ -50,6 +50,7 @@ export const projectMedia = (getProject, { soundBase } = {}) => ({
   embed: (page) => embedSource(getProject(), page, { allowAnyLink: !!getProject().allowAnyEmbed }),
   camera: () => !!getProject().allowCamera,
   mic: () => !!getProject().allowMic,
+  screens: () => getProject().screens.map((s) => s.name),
 });
 
 // Point the stage at these lookups ({ picture, sound, video, camera }; any left out are kept).
@@ -60,6 +61,7 @@ export function useMedia(m) {
   if (m.embed) mediaLookups.embed = m.embed;
   if (m.camera) mediaLookups.camera = m.camera;
   if (m.mic) mediaLookups.mic = m.mic;
+  if (m.screens) mediaLookups.screens = m.screens;
 }
 
 import { messageFacts, pageId, readPageMessage } from "./core/web-page.js";
@@ -317,7 +319,7 @@ export class Player {
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
-        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
+        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
