@@ -15,6 +15,9 @@ import { pictures, media as mediaLookups } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
 import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
+import { getWebData } from './web-data-loader.js';
+import { Speech, findDevice } from './ui/speech.js';
+import { openCsv, openText } from './ui/open-file.js';
 import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
@@ -112,6 +115,7 @@ export class Player {
     addEventListener('pagehide', () => this.online.save());
     addEventListener('online', () => this.online.save());
     addEventListener('beforeunload', (e) => { if (this.online.unsaved) { this.online.save(); e.preventDefault(); } });
+    this.speech = new Speech(this);
     this.rt = null;
     this.dirty = false;
     this.raf = 0;
@@ -165,6 +169,13 @@ export class Player {
         pasteAnswer: (ask) => chooseAnswer(this, ask),
         pickPictures: () => choosePictures(this),
         savePictures: (batch) => savePictures(this, batch),
+        pickCsv: (ask) => openCsv(this, ask),
+        pickText: (id) => openText(this, id),
+        webData: (ask) => this.#webData(ask),
+        locate: () => findDevice(this),
+        say: (what) => this.speech.say(what),
+        stopSpeech: () => this.speech.quiet(),
+        listen: (what) => this.speech.listen(what),
       },
     });
     this.rt = rt;
@@ -199,6 +210,20 @@ export class Player {
     }
     this.credits.textContent = lines.length ? '\u266A ' + lines.join(' \u00B7 ') : '';
     this.credits.hidden = !lines.length;
+  }
+
+  // Import data: ask the website, then put its rows in the app that asked, unless it has since asked for something else
+  async #webData({ table, asked }) {
+    const rt = this.rt, mine = {};
+    (rt.asking ||= new Map()).set(table, mine);
+    const now = () => this.rt === rt && rt.asking.get(table) === mine;
+    try {
+      const { rows, by } = await getWebData(asked);
+      if (!now()) return;
+      rt.putRows(table, rows);
+      if (!this.credits.textContent.includes(by)) { this.credits.textContent += (this.credits.textContent ? ' \u00B7 ' : '') + by; this.credits.hidden = false; } // as their licences ask
+      if (!rows.length) this.#showToast('That website has nothing for that.');
+    } catch (e) { if (now()) this.#showToast(e.message); }
   }
 
   fromPage(name,value) {
@@ -242,6 +267,7 @@ export class Player {
     this.accountEl.hidden = true; this.accountEl.replaceChildren();
     for (const m of this.stage.el.querySelectorAll('audio, video')) m.pause();
     this.synth?.stopAll();
+    this.speech.stop();
     this.midi?.stop(); this.midi = null;
     this.stage.clear(); // also turns a camera off
     clearTimeout(this.toastTimer);
@@ -266,7 +292,7 @@ export class Player {
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
-        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
+        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
@@ -319,6 +345,7 @@ export class Player {
 
   download(file) { this.#download(file); }
   toast(words) { this.#showToast(words); }
+  quietToast() { this.toastEl.hidden = true; }
   // a window over the app. Gives a function that closes it
   dialog(node) {
     this.dlgEl.replaceChildren(node); this.dlgEl.hidden = false;

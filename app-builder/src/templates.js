@@ -27,6 +27,7 @@ import aiShapes from './templates/ai-shapes.js';
 import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
 import markClassSet from './templates/mark-class-set.js';
+import fieldworkLog from './templates/fieldwork-log.js';
 import loanTracker from './templates/loan-tracker.js';
 import readingAnalysis from './templates/reading-analysis.js';
 import numberLine from './templates/number-line.js';
@@ -72,6 +73,7 @@ export const TEMPLATES = [
   kanban,
   linkedTables,
   pretendUsers,
+  fieldworkLog,
   sketchbook,
   fieldGuide,
   storyGuide,

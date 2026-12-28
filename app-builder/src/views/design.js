@@ -8,6 +8,7 @@ import { dropdownOptions, insideLayout, isContainerKind, tabNames, tickedFrom, t
 import { cardWidth, cardsOf, rowProps } from '../core/cards.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
+import { CLOSEST, placeFields } from '../core/geo.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, SUPABASE, showSide, turned } from '../state.js';
 import { supabaseProps } from '../ui/supabase-props.js';
@@ -519,7 +520,7 @@ export function initDesign(root) {
         extra.push(...(parts.length ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
       }
     }
-    if (['table', 'repeater', 'gallery', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
+    if (['table', 'repeater', 'gallery', 'map', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Match filters'),
         h('select', { class: 'ctl', 'data-ab': 'prop:filterMode', 'aria-label': 'Match filters',
           onchange: (e) => { if (e.target.value === 'any') inst.filterMode = 'any'; else delete inst.filterMode; hooks.commit(); } },
@@ -571,6 +572,18 @@ export function initDesign(root) {
           inst[key] = key === 'value' ? Math.max(-5, Math.min(5, n)) : n; hooks.commit();
         } }));
       extra.push(h('div', { class: 'grid4' }, num('Starting slope', 'value'), num('Y-intercept', 'intercept')));
+    }
+    if (obj.kind === 'map') {
+      const tables = S.project.variables.filter(isTable), fields = tableFields(tables.find((v) => v.name === inst.source)), found = placeFields(fields);
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'A pin for each row of'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:source', onchange: (e) => { Object.assign(inst, { source: e.target.value, latField: '', lonField: '', titleField: '' }); hooks.commit(); } },
+          h('option', { value: '' }, tables.length ? '— choose —' : 'Add a table on the left first'), tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))));
+      const pick = (label, key, none) => h('label', { class: 'f' }, h('span', {}, label), h('select', { class: 'ctl', 'data-ab': 'prop:' + key, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
+        h('option', { value: '', selected: !inst[key] }, none), fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
+      if (fields.length) extra.push(pick('Latitude from', 'latField', found.lat || '— choose —'), pick('Longitude from', 'lonField', found.lon || '— choose —'), pick('Words on each pin', 'titleField', 'None'));
+      const num = (label, key, lo, hi) => h('label', { class: 'f' }, h('span', {}, label), h('input', { class: 'ctl small', type: 'number', step: key === 'zoom' ? 1 : 'any', min: lo, max: hi, value: inst[key] ?? 0, 'data-ab': 'prop:' + key,
+        onchange: (e) => { inst[key] = Math.max(lo, Math.min(hi, Number(e.target.value) || 0)); hooks.commit(); } }));
+      extra.push(h('div', { class: 'limits' }, num('Zoom (0: every pin)', 'zoom', 0, CLOSEST), inst.zoom ? num('Middle: latitude', 'lat', -90, 90) : null, inst.zoom ? num('Middle: longitude', 'lon', -180, 180) : null));
     }
     if (obj.kind === 'gallery') {
       const sources = S.project.variables.filter((v) => isTable(v) || isList(v)), from = sources.find((v) => v.name === inst.source), fields = from && isTable(from) ? tableFields(from) : [];
@@ -717,7 +730,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'progress', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

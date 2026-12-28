@@ -95,6 +95,7 @@ function makeCompleter(getCtx) {
       if (BEHAVIOUR_VALUES[objName] && before.slice(0, dot.index).endsWith('.')) return { from, options: BEHAVIOUR_VALUES[objName].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Pointer') return { from, options: ['x', 'y'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'MIDI') return { from, options: ['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'].map((p) => ({ label: p, type: 'property' })) };
+      if (objName === 'Location') return { from, options: ['lat', 'lon', 'accuracy'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Model') return { from, options: ['label', 'confidence', 'scores', 'classes', 'probs'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Pictures') return { from, options: [...names.pictures].map((p) => ({ label: p, type: 'constant' })) };
       if (objName === 'Sounds') return { from, options: [...names.sounds].map((s) => ({ label: s, type: 'constant' })) };

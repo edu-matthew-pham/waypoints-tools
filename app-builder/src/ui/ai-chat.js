@@ -26,9 +26,11 @@ export async function sayCopied(player, { text, sent }) {
 }
 
 // Paste an answer: says what it found as soon as it's pasted. Nothing goes in the table until Put in the table
-export function chooseAnswer(player, { table, fields }) {
+// file: { text, name } when it came from a CSV file instead
+export function chooseAnswer(player, { table, fields, file = null }) {
   const rt = player.rt, before = document.activeElement;
   const box = h('textarea', { class: 'ctl', rows: 6, spellcheck: 'false', id: 'chat-answer', 'data-ab': 'chat-answer', oninput: () => look() });
+  if (file) box.value = file.text;
   const out = h('div', { class: 'chat-found', 'data-ab': 'chat-found', role: 'status' });
   const put = btn('Put in the table', 'put', () => { const got = rt === player.rt ? rt.putAnswer(box.value) : null; if (got?.problems.length) look(); else shut(); }, true);
   let close = () => {};
@@ -42,7 +44,7 @@ export function chooseAnswer(player, { table, fields }) {
       const said = h('span', { class: 'muted' });
       out.replaceChildren(h('p', { class: 'chat-bad' }, problems.length === 1 ? 'There’s a problem, so nothing has gone in the table:' : `There are ${problems.length} problems, so nothing has gone in the table:`),
         h('ul', {}, problems.slice(0, 6).map((p) => h('li', {}, p)), problems.length > 6 ? h('li', {}, `and ${problems.length - 6} more`) : null),
-        h('div', { class: 'chat-fix' }, btn('Copy this for the AI', 'fix', async () => { said.textContent = (await copyText(problemsForAi(problems, got.fields.length ? got.fields : fields))) ? 'Copied. Paste it into the same chat.' : 'Couldn’t copy. Your browser may be blocking it.'; }), said));
+        file ? h('p', { class: 'muted' }, `Its first line should be the column names. The table has ${fields.map((f) => f.name).join(', ')}.`) : h('div', { class: 'chat-fix' }, btn('Copy this for the AI', 'fix', async () => { said.textContent = (await copyText(problemsForAi(problems, got.fields.length ? got.fields : fields))) ? 'Copied. Paste it into the same chat.' : 'Couldn’t copy. Your browser may be blocking it.'; }), said));
       return;
     }
     const rows = [...change.map((c) => c.values), ...add], text = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
@@ -54,10 +56,12 @@ export function chooseAnswer(player, { table, fields }) {
     put.disabled = false;
   }
   put.disabled = true;
-  close = player.dialog(h('div', { class: 'ab-dlg wide', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Paste an answer to ${table}`, onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Escape') shut(); } },
-    h('label', { class: 'ab-dlg-msg', for: 'chat-answer' }, 'Paste the AI’s whole answer here'), box, out,
+  close = player.dialog(h('div', { class: 'ab-dlg wide', role: 'dialog', 'aria-modal': 'true', 'aria-label': file ? `Rows for ${table}` : `Paste an answer to ${table}`, onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Escape') shut(); } },
+    ...(file ? [h('p', { class: 'ab-dlg-msg' }, h('strong', {}, file.name))] : [h('label', { class: 'ab-dlg-msg', for: 'chat-answer' }, 'Paste the AI’s whole answer here'), box]), out,
     h('div', { class: 'ab-dlg-btns' }, btn('Cancel', 'cancel', shut), put)));
-  box.focus();
+  if (!file) { box.focus(); return; }
+  look();
+  (put.disabled ? put.previousSibling : put).focus();
 }
 
 // Many pictures from the device, in order of file name: scan2 before scan10. Kept bigger than a Photo's, so writing can be read

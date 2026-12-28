@@ -461,6 +461,7 @@ export function exprScopeFor(project, screen, fn) {
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
+      ...(hasExtension(project, 'maps') ? [['Location', new Set(['lat', 'lon', 'accuracy'])]] : []),
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores', 'classes', 'probs'])]] : []),
     ]),
   };
