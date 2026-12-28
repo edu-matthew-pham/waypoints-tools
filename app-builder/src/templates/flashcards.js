@@ -1,27 +1,46 @@
-export default {
-  id: 'flashcards',
-  title: 'Flashcards & Quiz Trainer',
-  tier: 'common',
-  blurb: 'Flip cards, track your score and streak, and retry only the ones you missed. Edit the deck table in the sidebar for any subject.',
-  tags: ['Tables', 'Container', 'Functions', 'Sound'],
-  text: `# App Flashcards & Quiz Trainer
-
-- event text: 3
-- sends to the page: param topic ("Living things", "Space", "Geography")
+// Two versions of one app. The template is the flashcards alone, so the deck can have any topics. The copy inside Site Builder's
+// Revision site (siteText) also has messages, so its page can choose a topic and tick it when it's finished.
+const PAGE_PARAMS = `- sends to the page: param topic ("Living things", "Space", "Geography")
 - sends to the page: param livingDone ("yes")
 - sends to the page: param spaceDone ("yes")
 - sends to the page: param geographyDone ("yes")
 - gets from the page: param chooseTopic
-- variable index = 0
+`;
+const PAGE_VARIABLES = `- variable topic = "all"
+- variable shownTopic = ""
+`;
+const PAGE_FUNCTIONS = `# Function ShowTopic(name)
+// This and SendDone are for a web page the app is in. Site Builder's Revision site template has one
+## shownTopic != name
+- shownTopic = name
+- Send to WebPage: param topic = name
+
+# Function SendDone()
+## topic == "Living things" or topic == "all"
+- Send to WebPage: param livingDone = "yes"
+## topic == "Space" or topic == "all"
+- Send to WebPage: param spaceDone = "yes"
+## topic == "Geography" or topic == "all"
+- Send to WebPage: param geographyDone = "yes"
+
+`;
+const PAGE_EVENT = `## WebPage sends param chooseTopic
+- topic = WebPage.chooseTopic
+- DealCards()
+
+`;
+
+const deckText = (inSite) => `# App Flashcards & Quiz Trainer
+
+- event text: 3
+${inSite ? PAGE_PARAMS : ''}- variable index = 0
 - variable flipped = 0
 - variable score = 0
 - variable streak = 0
 - variable bestStreak = 0 (remembered)
 - variable retryMode = 0
 - variable done = 0
-- variable topic = "all"
-- variable shownTopic = ""
-- table deck: front, back, topic
+${inSite ? PAGE_VARIABLES : ''}- table deck: front, back, topic
 
   | front | back | topic |
   |---|---|---|
@@ -42,7 +61,7 @@ export default {
 - table missed: front, back, topic
 
 # Function DealCards()
-// Puts one topic's cards in play, or all of them when topic is "all"
+${inSite ? "// Puts one topic's cards in play, or all of them when topic is \"all\"" : '// Puts every card in play'}
 ## Always
 - Clear cards
 - Clear missed
@@ -51,7 +70,7 @@ export default {
 - score = 0
 - streak = 0
 - retryMode = 0
-## For each row in deck where topic == "all" or row.topic == topic
+## For each row in deck${inSite ? ' where topic == "all" or row.topic == topic' : ''}
 - Add row to cards: front = row.front, back = row.back, topic = row.topic
 ## Always
 - StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
@@ -60,16 +79,14 @@ export default {
 # Function ShowCard()
 ## retryMode == 0 and index < count(cards)
 - done = 0
-- ShowTopic(name = cards[index].topic)
-- TopicText.text = "{cards[index].topic}  ·  Card {index + 1} of {count(cards)}"
+${inSite ? '- ShowTopic(name = cards[index].topic)\n' : ''}- TopicText.text = "{cards[index].topic}  ·  Card {index + 1} of {count(cards)}"
 - CardText.text = if(flipped == 1, cards[index].back, cards[index].front)
 - FlipButton.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
 - Hide RetryButton
 ## Else if retryMode == 1 and index < count(missed)
 - done = 0
-- ShowTopic(name = missed[index].topic)
-- TopicText.text = "Retry missed  ·  {missed[index].topic}  ·  {count(missed)} to go"
+${inSite ? '- ShowTopic(name = missed[index].topic)\n' : ''}- TopicText.text = "Retry missed  ·  {missed[index].topic}  ·  {count(missed)} to go"
 - CardText.text = if(flipped == 1, missed[index].back, missed[index].front)
 - FlipButton.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
@@ -85,23 +102,8 @@ export default {
 - Hide RetryButton
 - EffectSound.sound = Sounds.win
 - Play EffectSound
-- SendDone()
-
-# Function ShowTopic(name)
-// This and SendDone are for a web page the app is in. Site Builder's Revision site template has one
-## shownTopic != name
-- shownTopic = name
-- Send to WebPage: param topic = name
-
-# Function SendDone()
-## topic == "Living things" or topic == "all"
-- Send to WebPage: param livingDone = "yes"
-## topic == "Space" or topic == "all"
-- Send to WebPage: param spaceDone = "yes"
-## topic == "Geography" or topic == "all"
-- Send to WebPage: param geographyDone = "yes"
-
-# Screen Study
+${inSite ? '- SendDone()\n' : ''}
+${inSite ? PAGE_FUNCTIONS : ''}# Screen Study
 - HeaderRow: container; x: 24; y: 18; width: 752; height: 38; layout: "row"; gap: 16; padding: 0; align: center; border: no
 - Title: text "Flashcards"; width: 320; height: 36; in: HeaderRow
 - StatsText: text "Score: 0  ·  Streak: 0  ·  Best: 0"; width: 416; height: 28; in: HeaderRow; fill: yes
@@ -121,11 +123,7 @@ export default {
 ## Screen starts
 - DealCards()
 
-## WebPage sends param chooseTopic
-- topic = WebPage.chooseTopic
-- DealCards()
-
-## FlipButton clicked
+${inSite ? PAGE_EVENT : ''}## FlipButton clicked
 - flipped = if(flipped == 1, 0, 1)
 - ShowCard()
 
@@ -170,5 +168,14 @@ export default {
 
 ## RestartButton clicked
 - DealCards()
-`,
+`;
+
+export default {
+  id: 'flashcards',
+  title: 'Flashcards & Quiz Trainer',
+  tier: 'common',
+  blurb: 'Flip cards, track your score and streak, and retry only the ones you missed. Edit the deck table in the sidebar for any subject.',
+  tags: ['Tables', 'Container', 'Functions', 'Sound'],
+  text: deckText(false),
+  siteText: deckText(true),
 };

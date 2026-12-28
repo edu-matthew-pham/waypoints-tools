@@ -24,7 +24,7 @@ export default {
     object('LastButton','button',836,274,300,48,'Last record'),
     object('Note','text',836,354,340,130,'These records are fictional. The events are in order, but their spacing is not a measure of elapsed time.'),
   ],events:[
-    event('index',{type:'onEmbedSends',target:'Timeline',message:'event_index'},[{type:'setText',target:'Selection',value:'"Record {Timeline.event_index + 1} of {Timeline.event_count}"'}]),
+    // the timeline sends event_index, then event_count, so by now both have arrived
     event('count',{type:'onEmbedSends',target:'Timeline',message:'event_count'},[{type:'setText',target:'Selection',value:'"Record {Timeline.event_index + 1} of {Timeline.event_count}"'}]),
     event('first',{type:'onClicked',target:'FirstButton'},[select(0)]),
     event('bridge',{type:'onClicked',target:'BridgeButton'},[select(2)]),
