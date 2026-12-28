@@ -1869,3 +1869,59 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .supa-table .supa-name { font: 600 13.5px ui-monospace, monospace; }
 .supa-table .btn { margin-left: auto; }
 .supa-table.on { border-color: #7fb796; background: #f2faf5; }
+
+/* code parts (ui/code-part-editor.js): the editor in the Events tab, and Try it under it */
+.code-pane[hidden] { display: none; }
+.code-pane { max-width: 860px; }
+.code-pane h3 { margin: 0 0 6px; font-size: 14.5px; }
+.code-pane h4 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+.code-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.code-name { font: 600 17px ui-monospace, Menlo, Consolas, monospace; }
+.code-lang { font-size: 13px; color: var(--muted); }
+.code-given { margin: 4px 0 8px; font-size: 13.5px; }
+.code-given.bad, .code-bad { color: #a11d1d; }
+.code-try { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfd; }
+.code-try-boxes { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+.code-try-boxes label { display: flex; flex-direction: column; gap: 3px; flex: 1 1 200px; min-width: 0; font-size: 13px; }
+.code-out { margin: 0; padding: 8px 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.code-table { max-height: 260px; overflow: auto; }
+.code-table table { border-collapse: collapse; background: #fff; font-size: 13.5px; }
+.code-table th, .code-table td { padding: 5px 12px; border: 1px solid var(--line); text-align: left; }
+.code-use ol { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; }
+.code-use code { font-size: 12.5px; background: #f1f3f8; padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+.et-code, .cm-et-code { color: #35506b; background: #f6f8fb; }
+
+/* Create › How-to (views/howto.js, ui/howto-player.js) */
+.howto-cols { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.howto-write { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.howto-show { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.howto-script { width: 100%; min-height: 300px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line-strong, #cfd4de); border-radius: var(--radius); background: var(--panel); color: var(--ink); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.howto-script:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.howto-check { padding: 8px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
+.howto-check.ok { background: #e6f6ec; border-color: #bfe5cd; color: #14532d; }
+.howto-check.bad { background: var(--bad-soft); border-color: #f3c6c1; color: #8f1b12; }
+.howto-check ul { margin: 4px 0 8px; padding-left: 20px; }
+.howto-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px 14px; }
+.howto-card h3 { margin-top: 4px; }
+.howto-card[hidden] { display: none; }
+.howto-steps { margin: 0 0 12px; padding-left: 22px; }
+.howto-steps li { margin-bottom: 6px; }
+.howto-frame { position: relative; overflow: hidden; border-radius: 12px; background: #e3e8f2; }
+.howto-fit { margin: 12px; }
+.howto-fit .stage-host { margin: 0 auto; }
+.howto-caption { min-height: 76px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 18px; background: #1c2333; color: #fff; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.howto-marks { position: absolute; inset: 0; pointer-events: none; }
+.howto-marks > * { position: absolute; }
+.howto-pointer { left: 0; top: 0; width: 30px; height: 30px; opacity: 0; transition: transform .7s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); }
+.howto-pointer.on { opacity: 1; }
+.howto-ring { border: 3px solid #ff8a00; border-radius: 12px; opacity: 0; transition: opacity .2s; }
+.howto-ring.on { opacity: 1; }
+.howto-tap { width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgba(255, 138, 0, .5); opacity: 0; }
+.howto-tap.go { animation: howto-tap .45s ease-out; }
+@keyframes howto-tap { from { opacity: 1; transform: scale(.2); } to { opacity: 0; transform: scale(1.4); } }
+.howto-options { background: #fff; color: #1c2333; border: 1px solid #9aa6c4; border-radius: 8px; box-shadow: 0 8px 20px rgba(16, 24, 40, .2); font-size: 15px; overflow: hidden; }
+.howto-options:empty { display: none; }
+.howto-options div { padding: 7px 12px; }
+.howto-options div.on { background: #e8eefd; }
+@media (prefers-reduced-motion: reduce) { .howto-pointer { transition: none; } .howto-tap.go { animation: none; } }
+.tab{white-space:nowrap}

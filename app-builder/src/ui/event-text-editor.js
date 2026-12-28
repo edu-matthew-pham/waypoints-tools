@@ -21,6 +21,7 @@ const decoEvent = Decoration.line({ class: 'et-line et-event' });
 const decoAct = Decoration.line({ class: 'et-line et-act' });
 const decoRule = Decoration.line({ class: 'et-line et-rule' });
 const decoComment = Decoration.line({ class: 'et-line et-comment' });
+const decoCode = Decoration.line({ class: 'cm-et-code' });
 
 function decorateStrings(from, text, add) {
   const re = /"(?:[^"\\]|\\.)*"|\{[^{}]*\}/g;
@@ -41,10 +42,12 @@ function buildDecorations(view) {
   const ranges = [];
   const add = (from, to, d) => { if (from <= to) ranges.push(d.range(from, to)); };
   const doc = view.state.doc;
-  let depth = -1;
+  let depth = -1, fence = ''; // inside a code part's ~~~, # and - are the code's own
   for (let i = 1; i <= doc.lines; i++) {
     const line = doc.line(i);
     const t = line.text;
+    const f = /^~{3,}/.exec(t)?.[0];
+    if (fence || f) { fence = fence ? (f && f.length >= fence.length && !t.slice(f.length).trim() ? '' : fence) : f; add(line.from, line.from, decoCode); continue; }
     const head = /^(#+) (.*)$/.exec(t);
     if (head) {
       const n = head[1].length;
@@ -136,7 +139,8 @@ function makeCompleter(getCtx) {
     for (const v of names.scope.variables) push(v, 'variable', 'variable');
     for (const l of names.scope.lists) push(l, 'variable', 'list');
     for (const t of names.scope.tables) push(t, 'variable', 'table');
-    for (const f of names.scope.functions) push(`${f.name}()`, 'function', 'function');
+    for (const f of names.scope.functions) push(`${f.name}(${f.code ? f.params.map((p) => `${p} = `).join(', ') : ''})`, 'function', f.code ? 'code' : 'function');
+    for (const c of names.scope.codes) for (const w of [`${c} finished`, `${c} failed`, `${c}.result`, `${c}.problem`, `${c}.printed`]) push(w, 'property', 'code');
     push('Pictures', 'namespace');
     push('Sounds', 'namespace');
     return { from, options };

@@ -7,6 +7,7 @@ import { isIdentifier } from './project.js';
 import { eachCardFormula } from './cards.js';
 import { allScreensEvents, objectNames } from './shared.js';
 import { functionsOf, findFunction } from './functions.js';
+import { codesOf } from './code-parts.js';
 
 // The sheets whose objects are matched by name (any screen's): the All screens sheet and every function's body
 const wholeAppSheets = (project) => [allScreensEvents(project), ...functionsOf(project).map((f) => f.events)];
@@ -213,10 +214,11 @@ export function removeParam(project, fnName, name) {
 // Names a new function can't have: other functions, whole-app variables, objects (they would read the same in code)
 export const functionNamesTaken = (project, except) => [
   ...functionsOf(project).map((f) => f.name).filter((n) => n !== except),
+  ...codesOf(project).map((c) => c.name).filter((n) => n !== except),
   ...project.variables.map((v) => v.name), ...objectNames(project),
 ];
 // Names a parameter can't have: the function's other parameters, whole-app variables, objects, and the loop names
 export const paramNamesTaken = (project, fn, except) => [
-  ...fn.params.filter((n) => n !== except),
+  ...fn.params.filter((n) => n !== except), ...codesOf(project).map((c) => c.name),
   ...project.variables.map((v) => v.name), ...objectNames(project), ...LOOP_NAMES,
 ];

@@ -29,7 +29,7 @@ const lessonApps = () => readdirSync(new URL('lessons/', fixtures)).filter((f) =
 
 // An app with one of every block (the event text guide's examples), and the names they use.
 export function everyBlockApp() {
-  const objs = new Map(), vars = new Set(['goal', 'total', 'choice']), lists = new Set(), tables = new Map(), fns = new Map();
+  const objs = new Map(), vars = new Set(['goal', 'total', 'choice']), lists = new Set(), tables = new Map(), fns = new Map(), codes = new Set();
   const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], behaviours: new Set(), vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
   for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) {
     for (const p of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].params) {
@@ -42,6 +42,7 @@ export function everyBlockApp() {
       if (p.type === 'fields' && !p.names) Object.keys(v || {}).forEach((f) => tables.get(it.table).add(f));
       if (p.type === 'instVar') obj(it.target).vars.add(v);
       if (p.type === 'message') obj(it.target)[p.list].add(v);
+      if (p.type === 'code') codes.add(v);
       if (p.type === 'function') fns.set(v, Object.keys(it.args || {}));
     }
   }
@@ -51,6 +52,7 @@ export function everyBlockApp() {
       ...[...tables].map(([name, f]) => ({ name, table: { fields: [...f].map((x) => ({ name: x, type: x === 'length' ? 'number' : 'text' })) }, value: [] }))],
     assets: [{ name: 'dog', data: 'data:image/png;base64,AA' }],
     functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })),
+    codes: [...codes].map((name) => ({ id: `k${name}`, name, lang: 'python', code: `def ${name}(songs):\n    # sounds like a heading\n    return songs` })),
     screens: [{ id: 's1', name: 'Home', objects: [...objs].map(([name, o], i) => ({ name, kind: o.kinds[0] || (name === 'SaveButton' ? 'button' : 'text'),
       instanceVars: [...o.vars].map((v) => ({ name: v, value: 0 })),
       ...(o.behaviours.size ? { behaviours: [...o.behaviours].map(newBehaviour) } : {}),

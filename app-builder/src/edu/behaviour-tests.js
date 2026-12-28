@@ -26,6 +26,7 @@ import { itemText, joinWhens, sheetText } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
 import { matchLine, nameKinds } from '../core/event-text-read.js';
+import { menuScreens } from '../core/every-screen.js';
 import { ACTIONS } from '../core/catalog.js';
 
 const FRAME = 1000 / 60;
@@ -64,6 +65,9 @@ function parseLine(forms, text) {
   for (const [re, make] of forms) { const m = text.match(re); if (m) return { text, ...make(m) }; }
   return null;
 }
+// One step or one Expect line, read on its own (a how-to's script uses the same lines: edu/howto.js)
+export const readStep = (text) => parseLine(STEP_FORMS, name(text));
+export const readExpect = (text) => parseLine(EXPECT_FORMS, name(text)) || { text: name(text), kind: 'expr', src: name(text) };
 
 // { tests: [{ name, steps: [{ text, op, ... }], expect: [{ text, kind, ... }] }], errors: [{ line, message }] }
 //
@@ -198,6 +202,16 @@ function seeded(seed = 1) {
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// A how-to's steps are strict: a choice or a row the app doesn't have right now is a mistake, not something to skip
+function offers(rt, inst, s) {
+  const want = s.op === 'tick' ? s.value.option : s.value;
+  const names = (t) => String(t || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const has = !['choose', 'tick'].includes(s.op) ? null : inst.kind === 'dropdown' || inst.kind === 'ticklist' ? rt.optionsOf(inst)
+    : inst.kind === 'tabs' ? names(inst.props.tabs) : inst.kind === 'menu' ? menuScreens(rt.project, inst.props).map((x) => x.name) : null;
+  if (has && !has.map(String).includes(String(want))) throw new Error(`${s.target} has no "${want}". It has: ${has.join(', ') || 'nothing yet'}`);
+  if (s.op === 'row') { const n = rt.viewItems(inst)?.length ?? 0; if (s.index >= n) throw new Error(`${s.target} has no row ${s.index}. ${n ? `Its rows are 0 to ${n - 1}` : 'It has no rows yet'}`); }
+}
+
 class TooLong extends Error {}
 // "when A" and "when A > when B" both ran: say only the deeper one
 const deepest = (list) => list.filter((l) => !list.some((o) => o !== l && o.startsWith(l + ' > ')));
@@ -242,7 +256,8 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
   const make = () => {
     const rt = new Runtime(structuredClone(project), {
       store, random: seeded(seed), clock: () => new Date(2027, 1, 1, 9, 0, 0),
-      hooks: { ...trace, onEventRan: (id) => { sink?.push(id); trace.onEventRan(id); }, synth: noop, sendToEmbed: noop, toast: noop, dialog: noop, download: noop, openLink: noop, classify: noop },
+      hooks: { ...trace, onEventRan: (id) => { sink?.push(id); trace.onEventRan(id); }, synth: noop, sendToEmbed: noop, toast: noop, dialog: noop, download: noop, openLink: noop, classify: noop,
+        runCode: ({ name }) => rt.reportError(null, `Tests can't run code, so ${name} never finishes here. Use Try it beside the code`) },
     });
     const media = rt.media.bind(rt);
     rt.media = (inst, op) => { if (op === 'play') { plays[inst.object] = (plays[inst.object] || 0) + 1; if (rec) cur?.writes.add(key(inst.object, 'play')); } return media(inst, op); };
@@ -283,6 +298,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
         if (!inst) throw new Error(`There are only ${all.length} copies of ${s.target}`);
         if (!rt.isEffectivelyVisible(inst)) throw new Error(`${s.target} is hidden, so it can't be used`);
         if (inst.props.disabled) throw new Error(`${s.target} is turned off, so it can't be used`);
+        if (s.strict) offers(rt, inst, s);
         return inst;
       };
       try {
@@ -293,6 +309,11 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
           if (!to) throw new Error(`There's no ${s.to}${s.toCopy ? ` copy ${s.toCopy}` : ''} on the ${rt.screen?.name} screen`);
           if (!rt.dropTargets(inst.id).includes(to)) throw new Error(`${s.target} can't be dropped on ${s.to}`);
           act(() => rt.dropOnto(inst.id, to.id));
+        }
+        else if (s.op === 'point') { // a how-to's "Point to X": nothing happens, but it has to be there to point at
+          const inst = rt.instancesOf(s.target)[s.copy || 0];
+          if (!inst) throw new Error(`There's no ${s.target} on the ${rt.screen?.name} screen`);
+          if (!rt.isEffectivelyVisible(inst)) throw new Error(`${s.target} is hidden, so nobody can see it`);
         }
         else if (s.op === 'row') act(() => rt.itemClick(one().id, s.index));
         else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));

@@ -23,6 +23,19 @@ export function stepFor(rt, what, inst, value) {
   return null;
 }
 
+// Listen to a running app and report each thing the user does as a step (the Tests tab's Record, and a how-to's Use the
+// app once). onStep(line, inst); onSkip(what) for something no step can say yet.
+export function listenForSteps(rt, { onStep, onSkip = () => {} }) {
+  const down = new Set();
+  const note = (line, inst) => { if (!line) return; if (typeof line === 'object') onSkip(line.skip); else onStep(line, inst); };
+  const wrap = (name, before) => { const orig = rt[name].bind(rt); rt[name] = (...a) => { try { before(...a); } catch { /* recording never breaks the app */ } return orig(...a); }; };
+  wrap('click', (id) => note(stepFor(rt, 'click', rt.byId.get(id)), rt.byId.get(id)));
+  wrap('itemClick', (id, i) => note(stepFor(rt, 'row', rt.byId.get(id), i), rt.byId.get(id)));
+  wrap('userChange', (id, v) => note(stepFor(rt, 'change', rt.byId.get(id), v), rt.byId.get(id)));
+  wrap('gridClick', (id) => onSkip(`a grid click on ${rt.byId.get(id)?.object}`));
+  wrap('key', (k, isDown) => { if (!isDown) { down.delete(k); return; } if (down.has(k)) return; down.add(k); note(stepFor(rt, 'key', { object: '' }, k), null); });
+}
+
 // Add a step to the list as a person would write it: typing again in the same box keeps only the last text, and
 // clicking the same thing again counts up (Click AddButton 3 times).
 export function addStep(steps, line) {

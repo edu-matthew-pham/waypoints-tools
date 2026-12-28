@@ -12,6 +12,7 @@
 //   # All screens                        a sheet (only when it has events)
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
+//   # Code OrderList                     one per code part (Code extension): its code comes next, between ~~~python and ~~~
 //   # Screen Home                        one per screen, in order: its objects as "- " lines, then its events
 //   - AddButton: button "+10"; x: 24; y: 216; width: 342; height: 48; hidden: yes
 //                                        an object: name, kind, text, then its properties as "name: value" (like
@@ -39,6 +40,7 @@ import { behaviourText, copyKey, copyValues, hasSides } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
+import { codeLines, codesOf } from './code-parts.js';
 import { COMPONENTS, insideLayout } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
@@ -105,7 +107,7 @@ export const SETTINGS = [ // project key, text key, how it's written (null: the 
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
   ['fit', 'fit', (v) => (Number.isInteger(v) ? String(v) : null)],
 ];
-const KNOWN_TOP = new Set(['supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
+const KNOWN_TOP = new Set(['supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'codes', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
 
 function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
@@ -267,6 +269,7 @@ export function eventText(project) {
   const shared = allScreensEvents(project);
   if (shared.length) section(sectionLines('All screens', [], shared, screens));
   for (const f of functionsOf(project)) section(functionLines(f, screens));
+  for (const c of codesOf(project)) section(codeLines(c));
   for (const s of screens) {
     const head = s.height ? [`- height: ${s.height}`] : [];
     section(sectionLines(`Screen ${s.name}`, [...head, ...(s.objects || []).flatMap((o) => objectLines(o, s, project))], s.events, screens));

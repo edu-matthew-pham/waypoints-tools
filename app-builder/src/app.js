@@ -10,6 +10,7 @@ import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
 import { initMap } from './views/map.js';
 import { initTests } from './views/tests.js';
+import { initHowto } from './views/howto.js';
 import { checkProject, newProject, findInstance, DEVICES } from './core/project.js';
 import { EXTENSION_LIST, enabledExtensions } from './core/extensions.js';
 import { LEVELS, resolve, fromParams } from './edu/features.js';
@@ -150,14 +151,16 @@ els.events = h('section', { class: 'view view-events' });
 els.run = h('section', { class: 'view view-run' });
 els.map = h('section', { class: 'view view-map' });
 els.tests = h('section', { class: 'view view-tests' });
-app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.design, els.events, els.run, els.map, els.tests));
+els.howto = h('section', { class: 'view view-howto' });
+app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.design, els.events, els.run, els.map, els.tests, els.howto));
 
 const design = initDesign(els.design);
 const events = initEvents(els.events);
 const run = initRun(els.run);
 const map = initMap(els.map);
 const tests = initTests(els.tests);
-const tabViews = { design: null, events, run, map, tests };
+const howto = initHowto(els.howto);
+const tabViews = { design: null, events, run, map, tests, howto };
 Object.assign(hooks, { commit, refresh, select, notify, setTab, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p) => loadProject(p) });
 
 // ---------------- top bar & tabs ----------------
@@ -234,7 +237,7 @@ function renderTop() {
       ...(suggestIdea && !S.locked ? [menuItem({ 'data-ab': 'suggest-idea', onclick: () => queueMicrotask(suggestIdea) }, 'Suggest an idea')] : []),
     ];
   }, { atEnd: true });
-  const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, and Create with text / AI', () => [
+  const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, Create with text / AI, and How-to', () => [
     menuItem({ 'data-ab': 'templates', title: 'Browse starter templates, from everyday tools to games, music and AI', onclick: openTemplates },
       h('span', {}, 'Templates'), h('small', {}, 'Finished apps to explore or change')),
     menuItem({ 'data-ab': 'tutorials', title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList },
@@ -243,6 +246,8 @@ function renderTop() {
       'data-ab': 'ai-create', title: 'Create or update an app using Event Text or an external AI chat',
       onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p) => { loadProject(p); notify('Made a new app from text. The app you had is in File › Recent.'); } }),
     }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe an app, then paste the reply'))] : []),
+    menuItem({ 'data-ab': 'howto', title: 'Show people how to use your app: a script that plays in it, and written steps', onclick: () => setTab('howto') },
+      h('span', {}, 'How-to'), h('small', {}, 'Show people how to use your app')),
   ], { atEnd: true });
   els.top.replaceChildren(
     h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), h('span', { class: 'brand-name' }, 'App Builder')),
@@ -712,7 +717,7 @@ async function shareApp() {
 function renderTabs() {
   // while the app runs, the Run tab reads Stop and goes back to the tab you came from (Restart is on the Run tab)
   const running = S.tab === 'run';
-  els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['tests', 'Tests'], ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
+  els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['tests', 'Tests'], ...(S.tab === 'howto' || (S.project.howto && !S.locked) ? [['howto', 'How-to']] : []), ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
     h('button', { class: 'tab' + (S.tab === id ? ' on' : '') + (id === 'run' && running ? ' stop' : ''), 'data-ab': 'tab:' + id, role: 'tab', 'aria-selected': String(S.tab === id),
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
       onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
@@ -721,6 +726,7 @@ function renderTabs() {
   els.run.hidden = S.tab !== 'run';
   els.map.hidden = S.tab !== 'map';
   els.tests.hidden = S.tab !== 'tests';
+  els.howto.hidden = S.tab !== 'howto';
 }
 let lastTab = 'design';
 function setTab(t) {
@@ -741,6 +747,7 @@ function refresh(source) {
   events.render(source);
   map.render();
   tests.render(source);
+  howto.render(source);
   renderTabs();
 }
 

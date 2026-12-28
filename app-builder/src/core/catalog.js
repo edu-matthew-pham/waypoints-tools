@@ -281,6 +281,22 @@ export const CONDITIONS = {
     params: [{ name: 'table', type: 'table' }],
     help: 'Runs the event once for every row. Inside it, row is the row (row.title is one field) and index is its position (the first is 0).',
   },
+  forEachResult: {
+    category: 'Functions', label: 'For each row in {code}\u2019s result', text: 'For each row in {code}.result', loop: 'each', gives: 'row',
+    params: [{ name: 'code', type: 'code' }],
+    help: 'Runs the event once for each thing the code gave back. Inside it, row is one of them (row.item is one of its values) and index is its position (the first is 0).',
+    items: (rt, p) => rt.codeRows(p.code),
+  },
+  onCodeFinished: {
+    category: 'Functions', label: '{code} finishes', text: '{code} finished', trigger: 'codeFinished', message: 'code',
+    params: [{ name: 'code', type: 'code' }],
+    help: 'Runs when the code has an answer, a moment after an event runs it. The answer is OrderList.result, with your code\u2019s own name.',
+  },
+  onCodeFailed: {
+    category: 'Functions', label: '{code} fails', text: '{code} failed', trigger: 'codeFailed', message: 'code',
+    params: [{ name: 'code', type: 'code' }],
+    help: 'Runs when the code stops with a mistake, or takes more than 5 seconds. OrderList.problem says what went wrong, with your code\u2019s own name.',
+  },
   onTableLoaded: {
     category: 'Tables', label: '{table} has loaded', text: '{table} loaded', was: ['{table} has loaded'], trigger: 'tableLoaded', table: 'table',
     params: [{ name: 'table', type: 'table', online: true }],
@@ -866,7 +882,7 @@ export const ACTIONS = {
   callFunction: {
     category: 'Functions', label: 'Call {fn} {args}', text: '{fn}({args})',
     params: [{ name: 'fn', type: 'function' }, { name: 'args', type: 'args' }],
-    help: 'Runs the function\'s actions now, then carries on with this event. Each value you give is a parameter: a plain name inside the function.',
+    help: 'Runs the function\'s actions now, then carries on with this event. Each value you give is a parameter: a plain name inside the function. Code in Python or JavaScript takes a moment, so use its answer under "finished".',
     run: (rt, ctx, p) => rt.callFunction(p.fn, rt.argValues(p.fn, p.args, ctx), ctx),
   },
   setReturn: {
@@ -1084,6 +1100,7 @@ export function defaultParams(entry, scope, preset = {}) {
       case 'field': out[prm.name] = ''; break; // filled in below, once the table is known
       case 'fields': case 'args': out[prm.name] = {}; break;
       case 'function': out[prm.name] = scope.functions?.[0]?.name ?? ''; break;
+      case 'code': out[prm.name] = scope.codes?.[0] ?? ''; break;
       case 'sortdir': out[prm.name] = 'up'; break;
       case 'instVar': {
         const t = entry.params.find((x) => x.type === 'object');

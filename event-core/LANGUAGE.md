@@ -91,6 +91,8 @@ Use whole words, as a clear name beats a short one. A name that already says wha
 - **A loop's own conditions go after `where`,** as in SQL: `### For each row in songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
 - **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain condition is looked at on every tick, so it would start a new wait each time.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
+- **Code is a function someone wrote in Python or JavaScript,** run with shape 6 like any other. It works beside the app, so its answer comes a moment later, under `## OrderList finished`, as `OrderList.result`. `## OrderList failed` is when it stopped with a mistake, and `OrderList.problem` says why. `### For each row in OrderList.result` has one turn for each row it gave back. Nothing else is said about it in event text: what it's given is on its own first line, `def OrderList(stock, weeks):`.
+- **A code section holds code, not event text.** `# Code OrderList`, then a line `~~~python` or `~~~javascript`, the code, and a line `~~~`. Between those two lines `#` and `-` mean what they mean in that language. It's `~~~` and not ` ``` ` so that a whole app can still be put in a ` ``` ` block in a chat.
 - **`dropped` is when someone lets go of a thing they dragged,** wherever it lands. `Card dropped on Bin` is only when it lands on that one, and it picks the two that met: `### Card.group == Bin.group` compares that card with that bin. `dragged` runs again and again while it's held.
 
 **Actions**
@@ -339,6 +341,30 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`marks pasted` runs only when the rows are in.** A bad answer is handled in the box, with words to send back to the AI.
 - **`Import pictures to` is written as `Add row to` is,** and gives a row for each picture chosen. `index` is the row's place, as in a loop.
 - Turned down: one action for the whole round trip, as nobody could see where one step ends; and a table's rows as text in a value, as the maker would have to write the answer's format too.
+
+## Code (App Builder, from 2.50.0)
+`````text
+# Code OrderList
+
+~~~python
+def OrderList(stock, weeks):
+    return [{"item": s["item"]} for s in stock if s["left"] < s["sold"] * weeks]
+~~~
+
+# Screen Stock
+
+## OrderButton clicked
+- OrderList(stock = stock, weeks = 3)
+
+## OrderList finished
+- Clear orders
+### For each row in OrderList.result
+- Add row to orders: item = row.item
+
+## OrderList failed
+- Toast OrderList.problem
+`````
+Its values are `result`, `problem` and `printed`. Used in a formula, `OrderList(…)` is a mistake, since its answer isn't ready yet.
 
 ## The outside world (App Builder, from 2.48.0)
 ```text

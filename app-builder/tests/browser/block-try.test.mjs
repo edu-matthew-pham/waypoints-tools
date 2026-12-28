@@ -32,7 +32,8 @@ test('every Try it app runs, and Try it does something without a problem', async
       const problems = await p.evaluate(() => [...document.querySelectorAll('.problem')].map((e) => e.textContent));
       seen.push(`${item.type.padEnd(20)} ${JSON.stringify(before).slice(0, 40).padEnd(42)} → ${JSON.stringify(after).slice(0, 60)}`);
       // the camera's picture: no camera here, so App Builder's own "no picture yet" note is expected
-      const expected = item.type === 'setDrawingBackground' ? problems.filter((m) => !/no picture yet/.test(m)) : problems;
+      const expected = item.type === 'setDrawingBackground' ? problems.filter((m) => !/no picture yet/.test(m))
+        : item.type === 'onCodeFailed' ? problems.filter((m) => !/^⚠ LongSongs, line 2: .*songs\.filtr is not a function/.test(m)) : problems; // this one's code has a slip on purpose
       assert.deepEqual(expected, [], `${item.type}: ${problems.join('; ')}`);
       await p.click("[data-ab='tab:run']"); await p.waitForTimeout(100); // stop
     }

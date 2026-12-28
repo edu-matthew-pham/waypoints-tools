@@ -22,6 +22,7 @@ import { fmt, isRecord } from '../../../event-core/expr.js';
 const TYPED = ['', '3', 'Sam'];
 const LISTS = new Set(['list', 'table', 'repeater', 'gallery', 'map']);
 const DEVICES = { embed: 'the web page', photo: 'the camera', recorder: 'the microphone', video: 'the video', sound: 'the sound' };
+const AFTER_CODE = new Set(['onCodeFinished', 'onCodeFailed', 'forEachResult']);
 const LONGEST = 1500, MOST = 6000; // milliseconds and actions, so a big app can't hold the window up
 // What the engine says when a device or page isn't there: that's this try, not the app
 const NOT_THERE = /camera isn't on yet|couldn't take a photo|hasn't sent \S+ yet|nothing has been drawn or taken/;
@@ -34,10 +35,12 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
   const nameOf = (id) => project.screens.find((s) => s.id === id)?.name;
 
   // what the events listen to: a Text or Image is only worth clicking if something happens
+  const waits = new Set(); // events that use what a code part gave back: here that's an empty answer, so a slip in one may not be real
   const filters = new Set(), listened = new Set(), clickedBy = new Map(), keys = new Set(), groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
   for (const sheet of [...project.screens, project.allScreens || {}, ...(project.functions || [])]) everyEvent(sheet.events, (ev) => {
     if ((ev.actions || []).some((a) => a.type === 'filterView')) filters.add(ev.id);
     for (const c of ev.conds || []) {
+      if (AFTER_CODE.has(c.type)) { waits.add(ev.id); everyEvent(ev.children, (e) => waits.add(e.id)); }
       if (c.type === 'onItemClicked') { clickedBy.set(ev.id, c.target); everyEvent(ev.children, (e) => clickedBy.set(e.id, c.target)); }
       if (c.target && CONDITIONS[c.type]?.trigger) for (const name of groups.get(c.target) || [c.target]) listened.add(name);
       if (['onKey', 'onKeyUp', 'keyHeld'].includes(c.type) && c.key && c.key !== 'any') keys.add(c.key);
@@ -46,7 +49,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
 
   const add = (eventId, message, did) => {
     const same = `${eventId} ${message.replace(/"[^"]*"/, '')}`; // the same slip with 3 and with Sam is one problem
-    if (NOT_THERE.test(message) || seen.has(same)) return;
+    if (NOT_THERE.test(message) || waits.has(eventId) || seen.has(same)) return;
     seen.add(same);
     const list = clickedBy.get(eventId) || 'SongTable', from = project.screens.flatMap((s) => s.objects || []).find((o) => o.name === list)?.instances[0]?.source || 'songs';
     const more = /^index only works inside/.test(message) ? `. For the row that was clicked, use indexOf(${from}, ${list}.clickedItem).` : '';
@@ -57,8 +60,8 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
 
   // One run of the app from its first screen. do(action) works the same each time, so a run can be done again to get back to a screen
   function open() {
-    let ran = null, filtered = null; const wrote = new Map(), said = new Set();
-    const hooks = { onEventRan: (id) => { ran = id; if (filters.has(id)) filtered = id; }, onWrite: (name) => wrote.set(name, ran) };
+    let ran = null, filtered = null, asked = [];  const wrote = new Map(), said = new Set();
+    const hooks = { onEventRan: (id) => { ran = id; if (filters.has(id)) filtered = id; }, onWrite: (name) => wrote.set(name, ran), runCode: ({ name }) => asked.push(name) };
     const rt = new Runtime(structuredClone(project), { hooks, random: () => 0.5 });
     const look = (did) => {
       for (const e of rt.errors) add(e.eventId, e.message, did);
@@ -72,10 +75,11 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     const act = (a) => {
       const inst = a.object && rt.instancesOf(a.object)[a.nth];
       if (a.object && !inst) return;
-      try { DO[a.op](rt, inst, a.value); rt.tick(); if (rt.pendingDialog) rt.confirmDialog(rt.pendingDialog.tag, a.typed); } catch (e) { add(null, e?.message || String(e), a.did); }
+      try { DO[a.op](rt, inst, a.value); rt.tick(); answer(); if (rt.pendingDialog) rt.confirmDialog(rt.pendingDialog.tag, a.typed); } catch (e) { add(null, e?.message || String(e), a.did); }
       look(a.did);
     };
-    try { rt.start(); rt.tick(); } catch (e) { add(null, e?.message || String(e), 'the app opened'); }
+    const answer = () => { for (let n = 0; asked.length && n < 20; n++) { rt.codeDone(asked.shift(), { ok: true, value: [] }); rt.tick(); } asked = []; };
+    try { rt.start(); rt.tick(); answer(); } catch (e) { add(null, e?.message || String(e), 'the app opened'); }
     look('the app opened');
     return { rt, act, lastFilter: () => filtered };
   }
@@ -203,7 +207,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
       screens: { all: project.screens.length, missed: project.screens.filter((s) => !reached.has(s.id)).map((s) => s.name) },
-      untried: [...kinds].map((k) => DEVICES[k]),
+      untried: [...[...kinds].map((k) => DEVICES[k]), ...(project.codes?.length ? ['the code'] : [])],
     };
   }
   function reachedName(name) { return project.screens.some((s) => s.name === name && reached.has(s.id)); }

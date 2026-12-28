@@ -966,6 +966,10 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.51.0 (29 Dec 2026):** the template **Receipts to Expenses** takes the place of Mark a Class Set as the AI chat example. Photos of receipts go out as a PDF with a prompt, the answer comes back into `readings`, and each receipt is checked beside its photo before it joins `expenses`, so pasting again never changes a confirmed row. Then the spending by category, as a chart, Excel or CSV. Five made-up receipts, one handwritten and one with a mark over its total. `#template=mark-class-set` opens it.
 
+**2.50.0 (29 Dec 2026):** code parts, with the new **Code** extension. The maker writes one whole function in Python or JavaScript, and events run it like any function: `- OrderList(stock = stock, weeks = WeeksSlider.value)`. Its answer comes a moment later, under `## OrderList finished`, as `OrderList.result` (a value, a list, or rows for `### For each row in OrderList.result`). `## OrderList failed` runs when it stops with a mistake or takes over 5 seconds, with `OrderList.problem`; `OrderList.printed` is what it printed. Run again while it's busy, only the newest values are used next, so a Slider can run it. In event text it's a `# Code OrderList` section with the code between `~~~python` and `~~~` (``` is read too). **What it's given is read from its own first line** (`signature` in `src/core/code-parts.js`), so there's no second list to keep in step. Each part opens in the Events tab with an editor, Try it (values can be names from the app), and the slip explained with its line (`src/core/python-errors.js`, copied from the tutorials: change it there first). **How it's kept safe** (`src/code-runner.js`): code runs in a hidden frame with its own origin and no network, in a worker, with values in and values out as JSON. It can't reach the app, the page's storage, or the internet; `tests/browser/code-runner.test.mjs` tries to break out of each. JavaScript gets a new frame every run. Python stays loaded, and is dropped only if a run has to be stopped. Python is Pyodide 314.0.7, served from `python/`; downloaded apps load it from tools.learningwaypoints.com, so they need the internet the first time. The runner is here and not in waypoints-components because only App Builder uses it so far. The Tests tab and the AI window's try can't run code, and say so. Template: Café Stocktake. Next: the Code box (`plans/code-plan.md`).
+
+**2.49.0 (29 Dec 2026):** **How-to**, step 1: show people how to use your app, from a script in plain text. See *How-to: show people how to use an app* below, and `plans/how-to-videos.md`. Recording it as a video, and an AI voice, come next.
+
 **2.48.0 (29 Dec 2026):** the outside world. Three extensions, and two actions in Export. **Maps**: a Map object with a pin for each row (its own small OpenStreetMap drawing, credit always shown; pictures need a web address, so an app opened as a file shows pins on a plain ground), `Find location` with `## Location found` and `Location.lat`, `Centre FindsMap: lat = …, lon = …, zoom = …`, `FindsMap.clickedLat`, and the function `distance(lat1, lon1, lat2, lon2)` in km. **Speech**: `Say "…": language = "fr", speed = 0.8`, `Stop speech`, `## Speech finished`, and `Listen for NotesInput`, which first says that many browsers send the sound to their maker. **Data from websites**: `Import data to forecast: from = "weather", place = "Ballarat"`, with a fixed list of services that need no key (weather, places, earthquakes, holidays, money, wildlife); credit shown; if one can't be reached, the old rows stay. **Export** gains `Import CSV to finds: match = "code"`, checked and shown before any row goes in, and `Import text to NotesInput`; `## forecast imported` runs after either. Template: Fieldwork Log. Open-Meteo's free service is for non-commercial use, and OpenStreetMap may limit heavy business use.
 
 **2.47.0 (28 Dec 2026):** **Add an object → Ready-made** gains eight parts from waypoints-components 0.11.0: a **3D viewer**, **Slope explorer**, **Spreadsheet**, **Reading evidence**, **Image labelling**, **Before and after**, **Image hotspots** and **Text identification**. The 3D viewer makes a model from parts you list (box, cylinder, ball and so on, up to 60), so it can be written in event text or by an AI, or it shows a `.glb` file of yours, up to 10 MB. It sends the part someone chose; events can choose, colour, hide or show a part and change the view. Settings can now be a choice, a colour, or one of the app's own pictures and 3D files. Animations in a 3D file don't play, and positions on a picture are typed as percentages. An app with your own files can't be shared as a link, as before, so save or export it. The templates for the older parts stay as they are.
@@ -1260,6 +1264,27 @@ failing test did: the events each click ran, what changed, and what's wrong ("Th
 runs on a copy of the app from a fresh start (`edu/behaviour-tests.js`: in-memory remembered data, seeded random, a time
 limit). `tools/lesson-tests.mjs --content <tutorials>/content` checks every lesson test passes on its step's solution
 and at least one fails on its starter. Guide me stops when the tests pass.
+
+## How-to: show people how to use an app (2.49.0, 28 Dec 2026)
+
+**Create → How-to** (Level 4 for the AI buttons; hidden on locked lesson links). One script, kept in the app as `howto`:
+
+    Video: Record a delivery
+
+    Say: First, choose what came in.
+    - Choose "Oat milk" in ItemMenu
+    - Point to StockTable
+
+    Expect:
+    - The screen shows "24 added to Oat milk"
+
+- **Steps** are the same lines as the Tests tab, plus `Point to X`. `Say:` lines are captions. Several `Video:` parts can go in one script.
+- **It's tried in the app as you type,** and a line that can't work is named with its number. Play is off until it all works.
+- **Play** runs it in a fresh copy of the app, with a pointer, a ring and captions, so nothing the app remembers changes.
+- **Use the app once** writes the steps from what you do. **Ask an AI chat** copies a prompt; **Paste the reply** tries the answer.
+- **Written steps** are the same how-to in words, to copy.
+- Not written down by Use the app once: clicks on a grid, sliders, drawing and photos. Renaming an object doesn't change the script (nor the tests); the check then names the line.
+- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

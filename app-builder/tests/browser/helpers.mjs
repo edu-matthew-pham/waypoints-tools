@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url)); // app-builder/
 export const BASE = 'http://127.0.0.1:8123/';                      // never contacted: answered below
 export const SITE = 'https://tutorials.learningwaypoints.com/';
-const TYPES = { html: 'text/html', json: 'application/json', js: 'text/javascript', mp3: 'audio/mpeg', wav: 'audio/wav', svg: 'image/svg+xml' };
+const TYPES = { html: 'text/html', json: 'application/json', js: 'text/javascript', mjs: 'text/javascript', wasm: 'application/wasm', mp3: 'audio/mpeg', wav: 'audio/wav', svg: 'image/svg+xml' };
 
 // A fixture lesson's files, as the tutorials site's source.json would give them.
 export function lessonFiles(name) {
@@ -47,7 +47,7 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
     const path = new URL(r.request().url()).pathname.slice(1) || 'index.html';
     const file = join(ROOT, path);
     if (!existsSync(file) || statSync(file).isDirectory()) return r.fulfill({ status: 404, body: '' });
-    r.fulfill({ body: readFileSync(file), contentType: TYPES[path.split('.').pop()] || 'application/octet-stream' });
+    r.fulfill({ body: readFileSync(file), contentType: TYPES[path.split('.').pop()] || 'application/octet-stream', headers: { 'access-control-allow-origin': '*' } }); // as GitHub Pages does
   });
   const p = await ctx.newPage();
   p.errors = [];

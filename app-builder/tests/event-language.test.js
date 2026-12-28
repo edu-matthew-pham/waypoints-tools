@@ -132,6 +132,13 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
 - list scores = []
 - table songs: title, length (number)
 
+# Code OrderList
+
+~~~python
+def OrderList(stock, weeks):
+    return stock
+~~~
+
 # Function ChooseChord(name)
 - Return name
 
