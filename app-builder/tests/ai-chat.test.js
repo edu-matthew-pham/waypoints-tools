@@ -121,19 +121,26 @@ test('in an app: pictures get rows, an answer goes in, and the maker’s other c
   assert.deepEqual(rt.getVar('marks')[0], { code: 'S1', mark: 3, mine: 5 }); assert.equal(rt.getVar('marks').length, 2);
 });
 
-test('the marking template: suggestions come in, the teacher’s mark is the one that counts', () => {
-  const rt = new Runtime(buildTemplate('mark-class-set')), txt = (n) => rt.instancesOf(n)[0].props.text, click = (n) => rt.click(rt.instancesOf(n)[0].id);
+test('the receipts template: the AI suggests, and only what the person confirms counts', () => {
+  const rt = new Runtime(buildTemplate('receipts')), one = (n) => rt.instancesOf(n)[0].props, click = (n) => { rt.click(rt.instancesOf(n)[0].id); rt.tick(); };
   rt.start();
-  const go = (n) => { rt.goTo(rt.project.screens.find((s) => s.name === n).id); rt.tick(); };
-  go('Pages'); click('PasteButton');
-  rt.putAnswer('code,question,reads,suggested,reason,unsure\nS1,1,7/8,1,Right,no\nS5,2,,,Smudged,yes'); rt.tick();
-  assert.equal(rt.screen.name, 'Check'); assert.equal(txt('AnswerTitle'), 'S1, question 1'); assert.equal(txt('MarkInput'), '1');
-  assert.equal(rt.getVar('marks')[0].mark, null, 'nothing is marked until the teacher says');
-  click('ConfirmButton'); assert.equal(txt('AnswerTitle'), 'S5, question 2'); assert.match(txt('UnsureText'), /wasn't sure/);
-  click('ConfirmButton'); assert.equal(rt.getVar('marks')[1].checked, '', 'an empty mark can’t be confirmed');
-  go('Results'); assert.deepEqual(rt.getVar('hardest'), [{ question: 1, asks: 'Work out 3/4 + 1/8.', percent: 100 }]);
-  assert.deepEqual(rt.getVar('totals')[0], { code: 'S1', total: 1, outOf: 1 });
+  const go = (n) => { rt.goTo(rt.project.screens.find((s) => s.name === n).id); rt.tick(); }, ANSWER = 'code,shop,date,category,total,unsure,why\nR1,Harbour Lane Coffee,2027-03-03,Stock,186.5,no,\nR5,Paper & Pine,2027-03-08,Office,,yes,The total is marked';
+  go('Receipts'); click('PasteButton');
+  assert.match(rt.putAnswer(ANSWER.replace('Stock', 'Coffee')).problems.join(' '), /Coffee/, 'a category that isn’t in the list is sent back');
+  rt.putAnswer(ANSWER); rt.tick();
+  assert.equal(rt.screen.name, 'Check'); assert.equal(one('ShopInput').text, 'Harbour Lane Coffee'); assert.equal(one('TotalInput').text, '186.5'); assert.equal(one('CategoryPicker').value, 'Stock');
+  assert.deepEqual(rt.getVar('expenses'), [], 'nothing counts until the person says');
+  click('ConfirmButton'); assert.equal(one('ReceiptTitle').text, 'Receipt R5'); assert.match(one('UnsureText').text, /wasn't sure. The total is marked/);
+  click('ConfirmButton'); assert.equal(rt.getVar('expenses').length, 1, 'an empty total can’t be confirmed');
+  rt.userChange(rt.instancesOf('TotalInput')[0].id, '58.4'); click('ConfirmButton');
+  click('BackButton'); rt.userChange(rt.instancesOf('TotalInput')[0].id, '180'); click('ConfirmButton');
+  assert.deepEqual(rt.getVar('expenses').map((r) => [r.code, r.total]), [['R1', 180], ['R5', 58.4]], 'a change replaces the row');
+  go('Receipts'); click('PasteButton'); rt.putAnswer(ANSWER); rt.tick();
+  assert.equal(one('TotalInput').text, '180', 'pasting again leaves what was confirmed');
+  go('Spending'); assert.equal(one('TotalText').text, '$238.40 spent'); assert.deepEqual(rt.getVar('spending'), [{ category: 'Stock', total: 180 }, { category: 'Office', total: 58.4 }]);
 });
+
+test('a link to the template it replaced opens this one', () => assert.equal(buildTemplate('mark-class-set').name, 'Receipts to Expenses'));
 
 test('the PDF has a page for each picture, and its index points at the right places', () => {
   const pdf = Buffer.from(picturesPdf([{ name: 'S1 (a)', jpeg: new Uint8Array([255, 216, 1]), w: 100, h: 50 }, { name: 'S2', jpeg: new Uint8Array([255, 216, 2]), w: 50, h: 100 }])).toString('latin1');

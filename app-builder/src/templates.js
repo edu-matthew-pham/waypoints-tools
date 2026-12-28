@@ -26,7 +26,7 @@ import soundboard from './templates/soundboard.js';
 import aiShapes from './templates/ai-shapes.js';
 import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
-import markClassSet from './templates/mark-class-set.js';
+import receipts from './templates/receipts.js';
 import fieldworkLog from './templates/fieldwork-log.js';
 import loanTracker from './templates/loan-tracker.js';
 import readingAnalysis from './templates/reading-analysis.js';
@@ -78,7 +78,7 @@ export const TEMPLATES = [
   fieldGuide,
   storyGuide,
   loanTracker,
-  markClassSet,
+  receipts,
   memoryMatch,
   wordGuess,
   gridStudio,
@@ -106,8 +106,11 @@ export const TEMPLATES = [
 
 const BY_ID = new Map(TEMPLATES.map((t) => [t.id, t]));
 
+// A link to a template that was replaced opens the one that took its place
+const REPLACED = { 'mark-class-set': 'receipts' };
+
 export function templateById(id) {
-  return BY_ID.get(id) || null;
+  return BY_ID.get(REPLACED[id] || id) || null;
 }
 
 // inSite: the version inside one of Site Builder's own templates, where that has messages for its page (flashcards.js)

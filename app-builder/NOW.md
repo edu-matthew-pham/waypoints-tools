@@ -17,14 +17,14 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Cards you design** (2.44.0, PR 61): anything put inside a Cards object is on every row's card.
 - **Can be reordered** (2.45.0, PR 62). That finishes Lists and menus: **stop here for Matthew to try it.**
 
-- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures, and the Mark a Class Set template with made-up work. Before real student work: which AI the school allows, whether names are covered, and how many pages it takes at once.
+- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures. Its example is the Receipts to Expenses template (2.51.0), which replaced Mark a Class Set: Matthew wasn't sure about marking (student privacy, school AI rules). Old links to that template open the new one, and apps made from it still work.
 - **A 3D viewer and seven more ready-made components** (2.47.0): all eleven parts in waypoints-components 0.11.0 are in Add an object → Ready-made. Not tested: Safari, Firefox, a real phone or iPad, a screen reader, a 3D file near the 10 MB limit.
 - **The outside world** (2.48.0): maps and location, reading aloud and speaking, opening a CSV or text file, data from websites, and the Fieldwork Log template. **Stop here for Matthew to try AI chat and this.**
 
 ## Not tested yet
 
 - A real phone, iPad or Safari (above all, dragging to reorder, location and speech), and a real screen reader.
-- Marking with a real AI chat.
+- Reading receipts with a real AI chat.
 - The real map pictures and the six data websites: the tests answer for them, because the build machine can't reach them.
 
 ## Next, after Matthew has tried those
