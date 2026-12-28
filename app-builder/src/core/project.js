@@ -502,6 +502,7 @@ export function checkProject(p) {
         i.intercept = Number.isFinite(intercept) ? intercept : 1;
       }
       if (o.kind === 'input') for (const i of o.instances) cleanInput(i);
+      if (o.kind === 'ticklist') for (const i of o.instances) i.chosen = Array.isArray(i.chosen) ? i.chosen.filter((c) => typeof c === 'string') : [];
       if (o.kind === 'piano') for (const i of o.instances) if (!instrumentVoice(i.instrument)) i.instrument = 'Piano';
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }

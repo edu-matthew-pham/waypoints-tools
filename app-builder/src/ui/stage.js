@@ -32,6 +32,23 @@ function drawOnline(n, online) {
   button.setAttribute('aria-disabled', String(online.busy));
 }
 
+// What a form's button found wrong with this box (Checks form): words under it, joined to it for a screen reader
+let problems = 0;
+function drawProblem(n, { needed, problem = '', kind }) {
+  const control = kind === 'ticklist' ? n.inner : ['input', 'dropdown', 'toggle'].includes(kind) && (n.inner.matches('select') ? n.inner : n.inner.querySelector('input, textarea'));
+  if (!control) return;
+  const box = kind === 'input' || kind === 'dropdown'; // a group of ticks can't be said to be required, only described
+  if (needed && box) control.setAttribute('aria-required', 'true'); else control.removeAttribute('aria-required');
+  n.wrap.classList.toggle('wrong', !!problem);
+  if (!problem) { if (n.problem) { n.problem.remove(); n.problem = null; control.removeAttribute('aria-describedby'); control.removeAttribute('aria-invalid'); } return; }
+  if (!n.problem) {
+    n.problem = h('div', { class: 'problem', id: `problem${++problems}` }, h('span', { class: 'problem-mark', 'aria-hidden': 'true' }, '!'), h('span', {}));
+    n.wrap.append(n.problem);
+  }
+  if (n.problem.lastChild.textContent !== problem) n.problem.lastChild.textContent = problem;
+  control.setAttribute('aria-describedby', n.problem.id); if (kind !== 'ticklist') control.setAttribute('aria-invalid', 'true');
+}
+
 export class Stage {
   constructor(host, { design = false, on = {} } = {}) {
     this.design = design;
@@ -248,12 +265,14 @@ export class Stage {
       n.wrap.classList.toggle('tinted', (!!it.option || it.flipped !== undefined) && !!p.color); // either, and a colour of its own
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
-      const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
+      const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
       (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
+      drawProblem(n, it);
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
       const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select, :scope > textarea'));
+      if (it.kind === 'ticklist' && it.name && !p.label) n.inner.setAttribute('aria-label', spoken(it.name));
       if (field && !field.closest('label')) field.setAttribute('aria-label', (it.kind === 'input' && p.label) || spoken(it.name));
     }
 
@@ -282,6 +301,7 @@ export class Stage {
       if (inStack) {
         const align = parentItem.props.align || 'stretch';
         n.wrap.classList.add('in-stack');
+        s.marginBottom = n.problem && parentLayout === 'column' ? n.problem.offsetHeight + 'px' : ''; // room for the words under it
         n.wrap.classList.toggle('fill-item', !!p.fill);
         s.left = ''; s.top = '';
         if (parentLayout === 'column') {
@@ -293,7 +313,7 @@ export class Stage {
         }
       } else {
         n.wrap.classList.remove('in-stack', 'fill-item');
-        s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px';
+        s.marginBottom = ''; s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px';
       }
 
       if (parentItem?.kind === 'container' && parentItem.flipped !== undefined) n.wrap.classList.toggle('tab-off', !onSide(p, parentItem.flipped));
@@ -310,6 +330,9 @@ export class Stage {
     this.extras?.drawn();
     this.#applySelection();
   }
+
+  // the keyboard goes to this thing's own control: the first box to fix in a form
+  goTo(id) { this.nodes.get(id)?.wrap.querySelector('input, textarea, select')?.focus(); }
 
   // An event turned a control off or on (setEnabled): faded, and the browser stops the mouse, touch, keys and Tab.
   // A button that turns itself off had the keyboard focus, so the app takes it, or keys would stop reaching the app.

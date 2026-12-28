@@ -30,6 +30,7 @@ export const READABLE_PROPS = {
   list: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
   table: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
   dropdown: { ...PLACE, value: 'value', options: 'options', shows: 'source' },
+  ticklist: { ...PLACE, options: 'options', shows: 'source' },
   tabs: { ...PLACE, value: 'value', index: 'index', tabs: 'tabs' },
   container: { ...PLACE, colour: 'color' },
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
@@ -56,6 +57,16 @@ export function dropdownOptions(props, listItems, fields) {
   return String(props?.options ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+// A Tick list (Forms step 3): options as a Dropdown has them, and .chosen, a list of the ones that are ticked, in the
+// options' own order. Set from a list, or from words with commas ("Chess, Art"), which is how a table's cell keeps it.
+export function tickedFrom(v, options) {
+  const words = Array.isArray(v) ? v.map((x) => String(x ?? '').trim()) : options.includes(String(v ?? '').trim()) ? [String(v).trim()] : String(v ?? '').split(',').map((s) => s.trim());
+  const want = new Set(words.filter(Boolean));
+  return [...new Set([...options.filter((o) => want.has(o)), ...want])];
+}
+export const TICK_ROW = 34, TICK_LABEL = 26; // how tall each option is, and the label above them
+export const ticksHeight = (label, count) => Math.max(1, count) * TICK_ROW + (label ? TICK_LABEL : 0);
+
 export const COMPONENTS = {
   button: { id: 'button', label: 'Button',     category: 'Basics', hint: 'Something to tap or click.',            base: 'Button', props: { text: 'Button', w: 150, h: 46 } , extra: { color: '' }, exposes: ['enabled'] },
   text:   { id: 'text',   label: 'Text',       category: 'Basics', hint: 'Words on the screen. Events can change them.', base: 'Text',   props: { text: 'Text',   w: 220, h: 32 } , extra: { color: '' } },
@@ -81,6 +92,8 @@ export const COMPONENTS = {
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on', 'enabled'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max', 'enabled'] },
   dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value', 'enabled'] },
+  // label: the question above them
+  ticklist: { id: 'ticklist', label: 'Tick list', category: 'Choices', hint: 'Tick as many as you like from a list.', base: 'TickList', props: { text: '', w: 240, h: 102 }, extra: { label: '', options: 'Option 1, Option 2, Option 3', chosen: [], source: '', field: '' }, exposes: ['chosen', 'enabled'] },
   container: { id: 'container', label: 'Container', category: 'Layout', hint: 'Arranges objects in a column, row, or scrollable box.', base: 'Container', props: { text: '', w: 360, h: 180 }, extra: { layout: 'column', gap: 10, padding: 12, align: 'stretch', justify: 'start', wrap: false, scroll: false, color: '', border: true } },
   tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0, layout: 'free', gap: 10, padding: 12, align: 'stretch', scroll: false }, exposes: ['value', 'index'] },
 };

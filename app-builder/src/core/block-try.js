@@ -39,6 +39,7 @@ const WORLD = {
   NoteGrid: () => O('NoteGrid', 'grid', I('o_notes', 24, 170, 342, 120, '', { source: 'notes' })),
   CardPanel: () => O('CardPanel', 'container', I('o_panel', 24, 160, 342, 100, '', { layout: 'free' })),
   PanelTitle: () => O('PanelTitle', 'text', I('o_panel_title', 12, 12, 250, 34, 'Player card', { parent: 'o_panel' })),
+  Clubs: () => O('Clubs', 'ticklist', I('o_clubs', 24, 150, 342, 128, '', { label: 'Clubs', options: 'Chess, Art, Band', chosen: [], source: '', field: '' })),
   Mood: () => O('Mood', 'dropdown', I('o_mood', 24, 170, 342, 42, '', { options: 'Calm, Happy, Excited', value: 'Calm', source: '' })),
   Pages: () => O('Pages', 'tabs', I('o_tabs', 24, 170, 342, 44, '', { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 })),
   Pad: () => O('Pad', 'drawing', I('o_pad', 24, 150, 342, 220, '', { color: '#222222', pen: 4, background: '' })),
@@ -60,7 +61,7 @@ const VARS = {
 };
 
 // What each block's app needs. objs and vars by name; hint: what to do; watch: a formula the Show line keeps showing;
-// events: the app's events (default below); use: the item the app runs (default: the example); tryText: the button.
+// blank: the box that starts empty; events: the app's events (default below); use: the item the app runs (default: the example); tryText: the button.
 const happened = (what) => [{ type: 'addTo', var: 'count', value: '1' }, text('Show', `"${what} {count} time(s)"`)];
 const check = () => [E('k1', [{ type: 'everyTick' }], [], [E('k2', [CHECK], [text('Show', '"It\'s true"')]), ELSE('k3', [text('Show', '"It\'s false"')])])];
 const CHECK = Symbol('check'); // replaced by the block itself
@@ -80,6 +81,10 @@ const RECIPES = {
   onCountedDown: { objs: ['Timer'], hint: 'Run it and wait 5 seconds.', has: { Timer: [['countsDown', { from: 5 }]] } },
   isChosen: { objs: ['Answer'], hint: 'Run it, choose an answer, then press Try it.', has: { Answer: [['oneChosen']] }, events: [E('t1', [click('TryIt')], [text('Show', '"Nothing yet"')], [E('t2', [CHECK], [text('Show', '"It picked {Answer.text}"')])])] },
   isFlipped: { objs: ['Flashcard'], hint: 'Run it, turn a card over, then press Try it.', has: { Flashcard: [['flips']] }, events: [E('t1', [click('TryIt')], [text('Show', '"None yet"')], [E('t2', [CHECK], [text('Show', '"Its back says {Flashcard.Flips.back}"')])])] },
+  hasTicked: { objs: ['Clubs'], hint: 'Run it and tick some clubs, Chess too.' },
+  setTicked: { objs: ['Clubs'], hint: 'Run it, tick some clubs, then press Try it.', watch: '"Ticked: {Clubs.chosen}"' },
+  formPassed: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Fill it in and click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] },
+    events: [E('t1', [{ type: 'onClicked', target: 'SaveButton' }], [text('Show', '"Not saved yet"')], [E('t2', [CHECK], [text('Show', '"Saved {Name.text}"')])])] },
   onToggled: { objs: ['BedJob'], hint: 'Run it and switch it.' },
   onSlid: { objs: ['Volume'], hint: 'Run it and move the slider.', events: [E('t1', [CHECK], [text('Show', '"Volume: {Volume.value}"')])] },
   onChosen: { objs: ['Mood'], hint: 'Run it and pick an option.', events: [E('t1', [CHECK], [text('Show', '"Mood: {Mood.value}"')])] },
@@ -163,6 +168,8 @@ const RECIPES = {
   setFlipped: { objs: ['Flashcard'], hint: 'Run it, turn a card over, then press Try it.', has: { Flashcard: [['flips']] } },
   setBack: { objs: ['Flashcard'], hint: 'Run it and press Try it, then turn a card over.', has: { Flashcard: [['flips']] } },
   setFlips: { objs: ['Flashcard'], hint: 'Run it and turn a card over. Press Try it, then try again.', has: { Flashcard: [['flips']] } },
+  setMustBeFilledIn: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Press Try it, then click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] }, watch: '"Form passed: {SaveButton.ChecksForm.passed}"' },
+  setChecksForm: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Press Try it, then click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] }, watch: '"Form passed: {SaveButton.ChecksForm.passed}"' },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
@@ -238,6 +245,7 @@ export function tryApp(kind, example) {
     O('Hint', 'text', I('o_hint', 24, 72, 342, 56, r.hint || 'Press ▶ to run it, then press Try it.')),
     ...names.map((n) => {
       const o = WORLD[n]();
+      if (n === r.blank) o.instances[0].text = '';
       if (n === 'TryIt' && r.tryText) o.instances[0].text = r.tryText;
       if (n === 'Cheer' && r.sound) o.instances[0].sound = r.sound;
       if (n === 'CardPicture' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';

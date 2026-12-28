@@ -63,6 +63,7 @@ const switchFor = (id, label, off) => ({
 });
 
 const FLIPPED = { name: 'state', type: 'onoff', words: { on: 'flipped', off: 'not flipped' } };
+const PASSED = { name: 'state', type: 'onoff', words: { on: 'passed', off: 'didn’t pass' } };
 const CHOSEN = { name: 'state', type: 'onoff', words: { on: 'chosen', off: 'not chosen' } };
 
 export const CONDITIONS = {
@@ -124,6 +125,16 @@ export const CONDITIONS = {
       return keep.length > 0;
     },
   },
+  formPassed: {
+    category: 'Object', label: '{target}’s form {state}', text: '{target}.ChecksForm.passed == {state}',
+    params: [obj({ kinds: BEHAVIOURS.checksForm.suits, behaviour: 'checksForm' }), PASSED],
+    help: 'After its Checks form behaviour has looked at the boxes: was everything filled in, and within its limits? Put it under the button’s clicked event, with what to do next, such as saving, under it.',
+    test: (rt, ctx, p) => {
+      const keep = rt.pickList(ctx, p.target).filter((inst) => rt.behaviourValue(inst, 'checksForm', 'passed') === (p.state !== 'off'));
+      ctx.picked.set(p.target, keep);
+      return keep.length > 0;
+    },
+  },
   onToggled: {
     category: 'Object', label: '{target} is switched', text: '{target} switched', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['toggle'] })],
@@ -134,7 +145,7 @@ export const CONDITIONS = {
   },
   onChosen: {
     category: 'Object', label: '{target} choice changes', text: '{target} changed', trigger: 'changed', object: 'target',
-    params: [obj({ kinds: ['dropdown'] })],
+    params: [obj({ kinds: ['dropdown', 'ticklist'] })],
   },
   onTabChanged: {
     category: 'Object', label: '{target} tab changes', text: '{target}.tab changed', was: ['{target} tab changed'], trigger: 'changed', object: 'target',
@@ -200,6 +211,17 @@ export const CONDITIONS = {
     // Picking: keeps only the copies whose text matches.
     test: (rt, ctx, p) => {
       const keep = rt.pickList(ctx, p.target).filter((inst) => compare(inst.props.text, p.op, rt.evalExpr(p.value, rt.ctxWith(ctx, p.target, inst))));
+      ctx.picked.set(p.target, keep);
+      return keep.length > 0;
+    },
+  },
+  hasTicked: {
+    category: 'Object', label: '{target} has {value} ticked', text: '{target}.chosen contains {value}',
+    params: [obj({ kinds: ['ticklist'] }), expr('value', '"Option 1"')],
+    help: 'Checks whether that option is one of the ones ticked. For how many are ticked, use count(TickList.chosen).',
+    // Picking: keeps only the copies that have it ticked.
+    test: (rt, ctx, p) => {
+      const keep = rt.pickList(ctx, p.target).filter((inst) => { const v = fmt(rt.evalExpr(p.value, rt.ctxWith(ctx, p.target, inst))); return inst.props.chosen.includes(v); });
       ctx.picked.set(p.target, keep);
       return keep.length > 0;
     },
@@ -562,6 +584,12 @@ export const ACTIONS = {
     params: [obj({ kinds: ['dropdown'] }), expr('value', '"Option 1"')],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'value', fmt(rt.evalExpr(p.value, c)))),
   },
+  setTicked: {
+    category: 'Object', label: 'Set what’s ticked in {target} to {value}', text: '{target}.chosen = {value}',
+    params: [obj({ kinds: ['ticklist'] }), expr('value', '[]')],
+    help: 'Ticks these, and clears the rest. [] clears them all, such as after a form is sent. Words with commas between them work too, such as a cell that kept the last answer.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setTicked(inst, rt.evalExpr(p.value, c))),
+  },
   setTab: {
     category: 'Object', label: 'Switch {target} to tab {value}', text: '{target}.value = {value}',
     params: [obj({ kinds: ['tabs'] }), expr('value', '"Overview"')],
@@ -616,6 +644,8 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setBack(inst, fmt(rt.evalExpr(p.value, c)))),
   },
   setFlips: switchFor('flips', 'flipping {target}', 'it stays on the side it’s showing.'),
+  setMustBeFilledIn: switchFor('mustBeFilledIn', 'needing {target}', 'it can be left empty.'),
+  setChecksForm: switchFor('checksForm', 'checking {target}’s form', 'the boxes aren’t checked, and its form always passes.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],
@@ -1028,6 +1058,8 @@ const PARAM_HELP = {
   'highlightGridCell.col': 'Which column to highlight. The leftmost column is 0.',
   'highlightGridCell.seconds': 'How long to highlight the cell. Use a positive number, such as 0.25.',
   'setChoice.value': 'One of the dropdown\'s options, in "quotes", or a variable.',
+  'setTicked.value': 'A list of options, such as ["Chess", "Art"], or [] to clear them all.',
+  'hasTicked.value': 'One of the options, in "quotes", or a variable.',
   'setTab.value': 'The name of the tab to switch to, in "quotes", or a variable.',
   'setInst.value': 'The new value: a number, "text in quotes", or a calculation like done + 1.',
   'addToInst.value': 'How much to add. ' + NUM_OR_CALC,

@@ -23,7 +23,7 @@
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
-import { COMPONENTS, isContainerKind, tabNames } from './components.js';
+import { COMPONENTS, dropdownOptions, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
@@ -692,6 +692,7 @@ function readObjects(project, screen, lines, res) {
     readProps(o, inst, parts, l, res);
     screen.objects.push(o);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
+    if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
     if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
     if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
@@ -700,6 +701,11 @@ function readObjects(project, screen, lines, res) {
   }
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
   for (const { name, setting: { takes, missing }, l } of aimed) {
+    if (takes === 'container') {
+      const boxes = screen.objects.filter((ob) => isContainerKind(ob.kind)).map((ob) => ob.name);
+      if (!boxes.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `${objectNames.includes(name) ? `${name} isn't a container` : `There's no container called "${name}" on this screen`} ${missing}.${meant(name, boxes)}` });
+      continue;
+    }
     const places = [...(takes === 'group' ? [] : objectNames), ...(takes === 'object' ? [] : groupNames)];
     if (!places.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `There's no ${takes === 'group' ? 'group' : 'object'} called "${name}"${takes === 'group' ? '' : ' on this screen'} ${missing}.${meant(name, places)}` });
   }

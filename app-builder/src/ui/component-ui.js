@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
-import { dropdownOptions, tabNames } from '../core/components.js';
+import { dropdownOptions, tabNames, tickedFrom } from '../core/components.js';
 import { heldText } from '../core/input-kinds.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
@@ -61,6 +61,7 @@ export const ICONS = {
   toggle: svg('<rect x="5" y="14" width="38" height="20" rx="10"/><circle cx="33" cy="24" r="6" fill="currentColor"/>'),
   slider: svg('<path d="M8 24h32"/><circle cx="20" cy="24" r="5" fill="currentColor"/>'),
   dropdown: svg('<rect x="6" y="13" width="36" height="22" rx="5"/><path d="M14 24h10M31 22l4 4 4-4"/>'),
+  ticklist: svg('<rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 14l2 2 4-5"/><rect x="6" y="28" width="12" height="12" rx="3"/><path d="M25 14h17M25 34h17"/>'),
   container: svg('<rect x="6" y="7" width="36" height="34" rx="5"/><rect x="12" y="13" width="24" height="8" rx="2"/><rect x="12" y="25" width="24" height="8" rx="2"/>'),
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
@@ -453,15 +454,36 @@ export const RENDER = {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
     write: (inner, p) => {
       const opts = dropdownOptions(p, p.items, p.fields);
-      const key = JSON.stringify(opts);
+      const key = JSON.stringify([p._ask, opts]); // _ask: it must be filled in, so it starts on “Choose one”
       if (inner._key !== key) {
         inner._key = key;
-        inner.replaceChildren(...(opts.length ? opts.map((o) => h('option', { value: o }, o)) : [h('option', { value: '' }, 'No options')]));
+        inner.replaceChildren(...(opts.length ? [p._ask ? h('option', { value: '' }, 'Choose one') : null, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
       }
       const want = p.value != null ? String(p.value) : (opts[0] ?? '');
-      if (inner.value !== want && opts.includes(want)) inner.value = want;
+      if (inner.value !== want && (opts.includes(want) || (p._ask && want === ''))) inner.value = want;
     },
     read: (el) => el.value,
+  },
+  // The label, then a tick box for each option. The boxes stay the same elements while the options do, so the keyboard keeps its place
+  ticklist: {
+    make: (design) => {
+      const el = h('div', { class: 'tl', role: 'group' }, h('div', { class: 'tl-label', id: `ti${++inputCount}`, hidden: true }), h('div', { class: 'tl-rows' }));
+      el._design = design;
+      return el;
+    },
+    write: (el, p) => {
+      const [label, rows] = el.children, options = [...new Set(dropdownOptions(p, p.items, p.fields))], key = JSON.stringify(options);
+      if (label.textContent !== (p.label || '')) label.textContent = p.label || '';
+      label.hidden = !p.label;
+      if (p.label) { el.setAttribute('aria-labelledby', label.id); el.removeAttribute('aria-label'); } else el.removeAttribute('aria-labelledby');
+      if (el._key !== key) {
+        el._key = key;
+        rows.replaceChildren(...(options.length ? options.map((o) => h('label', { class: 'tl-row' }, h('input', { type: 'checkbox', value: o, tabindex: el._design ? '-1' : null }), h('span', {}, o))) : [h('div', { class: 'lst-empty' }, 'No options')]));
+      }
+      const on = new Set(tickedFrom(p.chosen, options));
+      for (const box of rows.querySelectorAll('input')) { const want = on.has(box.value); if (box.checked !== want) box.checked = want; if (!el._design) box.disabled = !!p.disabled; }
+    },
+    read: (box) => ({ option: box.value, on: box.checked }),
   },
   container: {
     make: () => {

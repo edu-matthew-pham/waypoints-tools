@@ -154,7 +154,7 @@ sections:
       - type: setOn
         what: Switches a toggle on (true) or off (false) for the user.
       - type: setEnabled
-        what: Stops people using a button, box, toggle, slider or dropdown (false), or lets them again (true). It stays on the screen, faded.
+        what: Stops people using a button, box, toggle, slider, dropdown or tick list (false), or lets them again (true). It stays on the screen, faded.
         watch: 'If one of a group was clicked, this changes only that one. To turn off every answer, name each button, or do it in a function.'
       - type: setDraggable
         what: Stops people dragging an object that has the Draggable behaviour (false), or lets them again (true).
@@ -178,6 +178,12 @@ sections:
         what: Changes the words on the back of a Button or Text with the Flips behaviour. Set its text to change the front.
       - type: setFlips
         what: Stops people turning a card over (false), or lets them again (true). It stays on the side it’s showing.
+      - type: setTicked
+        what: Ticks these options in a Tick list and clears the rest. An empty list, [], clears them all, such as after a form is sent.
+      - type: setMustBeFilledIn
+        what: Lets something with the MustBeFilledIn behaviour be left empty (false), or makes it needed again (true), such as when another answer changes what you ask.
+      - type: setChecksForm
+        what: Lets a button with the ChecksForm behaviour go on without checking the boxes (false), or checks them again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
@@ -228,6 +234,10 @@ sections:
         what: Checks whether a toggle is switched on.
       - type: isChosen
         what: Checks which one is chosen, on an object with the OneChosen behaviour. The actions under it use only that one.
+      - type: hasTicked
+        what: Checks whether an option in a Tick list is one of the ones ticked.
+      - type: formPassed
+        what: Checks whether everything in a form was filled in as it should be, on a button with the ChecksForm behaviour. Put it under the button’s clicked event.
       - type: isFlipped
         what: Checks which ones are showing the back, on an object with the Flips behaviour. The actions under it use only those.
       - type: notCheck

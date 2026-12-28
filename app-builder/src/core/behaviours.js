@@ -6,11 +6,12 @@
 //   hint       one friendly line for the picker
 //   suits      the kinds of object it can go on
 //   settings   [{ name, label, type, default, … }], in the order they're written
-//                type 'target': an object or group on the screen (takes: only an 'object', or only a 'group'), or '' for
+//                type 'target': an object or group on the screen (takes: only an 'object', only a 'group', or only a 'container', which Tabs is too), or '' for
 //                               what empty says: [the word in text, the words on screen]. missing: what it was wanted for
 //                type 'choice': one of options [[value, words]]
 //                type 'yesno':  true or false
 //                type 'number': a whole number from min to max
+//                type 'words':  text. Empty is left out of event text, and empty says what App Builder uses then
 //              when(b): is this setting any use, with the others as they are?
 //   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
 //              Every behaviour has enabled: false turns it off for one copy, and leaves it attached
@@ -133,6 +134,33 @@ export const BEHAVIOURS = {
     helpFor: { container: 'Put anything inside it. Select each thing to choose the side it shows on. Tapping a control inside, such as a button, uses it and doesn’t turn the card.', button: 'Its text is the front.', text: 'Its text is the front.' },
     forAi: 'Write each copy’s back on its own line: `copy "Cat"; Flips.back: "Chat"; x: 24; y: 200`. It turns itself over when tapped, so don’t also write a clicked event for that. `Card.text` is always the front, and `Card.Flips.back` the back, whichever is showing. For one card that shows many, set both and turn it to the front: `Card.Flips.flipped = false`, `Card.text = Words[n].front`, `Card.Flips.back = Words[n].back`. It has turned before its clicked event runs. A container can have it too, for a card with pictures, choices or a text input: what is inside shows on the front unless its line says `in: Card; side: back` or `in: Card; side: both`. When each card has its own events, make each a container of its own, not a copy, as an event about a name acts on every copy. For a card that turns only when the answer is right, use onTap: no, and `Card.Flips.flipped = true` in your event. Leave the bottom right corner of a container that turns when tapped free: its turn button is there.',
   },
+  // Forms (what they check, and what they say: form-check.js)
+  mustBeFilledIn: {
+    id: 'mustBeFilledIn', name: 'MustBeFilledIn', title: 'Must be filled in', hint: 'A form can’t go on while this is empty.',
+    suits: ['input', 'dropdown', 'ticklist', 'toggle'],
+    settings: [
+      { name: 'message', label: 'What to say if it’s empty', type: 'words', default: '', empty: 'Fill this in.' },
+    ],
+    gives: ['enabled'],
+    blocks: { cond: [], act: ['setMustBeFilledIn'] },
+    reads: [],
+    help: 'Give a button Checks form, and it looks for this when it’s pressed.',
+    helpFor: { dropdown: 'It starts on “Choose one”, so a choice is one somebody made.', ticklist: 'At least one has to be ticked.', toggle: 'It has to be switched on, or ticked.' },
+    forAi: 'It does nothing until a Button with ChecksForm is pressed. A Dropdown with it starts empty, on “Choose one”. A Tick list needs at least one ticked, and a Toggle has to be on, such as “I agree”. Leave message out unless other words are better than “Fill this in.”, “Choose one.”, “Tick at least one.” or “Tick this to go on.”.',
+  },
+  checksForm: {
+    id: 'checksForm', name: 'ChecksForm', title: 'Checks form', hint: 'Pressing it checks the boxes, and says what to fix beside each one.',
+    suits: ['button'],
+    settings: [
+      { name: 'within', label: 'Check the boxes in', type: 'target', default: '', takes: 'container', empty: ['screen', 'The whole screen'], missing: 'to check' },
+    ],
+    gives: ['enabled', 'passed'],
+    starts: () => ({ passed: false }),
+    blocks: { cond: ['formPassed'], act: ['setChecksForm'] },
+    reads: [],
+    help: 'It checks what must be filled in, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before you save anything. Things that are hidden aren’t checked.',
+    forAi: 'Use it with MustBeFilledIn on each box that’s needed. It checks those, and the from and to of each Text input, then shows a message under each box to fix and goes to the first. So don’t write events that look for empty boxes or numbers out of range, or a Text for the messages. `clicked` runs either way: put the saving under `### SendButton.ChecksForm.passed == true`. Labels of boxes that can be left empty get “(optional)” by themselves. Only what’s showing is checked, so a form in steps can have a button for each step. For a rule of your own, such as two boxes that must match, add a check under passed and use a Toast.',
+  },
 };
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 
@@ -181,7 +209,7 @@ function cleanList(obj) {
 
 export function behaviourText(b) {
   const def = BEHAVIOURS[b.id];
-  const words = def.settings.filter((s) => !s.when || s.when(b)).map((s) => {
+  const words = def.settings.filter((s) => (!s.when || s.when(b)) && !(s.type === 'words' && !b[s.name])).map((s) => {
     const v = b[s.name];
     return `${s.name}: ${s.type === 'target' ? v || s.empty[0] : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
   });
@@ -202,11 +230,14 @@ export function readBehaviour(pieces, obj, kindName) {
   for (const piece of settings.filter(Boolean)) {
     const m = piece.match(/^([A-Za-z]+)\s*:\s*(.*)$/), s = m && def.settings.find((x) => x.name.toLowerCase() === m[1].toLowerCase());
     if (!s) return { error: `${def.name} has no setting "${m ? m[1] : piece}". It has ${listed(def.settings.map((x) => x.name))}, each written name: value.` };
-    const v = m[2].trim().replace(/^["“](.*)["”]$/, '$1');
+    let v = m[2].trim().replace(/^["“](.*)["”]$/, '$1');
     if (s.type === 'target') {
       if (!v) return { error: `Write a name after ${s.name}, or ${s.name}: ${s.empty[0]}` };
       out[s.name] = v.toLowerCase() === s.empty[0] ? '' : v;
       if (out[s.name]) targets.push({ name: v, setting: s });
+    } else if (s.type === 'words') {
+      if (m[2].trim().startsWith('"')) { try { v = JSON.parse(m[2].trim()); } catch { /* as it's written */ } }
+      out[s.name] = v.trim();
     } else if (s.type === 'yesno') {
       if (!/^(yes|no|true|false)$/i.test(v)) return { error: `${s.name} is yes or no.` };
       out[s.name] = /^(yes|true)$/i.test(v);

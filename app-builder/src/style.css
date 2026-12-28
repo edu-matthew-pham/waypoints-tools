@@ -85,6 +85,25 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .inp-label { flex: none; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inp-label[hidden] { display: none; }
 .design .inp > * { pointer-events: none; }
+/* Tick list */
+.w-ticklist > .tl { display: flex; flex-direction: column; font-size: 16px; }
+.tl-label { flex: none; font-size: 15px; line-height: 20px; font-weight: 600; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-label[hidden] { display: none; }
+.tl-rows { flex: 1; min-height: 0; overflow: auto; }
+.tl-row { display: flex; align-items: center; gap: 10px; min-height: 34px; box-sizing: border-box; padding: 4px 4px 4px 3px; line-height: 1.3; cursor: pointer; }
+.tl-row input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.design .tl > * { pointer-events: none; }
+.stage[data-theme="dark"] .tl-row input { accent-color: #6366f1; }
+.stage[data-theme="warm"] .tl-row input { accent-color: #c25e2c; }
+.stage[data-theme="contrast"] .tl-row input { accent-color: #ffeb3b; }
+/* what Checks form found wrong, under the box: words and a mark, not only the colour */
+.w > .problem { position: absolute; left: 0; top: 100%; width: max-content; max-width: 100%; height: auto; box-sizing: border-box; z-index: 3; display: flex; gap: 6px; align-items: flex-start; padding: 3px 6px 3px 0; background: var(--app-bg, #fff); color: var(--wrong, #b42318); font-size: 14px; line-height: 18px; font-weight: 600; pointer-events: none; }
+.w.in-stack > .problem { background: none; }
+.problem-mark { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; background: var(--wrong, #b42318); color: var(--app-bg, #fff); font: 700 12px/16px system-ui, sans-serif; text-align: center; }
+.stage .w.wrong :is(input:not([type="checkbox"]), textarea, select.dd) { border-color: var(--wrong, #b42318); box-shadow: 0 0 0 1px var(--wrong, #b42318); }
+.stage[data-theme="dark"] { --app-bg: #161822; --wrong: #ff9d92; }
+.stage[data-theme="warm"] { --app-bg: #fdf8f1; }
+.stage[data-theme="contrast"] { --app-bg: #000; --wrong: #ffb3ab; }
 .w.hidden { display: none; }
 /* a control an event turned off (SubmitBtn.enabled = false): faded, whatever its colour or theme */
 .beh { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }

@@ -193,6 +193,20 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - **`YearInput.value` is a number.** An empty box gives a blank, which works as an empty number cell in a table does: 0 in a sum or beside a number, and equal to `""`. Other boxes have only `.text`.
 - **Setting one uses `.text`,** whatever it takes: `YearInput.text = ""` empties it. `YearInput.value = 8` reads as the same thing.
 
+**A Tick list is for choosing any number** (from 2.40.0):
+
+```text
+- ClubTicks: tick list; label: "Which clubs?"; options: "Chess, Art, Band"
+
+## ClubTicks changed
+### ClubTicks.chosen contains "Chess"
+- Note.text = "{count(ClubTicks.chosen)} ticked: {ClubTicks.chosen}"
+```
+
+- **`chosen` is a list,** so the words for lists work: `contains`, `count`. It's in the options' own order. A Dropdown has `value`, as it's only ever one.
+- **`ClubTicks.chosen = []` clears it,** and `= ["Chess", "Art"]` ticks those and clears the rest. Words with commas work too, so a table cell can put an answer back: `ClubTicks.chosen = people[0].clubs`.
+- **In a form it's one object, not a Toggle for each option,** so nobody has to join the answers together.
+
 ## Behaviours on an object (App Builder, from 2.20.0)
 A behaviour is a ready-made ability. It's one line under the object, written the way an object's own line is: the word `behaviour`, its name, then its settings with colons. Every copy has it.
 
@@ -208,6 +222,26 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **Its own trigger comes after its name too:** `## Timer.CountsDown finished`.
 - **A name for a value says what it counts:** `secondsRemaining`, not `left`, which could be a direction.
 - What each one does, its settings and its blocks are in one place, `app-builder/src/core/behaviours.js`.
+
+**Forms (from 2.40.0).** Two behaviours do a form's checking, so events only say what to do with a good one:
+
+```text
+- NameInput: text input; label: "Your name"; x: 24; y: 80
+  - behaviour MustBeFilledIn
+- YearInput: text input; label: "Year level"; takes: "number"; from: 7; to: 12; x: 24; y: 160
+  - behaviour MustBeFilledIn; message: "Which year are you in?"
+- SendButton: button "Send"; x: 24; y: 240
+  - behaviour ChecksForm; within: screen
+
+## SendButton clicked
+### SendButton.ChecksForm.passed == true
+- Add row to signups: name = NameInput.text, year = YearInput.value
+```
+
+- **`clicked` still runs when a box needs fixing.** The maker writes the check, so the rule can be seen in the events. A hidden rule (no `clicked` until the form is right) was turned down for that reason.
+- **`passed`, not `valid`:** it says what happened the last time the button was pressed, in an everyday word.
+- **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
+- **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
 ## Behaviours on a class (Site Builder, from 0.65.0)
 In Site Builder a behaviour goes on a class, so it's one line under `# Page`, after its title and before its CSS and parts. Every part of the right kind with that class has it.
