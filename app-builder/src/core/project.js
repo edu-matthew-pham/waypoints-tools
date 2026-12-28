@@ -60,9 +60,10 @@ export function uniqueObjectName(screen, base) {
   return base + n;
 }
 
-export function addObject(screen, kind, size = DEVICES.web) {
+// base: the name to start from, when it isn't the kind's own (a ready-made component)
+export function addObject(screen, kind, size = DEVICES.web, base = OBJECT_KINDS[kind].base) {
   const k = OBJECT_KINDS[kind];
-  const name = uniqueObjectName(screen, k.base);
+  const name = uniqueObjectName(screen, base);
   const bottom = screen.objects.flatMap((o) => o.instances).reduce((m, i) => Math.max(m, i.y + i.h), 8);
   const y = Math.min(bottom + 16, size.h - k.props.h - 8);
   const inst = { id: uid('i'), x: Math.round((size.w - k.props.w) / 2), y, w: k.props.w, h: k.props.h, text: k.props.text, visible: true, vars: {}, ...(k.extra || {}) };
@@ -468,6 +469,8 @@ export function checkProject(p) {
   joinActions(p); // actions that have joined another one
   p.assets ||= [];
   p.sounds ||= [];
+  // a ready-made component is only ever its name, version and settings (core/ready-made.js): no HTML can come with it
+  if (Array.isArray(p.pages)) p.pages = p.pages.filter((a) => a && typeof a === 'object').map((a) => (a.component === undefined ? a : { name: String(a.name), component: String(a.component), version: String(a.version), settings: a.settings }));
   p.device ||= 'phone'; // projects from before the Web page option were phone-sized
   p.features ||= { level: 4 }; // older projects: nothing hidden
   const seen = new Set();

@@ -736,7 +736,7 @@ function refresh(source) {
   if (S.playing || !S.project) return; // a shared link's play-only page has no editor
   renderTop();
   renderSide(els.side);
-  design.render();
+  design.render(source);
   events.render(source);
   map.render();
   tests.render(source);

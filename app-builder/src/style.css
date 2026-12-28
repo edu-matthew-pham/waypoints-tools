@@ -1625,3 +1625,26 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .fit-line[hidden] { display: none; }
 .fit-line span { position: absolute; top: 6px; right: 10px; padding: 2px 8px; border-radius: 6px; background: #1c2333; color: #fff; font-size: 12.5px; }
 .fit-past { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff7e6; color: #6b4300; border: 1px solid #f0c36d; font-size: 13px; }
+
+/* A ready-made component's settings (ui/ready-made-props.js) */
+.rm-list { border: 0; border-top: 1px solid var(--line); margin: 12px 0 0; padding: 10px 0 0; min-width: 0; grid-column: 1 / -1; }
+.rm-list legend { float: left; width: 100%; padding: 0; font-weight: 600; font-size: 14px; }
+.rm-list legend + * { clear: both; }
+.rm-list > small { display: block; font-size: 12.5px; line-height: 1.4; }
+.rm-plain { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rm-plain .ctl { width: 100%; min-width: 0; box-sizing: border-box; } .rm-plain .wide { grid-column: 1 / -1; margin: 0; }
+.rm-list > .btn { font-size: 14px; margin-top: 4px; }
+.rm-row { display: flex; gap: 6px; align-items: end; margin: 8px 0; clear: both; }
+.rm-row label { display: grid; gap: 2px; min-width: 0; font-size: 12.5px; color: var(--muted); }
+.rm-row .ctl { width: 100%; min-width: 0; box-sizing: border-box; }
+.rm-row .rm-text { flex: 1; } .rm-row .rm-number { width: 72px; } .rm-row .rm-yesno { justify-items: center; }
+.rm-row .rm-yesno input { width: 20px; height: 20px; margin: 6px 0; }
+.rm-row.tall { flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.rm-row.tall .rm-text { flex: 1 1 90px; } .rm-row.tall .rm-long { flex: 1 1 100%; order: 2; }
+.rm-tools { display: flex; }
+.rm-tools .icon:disabled { opacity: .35; cursor: default; }
+.rm-events { border-top: 1px solid var(--line); margin-top: 14px; grid-column: 1 / -1; }
+.rm-events dl, .rm-events dd { margin: 0; }
+.rm-events dt { margin-top: 10px; font-size: 13px; font-weight: 600; }
+.rm-events code { overflow-wrap: anywhere; }
+.rm-events dd small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }

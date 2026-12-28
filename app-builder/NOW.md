@@ -2,9 +2,9 @@
 
 Updated 28 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.36.0)
+## Live (App Builder 2.37.0)
 
-Music, the Piano, the fixes to five templates, Flips (PR 45), One chosen in Site Builder, the pretend users template, the behaviours lesson, Suggest an idea (PR 48), Jam Pad on the Piano (PR 49), and the templates menu by topic with Make a Tune (PR 50).
+Music, the Piano, the fixes to five templates, Flips (PR 45), One chosen in Site Builder, the pretend users template, the behaviours lesson, Suggest an idea (PR 48), Jam Pad on the Piano (PR 49), the templates menu by topic with Make a Tune (PR 50), and ready-made components in Add an object: Number line, Timeline and Probability trials (PR 52).
 
 ## Approved, not merged
 

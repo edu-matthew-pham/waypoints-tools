@@ -194,6 +194,9 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/core/components.js  component registry (data): Button, Text, Text input, List, Table ...; categories, hints, defaults
     src/ui/component-ui.js  icons and how each component is drawn
     src/ui/object-picker.js tile picker for "Add an object"
+    src/core/ready-made.js  ready-made components: adding one, its settings, the page made from them
+                            (component-contract.js is copied from waypoints-components; ready-made-files.js is built)
+    src/ui/ready-made-props.js  the settings form for one, and its event lines
     src/core/catalog.js     every condition and action: label template, params, one small function
     src/core/project.js     project JSON model and helpers
     src/core/runtime.js     Runtime: event-core's interpreter with App Builder's catalog, plus what its objects do
@@ -959,6 +962,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.37.0 (28 Dec 2026):** **Add an object → Ready-made** (Level 4): a **Number line**, a **Timeline** and **Probability trials** from waypoints-components, set up in a form instead of in HTML. *Properties* lists the event lines each one works with. The app keeps the component's name, version and settings, never its code, so an app with one can be shared by link (a pasted page still can't). A change that wouldn't work, such as a smallest number above the largest, is put back with the reason. It's still an Embed: no new event wording, and apps made before this don't change. Not yet: the AI prompt doesn't know about them, copied event text doesn't carry their settings (pasted back into the same app, they're kept), and Site Builder still treats an app with one as too big to edit by link. See *Shared components*. Tests `ready-made`, unit and browser.
+
 **2.36.0 (28 Dec 2026):** the **Templates** window has new groups, by what a template is about: Everyday, Data & Media, Games, **Music & Sound**, **Maths & Science**, **Embeds** and Tutorial apps. Niche & Advanced is gone. The groups are `TEMPLATE_TIERS` in `src/templates.js`, and links to a template (`?template=`, `#template=`) are unchanged. A new template, **Make a Tune** (`src/templates/make-a-tune.js`): the Piano's notes go into a list, then play back on a chosen instrument.
 
 **2.35.0 (28 Dec 2026):** events can change the sound a **Piano** makes, with **Set instrument** (`- Piano.instrument = "Organ"`, or `SoundPicker.value`). The **Jam Pad** template uses the Piano in place of its eight buttons. The Piano marks the notes of the scale chosen, or the next note of the song; the sound dropdown sets the Piano's instrument, which the beat grid uses too; and a plugged-in music keyboard plays the Piano. A to K still play the scale. A Minor starts on A4, as the Piano starts at C4. Tests `music`, `templates`.
@@ -1402,6 +1407,8 @@ code-only agents. Nothing is sent to an AI by App Builder.
 ### Shared components
 
 The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
+
+**Ready-made components** (the picker) are pinned under `readyMade` in the same file: the release's `catalog.json` and each component's page, in `components/<version>/`, plus `src/core/component-contract.js`. A component is in the picker when its catalogue entry has an `interface`; its label, hint, settings and messages come from there, so a new one needs no App Builder code apart from an icon in `src/ui/component-ui.js`. The build puts them inside App Builder (`tools/ready-made-files.mjs`), so nothing is fetched from another site, and an exported app gets only the ones it uses. To add a release, add a folder and an entry, and **keep the old ones**: saved apps name the version they were made with.
 
 ### Fit to what's in it (2.13.0)
 In Design, with no object selected, tick **Fit to what's in it** and set **Space at the bottom** (16 to start). The app is then as tall as its lowest object plus that space, never taller than its screen size. Hidden objects count, and several screens share the tallest one's height. A dashed line on Design shows where it ends; Run says when something has moved past it. Design keeps its full size and nothing is moved. In Event Text it's `- fit: 16` under `# App`. The height is worked out in `../shared/app-size.js`, which Site Builder uses too.

@@ -3,10 +3,13 @@
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { COMPONENTS, CATEGORIES } from '../core/components.js';
+import { READY_MADE, READY } from '../core/ready-made.js';
 import { ICONS, FALLBACK_ICON } from './component-ui.js';
 
 export function openObjectPicker({ allowed, onPick }) {
   const list = allowed.map((id) => COMPONENTS[id]).filter(Boolean);
+  // where Embed is offered, so are the ready-made components (each one is an Embed): onPick gets 'ready:number-line'
+  if (allowed.includes('embed')) list.push(...READY_MADE.map((c) => ({ id: READY + c.id, label: c.title, category: 'Ready-made', hint: c.description })));
   const body = h('div', { class: 'op' });
   let m;
   const tile = (c) => {
@@ -18,7 +21,7 @@ export function openObjectPicker({ allowed, onPick }) {
   const draw = (q = '') => {
     body.replaceChildren();
     const shown = list.filter((c) => (c.label + ' ' + c.hint).toLowerCase().includes(q.toLowerCase()));
-    for (const cat of CATEGORIES) {
+    for (const cat of [...CATEGORIES, 'Ready-made']) {
       const inCat = shown.filter((c) => c.category === cat);
       if (!inCat.length) continue;
       // with only one section there is nothing to separate, so skip the heading
