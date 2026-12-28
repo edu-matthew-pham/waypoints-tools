@@ -44,7 +44,9 @@ export const READABLE_PROPS = {
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
 export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
 
-export const isContainerKind = (kind) => kind === 'container' || kind === 'tabs';
+export const isContainerKind = (kind) => kind === 'container' || kind === 'tabs' || kind === 'repeater';
+// how what's inside is laid out: free, column or row. (A Cards' own layout is how its cards sit; things sit freely on each one)
+export const insideLayout = (kind, props) => (kind === 'repeater' ? 'free' : props?.layout || (kind === 'tabs' ? 'free' : 'column'));
 export const tabNames = (tabs) => String(tabs ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 // Options shown in a Dropdown: from a bound List or Table column if `source` is set, else comma-separated `options` text.
@@ -96,7 +98,7 @@ export const COMPONENTS = {
   embed:  { id: 'embed',  label: 'Embed',      category: 'Media', hint: 'A simulation or web page: paste its HTML, upload it, or link a site like PhET.', base: 'Embed', props: { text: '', w: 480, h: 320 }, extra: { page: '', sends: '', listens: '', showBox: true } },
   list:   { id: 'list',   label: 'List',       category: 'Data', hint: 'Shows the items of a list, one per row.', base: 'List', props: { text: '', w: 342, h: 220 }, extra: { source: '' } },
   table:  { id: 'table',  label: 'Table',      category: 'Data', hint: 'Shows a table: a row for each record, a column for each field.', base: 'Table', props: { text: '', w: 460, h: 240 }, extra: { source: '', columns: '', colourField: '' } },
-  repeater: { id: 'repeater', label: 'Cards',  category: 'Data', hint: 'Shows each row of a table as a card in a scrollable grid or stack.', base: 'Cards', props: { text: '', w: 460, h: 300 }, extra: { source: '', titleField: '', bodyField: '', pictureField: '', colourField: '', layout: 'grid', cols: 2 } },
+  repeater: { id: 'repeater', label: 'Cards',  category: 'Data', hint: 'Shows each row of a table as a card. Use the plain one, or design your own.', base: 'Cards', props: { text: '', w: 460, h: 300 }, extra: { source: '', titleField: '', bodyField: '', pictureField: '', colourField: '', layout: 'grid', cols: 2 } },
   grid:   { id: 'grid',   label: 'Grid',       category: 'Data', hint: 'Shows a 2D list as a clickable grid of cells (sequencers, keypads, board games).', base: 'Grid', props: { text: '', w: 360, h: 240 }, extra: { source: '', gridStyle: 'text', color: '' } },
   lineargraph: { id: 'lineargraph', label: 'Linear graph', category: 'Data', hint: 'Explore a line y = mx + c (Interactive Graphs extension).', base: 'Graph', props: { text: '', w: 360, h: 300 }, extra: { value: 1, intercept: 1 }, exposes: ['value', 'intercept'] },
   // titleField: the words under a photo. opens: a tap shows it big, with the ones before and after

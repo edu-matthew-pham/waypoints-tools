@@ -13,9 +13,10 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { dropdownOptions, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
+import { dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
+import { cardHeight, fromRowOf } from './cards.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
@@ -166,6 +167,7 @@ export class Runtime extends EventRuntime {
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
     if (d.parent) props.parent = d.parent;
+    if (d.fromRow) props.fromRow = d.fromRow;
     if (d.tab) props.tab = d.tab;
     if (d.side) props.side = d.side;
     if (d.fill) props.fill = true;
@@ -218,6 +220,7 @@ export class Runtime extends EventRuntime {
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
     }
     if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
+    if (inst.card && (p === 'index' || p === 'row') && !(p in inst.vars)) { this.#dealCards(); return p === 'row' ? inst.card.row : inst.card.index; }
     const b = !(p in inst.vars) && (this.objects.get(inst.object)?.def.behaviours || []).find((x) => BEHAVIOURS[x.id]?.name === p);
     if (b) return Object.fromEntries(BEHAVIOURS[b.id].gives.map((v) => [v, this.behaviourValue(inst, b.id, v)]));
     if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
@@ -235,6 +238,86 @@ export class Runtime extends EventRuntime {
       throw new ExprError(`${o} hasn't sent ${p} yet`);
     }
     throw new ExprError(`${o} has no property "${p}".${meant(p, [...Object.keys(inst.props), ...Object.keys(inst.vars)])}`);
+  }
+
+  // ---------- Cards you design (core/cards.js) ----------
+  // What's inside a Cards object as the screen opens is the pattern: it comes off the screen, and each row showing gets
+  // copies of it, kept with that row for as long as it's there (so what someone typed on a card stays on it).
+  get allInstances() { this.#dealCards(); return super.allInstances; }
+  instancesOf(name) { this.#dealCards(); return super.instancesOf(name); }
+  // the cards of one Cards object: { keys: [one for each row showing], height }, or null when it has no pattern
+  cardsShown(inst) { this.#dealCards(); const deck = this.decks?.get(inst.id); return deck ? { keys: deck.hands.map((h) => h.key), height: deck.height } : null; }
+  #findPatterns() {
+    this.dealtFor = this.objects; this.dealtAt = -1; this.decks = new Map();
+    for (const cards of super.allInstances) {
+      if (cards.kind !== 'repeater') continue;
+      const parts = [], inside = new Set([cards.id]);
+      for (let more = true; more;) { more = false; for (const i of super.allInstances) if (inside.has(i.props.parent) && !inside.has(i.id)) { inside.add(i.id); parts.push(i); more = true; } }
+      if (parts.length) this.decks.set(cards.id, { parts, hands: [], height: cardHeight(parts.filter((i) => i.props.parent === cards.id).map((i) => i.props)) });
+    }
+    const gone = new Set([...this.decks.values()].flatMap((d) => d.parts));
+    for (const o of this.objects.values()) o.instances = o.instances.filter((i) => !gone.has(i));
+    for (const i of gone) this.byId.delete(i.id);
+  }
+  #dealCards() {
+    if (this.dealtFor !== this.objects) this.#findPatterns();
+    if (!this.decks.size || this.dealtAt === this.version) return;
+    this.dealtAt = this.version; // first, as working out a formula may ask for copies
+    for (const [id, deck] of this.decks) {
+      const cards = this.byId.get(id);
+      if (!cards) { for (const h of deck.hands) for (const i of h.parts) this.#takeOff(i); this.decks.delete(id); continue; }
+      const rows = this.globals.get(cards.props.source), showing = Array.isArray(rows) ? this.viewItems(cards) : [], was = new Map(deck.hands.map((h) => [h.of, h])), hands = [];
+      let at = 0;
+      for (const row of showing) {
+        while (at < rows.length && rows[at] !== row) at++; // showing is in the table's own order, so this goes through it once
+        const index = at++, of = isRecord(row) ? row : index;
+        // changing a row puts a new one in its place, so a row not seen before takes over the card of the one that was there
+        const hand = was.get(of) || [...was.values()].find((h) => h.index === index && !rows.includes(h.of)) || this.#newHand(cards, deck, of);
+        was.delete(hand.of); hands.push(hand);
+        hand.of = of; hand.index = index;
+        hand.parts = hand.parts.filter((i) => this.byId.has(i.id)); // an event may have destroyed one
+        for (const i of hand.parts) i.card = { key: hand.key, index, row };
+      }
+      for (const h of was.values()) for (const i of h.parts) this.#takeOff(i);
+      deck.hands = hands;
+      const names = new Set(deck.parts.map((i) => i.object));
+      for (const name of names) { // in the order of the rows
+        const o = this.objects.get(name), mine = new Set(hands.flatMap((h) => h.parts).filter((i) => i.object === name));
+        o.instances = [...o.instances.filter((i) => !mine.has(i)), ...mine];
+      }
+      for (const h of hands) for (const inst of h.parts) this.#fromRow(inst);
+    }
+  }
+  #newHand(cards, deck, of) {
+    const ids = new Map([[cards.id, cards.id]]), key = `c${this.cardCount = (this.cardCount || 0) + 1}`;
+    for (const p of deck.parts) ids.set(p.id, `${p.id}.${key}`);
+    const parts = deck.parts.map((p) => {
+      const inst = { id: ids.get(p.id), object: p.object, kind: p.kind, vars: structuredClone(p.vars), props: { ...structuredClone(p.props), parent: ids.get(p.props.parent) }, pattern: fromRowOf(p.kind, p.props), top: p.props.parent === cards.id };
+      this.byId.set(inst.id, inst);
+      this.objects.get(p.object).instances.push(inst);
+      return inst;
+    });
+    return { key, of, parts };
+  }
+  #takeOff(inst) {
+    const o = this.objects.get(inst.object);
+    o.instances = o.instances.filter((i) => i !== inst);
+    if (this.byId.delete(inst.id)) this.dropped(inst.id);
+  }
+  // what comes from the row, put in when its answer is new
+  #fromRow(inst) {
+    const { row, index } = inst.card, ctx = { picked: new Map([[inst.object, [inst]]]), loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }], clicked: null, fn: null };
+    inst.worked ||= {};
+    for (const [prop, work] of inst.pattern) {
+      try {
+        const v = work((src) => this.evalExpr(src, ctx));
+        if (inst.worked[prop] === v) continue;
+        inst.worked[prop] = v; inst.props[prop] = v;
+      } catch (e) {
+        if (!(e instanceof ExprError)) throw e;
+        this.reportError(null, `${inst.object}: ${e.message}`);
+      }
+    }
   }
 
   // ---------- behaviours (core/behaviours.js) ----------
@@ -425,7 +508,7 @@ export class Runtime extends EventRuntime {
   // null in a row or column, which places it.
   #roomOf(inst, within) {
     const parent = this.byId.get(inst.props.parent), box = within && this.instancesOf(within).find((i) => i !== inst);
-    if (parent && (parent.props.layout || (parent.kind === 'tabs' ? 'free' : 'column')) !== 'free') return null;
+    if (parent && insideLayout(parent.kind, parent.props) !== 'free') return null;
     const room = box ? { ...(box === parent ? { x: 0, y: 0 } : this.placeOf(box)), w: box.props.w, h: box.props.h } : { x: 0, y: 0, ...this.size };
     const from = parent && box !== parent ? this.placeOf(parent) : { x: 0, y: 0 };
     return { x: room.x - from.x, y: room.y - from.y, w: room.w, h: room.h };
@@ -462,7 +545,7 @@ export class Runtime extends EventRuntime {
   //
   // What dragging this copy does: 'move' (it has the behaviour), 'tell' (only events hear of it), or null (nothing)
   dragMode(inst) {
-    if (inst.props.disabled) return null;
+    if (inst.props.disabled || inst.card) return null; // nothing leaves its card
     if (this.dragRule(inst)) return 'move';
     if (this.ruleOf(inst, 'draggable')) return null; // an event turned it off
     this.dragHeard ||= this.#hearsDrag();
@@ -556,11 +639,11 @@ export class Runtime extends EventRuntime {
   #goHome(inst, home) { Object.assign(inst.props, home); this.changed(); }
   // It landed. A Container or Tabs takes it inside, and a row or column lines it up. On anything else it sits on top.
   #land(inst, met, rule, rect, inner, was) {
-    if (isContainerKind(met.kind)) {
+    if (isContainerKind(met.kind) && met.kind !== 'repeater') {
       inst.props.parent = met.id;
       if (met.kind === 'tabs') inst.props.tab = met.props.value || tabNames(met.props.tabs)[0] || '';
       if (this.isCard(met) && this.behaviourValue(met, 'flips', 'flipped')) inst.props.side = 'back';
-      if ((met.props.layout || (met.kind === 'tabs' ? 'free' : 'column')) !== 'free') return;
+      if (insideLayout(met.kind, met.props) !== 'free') return;
       rect = { x: 0, y: 0, w: rect.w, h: rect.h, from: inner || rect };
       this.#place(inst, { x: inst.props.x - rect.from.x, y: inst.props.y - rect.from.y });
     }

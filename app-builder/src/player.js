@@ -256,11 +256,11 @@ export class Player {
     const shown = rt.allInstances.filter((i) => i.id !== this.webPageId);
     if (rt.drops) shown.sort((a, b) => (a.dropped || 0) - (b.dropped || 0)); // what was dropped last goes last
     const optional = rt.optionalBoxes();
-    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
+    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, ...(i.top ? { card: i.card.key } : {}), drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
-        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
+        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }

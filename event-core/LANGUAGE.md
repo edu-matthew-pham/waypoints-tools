@@ -281,6 +281,25 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`says` is `"percent"`, `"count"` or `"nothing"`,** so the maker doesn't work out the words.
 - **A photo gallery opens a photo big by itself.** `opens: no` leaves that to the maker's own `Photos.item clicked`, such as to go to another screen.
 
+## Cards you design (App Builder, from 2.44.0)
+```text
+- SongCards: cards; x: 24; y: 80; width: 340; height: 420; shows: songs; layout: "stack"
+- Cover: image; width: 60; height: 60; picture: row.cover; in: SongCards
+- Name: text "{row.title} by {row.artist}"; in: SongCards
+- Likes: button "♥ {row.likes}"; colour: if(row.likes > 9, "red", "grey"); in: SongCards
+
+## Likes clicked
+- songs[Likes.index].likes += 1
+```
+
+- **A card is made of ordinary objects,** put `in:` the Cards. The maker designs one, and every row gets its own. No loop, and nothing to copy.
+- **`{row.title}` in words, `picture: row.cover` for the rest.** Both are the formulas events already use, with `row` as in "For each row" (`item` for a list). `picture`, `colour`, `on`, `value`, `max` and `hidden` can come from the row.
+- **It's one way.** The card follows the table. To change the table, write the event, `## Done switched` and `tasks[Done.index].done = Done.on`. Turned down: a tick that quietly writes to the table, as nothing in the text would say so.
+- **`Likes.index` is the row's place in the table, even when the cards are filtered,** and `Likes.row` is the row itself. So neither needs `indexOf`.
+- **The card is as tall as what's on it.** There's no card height to keep right. With no `x` or `y`, each thing goes under the last.
+- **A tap on a card's words or picture still chooses the card** (`SongCards.item clicked`). A tap on a button or a box doesn't.
+- Not allowed: Cards inside Cards, and dragging things off a card.
+
 ## Ready-made parts (App Builder, from 2.41.0)
 A number line, a timeline or probability trials is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
 

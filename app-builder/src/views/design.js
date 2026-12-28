@@ -4,10 +4,11 @@ import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { dropdownOptions, isContainerKind, tabNames, tickedFrom, ticksHeight } from '../core/components.js';
+import { dropdownOptions, insideLayout, isContainerKind, tabNames, tickedFrom, ticksHeight } from '../core/components.js';
+import { cardWidth, cardsOf, rowProps } from '../core/cards.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
-import { duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
+import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, SUPABASE, showSide, turned } from '../state.js';
 import { supabaseProps } from '../ui/supabase-props.js';
 import { rowsFrom } from '../panels/side.js';
@@ -66,6 +67,20 @@ function addInsideContainer(sc, containerInst, tab = null) {
       hooks.commit();
     },
   });
+}
+
+// Starts a card from what the plain one shows: its picture, title and details, each now an object to move and change
+function designCard(sc, inst, tbl) {
+  const fields = tbl?.table.fields || [], pic = fields.find((f) => (inst.pictureField ? f.name === inst.pictureField : f.type === 'picture'));
+  const words = fields.filter((f) => f !== pic && f.name !== inst.colourField && f.type !== 'picture' && f.type !== 'sound').map((f) => f.name);
+  const title = inst.titleField || words[0], details = inst.bodyField || words.find((w) => w !== title);
+  const put = (kind, base, set) => { const { inst: made } = addObject(sc, kind, sizeOf(S.project), base); reparentInstance(sc, made.id, inst.id); Object.assign(made, set); return made; };
+  const wide = cardWidth(inst) - 24;
+  if (pic) put('image', 'CardPicture', { h: 90, w: wide, fromRow: { picture: `row.${pic.name}` } });
+  put('text', 'CardTitle', { h: 26, w: wide, text: tbl ? `{row.${title}}` : '{item}' });
+  if (details) put('text', 'CardDetails', { h: 24, w: wide, text: `{row.${details}}` });
+  S.selId = inst.id;
+  hooks.commit();
 }
 
 export function initDesign(root) {
@@ -492,13 +507,16 @@ export function initDesign(root) {
           onchange: (e) => { inst.cols = Math.max(1, Math.min(4, Number(e.target.value) || 2)); hooks.commit(); } })));
       }
       const tbl = sources.find((v) => v.name === inst.source && isTable(v));
-      const fields = tableFields(tbl);
+      const fields = tableFields(tbl), parts = childrenOf(screen(), inst.id);
+      if (parts.length) extra.push(h('p', { class: 'muted small wide' }, `You’ve designed this card. Select anything on the first one to change it; every ${tbl ? 'row' : 'item'} gets the same.`));
+      else if (inst.source) extra.push(h('button', { class: 'btn', type: 'button', 'data-ab': 'design-card', onclick: () => designCard(screen(), inst, tbl) }, 'Design your own card'));
+      if (parts.length) extra.push(h('button', { class: 'btn', type: 'button', 'data-ab': 'add-to-card', onclick: () => addInsideContainer(screen(), inst) }, '+ Add to the card'));
       if (fields.length) {
         const pickField = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
           h('select', { class: 'ctl', 'aria-label': label, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst[key] }, 'Auto'),
             fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
-        extra.push(pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField'), pickField('Colour field', 'colourField'));
+        extra.push(...(parts.length ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
       }
     }
     if (['table', 'repeater', 'gallery', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
@@ -613,7 +631,23 @@ export function initDesign(root) {
 
     const sc = screen();
     const parentHit = inst.parent ? findInstance(sc, inst.parent) : null;
-    const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
+    // on a card: what comes from the row (core/cards.js)
+    const cards = inst.parent ? cardsOf(sc, inst) : null;
+    if (cards) {
+      const from = S.project.variables.find((v) => v.name === cards.inst.source), cols = isTable(from) ? tableFields(from).map((f) => ['row.' + f, f]) : [['item', 'The item']];
+      const LABEL = { picture: 'Picture from', colour: 'Colour from', on: 'On when', value: 'Value from', max: 'Full at', hidden: 'Hidden when' };
+      const words = OBJECT_KINDS[obj.kind].props.text && cols.length ? [h('label', { class: 'f' }, h('span', {}, 'Add to the words'), h('select', { class: 'ctl', 'data-ab': 'row:text', onchange: (e) => { if (!e.target.value) return; inst.text = ['Text', 'Button', 'Toggle'].includes(inst.text) ? `{${e.target.value}}` : `${inst.text} {${e.target.value}}`.trim(); hooks.commit(); } },
+        h('option', { value: '' }, '+ a column'), cols.map(([v, l]) => h('option', { value: v }, l))))] : [];
+      extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, `From each ${isTable(from) ? 'row' : 'item'} of ${from?.name || 'the table'}`), words, rowProps(obj.kind).map((k) => {
+        const now = inst.fromRow?.[k] || '';
+        return h('label', { class: 'f' }, h('span', {}, LABEL[k]), h('select', { class: 'ctl', 'data-ab': 'row:' + k, onchange: (e) => {
+          const next = { ...inst.fromRow }; if (e.target.value) next[k] = e.target.value; else delete next[k];
+          if (Object.keys(next).length) inst.fromRow = next; else delete inst.fromRow;
+          hooks.commit();
+        } }, h('option', { value: '' }, '—'), cols.map(([v, l]) => h('option', { value: v, selected: v === now }, l)), now && !cols.some(([v]) => v === now) ? h('option', { value: now, selected: true }, now) : null));
+      })));
+    }
+    const parentLayout = parentHit ? insideLayout(parentHit.obj.kind, parentHit.inst) : 'free';
     const inFlow = !!parentHit && parentLayout !== 'free';
 
     // "Inside" parent picker (shown when the screen has any valid Container/Tabs, or when already nested)

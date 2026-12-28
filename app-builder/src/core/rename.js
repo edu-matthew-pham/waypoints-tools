@@ -4,6 +4,7 @@ import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { isIdentifier } from './project.js';
+import { eachCardFormula } from './cards.js';
 import { allScreensEvents, objectNames } from './shared.js';
 import { functionsOf, findFunction } from './functions.js';
 
@@ -51,10 +52,14 @@ function eachExpr(item, entry, fn) {
   }
 }
 
+// the formulas on cards someone designed (core/cards.js). fix(formula, the screen's object names)
+const eachCard = (screens, fix, only) => { for (const s of screens) { const names = new Set(s.objects.map((o) => o.name)); eachCardFormula(s, (src) => fix(src, names), only); } };
+
 export function renameVariable(project, from, to) {
   const v = project.variables.find((x) => x.name === from);
   if (!v) return;
   v.name = to;
+  eachCard(project.screens, (src, objects) => rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') && !objects.has(from) ? to + t.slice(from.length) : t)));
   for (const t of project.variables) for (const f of t.table?.fields || []) if (f.type === 'link' && f.to === from) f.to = to;
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === from) i.source = to; // List and Table components showing it
   for (const { events, objects } of sheets(project)) {
@@ -84,6 +89,7 @@ export function renameObject(screen, from, to, project) {
   const o = screen.objects.find((x) => x.name === from);
   if (!o) return;
   o.name = to;
+  eachCard([screen], (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   renameTarget([screen], from, to);
   const fix = (events) => eachItem(events, (item, entry) => {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
@@ -136,6 +142,7 @@ export function renameField(project, tableName, from, to) {
   const f = v?.table.fields.find((x) => x.name === from);
   if (!f) return;
   f.name = to;
+  eachCard(project.screens, (src) => rewrite(src, (t) => (t === `row.${from}` ? `row.${to}` : t)), (cards) => cards.source === tableName);
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.columns) i.columns = i.columns.split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');

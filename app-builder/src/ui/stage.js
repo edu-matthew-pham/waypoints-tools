@@ -6,7 +6,7 @@
 import { onSide } from '../core/behaviours.js';
 import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
-import { tabNames } from '../core/components.js';
+import { insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { wireDrag } from './stage-drag.js';
 import { wireBehaviours } from './stage-behaviours.js';
@@ -88,7 +88,7 @@ export class Stage {
         const it = this.items.get(id);
         if (!it) return;
         const parentItem = it.props.parent ? this.items.get(it.props.parent) : null;
-        const parentLayout = parentItem ? (parentItem.props.layout || (parentItem.kind === 'tabs' ? 'free' : 'column')) : 'free';
+        const parentLayout = parentItem ? insideLayout(parentItem.kind, parentItem.props) : 'free';
         const inStack = !!parentItem && parentLayout !== 'free';
         this.drag = {
           id, mode: e.target.closest('.handle') ? 'resize' : 'move',
@@ -107,9 +107,9 @@ export class Stage {
         d.moved = true;
         if (d.mode === 'resize') {
           const parentItem = d.parent ? this.items.get(d.parent) : null;
-          const parentNode = d.parent ? this.nodes.get(d.parent) : null;
-          const limW = parentNode?.body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
-          const limH = parentItem?.props.scroll ? 2000 : (parentNode?.body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
+          const body = this.#bodyFor(this.items.get(d.id));
+          const limW = body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
+          const limH = parentItem?.props.scroll || parentItem?.kind === 'repeater' ? 2000 : (body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
           const maxW = Math.max(24, limW - (d.inStack ? 0 : d.x));
           const maxH = Math.max(20, limH - (d.inStack ? 0 : d.y));
           this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx), 24, maxW), h: clamp(Math.round(d.h + dy), 20, maxH) });
@@ -122,9 +122,9 @@ export class Stage {
           return;
         }
         const parentItem = d.parent ? this.items.get(d.parent) : null;
-        const parentNode = d.parent ? this.nodes.get(d.parent) : null;
-        const limW = parentNode?.body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
-        const limH = parentItem?.props.scroll ? 3000 : (parentNode?.body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
+        const body = this.#bodyFor(this.items.get(d.id));
+        const limW = body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
+        const limH = parentItem?.props.scroll || parentItem?.kind === 'repeater' ? 3000 : (body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
         this.on.move?.(d.id, {
           x: clamp(Math.round(d.x + dx), 0, Math.max(0, limW - d.w)),
           y: clamp(Math.round(d.y + dy), 0, Math.max(0, limH - d.h)),
@@ -154,7 +154,9 @@ export class Stage {
         if (this.pick) { e.preventDefault(); e.stopPropagation(); if (w) this.pick(w.dataset.id); return; }
         if (w) this.on.click?.(w.dataset.id);
         const row = e.target.closest('.lst-row');
-        if (w && row) this.on.itemClick?.(w.dataset.id, Number(row.dataset.index));
+        // on a card someone designed, a tap on its words or picture chooses the card; one on a button or a box is only for that
+        const owner = row?.closest('.w');
+        if (w && row && (owner === w || !e.target.closest('button, input, select, textarea, label, a, audio, video'))) this.on.itemClick?.(owner.dataset.id, Number(row.dataset.index));
         const cell = e.target.closest('.grd-cell');
         if (w && cell) this.on.gridClick?.(w.dataset.id, Number(cell.dataset.row), Number(cell.dataset.col));
       });
@@ -221,6 +223,12 @@ export class Stage {
         this.on.keysReset?.(); // a key released while the app wasn't focused would otherwise stay "held"
       });
     }
+  }
+
+  // the element something is inside: a Container's or a tab's, or its own row's card
+  #bodyFor(it) {
+    const n = it?.props.parent ? this.nodes.get(it.props.parent) : null;
+    return (it?.card !== undefined ? n?.inner._cards?.get(it.card) : n?.body) || null;
   }
 
   #make(it) {
@@ -290,7 +298,7 @@ export class Stage {
       const p = it.props, s = n.wrap.style;
       const parentItem = p.parent ? this.items.get(p.parent) : null;
       const parentNode = p.parent ? this.nodes.get(p.parent) : null;
-      const target = parentNode?.body || this.el;
+      const body = this.#bodyFor(it), target = body || this.el;
       const prev = mounted.get(target) || null;
       if (n.wrap.parentElement !== target || n.wrap.previousElementSibling !== prev) {
         if (prev) prev.after(n.wrap);
@@ -298,8 +306,8 @@ export class Stage {
       }
       mounted.set(target, n.wrap);
 
-      const parentLayout = parentItem ? (parentItem.props.layout || (parentItem.kind === 'tabs' ? 'free' : 'column')) : 'free';
-      const inStack = !!parentNode?.body && parentLayout !== 'free';
+      const parentLayout = parentItem ? insideLayout(parentItem.kind, parentItem.props) : 'free';
+      const inStack = !!body && parentLayout !== 'free';
       if (inStack) {
         const align = parentItem.props.align || 'stretch';
         n.wrap.classList.add('in-stack');

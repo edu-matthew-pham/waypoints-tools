@@ -23,11 +23,12 @@
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
-import { COMPONENTS, dropdownOptions, isContainerKind, tabNames, ticksHeight } from './components.js';
+import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
+import { cardProblems, placeOnCard, rowProps, saysRow } from './cards.js';
 import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
 import { INSTRUMENT_NAMES } from './instruments.js';
@@ -559,7 +560,8 @@ function readProps(o, inst, parts, l, res) {
     }
     const m = part.match(/^([A-Za-z][\w -]*?)\s*:\s*(.*)$/);
     if (!m) { err(`I can't read "${part}". Write each property as name: value`); continue; }
-    const key = m[1].toLowerCase(), val = m[2].trim();
+    const key = m[1].toLowerCase().replace('color', 'colour'), val = m[2].trim();
+    if (rowProps(o.kind).includes(key) && saysRow(val)) { (inst.fromRow ||= {})[key] = val; continue; } // picture: row.photo, on a card
     const num = () => { const n = Number(val); if (val === '' || !Number.isFinite(n)) { err(`${m[1]} is a number`); return null; } return n; };
     switch (key) {
       case 'x': case 'y': { const n = num(); if (n != null) inst[key] = n; break; }
@@ -733,9 +735,10 @@ function readObjects(project, screen, lines, res) {
     if (o.kind === 'menu' && inst.screens) (res.menus ||= []).push({ l, names: inst.screens.split(',').map((s) => s.trim()).filter(Boolean) });
     if (part) { inst.w ??= Math.min(part.face.size.width, size.w - 16); inst.h ??= Math.min(part.face.size.height, size.h - 16); }
     screen.objects.push(o);
+    (res.at ||= new Map()).set(o, l);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
-    if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
+    if (inst.h == null && isContainerKind(kw[1]) && kw[1] !== 'repeater') noHeight.add(inst);
     if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
   for (const { o, k, l } of (res.ofCopy || []).splice(0)) {
@@ -769,7 +772,7 @@ function readObjects(project, screen, lines, res) {
         continue;
       }
       if (!isContainerKind(pObj.kind)) {
-        res.errors.push({ line: l.n, text: l.text, message: `${pName} can't hold other objects; put objects inside a Container or Tabs.` });
+        res.errors.push({ line: l.n, text: l.text, message: `${pName} can't hold other objects; put objects inside a Container, Tabs or Cards.` });
         placeNew(screen, ob.kind, size, i);
         continue;
       }
@@ -784,16 +787,21 @@ function readObjects(project, screen, lines, res) {
         placeNew(screen, ob.kind, size, i);
         continue;
       }
+      const nest = pObj.kind === 'repeater' && ob.kind === 'repeater';
+      if (nest) { res.errors.push({ line: l.n, text: l.text, message: `${ob.name} can't be on a card: Cards can't go inside Cards.` }); placeNew(screen, ob.kind, size, i); continue; }
       i.parent = pInst.id;
       if (pObj.kind === 'tabs') {
         const names = tabNames(pInst.tabs);
         if (!i.tab && names.length) i.tab = names[0];
       }
-      const pLayout = pInst.layout || (pObj.kind === 'tabs' ? 'free' : 'column');
-      const k = COMPONENTS[ob.kind];
+      const pLayout = insideLayout(pObj.kind, pInst);
+      const k = COMPONENTS[ob.kind], wide = i.w;
       if (i.w == null) i.w = k.props.w;
       if (i.h == null) i.h = k.props.h;
-      if (pLayout !== 'free') {
+      if (pObj.kind === 'repeater') { // under what's on the card already, and no wider than it, unless it says
+        placeOnCard(screen, pInst, i, { x: i.x == null, y: i.y == null });
+        if (wide != null) i.w = wide;
+      } else if (pLayout !== 'free') {
         if (i.x == null) i.x = 0;
         if (i.y == null) i.y = 0;
       } else {
@@ -1044,7 +1052,8 @@ export function readEventText(text) {
   }
   for (const { o, l } of res.everyScreen || []) if (o.everyScreen && o.instances.some((i) => i.parent)) err(l, `${o.name} is inside something. Put every screen: yes on what it's in, and it goes along.`);
   for (const { l, names } of res.menus || []) for (const n of names) screenCalled(l, n);
-  for (const k of ['notOn', 'everyScreen', 'menus']) delete res[k];
+  if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
+  for (const k of ['notOn', 'everyScreen', 'menus', 'at']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page').map((u) => u.name), err);
   delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });

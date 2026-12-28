@@ -1,0 +1,112 @@
+// Cards you design (2.44.0): anything put inside a Cards object is a part of its card, and every row gets its own copies.
+//   text "{row.place}"        what's in { } is worked out for each row, in any words on a card
+//   picture: row.photo        and so is a property written with row (item, for a list): inst.fromRow = { picture: 'row.photo' }
+//   LikeButton.index, .row    which row a part is on: its place in the table (even when the cards are filtered), and the row
+// The app works these out again whenever something changes. What a person or an event did to a part since stays, unless
+// its own answer is a new one (a tick stays ticked until that row's column changes).
+import { fmt, evaluate, parse, fieldOf, isRecord, check } from '../../../event-core/expr.js';
+import { COMPONENTS } from './components.js';
+
+// The properties that can come from the row, by their names in event text → where each is kept
+export const FROM_ROW = { picture: 'image', colour: 'color', on: 'on', value: 'value', max: 'max', hidden: 'visible' };
+const HAS = { picture: ['image'], colour: ['text', 'button', 'shape', 'container', 'progress'], on: ['toggle'], value: ['progress', 'slider', 'dropdown'], max: ['progress'] };
+export const rowProps = (kind) => Object.keys(FROM_ROW).filter((k) => k === 'hidden' || HAS[k].includes(kind));
+export const saysRow = (text) => /(^|[^\w."])(row\s*\.|item\b|index\b)/.test(String(text).replace(/"[^"{}]*"/g, '""'));
+
+// what's in { } in some words, each given to fn; {{ is a plain {
+const BRACES = /\{\{|\}\}|\{([^{}]*)\}/g;
+export const wordsFrom = (text, fn) => String(text).replace(BRACES, (all, src) => (src === undefined ? all[0] : fn(src)));
+const rewriteWords = (text, fn) => String(text).replace(BRACES, (all, src) => (src === undefined ? all : `{${fn(src)}}`));
+
+const all = (screen) => (screen?.objects || []).flatMap((o) => (o.instances || []).map((inst) => ({ o, inst })));
+const cardsIn = (screen) => all(screen).filter(({ o }) => o.kind === 'repeater');
+// the Cards a part is on, however deep: { o, inst } or null
+export function cardsOf(screen, inst) {
+  const byId = new Map(all(screen).map((x) => [x.inst.id, x]));
+  for (let at = byId.get(inst?.parent), n = 0; at && n < 50; at = byId.get(at.inst.parent), n++) if (at.o.kind === 'repeater') return at;
+  return null;
+}
+export const onCard = (screen, o) => !!o?.instances?.some((i) => i.parent) && o.instances.some((i) => cardsOf(screen, i));
+
+// ---- sizes: the numbers are style.css's (.cards padding 8 and border 1, gap 10; .card-item border 1) ----
+const FOOT = 12;
+export const cardHeight = (parts) => Math.max(60, ...parts.map((p) => (Number(p.y) || 0) + (Number(p.h) || 0) + FOOT)) + 2;
+export function cardWidth(p) {
+  const cols = p.layout === 'stack' ? 1 : Math.max(1, Math.min(4, Number(p.cols) || 2));
+  return Math.floor(((Number(p.w) || 0) - 18 - (cols - 1) * 10) / cols) - 2;
+}
+// a part with no place of its own yet goes under the others
+export function placeOnCard(screen, cards, inst, { x = true, y = true } = {}) {
+  const others = all(screen).map((a) => a.inst).filter((i) => i !== inst && i.parent === cards.id);
+  if (x) inst.x = FOOT;
+  if (y) inst.y = others.reduce((m, i) => Math.max(m, (Number(i.y) || 0) + (Number(i.h) || 0)), 4) + 8;
+  inst.w = Math.max(24, Math.min(inst.w, cardWidth(cards) - inst.x - FOOT));
+}
+
+// ---- working it out ----
+const AS = {
+  image: (v) => (v == null ? '' : String(v)), color: (v) => (v == null ? '' : String(v)), on: (v) => v === true || (typeof v === 'string' ? /^(yes|true|done|1)$/i.test(v.trim()) : !!v),
+  max: (v) => (Number(v) > 0 ? Number(v) : 100), visible: (v) => !AS.on(v),
+  value: (v, kind) => (kind === 'dropdown' ? String(v ?? '') : Number(v) || 0),
+};
+const hasWords = (kind) => typeof COMPONENTS[kind]?.props.text === 'string' && ['text', 'button', 'shape', 'input', 'toggle'].includes(kind);
+// on and hidden ask a question, so they can be a comparison, as an event's condition is: hidden: row.stock > 0
+const asked = (name, src) => { if (name !== 'on' && name !== 'hidden') return src; try { parse(src); return src; } catch { return `if(${src}, 1, 0)`; } };
+// [prop, work(ev)] for each thing about a part that comes from the row
+export function fromRowOf(kind, props) {
+  const out = [];
+  if (hasWords(kind) && /\{/.test(props.text ?? '')) out.push(['text', (ev) => wordsFrom(props.text, (src) => fmt(ev(src)))]);
+  for (const [name, src] of Object.entries(props.fromRow || {})) if (FROM_ROW[name]) out.push([FROM_ROW[name], (ev) => AS[FROM_ROW[name]](ev(asked(name, src)), kind)]);
+  return out;
+}
+
+// In the Design tab a card shows the first row, worked out from the app's starting values
+export function sampleProps(project, cards, kind, inst) {
+  const list = project.variables.find((v) => v.name === cards.source)?.value, row = Array.isArray(list) ? list[0] : undefined;
+  if (row === undefined) return null;
+  const vars = new Map([...project.variables.map((v) => [v.name, v.value]), ['row', row], ['item', row], ['index', 0]]), got = {};
+  const no = () => { throw new Error('only when the app runs'); };
+  const env = { random: () => 0, now: () => new Date(), getVar: (n) => (vars.has(n) ? vars.get(n) : no()), owns: (n) => vars.has(n), getProp: (o, p) => fieldOf(env.getVar(o), p, o), call: no, hasFunction: () => false, asset: (_, n) => n };
+  for (const [prop, work] of fromRowOf(kind, inst)) { try { got[prop] = work((src) => evaluate(parse(src), env)); } catch { /* shown as it's written */ } }
+  if (got.visible === false) delete got.visible; // or it couldn't be selected
+  return Object.keys(got).length ? got : null;
+}
+
+// ---- keeping them right ----
+// every formula on a card: fn(formula) gives what to keep
+export function eachCardFormula(screen, fn, only = () => true) {
+  for (const { o, inst } of all(screen)) {
+    if (!inst.parent) continue;
+    const cards = cardsOf(screen, inst);
+    if (!cards || !only(cards.inst)) continue;
+    if (hasWords(o.kind) && inst.text) inst.text = rewriteWords(inst.text, (src) => fn(src, o));
+    for (const k of Object.keys(inst.fromRow || {})) inst.fromRow[k] = fn(inst.fromRow[k], o);
+  }
+}
+// what's wrong with the formulas on this screen's cards: [{ o, message }]. scope: exprScopeFor(project, screen)
+export function cardProblems(project, screen, scope) {
+  const found = [];
+  for (const { o, inst } of all(screen)) {
+    const cards = inst.parent && cardsOf(screen, inst);
+    if (!cards) { if (inst.fromRow) found.push({ o, message: `${o.name} isn't in Cards, so it has no row to use. Add in: and the name of the Cards, or set its ${Object.keys(inst.fromRow)[0]} from an event.` }); continue; }
+    const source = project.variables.find((v) => v.name === cards.inst.source);
+    const srcs = Object.entries(inst.fromRow || {}).map(([k, src]) => asked(k, src));
+    if (hasWords(o.kind)) wordsFrom(inst.text ?? '', (src) => { srcs.push(src); return ''; });
+    const fields = source?.table && new Set(source.table.fields.map((f) => f.name));
+    for (const src of srcs) {
+      const wrong = check(src, scope) || (fields && [...src.matchAll(/\brow\.([A-Za-z_]\w*)/g)].map((m) => m[1]).filter((f) => !fields.has(f)).map((f) => `${source.name} has no column called "${f}". It has: ${[...fields].join(', ')}`)[0])
+        || (fields && /(^|[^\w.])item\b/.test(src) ? `${source.name} is a table: use row, like row.${[...fields][0] ?? 'title'}` : '');
+      if (wrong) found.push({ o, message: `${o.name}: ${wrong}` });
+    }
+    if ((o.behaviours || []).some((b) => ['draggable', 'movesWithKeys', 'snapsToGrid', 'staysInside'].includes(b.id))) found.push({ o, message: `${o.name} is on a card, where nothing can be dragged or moved about` });
+  }
+  return found;
+}
+export function cleanCards(screen) {
+  for (const { o, inst } of all(screen)) {
+    if (inst.fromRow === undefined) continue;
+    const keep = isRecord(inst.fromRow) ? Object.entries(inst.fromRow).filter(([k, v]) => rowProps(o.kind).includes(k) && typeof v === 'string' && v.trim()) : [];
+    if (keep.length) inst.fromRow = Object.fromEntries(keep); else delete inst.fromRow;
+  }
+}
+export const hasCards = (screen) => cardsIn(screen).length > 0;
