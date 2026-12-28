@@ -1919,6 +1919,16 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .howto-tap { width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgba(255, 138, 0, .5); opacity: 0; }
 .howto-tap.go { animation: howto-tap .45s ease-out; }
 @keyframes howto-tap { from { opacity: 1; transform: scale(.2); } to { opacity: 0; transform: scale(1.4); } }
+/* its flicker keeps a recording going through a pause (ui/howto-record.js) */
+.howto-beat { position: absolute; right: 0; bottom: 0; width: 2px; height: 2px; background: #fff; opacity: .02; }
+.howto-layer > .btn, .howto-tip { display: none; }
+.howto-layer.on { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px; background: #10141f; }
+.howto-layer.on > .btn { display: inline-flex; }
+.howto-layer.on .howto-tip { display: block; margin: 0; color: #fff; }
+.howto-layer.on .howto-frame { width: min(100%, 900px); border-radius: 0; pointer-events: none; }
+.howto-mic { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.howto-mic[hidden] { display: none; }
+.howto-card video { width: 100%; max-height: 420px; border-radius: 8px; background: #1c2333; }
 .howto-options { background: #fff; color: #1c2333; border: 1px solid #9aa6c4; border-radius: 8px; box-shadow: 0 8px 20px rgba(16, 24, 40, .2); font-size: 15px; overflow: hidden; }
 .howto-options:empty { display: none; }
 .howto-options div { padding: 7px 12px; }
