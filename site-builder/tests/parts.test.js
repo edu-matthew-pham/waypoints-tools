@@ -19,7 +19,7 @@ test('Text section, Gallery, Table, and Form emit valid semantic HTML and matchi
   assert.match(html, /<section class="text-section">/);
   assert.match(html, /<div class="gallery">/);
   assert.match(html, /<table class="data-table">/);
-  assert.match(html, /<form class="site-form" action="#">/);
+  assert.match(html, /<form class="site-form" method="dialog" onsubmit="this\.lastElementChild\.hidden = false">/);
   const report = await validator.validateString(html);
   assert.equal(report.valid, true, JSON.stringify(report.results));
 

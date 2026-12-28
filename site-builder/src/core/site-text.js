@@ -13,6 +13,7 @@ import { COLOURS, CORNERS, HEADINGS, STYLES } from './looks.js';
 import { TYPES } from './types.js';
 import { PICTURES, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
 import { fileFor, isShared } from './tree.js';
+import { googleLink } from './google-form.js';
 import { behaviourLine } from './behaviours.js';
 import { EVENT_TEXT_NUMBER, eventsText } from './events-text.js';
 import { whenText, written } from './site-values.js';
@@ -56,7 +57,7 @@ export function cssLines(key, source, depth = 0) {
 const cell = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '\\n').trim();
 const tableRow = (cells) => `| ${cells.map(cell).join(' | ')} |`;
 const pictureSays = (id) => (isUpload(id) ? uploadFile(id) : isWebPicture(id) ? webPictureUrl(id) : id);
-const KEPT = ['anchor', 'classes', 'inlineCss', 'component', 'creditBy', 'creditFrom', 'shared', 'text', 'headers', 'rows', 'fields', 'html', 'showWhen'];
+const KEPT = ['anchor', 'classes', 'inlineCss', 'component', 'creditBy', 'creditFrom', 'shared', 'text', 'headers', 'rows', 'fields', 'google', 'html', 'showWhen'];
 
 // One part without what's inside it: its own line, then the lines that belong to it. `inside`: it's in another part
 export function partLines(node, project, depth = 0, inside = depth > 0) {
@@ -75,6 +76,7 @@ export function partLines(node, project, depth = 0, inside = depth > 0) {
     ...(props.creditFrom ? [`${under}@from: ${oneLine(props.creditFrom)}`] : []),
     ...(typeof props.inlineCss === 'string' ? cssLines('@inline-css', props.inlineCss, depth + 1) : []),
     ...(node.type === 'table' ? [props.headers, ...props.rows].map((r) => under + tableRow(r)) : []),
+    ...(props.google ? [`${under}@answers go to: ${googleLink(props)}`] : []),
     ...(node.type === 'form' ? props.fields.map((f) => `${under}- ${FORM_BOXES[f.kind]}: ${oneLine(f.label)}`.trimEnd()) : []),
   ];
   if (node.type === 'item') return [(dash + oneLine(props.text)).trimEnd(), ...meta];

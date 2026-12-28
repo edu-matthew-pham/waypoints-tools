@@ -813,3 +813,13 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
   .behaviour-target { flex-wrap: wrap; } .behaviour-target .behaviour-field { flex-basis: 100%; margin-bottom: 0; }
   .behaviour-form .target-now { flex-wrap: wrap; } .target-name { flex: 1 1 60%; white-space: normal; }
 }
+/* A form's answers, sent to a Google Form (ui/google-form.js) */
+.google-part .g-note { margin: 8px 0 0; padding: 7px 10px; border-left: 3px solid #b9c0cc; border-radius: 6px; background: var(--bg); font-size: 0.929rem; line-height: 1.4; overflow-wrap: anywhere; }
+.google-part .g-note.warn { border-color: #f59e0b; } .google-part .g-note.good { border-color: var(--land); } .google-part .hint { margin-top: 8px; }
+.google-win { width: min(640px, 94vw); } .google-win.wide { width: min(900px, 94vw); } .g-lead { margin: 12px 0; font-size: 1.07rem; line-height: 1.5; }
+.g-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; } .g-ways button { display: grid; gap: 6px; align-content: start; padding: 16px; text-align: left; line-height: 1.45; white-space: normal; border: 2px solid var(--line); border-radius: 10px; } .g-ways button:first-child { border-color: var(--accent); } .g-ways strong { font-size: 1.07rem; } .g-ways span { color: var(--muted); }
+.g-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 12px; } .g-steps { margin: 12px 0; padding-left: 20px; line-height: 1.45; } .g-cols .g-steps { margin-top: 0; } .g-steps > li { margin-bottom: 12px; } .g-steps > li::marker { font-weight: 700; } .g-steps ul { margin: 5px 0; padding-left: 16px; } .g-steps p { margin: 5px 0; } .g-steps small { margin-left: 7px; color: var(--muted); } .g-steps button { padding: 3px 9px; font-size: 0.857rem; }
+.g-link label { display: block; margin-bottom: 4px; font-weight: 600; } .g-link input { width: 100%; padding: 8px 10px; border: 1px solid #8a93a3; border-radius: 6px; } .g-says { min-height: 1.45em; margin: 7px 0; line-height: 1.45; } .g-says.good { color: var(--land); font-weight: 600; } .g-says.bad { color: #9a4705; }
+.g-found h3 { margin: 12px 0 6px; font-size: 1rem; } .g-match { width: 100%; border-collapse: collapse; } .g-match th { text-align: left; font-size: 0.857rem; color: var(--muted); } .g-match :is(td, th) { padding: 4px 6px 4px 0; } .g-match select { width: 100%; padding: 5px 6px; } .g-match .none td { color: #9a4705; font-weight: 600; }
+.g-foot { display: flex; justify-content: space-between; margin-top: 16px; } .g-foot button { padding: 8px 18px; }
+@media (max-width: 640px) { .g-ways, .g-cols { grid-template-columns: 1fr; } }

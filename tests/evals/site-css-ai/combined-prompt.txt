@@ -74,7 +74,7 @@ What goes where:
 - Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Row.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.
-- A form's boxes are Short text, Email and Long text. It only pretends to send until someone connects it, so use one only if asked, and say so.
+- A form's boxes are Short text, Email and Long text. It only pretends to send until it's connected, so use one only if asked, and say so. If you're given a link to a Google Form, put `@answers go to: <that link>` on the line under the Form, two spaces in. A pre-filled link (with entry. numbers in it) keeps the boxes; any other link makes a button that opens it. Copy the link exactly, and never make one up.
 
 The app's place on the page, only for an app straight on the page (not inside a Row, Card or section):
 - `- App tool-finder, wide: …` makes it wider than the words.
