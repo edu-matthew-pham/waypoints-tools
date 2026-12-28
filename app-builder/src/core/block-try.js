@@ -49,9 +49,11 @@ const WORLD = {
   Cheer: () => O('Cheer', 'sound', I('o_cheer', 24, 160, 342, 54, '', { sound: 'win', player: true })),
   Results: () => O('Results', 'list', I('o_res', 24, 150, 342, 220, '', { source: 'journal' })),
   SongTable: () => O('SongTable', 'table', I('o_songs', 24, 150, 342, 220, '', { source: 'songs', columns: '' })),
+  Photos: () => O('Photos', 'gallery', I('o_photos', 24, 150, 342, 220, '', { source: 'album', pictureField: 'photo', titleField: 'code', cols: 3, opens: true })),
   Chore: () => O('Chore', 'button', I('o_chore', 24, 160, 342, 52, 'Walk the dog', { vars: { done: 0 } }), [{ name: 'done', value: 0 }]),
 };
 const VARS = {
+  album: { name: 'album', table: { fields: [{ name: 'code', type: 'text' }, { name: 'photo', type: 'picture' }] }, value: [{ code: 'P1', photo: 'star' }, { code: 'P2', photo: 'heart' }] },
   dark: { name: 'dark', value: false }, minutes: { name: 'minutes', value: 0 }, goal: { name: 'goal', value: 30 },
   total: { name: 'total', value: 4 }, choice: { name: 'choice', value: 'win' }, count: { name: 'count', value: 0 },
   journal: { name: 'journal', value: ['Walked the dog', 'Read a book', 'Practised violin', 'Fed the cat'] },
@@ -219,6 +221,11 @@ const RECIPES = {
   showToast: { hint: 'Run it and press Try it to see a toast message.' },
   askConfirm: { hint: 'Run it and press Try it to open a confirm dialog.' },
   askInput: { hint: 'Run it and press Try it to open a prompt dialog.' },
+  onAnswerPasted: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it. Copy a table from any AI chat or spreadsheet with title and length at the top, and paste it.', events: [E('t1', [click('TryIt')], [{ type: 'pasteAnswer', table: 'songs', options: {} }]), E('t2', [CHECK], [text('Show', '"There are {count(songs)} songs now"')])] },
+  copyPrompt: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it, then paste into your own AI chat.' },
+  pasteAnswer: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it. Paste an AI\u2019s answer, or cells from a spreadsheet, with title and length at the top.' },
+  importPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it, press Try it, and choose some pictures.' },
+  exportPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it and press Try it to download the pictures.' },
   exportCsv: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to download songs as a .csv file.' },
   exportXlsx: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to download songs as an Excel (.xlsx) file.' },
   exportBackup: { vars: ['songs'], hint: 'Run it and press Try it to download a JSON backup.' },

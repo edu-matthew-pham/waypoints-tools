@@ -43,7 +43,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), and Export & Backup (CSV, Excel .xlsx, many pictures at once, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -319,6 +319,17 @@ sections:
         watch: The app already says so beside the table, so you may not need this one.
       - type: refreshTable
         what: Gets a table's rows from its Google Sheet or Supabase again (Online data extension).
+      - type: copyPrompt
+        what: Copies a prompt with your question and the rows of the tables you name, to paste into your own AI chat (AI chat extension). How to answer is added for you.
+        watch: The app sends nothing itself, but whatever is in those tables goes into the prompt. Leave out names and anything private.
+      - type: pasteAnswer
+        what: Opens a box for the AI's answer, checks it, and puts the rows in a table (AI chat extension). If something's wrong, it says what to tell the AI.
+        watch: Use match when the rows are already there, such as match = "code", so they're filled in and not added again. An AI can be wrong, so have someone check what it says.
+      - type: onAnswerPasted
+        what: Runs once an AI's answer is in the table (AI chat extension).
+      - type: importPictures
+        what: Lets someone choose any number of pictures, and gives each a row (Export & Backup extension).
+        watch: The table needs a picture column. A PDF has to be saved as pictures first.
       - type: openForm
         what: Opens the Google Form people send new rows in with (Online data extension).
         watch: Answers don't appear in the app until someone copies them into the shared sheet.
@@ -455,6 +466,8 @@ sections:
         what: Downloads a table as a .csv spreadsheet (Export & Backup extension).
       - type: exportXlsx
         what: Downloads one or more tables as a multi-sheet Excel (.xlsx) workbook (Export & Backup extension).
+      - type: exportPictures
+        what: Downloads every picture in a table, as one PDF or a zip of files, named by the first column (Export & Backup extension).
       - type: exportBackup
         what: Downloads a JSON backup of all remembered tables and variables (Export & Backup extension).
       - type: importBackup

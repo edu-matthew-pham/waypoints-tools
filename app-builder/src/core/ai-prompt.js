@@ -30,7 +30,7 @@ function sampleTemplate(entry) {
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
     .replace(/^(\{target\}\.(?:[A-Z]\w+\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
-    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
+    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"', ask: '"Mark each answer"', using: '"questions, answers"', columns: '"code, mark"', match: '"code"', as: '"PDF"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')

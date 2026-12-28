@@ -694,7 +694,7 @@ test('field guide: a page can show one place or all of them, and hears which pla
 test('a template’s pictures are all there, and each is one its text names', () => {
   for (const t of TEMPLATES.filter((x) => x.pictures)) {
     assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
-    for (const a of buildTemplate(t.id).assets) assert.match(a.data, /^data:image\/svg\+xml,/, a.name);
+    for (const a of buildTemplate(t.id).assets) assert.match(a.data, /^data:image\/(svg\+xml,|webp;base64,)/, a.name);
   }
 });
 test('the apps inside Site Builder’s templates are these ones: if this fails, run npm run build in site-builder', async () => {
@@ -707,7 +707,7 @@ test('what each template keeps between visits: comes back after a reload, and ev
   assert.deepEqual(kept, {
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
-    'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'],
+    'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'], 'mark-class-set': ['place', 'questions', 'pages', 'marks'],
   });
   const disk = new Map(), store = { load: (k) => (disk.has(k) ? JSON.parse(disk.get(k)) : undefined), save: (k, v) => disk.set(k, JSON.stringify(v)) };
   const visit = (id) => { const rt = new Runtime(buildTemplate(id), { store }); rt.start(); rt.tick(); return rt; }, one = (rt, name) => rt.instancesOf(name)[0];

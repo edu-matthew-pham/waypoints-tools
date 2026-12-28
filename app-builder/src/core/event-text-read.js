@@ -167,7 +167,7 @@ function templatesOf(kind) {
     const parts = compile(entry.label);
     const size = parts.reduce((n, p) => n + (p.size || 0), 0);
     out.push({ type, entry, parts, size, order: order++, old: true });
-    const bare = entry.label.replace(/\s*\{args\}$/, ''); // "Call Refresh" with no values
+    const bare = entry.label.replace(/\s*\{(?:args|options)\}$/, ''); // "Call Refresh" with no values
     if (bare !== entry.label) out.push({ type, entry, parts: compile(bare), size, order: order++, old: true });
   }
   return out;

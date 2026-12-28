@@ -116,15 +116,15 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | Type | Order of the pieces | Examples |
 |---|---|---|
 | **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
-| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` |
+| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to songs` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` · `Go back` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
 
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
-- **The verbs are a closed list of 30:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
-- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables.
+- **The verbs are a closed list of 32:** Add, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Go, Hide, Highlight, Import, Match, Open, Paste, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
+- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
@@ -133,7 +133,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -146,8 +146,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no condition of its own |
 | | `and` `or` | All the conditions, or any one of them |
-| **Command** | [The 30 verbs](#the-five-types-of-command) | What to do |
-| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` | Tells two commands with one verb apart, or says what's made |
+| **Command** | [The 32 verbs](#the-five-types-of-command) | What to do |
+| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |
 | | `item` | One thing in a list |
@@ -160,7 +160,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `in` | The list or table to go through |
 | | `at` | The place |
 | | `by` | The field to sort or filter with |
-| | `for` | How long, or which table a form is for |
+| | `for` | How long, or which table a form or a prompt is for |
 | | `with` | The camera that takes the photo |
 | **Comparison** | `contains` | The list has this in it. The rest are signs: `==` `!=` `<` `<=` `>` `>=` |
 | **Unit** | `seconds` | The number is a time |
@@ -314,6 +314,31 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **With some rows filtered out, a row goes beside the one it was put next to,** so its place still makes sense when the rest come back.
 - **Not for rows from a Google Sheet or Supabase,** where the order comes from there. The app says so, and shows no grips.
 - Turned down: moving rows between two lists. That's Draggable's job for now.
+
+## Handing work to an AI chat (App Builder, from 2.46.0)
+```text
+## CopyButton clicked
+- Copy prompt for marks: ask = "Mark each answer with the guide.", using = "questions, pages", columns = "code, mark, reason"
+
+## PasteButton clicked
+- Paste answer to marks: match = "code"
+
+## marks pasted
+- Go to Check
+
+## AddPagesButton clicked
+- Import pictures to pages: code = "S{index + 1}"
+
+## DownloadButton clicked
+- Export pictures from pages: as = "PDF"
+```
+
+- **The maker decides what to ask and which columns come back. The tool does the rest:** how to answer goes in the prompt by itself, and the answer is checked before anything goes in the table. So no line says "reply in CSV", and no event takes the text apart.
+- **The app never connects to an AI.** The person copies, and pastes back. `using` names what goes with the prompt, so it can be read in the events.
+- **`match` is for filling in rows that are there,** in the columns that came back only. Without it, every row is added.
+- **`marks pasted` runs only when the rows are in.** A bad answer is handled in the box, with words to send back to the AI.
+- **`Import pictures to` is written as `Add row to` is,** and gives a row for each picture chosen. `index` is the row's place, as in a loop.
+- Turned down: one action for the whole round trip, as nobody could see where one step ends; and a table's rows as text in a value, as the maker would have to write the answer's format too.
 
 ## Ready-made parts (App Builder, from 2.41.0)
 A ready-made part, such as a number line, a spreadsheet or a 3D viewer, is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
