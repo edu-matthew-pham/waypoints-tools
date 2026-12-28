@@ -197,6 +197,7 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/ui/object-picker.js tile picker for "Add an object"
     src/core/ready-made.js  ready-made components: adding one, its settings, the page made from them
                             (component-contract.js is copied from waypoints-components; ready-made-files.js is built)
+    src/core/ready-made-text.js  the same settings in event text: writing, reading, and what the AI prompt says
     src/ui/ready-made-props.js  the settings form for one, and its event lines
     src/core/catalog.js     every condition and action: label template, params, one small function
     src/core/project.js     project JSON model and helpers
@@ -962,6 +963,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.41.0 (28 Dec 2026):** a ready-made part (Number line, Timeline, Probability trials) is in the app's event text with all its settings: `- Line1: number line; smallest number: -6; largest number: 4`, and a line for each point, event or outcome under it. So an AI can make and change one, and the text brings the whole app back. A setting that can't work is pointed out on its own line. Text from before still reads. The form is in `event-core/LANGUAGE.md`, and the words come from each part's `face`, so a new part needs no code here (`src/core/ready-made-text.js`).
 
 **2.40.0 (28 Dec 2026):** forms. **Must be filled in** goes on a Text input, Dropdown, Tick list or Toggle, and **Checks form** goes on the button. Pressing it shows what to fix under each box, in words that fit it (“Use a number from 7 to 12.”), and goes to the first. Each message goes as soon as its box is right. The button's clicked event still runs, so the maker writes `### SendButton.ChecksForm.passed == true` before saving. Only what's showing is checked, so a form in steps works. Labels of boxes that can be left empty say “(optional)” by themselves. A new object, **Tick list**, is for choosing any number: `ClubTicks.chosen` is a list, and a table's cell can put it back. Tests can write `Tick "Chess" in ClubTicks`. The rules are in `src/core/form-check.js`, and the wording and its reasons in `event-core/LANGUAGE.md`.
 
