@@ -245,6 +245,8 @@ const RECIPES = {
   centreMap: { objs: ['TownMap'], vars: ['towns'], hint: 'Run it, move the map, then press Try it.' },
   sayAloud: { hint: 'Run it, turn the sound up and press Try it.' },
   stopSpeech: { hint: 'Run it and press Try it. It stops as soon as it starts.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"This is never heard."', options: {} }, CHECK, text('Show', '"Stopped"')])] },
+  pauseSpeech: { hint: 'Run it and press Try it. It pauses as soon as it starts, so you hear nothing.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"This is waiting."', options: {} }, CHECK, text('Show', '"Paused"')])] },
+  resumeSpeech: { hint: 'Run it, turn the sound up and press Try it. It pauses, then carries on.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"Hello! I paused, then carried on."', options: {} }, { type: 'pauseSpeech' }, CHECK])] },
   listenFor: { objs: ['Name'], hint: 'Run it, press Try it, and say something. Not every browser can.' },
   importPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it, press Try it, and choose some pictures.' },
   exportPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it and press Try it to download the pictures.' },

@@ -179,6 +179,8 @@ export class Player {
         locate: () => findDevice(this),
         say: (what) => this.speech.say(what),
         stopSpeech: () => this.speech.quiet(),
+        pauseSpeech: () => this.speech.pause(),
+        resumeSpeech: () => this.speech.resume(),
         listen: (what) => this.speech.listen(what),
       },
     });

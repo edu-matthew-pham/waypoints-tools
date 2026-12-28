@@ -1099,12 +1099,14 @@ export class Runtime extends EventRuntime {
   }
 
   // ---------- speech ----------
-  sayAloud(words, { language, speed }) {
+  sayAloud(words, { language, speed, controls = false }) {
     if (!words.trim()) return;
-    this.lastSaid = { words, language, speed: Math.max(0.5, Math.min(2, speed || 1)) };
+    this.lastSaid = { words, language, speed: Math.max(0.5, Math.min(2, speed || 1)), controls };
     this.hooks.say?.(this.lastSaid);
   }
   stopSpeech() { this.hooks.stopSpeech?.(); }
+  pauseSpeech() { this.hooks.pauseSpeech?.(); }
+  resumeSpeech() { this.hooks.resumeSpeech?.(); }
   speechFinished() { this.fire('speechFinished', {}); }
   listenFor(inst, language) {
     if (inst.props.takes === 'number' || inst.props.takes === 'date' || inst.props.takes === 'time') throw new ExprError(`${inst.object} takes a ${inst.props.takes}, so it can't take what's said`);
