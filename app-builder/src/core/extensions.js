@@ -71,7 +71,7 @@ export const EXTENSIONS = {
     summary: 'Read words aloud, and type what someone says into a box.',
     kinds: [],
     cond: ['onSpeechFinished'],
-    act: ['sayAloud', 'stopSpeech', 'listenFor'],
+    act: ['sayAloud', 'stopSpeech', 'pauseSpeech', 'resumeSpeech', 'listenFor'],
     globals: [],
   },
   webdata: {
@@ -87,10 +87,10 @@ export const EXTENSIONS = {
   code: {
     id: 'code',
     name: 'Code',
-    summary: 'Write a function in Python or JavaScript, and use its answer in your events. Python needs the internet the first time.',
-    kinds: [],
-    cond: ['onCodeFinished', 'onCodeFailed', 'forEachResult'],
-    act: [],
+    summary: 'Write a function in Python or JavaScript for your events to use, or add a Code box where people write and run their own. Python needs the internet the first time.',
+    kinds: ['codebox'],
+    cond: ['onCodeFinished', 'onCodeFailed', 'forEachResult', 'onBoxFinished', 'onBoxFailed'],
+    act: ['runBox'],
     globals: [],
     uses: (project) => (project.codes || []).length > 0,
   },

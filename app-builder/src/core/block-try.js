@@ -51,6 +51,7 @@ const WORLD = {
   SongTable: () => O('SongTable', 'table', I('o_songs', 24, 150, 342, 220, '', { source: 'songs', columns: '' })),
   TownMap: () => O('TownMap', 'map', I('o_map', 24, 150, 342, 300, '', { source: 'towns', titleField: 'town', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 })),
   Forecast: () => O('Forecast', 'table', I('o_fc', 24, 150, 342, 300, '', { source: 'forecast', columns: '' })),
+  AnswerBox: () => O('AnswerBox', 'codebox', I('o_answer', 24, 150, 342, 340, 'const total = 3 + 4;\nconsole.log(total);', { language: 'javascript', source: '', look: 'full' })),
   Photos: () => O('Photos', 'gallery', I('o_photos', 24, 150, 342, 220, '', { source: 'album', pictureField: 'photo', titleField: 'code', cols: 3, opens: true })),
   Chore: () => O('Chore', 'button', I('o_chore', 24, 160, 342, 52, 'Walk the dog', { vars: { done: 0 } }), [{ name: 'done', value: 0 }]),
 };
@@ -126,6 +127,9 @@ const RECIPES = {
   // code parts: a small function in JavaScript, so nothing has to load first
   onCodeFinished: { vars: ['songs'], code: LONG, hint: 'Run it and press Try it. LongSongs gives back the songs over 2 minutes.', events: [E('a1', [click('TryIt')], [LONG_CALL]), E('t1', [CHECK], [text('Show', '"Found {count(LongSongs.result)} long songs"')])] },
   onCodeFailed: { vars: ['songs'], code: LONG.replace('filter', 'filtr'), hint: 'Run it and press Try it. Its code has a spelling mistake, so it fails.', events: [E('a1', [click('TryIt')], [LONG_CALL]), E('t1', [CHECK], [text('Show', 'LongSongs.problem')])] },
+  onBoxFinished: { objs: ['AnswerBox'], hint: 'Run it and press Run in the Code box.', events: [E('t1', [CHECK], [text('Show', '"It printed {AnswerBox.printed}"')])] },
+  onBoxFailed: { objs: ['AnswerBox'], hint: 'Run it, delete a bracket in the code, and press Run.', events: [E('t1', [CHECK], [text('Show', 'AnswerBox.problem')])] },
+  runBox: { objs: ['AnswerBox'], hint: 'Run it and press Try it: the same as Run in the box.' },
   forEachResult: { vars: ['songs'], code: LONG, hint: 'Run it and press Try it: once for each row LongSongs gives back.', events: [E('a1', [click('TryIt')], [text('Show', '""'), LONG_CALL]), E('t1', [{ type: 'onCodeFinished', code: 'LongSongs' }], [], [E('t2', [CHECK], [text('Show', '"{Show.text} {row.title} ·"')])])] },
   forEach: { vars: ['journal'], hint: 'Run it and press Try it: once for each item.', events: loop('"{Show.text} {item} ·"') },
   repeat: { hint: 'Run it and press Try it: index counts 0, 1, 2.', events: loop('"{Show.text} {index}"') },
@@ -245,6 +249,8 @@ const RECIPES = {
   centreMap: { objs: ['TownMap'], vars: ['towns'], hint: 'Run it, move the map, then press Try it.' },
   sayAloud: { hint: 'Run it, turn the sound up and press Try it.' },
   stopSpeech: { hint: 'Run it and press Try it. It stops as soon as it starts.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"This is never heard."', options: {} }, CHECK, text('Show', '"Stopped"')])] },
+  pauseSpeech: { hint: 'Run it and press Try it. It pauses as soon as it starts, so you hear nothing.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"This is waiting."', options: {} }, CHECK, text('Show', '"Paused"')])] },
+  resumeSpeech: { hint: 'Run it, turn the sound up and press Try it. It pauses, then carries on.', events: [E('a1', [click('TryIt')], [{ type: 'sayAloud', words: '"Hello! I paused, then carried on."', options: {} }, { type: 'pauseSpeech' }, CHECK])] },
   listenFor: { objs: ['Name'], hint: 'Run it, press Try it, and say something. Not every browser can.' },
   importPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it, press Try it, and choose some pictures.' },
   exportPictures: { objs: ['Photos'], vars: ['album'], hint: 'Run it and press Try it to download the pictures.' },
@@ -298,6 +304,7 @@ export function tryApp(kind, example) {
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
   if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
   for (const id of ['maps', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
+  if (r.objs?.includes('AnswerBox')) project.extensions = ['code'];
   if (r.code) { project.extensions = ['code']; project.codes = [{ id: 'c1', name: 'LongSongs', lang: 'javascript', code: r.code }]; }
   if (r.screens) {
     // Go back: Try it is on the second screen, and a button leads there

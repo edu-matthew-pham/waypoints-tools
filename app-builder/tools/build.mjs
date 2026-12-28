@@ -121,7 +121,7 @@ window.AppPlayer = { play };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 `;
   const out = await build({ stdin: { contents: entry, resolveDir: fileURLToPath(new URL('src/', here)), sourcefile: 'app-player-entry.js' }, bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: 'true' } });
-  const js = `/* App Builder player (tools.learningwaypoints.com/app-builder) — plays one App Builder app. Built from app-builder/src by tools/build.mjs.\n   JSXGraph (MIT):\n${graphLicense.replace(/\*\//g, '* /')}\n*/\n` + out.outputFiles[0].text;
+  const js = `/* App Builder player (tools.learningwaypoints.com/app-builder) — plays one App Builder app. Built from app-builder/src by tools/build.mjs.\n   JSXGraph (MIT):\n${graphLicense.replace(/\*\//g, '* /')}\n*/\n` + out.outputFiles[0].text.replace(/<script/gi, '<\\x73cript'); // Site Builder writes it into a page, so as above
   writeFileSync(new URL('app-player.js', here), js);
   console.log(`app-player.js: ${(js.length / 1024).toFixed(0)} KB`);
 }

@@ -1,4 +1,4 @@
-// Apps made from text: what a Dropdown shows is what events get, and Edit this app (2.52.1)
+// Apps made from text: what a Dropdown shows is what events get, and Edit this app (2.54.1)
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { page, openApp, close, clickTop, loadProject } from './helpers.mjs';

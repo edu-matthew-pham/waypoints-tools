@@ -2,27 +2,50 @@
 import { h } from './dom.js';
 
 export class Speech {
-  constructor(player) { this.player = player; this.left = 0; this.ear = null; this.told = false; }
+  constructor(player) { this.player = player; this.queue = []; this.paused = false; this.ear = null; this.told = false; }
 
   // ---------- reading aloud ----------
-  say({ words, language, speed }) {
+  // The queue holds a sentence at a time: some browsers stop partway through a long one, and pausing on a phone often throws
+  // away what was left. So a pause stops the voice, and carrying on reads from the start of the sentence it was in.
+  say({ words, language, speed, controls }) {
     const voice = globalThis.speechSynthesis;
     if (!voice) { this.player.toast('This browser can’t read aloud.'); return; }
-    const rt = this.player.rt, tag = language || navigator.language;
-    // a sentence at a time: some browsers stop partway through a long one
-    for (const part of words.match(/[^.!?\n]{1,220}(?:[.!?\n]+|\s|$)|\S{1,220}/g) || []) {
-      const u = new SpeechSynthesisUtterance(part.trim());
+    if (this.paused) this.quiet();
+    const parts = (words.match(/[^.!?\n]{1,220}(?:[.!?\n]+|\s|$)|\S{1,220}/g) || []).map((w) => ({ words: w.trim(), speed, tag: language || navigator.language }));
+    this.queue.push(...parts);
+    if (controls && parts.length) this.#showBar();
+    this.#read(parts);
+  }
+  #read(parts) {
+    const voice = globalThis.speechSynthesis, rt = this.player.rt, batch = this.batch ||= {};
+    for (const { words, speed, tag } of parts) {
+      const u = new SpeechSynthesisUtterance(words);
       const all = voice.getVoices(), same = (v) => v.lang.replace('_', '-').toLowerCase();
       Object.assign(u, { rate: speed, lang: tag, voice: all.find((v) => same(v) === tag.toLowerCase() && v.localService) || all.find((v) => same(v) === tag.toLowerCase()) || all.find((v) => same(v).split('-')[0] === tag.toLowerCase().split('-')[0]) || null });
-      this.left++;
-      const batch = this.batch ||= {};
-      const done = () => { if (this.batch !== batch || --this.left) return; this.batch = null; if (rt === this.player.rt) rt.speechFinished(); };
+      const done = () => {
+        if (this.batch !== batch) return;
+        this.queue.shift(); this.#barWords();
+        if (this.queue.length) return;
+        this.batch = null; this.#hideBar(); if (rt === this.player.rt) rt.speechFinished();
+      };
       u.onend = done;
       u.onerror = (e) => { if (e.error === 'not-allowed' && this.batch === batch) this.player.toast('This browser reads aloud only after someone taps something.'); done(); };
       voice.speak(u);
     }
   }
-  quiet() { this.left = 0; if (this.batch) { this.batch = null; globalThis.speechSynthesis?.cancel(); } }
+  pause() { if (!this.queue.length || this.paused) return; this.paused = true; this.batch = null; globalThis.speechSynthesis?.cancel(); this.#barWords(); }
+  resume() { if (!this.paused) return; this.paused = false; this.#barWords(); this.#read([...this.queue]); }
+  quiet() { this.queue = []; this.paused = false; this.batch = null; this.#hideBar(); globalThis.speechSynthesis?.cancel(); }
+
+  // Say's own Pause, Carry on and Stop, when the maker asks for them
+  #showBar() {
+    if (this.bar) return;
+    const words = h('span', { class: 'ear-words' }), pause = h('button', { type: 'button', class: 'btn small', 'data-ab': 'read-pause', onclick: () => (this.paused ? this.resume() : this.pause()) });
+    this.bar = { words, pause, el: h('div', { class: 'ab-ear', role: 'group', 'aria-label': 'Reading aloud', 'data-ab': 'reading' }, words, pause, h('button', { type: 'button', class: 'btn small', 'data-ab': 'read-stop', onclick: () => this.quiet() }, 'Stop')) };
+    this.#barWords(); this.player.toastEl.after(this.bar.el);
+  }
+  #barWords() { if (!this.bar) return; this.bar.words.textContent = this.queue[0]?.words || ''; this.bar.pause.textContent = this.paused ? 'Carry on' : 'Pause'; }
+  #hideBar() { this.bar?.el.remove(); this.bar = null; }
 
   // ---------- typing what's said ----------
   listen({ id, language }) {
@@ -39,6 +62,7 @@ export class Speech {
     yes.focus();
   }
   #start(Ear, id, language) {
+    if (this.queue.length) this.quiet(); // or it would type its own voice
     const rt = this.player.rt, ear = new Ear(), words = h('span', { class: 'ear-words' }, 'Listening…');
     Object.assign(ear, { lang: language || navigator.language, interimResults: true, continuous: true });
     const bar = h('div', { class: 'ab-ear', role: 'status', 'data-ab': 'ear' }, h('i', {}), words, h('button', { type: 'button', class: 'btn small', 'data-ab': 'ear-stop', onclick: () => ear.stop() }, 'Stop'));

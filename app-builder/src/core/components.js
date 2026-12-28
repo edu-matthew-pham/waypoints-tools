@@ -36,6 +36,7 @@ export const READABLE_PROPS = {
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   gallery: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   map: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
+  codebox: { ...PLACE, starter: 'starter', shows: 'source' },
   progress: { ...PLACE, colour: 'color' },
   grid: { ...PLACE, clickedItem: 'clickedItem', clickedRow: 'clickedRow', clickedCol: 'clickedCol', shows: 'source', colour: 'color' },
   chart: { ...PLACE, shows: 'source' },
@@ -112,6 +113,8 @@ export const COMPONENTS = {
   gallery: { id: 'gallery', label: 'Photo gallery', category: 'Media', hint: 'Pictures from a table or list. Tap one to see it big.', base: 'Gallery', props: { text: '', w: 460, h: 300 }, extra: { source: '', pictureField: '', titleField: '', cols: 3, opens: true } },
   // latField, lonField: the columns that say where, or '' for ones called lat and lon. zoom 0: wide enough for every pin
   map:    { id: 'map',    label: 'Map',        category: 'Data', hint: 'A street map with a pin for each row of a table (Maps & location extension).', base: 'Map', props: { text: '', w: 460, h: 320 }, extra: { source: '', titleField: '', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 }, exposes: ['lat', 'lon', 'zoom', 'clickedLat', 'clickedLon'] },
+  // text: the code in it. source: the table of checks (core/code-box.js). look: 'full' (with Run and what happened) or 'plain'
+  codebox: { id: 'codebox', label: 'Code box', category: 'Data', hint: 'People write and run Python, JavaScript or a web page in it, and it can be checked (Code extension).', base: 'CodeBox', props: { text: 'print("Hello!")', w: 460, h: 340 }, extra: { language: 'python', source: '', look: 'full' }, exposes: ['enabled', 'printed', 'passed', 'total', 'wrong', 'problem', 'running', 'results'] },
   chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
   // note, noteName: the last key played. runtime.js also keeps keysDown and marked (the highlighted keys), for drawing it
   piano:  { id: 'piano',  label: 'Piano',      category: 'Music', hint: 'Two octaves of keys people can play. It makes its own sound (Music extension).', base: 'Piano', props: { text: '', w: 342, h: 150 }, extra: { instrument: 'Piano', noteNames: true, midiKeyboard: false }, exposes: ['note', 'noteName'] },

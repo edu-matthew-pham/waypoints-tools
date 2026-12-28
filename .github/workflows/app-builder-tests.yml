@@ -51,6 +51,20 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser tests
         run: npm run test:browser
+  # code in apps runs in a sealed frame, which each engine does its own way: the same tests in Safari's and Firefox's
+  code:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { browser: [webkit, firefox] } }
+    defaults: { run: { working-directory: app-builder } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app-builder/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node --test --test-concurrency=1 tests/browser/code-*.test.mjs
+        env: { BROWSER: "${{ matrix.browser }}" }
   lessons:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.audit)
     runs-on: ubuntu-latest

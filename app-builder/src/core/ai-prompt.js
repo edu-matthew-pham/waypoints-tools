@@ -68,6 +68,7 @@ function valueLines(extensions) {
       '  - No other website can be asked. The rows arrive a moment later, so write what comes next under `## forecast imported`, never on the line after.',
     ] : []),
     ...(extensions.includes('code') ? [
+      '- A Code box (extension: code) is where the person using the app writes code: use it only for apps about learning or practising code. Its starting code goes under its line, indented by two, between `~~~python` (or `~~~javascript`, or `~~~html` for a web page with its CSS and JavaScript inside) and `~~~`. `checks: tests` names a table with the text columns try, such as `double(4)`, and expect, such as `8`, both in the box\u2019s own language (text in quotes, True in Python). For a web page, checks are JavaScript with text("h1"), count("li"), style("h1", "color") and click("#go"), and colours read as "rgb(255, 0, 0)". It has its own Run button. `## AnswerBox finished` has AnswerBox.passed, AnswerBox.total, AnswerBox.wrong (the first miss, in words) and AnswerBox.printed; `## AnswerBox failed` has AnswerBox.problem. For many tasks, give both tables a task number, set `AnswerBox.text = tasks[n].start`, and `Filter AnswerBox by "task" == n`.',
       '- Code (extension: code) is one whole function in Python or JavaScript, for work that events do badly: sums over many rows, grouping, scores, text to pick apart. Keep everything else in events. Write it as its own section, between `~~~python` (or `~~~javascript`) and `~~~`, never ```. The function has the section\u2019s own name, and its first line says what it\u2019s given:',
       '', '# Code OrderList', '', '~~~python', 'def OrderList(stock, weeks):', '    return [{"item": s["item"], "need": s["sold"] * weeks} for s in stock if s["left"] < s["sold"] * weeks]', '~~~', '',
       '  - Run it as an action, naming each value: `- OrderList(stock = stock, weeks = WeeksSlider.value)`. A table goes in as a list of rows, each with its columns by name.',
@@ -392,7 +393,7 @@ export function buildCreatePrompt({
 // returning the cleaned Event Text plus any extracted Embed pages.
 export function extractEmbedBlocks(raw) {
   // a code part's own ``` becomes ~~~, so it isn't taken for the end of the app or for a page
-  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^(#[ \t]+Code[ \t]+\S+[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
+  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^((?:#[ \t]+Code[ \t]+\S+|-[ \t]*\w+[ \t]*:[ \t]*code box\b.*)[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
   const embeds = [];
   const fenceRe = /^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
   const matches = [...src.matchAll(fenceRe)];

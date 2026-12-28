@@ -30,7 +30,7 @@ export function drawEventText(el, text) {
   let depth = -1; // the heading level of the event we are in (-1: none yet in this section)
   let code = ''; // the fence a code part's code ends at: its own # lines aren't headings
   const rows = text.replace(/\n$/, '').split('\n').map((line) => {
-    const fence = /^~{3,}/.exec(line)?.[0];
+    const fence = /^\s*(~{3,})/.exec(line)?.[1];
     if (code || fence) { const end = code && fence && fence.length >= code.length; code = end ? '' : code || fence; return h('div', { class: 'et-line et-code' }, line || ' '); }
     const head = /^(#+) (.*)$/.exec(line);
     if (head) {
