@@ -455,8 +455,8 @@ function readAppLine(project, l, res) {
     (project.groups ||= []).push({ name: m[1], members });
     return;
   }
-  if ((m = t.match(/^uploaded\s+(picture|sound|page|model)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {
-    const kind = m[1].toLowerCase(), name = unquote(m[2]);
+  if ((m = t.match(/^uploaded\s+(picture|sound|page|model|3d\s+file)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {
+    const kind = /^3d/i.test(m[1]) ? '3D file' : m[1].toLowerCase(), name = unquote(m[2]);
     res.uploads.push({ kind, name, ...(m[3] ? { title: unquote(m[3]) } : {}) });
     return;
   }
@@ -1054,7 +1054,7 @@ export function readEventText(text) {
   for (const { l, names } of res.menus || []) for (const n of names) screenCalled(l, n);
   if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
   for (const k of ['notOn', 'everyScreen', 'menus', 'at']) delete res[k];
-  const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page').map((u) => u.name), err);
+  const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page' || u.kind === '3D file').map((u) => u.name), err);
   delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });
   if (res.uploads.length) {

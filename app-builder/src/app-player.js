@@ -7,6 +7,7 @@
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
 import { checkProject } from './core/project.js';
+import { partFiles } from './core/ready-made.js';
 import { collectRefs } from './core/media.js';
 import { keepNow, load as loadMedia } from './media-store.js';
 import { connectToPage, followScreen } from './core/web-page.js';
@@ -14,6 +15,7 @@ import { fittedSize } from '../../shared/app-size.js';
 
 export const SOUND_BASE = 'https://tools.learningwaypoints.com/app-builder/sounds/';
 export const TRAINER_BASE = 'https://tools.learningwaypoints.com/trainer';
+export const PART_BASE = 'https://tools.learningwaypoints.com/app-builder/';
 export const HOME_URL = 'https://tools.learningwaypoints.com/app-builder/';
 
 // a name safe for a storage key or a file: "My Plant App" → "my-plant-app"
@@ -39,8 +41,9 @@ export function preparePages(project) {
 //   maxHeight   () => the most height the app may use (default: the area's own height, or the window's)
 //   grow        the page gives it a big space (Site Builder's Wide or Whole page), so it may be bigger than its own size
 // → { player, project, restart() }. Throws if raw isn't an app project.
-export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE, grow = false } = {}) {
+export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE, partBase = PART_BASE, grow = false } = {}) {
   const project = checkProject(raw);
+  partFiles.base = partBase; // big ready-made components, unless the app carries them
   preparePages(project);
   area.classList.add('play-stage');
   const host = h('div', { class: 'stage-host' });

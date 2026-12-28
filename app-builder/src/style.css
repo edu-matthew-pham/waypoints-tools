@@ -1757,7 +1757,9 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .rm-row .rm-text { flex: 1; } .rm-row .rm-number { width: 72px; } .rm-row .rm-yesno { justify-items: center; }
 .rm-row .rm-yesno input { width: 20px; height: 20px; margin: 6px 0; }
 .rm-row.tall { flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.rm-row.tall .rm-text { flex: 1 1 90px; } .rm-row.tall .rm-long { flex: 1 1 100%; order: 2; }
+.rm-row.tall .rm-text { flex: 1 1 90px; } .rm-row.tall .rm-long { flex: 1 1 100%; order: 2; } .rm-row.tall .rm-tools { margin-left: auto; }
+.rm-row.tall .rm-choice { flex: 1 1 90px; } .rm-row .rm-colour input { width: 44px; height: 32px; padding: 2px; }
+.rm-file { display: flex; gap: 6px; } .rm-file .ctl { flex: 1; min-width: 0; }
 .rm-tools { display: flex; }
 .rm-tools .icon:disabled { opacity: .35; cursor: default; }
 .rm-events { border-top: 1px solid var(--line); margin-top: 14px; grid-column: 1 / -1; }

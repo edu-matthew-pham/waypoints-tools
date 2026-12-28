@@ -2,7 +2,10 @@
 // (core/ready-made.js; the same description is checked by the component's own tests, so the words here are true.)
 import { h } from './dom.js';
 import { S, hooks } from '../state.js';
-import { partOf, separateSettings } from '../core/ready-made.js';
+import { modelNames, partOf, separateSettings } from '../core/ready-made.js';
+import { assetName, imageNames, pageAssetName } from '../core/assets.js';
+import { pickModel, pickPicture } from './upload.js';
+import { keep as keepFile } from '../media-store.js';
 import { checkSettings } from '../core/component-contract.js';
 
 export function readyMadeProps(inst, page) {
@@ -28,9 +31,27 @@ export function readyMadeProps(inst, page) {
     hooks.commit();
     if (focus) document.querySelector(`[data-ab="${focus}"]`)?.focus();
   };
+  // A picture or 3D file is one of the app's own, by name
+  const filePicker = (field, value, ab, label, set) => {
+    const model = field.type === 'model', names = model ? modelNames(S.project) : imageNames(S.project);
+    const choose = (name) => save((s) => set(s, name), ab);
+    const upload = () => (model ? pickModel : pickPicture)(async ({ fileName, data }) => {
+      const name = (model ? pageAssetName : assetName)(S.project, fileName), kept = { name, ...(model ? { kind: 'model' } : {}), ...await keepFile(data) };
+      if (model) (S.project.pages ||= []).push(kept); else (S.project.assets ||= []).push(kept);
+      choose(name);
+    }, hooks.notify);
+    return h('span', { class: 'rm-file' },
+      h('select', { class: 'ctl', 'aria-label': label, 'data-ab': ab, onchange: (e) => choose(e.target.value) },
+        h('option', { value: '', selected: !value }, model ? 'None' : 'The example'),
+        [...names, ...(value && !names.includes(value) ? [value] : [])].map((n) => h('option', { value: n, selected: n === value }, names.includes(n) ? n : `${n} (not uploaded)`))),
+      h('button', { class: 'btn', type: 'button', 'data-ab': ab + ':upload', onclick: upload }, 'Upload…'));
+  };
   const control = (field, get, ab, label, set) => {
     const value = get();
     if (field.type === 'yesno') return h('input', { type: 'checkbox', checked: value === true, 'aria-label': label, 'data-ab': ab, onchange: (e) => save((s) => set(s, e.target.checked), ab) });
+    if (field.type === 'picture' || field.type === 'model') return filePicker(field, value, ab, label, set);
+    if (field.type === 'choice') return h('select', { class: 'ctl', 'aria-label': label, 'data-ab': ab, onchange: (e) => type(e.target, (s) => set(s, e.target.value), get) }, field.options.map((o) => h('option', { value: o, selected: o === value }, o)));
+    if (field.type === 'colour') return h('input', { type: 'color', value, 'aria-label': label, 'data-ab': ab, onchange: (e) => type(e.target, (s) => set(s, e.target.value), get) });
     const attrs = { class: 'ctl', value: value ?? '', 'aria-label': label, 'data-ab': ab, ...(field.maxLength ? { maxlength: field.maxLength } : {}),
       onchange: (e) => type(e.target, (s) => set(s, field.type === 'number' ? (e.target.value.trim() === '' ? null : Number(e.target.value)) : e.target.value), get) };
     return field.long ? h('textarea', { ...attrs, rows: 2 }) : h('input', { ...attrs, type: field.type === 'number' ? 'number' : 'text', ...(field.type === 'number' ? { step: 'any' } : {}) });
@@ -38,6 +59,7 @@ export function readyMadeProps(inst, page) {
   const help = (s) => (s.help ? h('small', { class: 'muted' }, s.help) : null);
   const single = (s) => {
     const box = control(s, () => page.settings[s.name], 'set:' + s.name, s.label, (all, v) => { all[s.name] = v; });
+    if (s.type === 'picture' || s.type === 'model') return h('div', { class: 'f wide' }, h('span', {}, s.label), box, help(s)); // a label can't hold two controls
     return s.type === 'yesno'
       ? h('div', { class: 'wide' }, h('label', { class: 'f check wide' }, box, h('span', {}, s.label)), help(s))
       : h('label', { class: 'f' + (s.type === 'number' ? '' : ' wide') }, h('span', {}, s.label), box, help(s));
@@ -52,7 +74,7 @@ export function readyMadeProps(inst, page) {
       all[s.name].push(row);
     }, key(rows.length, s.fields[0].name));
     return h('fieldset', { class: 'rm-list' }, h('legend', {}, s.label), help(s),
-      rows.map((_, i) => h('div', { class: 'rm-row' + (s.fields.some((f) => f.long) ? ' tall' : '') },
+      rows.map((_, i) => h('div', { class: 'rm-row' + (s.fields.some((f) => f.long) || s.fields.length > 3 ? ' tall' : '') },
         s.fields.map((f) => h('label', { class: 'rm-' + (f.long ? 'long' : f.type) }, h('span', {}, f.label), control(f, () => page.settings[s.name][i][f.name], key(i, f.name), `${f.label}, ${s.itemLabel} ${i + 1}`, (all, v) => { all[s.name][i][f.name] = v; }))),
         h('span', { class: 'rm-tools' },
           button(i, 'up', '↑', 'Move up', (all) => all.splice(i - 1, 0, ...all.splice(i, 1)), i === 0, key(i - 1, 'up')),

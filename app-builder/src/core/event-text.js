@@ -144,7 +144,7 @@ function appLines(project) {
   for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);
   for (const s of project.sounds || []) out.push(`- uploaded sound ${word(s.name)}${s.title ? ` ${q(s.title)}` : ''}`);
   const written = writtenPages(project); // a ready-made part's settings are with its object
-  for (const p of project.pages || []) if (!written.has(p.name)) out.push(`- uploaded page ${word(p.name)}`);
+  for (const p of project.pages || []) if (!written.has(p.name)) out.push(`- uploaded ${p.kind === 'model' ? '3D file' : 'page'} ${word(p.name)}`);
   if (project.model?.name) out.push(`- uploaded model ${word(project.model.name)}`);
   for (const g of project.groups || []) out.push(`- group ${g.name} = [${(g.members || []).join(', ')}]`);
   for (const v of project.variables || []) out.push(...variableLines(v));

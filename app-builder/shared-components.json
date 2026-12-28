@@ -49,10 +49,6 @@
       "version": "0.10.0",
       "commit": "9c6fedfd4a32078a63f4fdc88c2238c3f2e0febc",
       "assets": {
-        "src/core/component-contract.js": {
-          "source": "src/contract.js",
-          "sha256": "97a7393891fba7eb89f41d8564bae96b1b0edb5e18b5f5a3a9e54096dc285c37"
-        },
         "components/0.10.0/catalog.json": {
           "source": "catalog.json",
           "sha256": "43258011021617aadcaa51a8a844b6ac42199a35c51bf55fc51ca7b6f542bb8e"
@@ -68,6 +64,52 @@
         "components/0.10.0/probability-trials.html": {
           "source": "dist/probability-trials.html",
           "sha256": "94848139ed622c78b2bbeb46ae45e69af0552bdb3197211d73b8f3ac1e365de4"
+        }
+      }
+    },
+    {
+      "version": "0.11.0",
+      "commit": "f3058fd5a5648ceba0c98606365c1270befcba26",
+      "assets": {
+        "src/core/component-contract.js": {
+          "source": "src/contract.js",
+          "sha256": "456f1b6c7b8d48c89dbae0d7cd59d86dcc485f5c9a2950a08086b79eaf830525"
+        },
+        "components/0.11.0/catalog.json": {
+          "source": "catalog.json",
+          "sha256": "5486d726220cbd0e846723ca22671ed2bb1c401c705e7e21bcf91a386dbad21a"
+        },
+        "components/0.11.0/linear-graph.html": {
+          "source": "dist/linear-graph.html",
+          "sha256": "57356dfb2b2d021ef6ae47357c048c93d30457a542577d3581867581cd7cf4dd"
+        },
+        "components/0.11.0/sheet-grid.html": {
+          "source": "dist/sheet-grid.html",
+          "sha256": "698811709859dcf27ac0c3ab6c7e697b7e6be3ce32fc368ac66817ae5a78a7be"
+        },
+        "components/0.11.0/reading-analysis.html": {
+          "source": "dist/reading-analysis.html",
+          "sha256": "dead79a28846d818236e8c7e6f4d8f405f3bee0503d2872fe39e0e7c2a59017c"
+        },
+        "components/0.11.0/image-dropzone.html": {
+          "source": "dist/image-dropzone.html",
+          "sha256": "f60a272b96f5cd656940f67ff5168ed63b003087cf6ddd38c5344ab56a358fc5"
+        },
+        "components/0.11.0/compare-image.html": {
+          "source": "dist/compare-image.html",
+          "sha256": "0782cbc255665e3e271012cad5e7e0bfb32e26cf24b35edc2c7d2e262b387686"
+        },
+        "components/0.11.0/identify-hotspots.html": {
+          "source": "dist/identify-hotspots.html",
+          "sha256": "19d03fd95d54918d2bc356e43b508cd438e841c6a3da6d6b3724d69c0ded4614"
+        },
+        "components/0.11.0/text-identification.html": {
+          "source": "dist/text-identification.html",
+          "sha256": "cc88d8f9d66caf6ad2aedc893b34bcd6414f3e624756fefed805e3e222668316"
+        },
+        "components/0.11.0/viewer-3d.html": {
+          "source": "dist/viewer-3d.html",
+          "sha256": "0e6d5e2dc711e8ba38392699fa6d8ea3facf697fe61be5f44c290adf2a247390"
         }
       }
     }

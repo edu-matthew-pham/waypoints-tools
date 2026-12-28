@@ -1,0 +1,1842 @@
+{
+  "schema": 2,
+  "components": [
+    {
+      "id": "linear-graph",
+      "title": "Linear graph",
+      "description": "Change the slope of a straight line with a fixed intercept.",
+      "implementation": "JSXGraph supplied by host",
+      "demo": "demo/linear-graph.html",
+      "assets": [
+        "src/linear-graph.js",
+        "src/plain-graph.js",
+        "dist/linear-graph.html"
+      ],
+      "appBuilderTemplate": "linear-explorer",
+      "tutorialsLesson": "maths/algebra-8/gradient",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Slope explorer",
+        "hint": "Change the slope of a straight line, y = mx + c.",
+        "file": "dist/linear-graph.html",
+        "marker": "__WP_LINEAR_GRAPH_CONFIG__",
+        "objectName": "Slope",
+        "size": {
+          "width": 366,
+          "height": 340
+        },
+        "settings": [
+          {
+            "name": "slope",
+            "label": "Slope",
+            "type": "number",
+            "default": 1,
+            "min": -5,
+            "max": 5
+          },
+          {
+            "name": "intercept",
+            "label": "Crosses the y-axis at",
+            "type": "number",
+            "default": 1,
+            "min": -1000,
+            "max": 1000
+          }
+        ],
+        "sends": [
+          {
+            "name": "slope",
+            "type": "number",
+            "atStart": true,
+            "when": "The line changes",
+            "help": "The slope, m."
+          },
+          {
+            "name": "intercept",
+            "type": "number",
+            "atStart": true,
+            "when": "The line changes, just after slope",
+            "help": "Where the line crosses the y-axis, c."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_slope",
+            "type": "number",
+            "example": 2,
+            "does": "Change the slope",
+            "help": "From -5 to 5.",
+            "min": -5,
+            "max": 5
+          },
+          {
+            "name": "set_intercept",
+            "type": "number",
+            "example": -2,
+            "does": "Move the line up or down",
+            "help": "Where it crosses the y-axis."
+          }
+        ],
+        "example": {
+          "slope": 1,
+          "intercept": -2
+        }
+      }
+    },
+    {
+      "id": "number-line",
+      "title": "Number line",
+      "description": "Move a snapped point relative to fixed labelled values.",
+      "implementation": "Native web component",
+      "demo": "demo/number-line.html",
+      "assets": [
+        "src/number-line.js",
+        "dist/number-line.html"
+      ],
+      "appBuilderTemplate": "number-line",
+      "tutorialsLesson": "maths/number-7/comparing-integers",
+      "interface": {
+        "version": "0.10.0",
+        "label": "Number line",
+        "hint": "Move a point along a line you set up.",
+        "file": "dist/number-line.html",
+        "marker": "__WP_NUMBER_LINE_CONFIG__",
+        "objectName": "Line",
+        "size": {
+          "width": 366,
+          "height": 240
+        },
+        "settings": [
+          {
+            "name": "min",
+            "label": "Smallest number",
+            "type": "number",
+            "default": -10,
+            "min": -1000000,
+            "max": 1000000
+          },
+          {
+            "name": "max",
+            "label": "Largest number",
+            "type": "number",
+            "default": 10,
+            "min": -1000000,
+            "max": 1000000,
+            "moreThan": "min"
+          },
+          {
+            "name": "step",
+            "label": "Step",
+            "type": "number",
+            "default": 1,
+            "above": 0,
+            "max": 1000000
+          },
+          {
+            "name": "value",
+            "label": "Starts at",
+            "type": "number",
+            "default": 0,
+            "min": -1000000,
+            "max": 1000000
+          },
+          {
+            "name": "label",
+            "label": "Name of the moving point",
+            "type": "text",
+            "maxLength": 80,
+            "default": "P"
+          },
+          {
+            "name": "points",
+            "label": "Fixed points",
+            "type": "list",
+            "itemLabel": "point",
+            "min": 0,
+            "max": 8,
+            "default": [],
+            "fields": [
+              {
+                "name": "label",
+                "label": "Name",
+                "type": "text",
+                "maxLength": 80,
+                "default": "A"
+              },
+              {
+                "name": "value",
+                "label": "At",
+                "type": "number",
+                "default": 0,
+                "min": -1000000,
+                "max": 1000000
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "value",
+            "type": "number",
+            "atStart": true,
+            "when": "The point moves",
+            "help": "Where the moving point is."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_value",
+            "type": "number",
+            "example": 1,
+            "does": "Move the point",
+            "help": "Goes to the nearest step on the line."
+          }
+        ],
+        "example": {
+          "min": -6,
+          "max": 4,
+          "step": 1,
+          "value": 1,
+          "label": "P",
+          "points": [
+            {
+              "label": "A",
+              "value": -4
+            },
+            {
+              "label": "B",
+              "value": -1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "probability-trials",
+      "title": "Probability trials",
+      "description": "Choose a fair event, run trials and compare observed and theoretical probabilities.",
+      "implementation": "Native web component",
+      "demo": "demo/probability-trials.html",
+      "assets": [
+        "src/probability-trials.js",
+        "dist/probability-trials.html"
+      ],
+      "appBuilderTemplate": "probability-trials",
+      "tutorialsLesson": "maths/probability-7/many-trials",
+      "interface": {
+        "version": "0.10.0",
+        "label": "Probability trials",
+        "hint": "Run many trials and compare the results.",
+        "file": "dist/probability-trials.html",
+        "marker": "__WP_PROBABILITY_CONFIG__",
+        "objectName": "Trials",
+        "size": {
+          "width": 480,
+          "height": 650
+        },
+        "settings": [
+          {
+            "name": "outcomes",
+            "label": "Outcomes",
+            "type": "list",
+            "itemLabel": "outcome",
+            "min": 2,
+            "max": 12,
+            "default": [
+              {
+                "label": "Heads",
+                "counts": true
+              },
+              {
+                "label": "Tails",
+                "counts": false
+              }
+            ],
+            "help": "All equally likely. Tick the ones that count as event A.",
+            "fields": [
+              {
+                "name": "label",
+                "label": "Outcome",
+                "type": "text",
+                "maxLength": 40,
+                "unique": true,
+                "default": "New"
+              },
+              {
+                "name": "counts",
+                "label": "In event A",
+                "type": "yesno",
+                "default": false
+              }
+            ]
+          },
+          {
+            "name": "locked",
+            "label": "Keep event A fixed",
+            "type": "yesno",
+            "default": false,
+            "help": "People can run trials but not change which outcomes count."
+          }
+        ],
+        "sends": [
+          {
+            "name": "trials",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset",
+            "help": "How many trials so far."
+          },
+          {
+            "name": "successes",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset",
+            "help": "How many times event A happened."
+          },
+          {
+            "name": "probability",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset",
+            "help": "The theoretical probability of event A, from 0 to 1."
+          },
+          {
+            "name": "frequency",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset, after the other three",
+            "help": "The relative frequency so far, from 0 to 1. It is -1 before any trials."
+          }
+        ],
+        "actions": [
+          {
+            "name": "run",
+            "type": "number",
+            "whole": true,
+            "min": 1,
+            "max": 1000,
+            "example": 10,
+            "does": "Run some trials",
+            "help": "From 1 to 1,000 at a time."
+          },
+          {
+            "name": "reset",
+            "type": "true",
+            "example": true,
+            "does": "Start again",
+            "help": "Send true."
+          }
+        ],
+        "example": {
+          "outcomes": [
+            {
+              "label": "1",
+              "counts": false
+            },
+            {
+              "label": "2",
+              "counts": true
+            },
+            {
+              "label": "3",
+              "counts": false
+            },
+            {
+              "label": "4",
+              "counts": true
+            },
+            {
+              "label": "5",
+              "counts": false
+            },
+            {
+              "label": "6",
+              "counts": true
+            }
+          ],
+          "locked": false
+        }
+      }
+    },
+    {
+      "id": "sheet-grid",
+      "title": "Spreadsheet grid",
+      "description": "Edit cells and formulas, see errors and recalculate named values.",
+      "implementation": "Native web component and formula model",
+      "demo": "demo/sheet-grid.html",
+      "assets": [
+        "src/sheet-grid.js",
+        "src/sheet-model.js",
+        "dist/sheet-grid.html"
+      ],
+      "appBuilderTemplate": "materials-estimator",
+      "tutorialsLesson": "ict/data/a-formula-keeps-up",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Spreadsheet",
+        "hint": "A small sheet with formulas people can change.",
+        "file": "dist/sheet-grid.html",
+        "marker": "__WP_SHEET_CONFIG__",
+        "objectName": "Sheet",
+        "size": {
+          "width": 480,
+          "height": 400
+        },
+        "settings": [
+          {
+            "name": "lines",
+            "label": "Rows",
+            "type": "list",
+            "itemLabel": "row",
+            "min": 1,
+            "max": 30,
+            "default": [
+              {
+                "cells": "Item | Number | Cost each | Total"
+              },
+              {
+                "cells": "Paint | 3 | 24 | =B2*C2"
+              },
+              {
+                "cells": "Brushes | 4 | 6.5 | =B3*C3"
+              },
+              {
+                "cells": "Total | | | =SUM(D2:D3)"
+              }
+            ],
+            "help": "Put | between cells, or paste cells from a spreadsheet. A formula starts with =.",
+            "fields": [
+              {
+                "name": "cells",
+                "label": "Cells",
+                "type": "text",
+                "maxLength": 1500,
+                "default": "New | 1"
+              }
+            ]
+          },
+          {
+            "name": "change",
+            "label": "Cells people can change",
+            "type": "text",
+            "maxLength": 200,
+            "default": "B2:C3",
+            "optional": true,
+            "help": "Such as B2, or B2:C3. Leave it empty to lock them all."
+          },
+          {
+            "name": "answer",
+            "label": "Answer cell",
+            "type": "text",
+            "maxLength": 3,
+            "default": "D4",
+            "help": "The cell your app gets as answer."
+          }
+        ],
+        "sends": [
+          {
+            "name": "answer",
+            "type": "number",
+            "atStart": true,
+            "when": "A cell changes",
+            "help": "The answer cell as a number. It is 0 if that cell has words, an error or nothing."
+          },
+          {
+            "name": "answer_text",
+            "type": "string",
+            "atStart": true,
+            "when": "A cell changes, just after answer",
+            "help": "The answer cell as it looks on the sheet."
+          },
+          {
+            "name": "errors",
+            "type": "number",
+            "atStart": true,
+            "when": "A cell changes, after the other two",
+            "help": "How many cells have a formula that does not work."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_cell",
+            "type": "string",
+            "example": "B2 = 6",
+            "does": "Change a cell",
+            "help": "Only cells people can change. Write the cell, = and what to put in it."
+          },
+          {
+            "name": "reset",
+            "type": "true",
+            "example": true,
+            "does": "Put the sheet back as it was",
+            "help": "Send true."
+          }
+        ],
+        "example": {
+          "lines": [
+            {
+              "cells": "Item | Number | Cost each | Total"
+            },
+            {
+              "cells": "Paint | 3 | 24 | =B2*C2"
+            },
+            {
+              "cells": "Brushes | 4 | 6.5 | =B3*C3"
+            },
+            {
+              "cells": "Total | | | =SUM(D2:D3)"
+            }
+          ],
+          "change": "B2:C3",
+          "answer": "D4"
+        }
+      }
+    },
+    {
+      "id": "reading-analysis",
+      "title": "Reading evidence",
+      "description": "Choose the sentence that best supports a judgement.",
+      "implementation": "HAX Reading Analysis",
+      "demo": "demo/activity.html?type=reading",
+      "assets": [
+        "dist/reading-analysis.html"
+      ],
+      "appBuilderTemplate": "reading-analysis",
+      "tutorialsLesson": "english/persuade/judging-and-backing-up",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Reading evidence",
+        "hint": "Choose the sentence that best supports a claim.",
+        "file": "dist/reading-analysis.html",
+        "marker": "__WP_READING_CONFIG__",
+        "objectName": "Reading",
+        "size": {
+          "width": 560,
+          "height": 480
+        },
+        "settings": [
+          {
+            "name": "question",
+            "label": "Question",
+            "type": "text",
+            "maxLength": 400,
+            "default": "Which sentence best supports the claim that the garden saves water?",
+            "long": true
+          },
+          {
+            "name": "sentences",
+            "label": "Sentences",
+            "type": "list",
+            "itemLabel": "sentence",
+            "min": 2,
+            "max": 30,
+            "default": [
+              {
+                "text": "The garden has twelve planter boxes.",
+                "right": false
+              },
+              {
+                "text": "A drip system delivers water directly to the roots.",
+                "right": true
+              },
+              {
+                "text": "The path is made of gravel.",
+                "right": false
+              }
+            ],
+            "help": "One sentence in each row. Tick the one that is the best evidence.",
+            "fields": [
+              {
+                "name": "text",
+                "label": "Sentence",
+                "type": "text",
+                "maxLength": 600,
+                "default": "A new sentence.",
+                "long": true,
+                "unique": true
+              },
+              {
+                "name": "right",
+                "label": "Best evidence",
+                "type": "yesno",
+                "default": false,
+                "ticks": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "attempts",
+            "type": "number",
+            "atStart": false,
+            "when": "An answer is checked",
+            "help": "How many answers have been checked."
+          },
+          {
+            "name": "correct",
+            "type": "boolean",
+            "atStart": false,
+            "when": "An answer is checked, after attempts",
+            "help": "True when it was right."
+          },
+          {
+            "name": "result",
+            "type": "string",
+            "atStart": false,
+            "when": "An answer is checked, after the other two",
+            "help": "\"Correct\" or \"Try again\"."
+          }
+        ],
+        "actions": [
+          {
+            "name": "retry",
+            "type": "true",
+            "example": true,
+            "does": "Clear the answer to try again",
+            "help": "Send true. The number of attempts stays."
+          },
+          {
+            "name": "question",
+            "type": "string",
+            "example": "Which sentence is about water?",
+            "does": "Change the question",
+            "help": "The sentences and the answer stay the same."
+          }
+        ],
+        "example": {
+          "question": "Which sentence best supports the claim that the garden saves water?",
+          "sentences": [
+            {
+              "text": "The garden has twelve planter boxes.",
+              "right": false
+            },
+            {
+              "text": "A drip system delivers water directly to the roots.",
+              "right": true
+            },
+            {
+              "text": "The path is made of gravel.",
+              "right": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "image-dropzone",
+      "title": "Image labelling",
+      "description": "Assign labels to regions of a diagram and check the result.",
+      "implementation": "HAX Image Dropzone",
+      "demo": "demo/activity.html?type=labelling",
+      "assets": [
+        "dist/image-dropzone.html"
+      ],
+      "appBuilderTemplate": "lever-labelling",
+      "tutorialsLesson": "engineering/mechanisms/levers",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Image labelling",
+        "hint": "Put labels on the right parts of a picture.",
+        "file": "dist/image-dropzone.html",
+        "marker": "__WP_IMAGE_DROPZONE_CONFIG__",
+        "objectName": "Labels",
+        "size": {
+          "width": 560,
+          "height": 720
+        },
+        "settings": [
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "maxLength": 120,
+            "default": "A lever"
+          },
+          {
+            "name": "question",
+            "label": "Question",
+            "type": "text",
+            "maxLength": 400,
+            "default": "Label the effort, pivot and load on this lever.",
+            "long": true
+          },
+          {
+            "name": "picture",
+            "label": "Picture",
+            "type": "picture",
+            "optional": true,
+            "default": "",
+            "help": "Leave it empty for the example, a lever."
+          },
+          {
+            "name": "alt",
+            "label": "Picture in words",
+            "type": "text",
+            "maxLength": 1000,
+            "default": "A straight horizontal bar supported by a triangle near the middle. A downward arrow is on the left and a block on the right.",
+            "long": true,
+            "help": "For people who can’t see the picture. Don’t give the answers away."
+          },
+          {
+            "name": "labels",
+            "label": "Labels",
+            "type": "list",
+            "itemLabel": "label",
+            "min": 2,
+            "max": 16,
+            "default": [
+              {
+                "label": "Effort",
+                "zone": "Left arrow",
+                "x": 3,
+                "y": 5,
+                "width": 31,
+                "height": 37
+              },
+              {
+                "label": "Pivot",
+                "zone": "Triangle support",
+                "x": 33,
+                "y": 56,
+                "width": 34,
+                "height": 39
+              },
+              {
+                "label": "Load",
+                "zone": "Right block",
+                "x": 66,
+                "y": 5,
+                "width": 31,
+                "height": 37
+              },
+              {
+                "label": "Wheel",
+                "zone": "",
+                "x": 10,
+                "y": 10,
+                "width": 30,
+                "height": 30
+              }
+            ],
+            "help": "Where each label goes, in percent of the picture. For an extra label that goes nowhere, leave Place in words empty.",
+            "fields": [
+              {
+                "name": "label",
+                "label": "Label",
+                "type": "text",
+                "maxLength": 120,
+                "default": "New label",
+                "unique": true
+              },
+              {
+                "name": "zone",
+                "label": "Place in words",
+                "type": "text",
+                "maxLength": 120,
+                "default": "New place",
+                "optional": true
+              },
+              {
+                "name": "x",
+                "label": "From the left",
+                "type": "number",
+                "default": 10,
+                "min": 0,
+                "max": 99
+              },
+              {
+                "name": "y",
+                "label": "From the top",
+                "type": "number",
+                "default": 10,
+                "min": 0,
+                "max": 99
+              },
+              {
+                "name": "width",
+                "label": "Width",
+                "type": "number",
+                "default": 30,
+                "min": 1,
+                "max": 100
+              },
+              {
+                "name": "height",
+                "label": "Height",
+                "type": "number",
+                "default": 30,
+                "min": 1,
+                "max": 100
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "attempts",
+            "type": "number",
+            "atStart": false,
+            "when": "An answer is checked",
+            "help": "How many answers have been checked."
+          },
+          {
+            "name": "correct",
+            "type": "boolean",
+            "atStart": false,
+            "when": "An answer is checked, after attempts",
+            "help": "True when it was right."
+          },
+          {
+            "name": "result",
+            "type": "string",
+            "atStart": false,
+            "when": "An answer is checked, after the other two",
+            "help": "\"Correct\" or \"Try again\"."
+          }
+        ],
+        "actions": [
+          {
+            "name": "retry",
+            "type": "true",
+            "example": true,
+            "does": "Clear the answer to try again",
+            "help": "Send true. The number of attempts stays."
+          }
+        ],
+        "example": {
+          "title": "A lever",
+          "question": "Label the effort, pivot and load on this lever.",
+          "picture": "",
+          "alt": "A straight horizontal bar supported by a triangle near the middle. A downward arrow is on the left and a block on the right.",
+          "labels": [
+            {
+              "label": "Effort",
+              "zone": "Left arrow",
+              "x": 3,
+              "y": 5,
+              "width": 31,
+              "height": 37
+            },
+            {
+              "label": "Pivot",
+              "zone": "Triangle support",
+              "x": 33,
+              "y": 56,
+              "width": 34,
+              "height": 39
+            },
+            {
+              "label": "Load",
+              "zone": "Right block",
+              "x": 66,
+              "y": 5,
+              "width": 31,
+              "height": 37
+            },
+            {
+              "label": "Wheel",
+              "zone": "",
+              "x": 10,
+              "y": 10,
+              "width": 30,
+              "height": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "compare-image",
+      "title": "Image comparison",
+      "description": "Reveal changes between two aligned images with a slider.",
+      "implementation": "HAX a11y-compare-image",
+      "demo": "demo/activity.html?type=comparison",
+      "assets": [
+        "dist/compare-image.html"
+      ],
+      "appBuilderTemplate": "image-comparison",
+      "tutorialsLesson": "geography/water-7/water-changes-land",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Before and after",
+        "hint": "Slide between two pictures of the same thing.",
+        "file": "dist/compare-image.html",
+        "marker": "__WP_COMPARE_CONFIG__",
+        "objectName": "Compare",
+        "size": {
+          "width": 560,
+          "height": 560
+        },
+        "settings": [
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "maxLength": 400,
+            "default": "Kerrin catchment"
+          },
+          {
+            "name": "description",
+            "label": "Description",
+            "type": "text",
+            "maxLength": 400,
+            "default": "Compare the same made-up slope and lake before and after a storm. The diagrams show change, not actual amounts.",
+            "long": true
+          },
+          {
+            "name": "before",
+            "label": "Before picture",
+            "type": "picture",
+            "optional": true,
+            "default": "",
+            "help": "Leave both pictures empty for the example. Use two the same size."
+          },
+          {
+            "name": "beforeAlt",
+            "label": "Before in words",
+            "type": "text",
+            "maxLength": 240,
+            "default": "The bare slope is smooth and the lake entrance has no sediment fan.",
+            "long": true
+          },
+          {
+            "name": "after",
+            "label": "After picture",
+            "type": "picture",
+            "optional": true,
+            "default": "",
+            "help": "The same view, later."
+          },
+          {
+            "name": "afterAlt",
+            "label": "After in words",
+            "type": "text",
+            "maxLength": 240,
+            "default": "A small gully cuts into the slope, and a brown sediment fan has formed at the lake entrance.",
+            "long": true
+          },
+          {
+            "name": "position",
+            "label": "Starts at",
+            "type": "number",
+            "default": 50,
+            "min": 0,
+            "max": 100,
+            "whole": true,
+            "help": "0 is all before and 100 is all after."
+          },
+          {
+            "name": "fade",
+            "label": "Fade instead of slide",
+            "type": "yesno",
+            "default": false
+          }
+        ],
+        "sends": [
+          {
+            "name": "position",
+            "type": "number",
+            "atStart": true,
+            "when": "The slider moves",
+            "help": "How far along it is, from 0 (before) to 100 (after)."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_position",
+            "type": "number",
+            "example": 100,
+            "does": "Move the slider",
+            "help": "From 0 (before) to 100 (after).",
+            "min": 0,
+            "max": 100
+          }
+        ],
+        "example": {
+          "title": "Kerrin catchment",
+          "description": "Compare the same made-up slope and lake before and after a storm. The diagrams show change, not actual amounts.",
+          "before": "",
+          "beforeAlt": "The bare slope is smooth and the lake entrance has no sediment fan.",
+          "after": "",
+          "afterAlt": "A small gully cuts into the slope, and a brown sediment fan has formed at the lake entrance.",
+          "position": 50,
+          "fade": false
+        }
+      }
+    },
+    {
+      "id": "timeline",
+      "title": "Chronological explorer",
+      "description": "Explore ordered dated events without implying proportional time gaps.",
+      "implementation": "Native web component",
+      "demo": "demo/timeline.html",
+      "assets": [
+        "src/timeline.js",
+        "dist/timeline.html"
+      ],
+      "appBuilderTemplate": "chronological-explorer",
+      "tutorialsLesson": "history/time-7/dates-and-timelines",
+      "interface": {
+        "version": "0.10.0",
+        "label": "Timeline",
+        "hint": "Step through events in date order.",
+        "file": "dist/timeline.html",
+        "marker": "__WP_TIMELINE_CONFIG__",
+        "objectName": "Timeline",
+        "size": {
+          "width": 480,
+          "height": 440
+        },
+        "settings": [
+          {
+            "name": "events",
+            "label": "Events",
+            "type": "list",
+            "itemLabel": "event",
+            "min": 2,
+            "max": 12,
+            "default": [
+              {
+                "date": "First date",
+                "heading": "First event",
+                "detail": "What happened."
+              },
+              {
+                "date": "Second date",
+                "heading": "Second event",
+                "detail": "What happened next."
+              }
+            ],
+            "help": "Put them in date order. The dates are words, so 300 BCE works.",
+            "fields": [
+              {
+                "name": "date",
+                "label": "Date",
+                "type": "text",
+                "maxLength": 60,
+                "default": "Date"
+              },
+              {
+                "name": "heading",
+                "label": "Heading",
+                "type": "text",
+                "maxLength": 120,
+                "default": "New event"
+              },
+              {
+                "name": "detail",
+                "label": "Detail",
+                "type": "text",
+                "maxLength": 1200,
+                "long": true,
+                "default": "What happened."
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "event_index",
+            "type": "number",
+            "atStart": true,
+            "when": "An event is chosen",
+            "help": "Which event is showing, counting from 0."
+          },
+          {
+            "name": "event_count",
+            "type": "number",
+            "atStart": true,
+            "when": "An event is chosen, just after event_index",
+            "help": "How many events there are."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_index",
+            "type": "number",
+            "whole": true,
+            "example": 0,
+            "does": "Show an event",
+            "help": "Counts from 0. A number with no event is ignored."
+          }
+        ],
+        "example": {
+          "events": [
+            {
+              "date": "300 BCE",
+              "heading": "Well built",
+              "detail": "A record describes the first public well."
+            },
+            {
+              "date": "120 BCE",
+              "heading": "Market opened",
+              "detail": "Traders begin selling goods in the town square."
+            },
+            {
+              "date": "80 CE",
+              "heading": "Bridge opened",
+              "detail": "A bridge connects the town to its neighbours."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "identify-hotspots",
+      "title": "Image hotspots",
+      "description": "Locate target regions on an image using clicks, taps or keyboard probes.",
+      "implementation": "HAX Identify Hotspots",
+      "demo": "demo/activity.html?type=hotspots",
+      "assets": [
+        "dist/identify-hotspots.html"
+      ],
+      "appBuilderTemplate": "image-hotspots",
+      "tutorialsLesson": "engineering/circuits/loop",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Image hotspots",
+        "hint": "Find the right places on a picture.",
+        "file": "dist/identify-hotspots.html",
+        "marker": "__WP_IDENTIFY_HOTSPOTS_CONFIG__",
+        "objectName": "Hotspots",
+        "size": {
+          "width": 560,
+          "height": 700
+        },
+        "settings": [
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "maxLength": 120,
+            "default": "Switch symbols"
+          },
+          {
+            "name": "question",
+            "label": "Question",
+            "type": "text",
+            "maxLength": 400,
+            "default": "Find both open switches. Look for a gap between the contacts.",
+            "long": true
+          },
+          {
+            "name": "picture",
+            "label": "Picture",
+            "type": "picture",
+            "optional": true,
+            "default": "",
+            "help": "Leave it empty for the example, four switches."
+          },
+          {
+            "name": "alt",
+            "label": "Picture in words",
+            "type": "text",
+            "maxLength": 1000,
+            "default": "Four switch symbols arranged in a grid. A, top left, has a raised arm; B, top right, has a straight joined arm; C, bottom left, has a straight joined arm; D, bottom right, has a raised arm.",
+            "long": true,
+            "help": "For people who can’t see the picture."
+          },
+          {
+            "name": "maxMisses",
+            "label": "Misses allowed",
+            "type": "number",
+            "default": 2,
+            "min": 1,
+            "max": 10,
+            "whole": true,
+            "help": "After this many, the attempt is over."
+          },
+          {
+            "name": "regions",
+            "label": "Spots",
+            "type": "list",
+            "itemLabel": "spot",
+            "min": 1,
+            "max": 16,
+            "default": [
+              {
+                "label": "Switch A",
+                "correct": true,
+                "x": 4,
+                "y": 6,
+                "width": 44,
+                "height": 40
+              },
+              {
+                "label": "Switch B",
+                "correct": false,
+                "x": 52,
+                "y": 6,
+                "width": 44,
+                "height": 40
+              },
+              {
+                "label": "Switch C",
+                "correct": false,
+                "x": 4,
+                "y": 53,
+                "width": 44,
+                "height": 40
+              },
+              {
+                "label": "Switch D",
+                "correct": true,
+                "x": 52,
+                "y": 53,
+                "width": 44,
+                "height": 40
+              }
+            ],
+            "help": "Where each spot is, in percent of the picture. Tick the right ones.",
+            "fields": [
+              {
+                "name": "label",
+                "label": "Name",
+                "type": "text",
+                "maxLength": 120,
+                "default": "New spot",
+                "unique": true
+              },
+              {
+                "name": "correct",
+                "label": "Right",
+                "type": "yesno",
+                "default": false,
+                "ticks": [
+                  1,
+                  16
+                ]
+              },
+              {
+                "name": "x",
+                "label": "From the left",
+                "type": "number",
+                "default": 10,
+                "min": 0,
+                "max": 99
+              },
+              {
+                "name": "y",
+                "label": "From the top",
+                "type": "number",
+                "default": 10,
+                "min": 0,
+                "max": 99
+              },
+              {
+                "name": "width",
+                "label": "Width",
+                "type": "number",
+                "default": 30,
+                "min": 1,
+                "max": 100
+              },
+              {
+                "name": "height",
+                "label": "Height",
+                "type": "number",
+                "default": 30,
+                "min": 1,
+                "max": 100
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "attempts",
+            "type": "number",
+            "atStart": false,
+            "when": "An answer is checked",
+            "help": "How many answers have been checked."
+          },
+          {
+            "name": "correct",
+            "type": "boolean",
+            "atStart": false,
+            "when": "An answer is checked, after attempts",
+            "help": "True when it was right."
+          },
+          {
+            "name": "result",
+            "type": "string",
+            "atStart": false,
+            "when": "An answer is checked, after the other two",
+            "help": "\"Correct\" or \"Try again\"."
+          }
+        ],
+        "actions": [
+          {
+            "name": "retry",
+            "type": "true",
+            "example": true,
+            "does": "Clear the answer to try again",
+            "help": "Send true. The number of attempts stays."
+          }
+        ],
+        "example": {
+          "title": "Switch symbols",
+          "question": "Find both open switches. Look for a gap between the contacts.",
+          "picture": "",
+          "alt": "Four switch symbols arranged in a grid. A, top left, has a raised arm; B, top right, has a straight joined arm; C, bottom left, has a straight joined arm; D, bottom right, has a raised arm.",
+          "maxMisses": 2,
+          "regions": [
+            {
+              "label": "Switch A",
+              "correct": true,
+              "x": 4,
+              "y": 6,
+              "width": 44,
+              "height": 40
+            },
+            {
+              "label": "Switch B",
+              "correct": false,
+              "x": 52,
+              "y": 6,
+              "width": 44,
+              "height": 40
+            },
+            {
+              "label": "Switch C",
+              "correct": false,
+              "x": 4,
+              "y": 53,
+              "width": 44,
+              "height": 40
+            },
+            {
+              "label": "Switch D",
+              "correct": true,
+              "x": 52,
+              "y": 53,
+              "width": 44,
+              "height": 40
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "text-identification",
+      "title": "Text identification",
+      "description": "Select authored words, code tokens or worked-solution lines.",
+      "implementation": "Native web component",
+      "demo": "demo/text-identification.html",
+      "assets": [
+        "src/text-identification.js",
+        "dist/text-identification.html"
+      ],
+      "appBuilderTemplate": "text-identification",
+      "tutorialsLesson": "maths/algebra-8/expanding",
+      "interface": {
+        "version": "0.11.0",
+        "label": "Text identification",
+        "hint": "Choose the right words, lines or bits of code.",
+        "file": "dist/text-identification.html",
+        "marker": "__WP_TEXT_IDENTIFICATION_CONFIG__",
+        "objectName": "Words",
+        "size": {
+          "width": 480,
+          "height": 400
+        },
+        "settings": [
+          {
+            "name": "question",
+            "label": "Question",
+            "type": "text",
+            "maxLength": 400,
+            "default": "Choose every variable name in this Python code.",
+            "long": true
+          },
+          {
+            "name": "passage",
+            "label": "Text",
+            "type": "text",
+            "maxLength": 6000,
+            "default": "[[score|right]] = [[0]]\n[[score|right]] = [[score|right]] + [[1]]\n[[print]]([[score|right]])",
+            "long": true,
+            "help": "Put [[ ]] around each part people can choose, and |right in the right ones: [[score|right]]."
+          },
+          {
+            "name": "hint",
+            "label": "If wrong",
+            "type": "text",
+            "maxLength": 800,
+            "default": "Look for the names that hold values, rather than the function name or literal numbers.",
+            "long": true,
+            "optional": true,
+            "help": "What it says after a wrong answer."
+          },
+          {
+            "name": "explain",
+            "label": "If right",
+            "type": "text",
+            "maxLength": 800,
+            "default": "Correct. score is the variable, 0 and 1 are literal numbers, and print is a built-in function.",
+            "long": true,
+            "optional": true,
+            "help": "What it says after a right answer."
+          },
+          {
+            "name": "code",
+            "label": "Show it as code",
+            "type": "yesno",
+            "default": true
+          }
+        ],
+        "sends": [
+          {
+            "name": "attempts",
+            "type": "number",
+            "atStart": false,
+            "when": "An answer is checked",
+            "help": "How many answers have been checked."
+          },
+          {
+            "name": "correct",
+            "type": "boolean",
+            "atStart": false,
+            "when": "An answer is checked, after attempts",
+            "help": "True when it was right."
+          },
+          {
+            "name": "result",
+            "type": "string",
+            "atStart": false,
+            "when": "An answer is checked, after the other two",
+            "help": "\"Correct\" or \"Try again\"."
+          }
+        ],
+        "actions": [
+          {
+            "name": "retry",
+            "type": "true",
+            "example": true,
+            "does": "Clear the answer to try again",
+            "help": "Send true. The number of attempts stays."
+          }
+        ],
+        "example": {
+          "question": "Choose every variable name in this Python code.",
+          "passage": "[[score|right]] = [[0]]\n[[score|right]] = [[score|right]] + [[1]]\n[[print]]([[score|right]])",
+          "code": true,
+          "hint": "Look for the names that hold values, rather than the function name or literal numbers.",
+          "explain": "Correct. score is the variable, 0 and 1 are literal numbers, and print is a built-in function."
+        }
+      }
+    },
+    {
+      "id": "viewer-3d",
+      "title": "3D viewer",
+      "description": "Turn, zoom and choose the parts of a 3D model, made from simple shapes or a GLB file.",
+      "implementation": "Three.js",
+      "demo": "demo/viewer-3d.html",
+      "assets": [
+        "src/viewer-3d.js",
+        "src/viewer-3d-model.js",
+        "dist/viewer-3d.html"
+      ],
+      "stage": "prototype",
+      "appBuilderTemplate": null,
+      "tutorialsLesson": null,
+      "interface": {
+        "version": "0.11.0",
+        "label": "3D viewer",
+        "hint": "Turn a 3D model around and choose its parts.",
+        "file": "dist/viewer-3d.html",
+        "marker": "__WP_VIEWER_3D_CONFIG__",
+        "objectName": "Model",
+        "size": {
+          "width": 480,
+          "height": 460
+        },
+        "settings": [
+          {
+            "name": "title",
+            "label": "Title",
+            "type": "text",
+            "maxLength": 120,
+            "default": "A chair",
+            "help": "Read out to people who can’t see it."
+          },
+          {
+            "name": "model",
+            "label": "Model file",
+            "type": "model",
+            "optional": true,
+            "default": "",
+            "help": "A .glb file. Leave it empty to make the model from the parts below."
+          },
+          {
+            "name": "parts",
+            "label": "Parts",
+            "type": "list",
+            "itemLabel": "part",
+            "min": 0,
+            "max": 60,
+            "default": [
+              {
+                "name": "Seat",
+                "shape": "box",
+                "width": 4.4,
+                "height": 0.5,
+                "depth": 4.4,
+                "across": 0,
+                "up": 3.5,
+                "forward": 0,
+                "colour": "#2563eb",
+                "turn": 0,
+                "tilt": 0,
+                "about": "The part you sit on."
+              },
+              {
+                "name": "Back",
+                "shape": "box",
+                "width": 4.4,
+                "height": 4.2,
+                "depth": 0.4,
+                "across": 0,
+                "up": 4,
+                "forward": -2,
+                "colour": "#2563eb",
+                "turn": 0,
+                "tilt": 0,
+                "about": "Holds you up when you lean back."
+              },
+              {
+                "name": "Front left leg",
+                "shape": "cylinder",
+                "width": 0.45,
+                "height": 3.5,
+                "depth": 0.45,
+                "across": -1.8,
+                "up": 0,
+                "forward": 1.8,
+                "colour": "#b45309",
+                "turn": 0,
+                "tilt": 0,
+                "about": ""
+              },
+              {
+                "name": "Front right leg",
+                "shape": "cylinder",
+                "width": 0.45,
+                "height": 3.5,
+                "depth": 0.45,
+                "across": 1.8,
+                "up": 0,
+                "forward": 1.8,
+                "colour": "#b45309",
+                "turn": 0,
+                "tilt": 0,
+                "about": ""
+              },
+              {
+                "name": "Back left leg",
+                "shape": "cylinder",
+                "width": 0.45,
+                "height": 3.5,
+                "depth": 0.45,
+                "across": -1.8,
+                "up": 0,
+                "forward": -1.8,
+                "colour": "#b45309",
+                "turn": 0,
+                "tilt": 0,
+                "about": ""
+              },
+              {
+                "name": "Back right leg",
+                "shape": "cylinder",
+                "width": 0.45,
+                "height": 3.5,
+                "depth": 0.45,
+                "across": 1.8,
+                "up": 0,
+                "forward": -1.8,
+                "colour": "#b45309",
+                "turn": 0,
+                "tilt": 0,
+                "about": ""
+              }
+            ],
+            "help": "Used when there’s no model file. Up is the height of the underside, so 0 stands on the ground.",
+            "fields": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text",
+                "maxLength": 60,
+                "default": "New part",
+                "unique": true
+              },
+              {
+                "name": "shape",
+                "label": "Shape",
+                "type": "choice",
+                "options": [
+                  "box",
+                  "ball",
+                  "cylinder",
+                  "cone"
+                ],
+                "default": "box"
+              },
+              {
+                "name": "width",
+                "label": "Width",
+                "type": "number",
+                "default": 1,
+                "above": 0,
+                "max": 10000
+              },
+              {
+                "name": "height",
+                "label": "Height",
+                "type": "number",
+                "default": 1,
+                "above": 0,
+                "max": 10000
+              },
+              {
+                "name": "depth",
+                "label": "Depth",
+                "type": "number",
+                "default": 1,
+                "above": 0,
+                "max": 10000
+              },
+              {
+                "name": "across",
+                "label": "Across",
+                "type": "number",
+                "default": 0,
+                "min": -10000,
+                "max": 10000
+              },
+              {
+                "name": "up",
+                "label": "Up",
+                "type": "number",
+                "default": 0,
+                "min": -10000,
+                "max": 10000
+              },
+              {
+                "name": "forward",
+                "label": "Forward",
+                "type": "number",
+                "default": 0,
+                "min": -10000,
+                "max": 10000
+              },
+              {
+                "name": "colour",
+                "label": "Colour",
+                "type": "colour",
+                "default": "#2563eb"
+              },
+              {
+                "name": "turn",
+                "label": "Turn",
+                "type": "number",
+                "default": 0,
+                "min": -360,
+                "max": 360,
+                "quiet": true
+              },
+              {
+                "name": "tilt",
+                "label": "Tilt",
+                "type": "number",
+                "default": 0,
+                "min": -360,
+                "max": 360,
+                "quiet": true
+              },
+              {
+                "name": "about",
+                "label": "About it",
+                "type": "text",
+                "maxLength": 300,
+                "default": "",
+                "optional": true,
+                "quiet": true
+              }
+            ]
+          },
+          {
+            "name": "background",
+            "label": "Background colour",
+            "type": "colour",
+            "default": "#eef3f9"
+          },
+          {
+            "name": "controls",
+            "label": "Show the part list and view buttons",
+            "type": "yesno",
+            "default": true
+          },
+          {
+            "name": "spin",
+            "label": "Turn slowly by itself",
+            "type": "yesno",
+            "default": false,
+            "help": "It stops when someone uses it."
+          }
+        ],
+        "sends": [
+          {
+            "name": "part",
+            "type": "string",
+            "atStart": true,
+            "when": "A part is chosen",
+            "help": "The name of the chosen part, or \"\" when nothing is chosen."
+          },
+          {
+            "name": "view",
+            "type": "string",
+            "atStart": true,
+            "when": "A view is chosen",
+            "help": "start, front, back, left, right or top."
+          }
+        ],
+        "actions": [
+          {
+            "name": "choose_part",
+            "type": "string",
+            "example": "Seat",
+            "does": "Choose a part",
+            "help": "Its name, or \"\" for none."
+          },
+          {
+            "name": "set_view",
+            "type": "string",
+            "example": "front",
+            "does": "Look from one side",
+            "help": "start, front, back, left, right or top."
+          },
+          {
+            "name": "colour_part",
+            "type": "string",
+            "example": "Seat = red",
+            "does": "Change the colour of a part",
+            "help": "Its name, = and a colour, such as red or #dc2626."
+          },
+          {
+            "name": "hide_part",
+            "type": "string",
+            "example": "Back",
+            "does": "Hide a part",
+            "help": "Its name."
+          },
+          {
+            "name": "show_part",
+            "type": "string",
+            "example": "Back",
+            "does": "Show a hidden part",
+            "help": "Its name."
+          }
+        ],
+        "example": {
+          "title": "A chair",
+          "model": "",
+          "parts": [
+            {
+              "name": "Seat",
+              "shape": "box",
+              "width": 4.4,
+              "height": 0.5,
+              "depth": 4.4,
+              "across": 0,
+              "up": 3.5,
+              "forward": 0,
+              "colour": "#2563eb",
+              "turn": 0,
+              "tilt": 0,
+              "about": "The part you sit on."
+            },
+            {
+              "name": "Back",
+              "shape": "box",
+              "width": 4.4,
+              "height": 4.2,
+              "depth": 0.4,
+              "across": 0,
+              "up": 4,
+              "forward": -2,
+              "colour": "#2563eb",
+              "turn": 0,
+              "tilt": 0,
+              "about": "Holds you up when you lean back."
+            },
+            {
+              "name": "Front left leg",
+              "shape": "cylinder",
+              "width": 0.45,
+              "height": 3.5,
+              "depth": 0.45,
+              "across": -1.8,
+              "up": 0,
+              "forward": 1.8,
+              "colour": "#b45309",
+              "turn": 0,
+              "tilt": 0,
+              "about": ""
+            },
+            {
+              "name": "Front right leg",
+              "shape": "cylinder",
+              "width": 0.45,
+              "height": 3.5,
+              "depth": 0.45,
+              "across": 1.8,
+              "up": 0,
+              "forward": 1.8,
+              "colour": "#b45309",
+              "turn": 0,
+              "tilt": 0,
+              "about": ""
+            },
+            {
+              "name": "Back left leg",
+              "shape": "cylinder",
+              "width": 0.45,
+              "height": 3.5,
+              "depth": 0.45,
+              "across": -1.8,
+              "up": 0,
+              "forward": -1.8,
+              "colour": "#b45309",
+              "turn": 0,
+              "tilt": 0,
+              "about": ""
+            },
+            {
+              "name": "Back right leg",
+              "shape": "cylinder",
+              "width": 0.45,
+              "height": 3.5,
+              "depth": 0.45,
+              "across": 1.8,
+              "up": 0,
+              "forward": -1.8,
+              "colour": "#b45309",
+              "turn": 0,
+              "tilt": 0,
+              "about": ""
+            }
+          ],
+          "background": "#eef3f9",
+          "controls": true,
+          "spin": false
+        }
+      }
+    }
+  ]
+}
