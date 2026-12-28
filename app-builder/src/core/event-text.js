@@ -250,8 +250,8 @@ function objectLines(o, screen, project) {
       ...copies.flatMap((inst) => lines(inst, 'copy', '  ', '    ')),
     ];
   }
-  // a Code box's code goes on lines of its own, as a code part's does (code-parts.js reads both)
-  const code = o.kind === 'codebox' && first?.text ? codeBoxLines(first.text, first.language) : null;
+  // a Code box's code, or Formatted text's words, go on lines of its own, as a code part's does (code-parts.js reads both)
+  const code = (o.kind === 'codebox' || o.kind === 'formatted') && first?.text ? codeBoxLines(first.text, o.kind === 'codebox' ? first.language : '') : null;
   const out = [`- ${instanceWords(o, (code ? { ...first, text: '' } : first) || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen, project.screens)}`, ...(code || [])];
   for (const b of o.behaviours || []) out.push(`  - ${behaviourText(b)}`);
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);

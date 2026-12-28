@@ -135,7 +135,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `scanned` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -401,6 +401,16 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
 - **`\n` starts a new line** in a message.
 
+## Printing a page (App Builder, from 2.57.0)
+```text
+## PrintButton clicked
+- Print LinesTable: title = "Tax invoice {number}", from = businessDetails, to = "{customer}\n{address}", date = asDate(today()), money = "each, cost", totals = "GST: {asMoney(gst)}\nTotal: {asMoney(total)}", note = "Please pay within 14 days"
+```
+
+- **`Print songs` is every row of the table, and `Print SongTable` is the rows that object is showing,** after its filters. With nothing after it, either is a plain table.
+- **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
+- **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
+
 ## Money and dates in words (from App Builder 2.56.0)
 **`asMoney(total)` is `$739.20` and `asDate(today())` is `5 January 2027`.** They make text to show, so the table keeps the plain number and the `2027-01-05` date, which still add up and sort. Another money sign goes second, `asMoney(total, "€")`, and `asDate(date, "short")` is `5 Jan`. The names start with `as` because apps often have a variable called `money` or `date`. Our own.
 
@@ -443,6 +453,44 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **Tapping a map is `clicked`, as on anything else,** and `clickedLat` and `clickedLon` say where. There's no word of its own for it.
 - **What's said goes in a box,** as if it had been typed, so `NotesInput.text changed` runs and nothing new is needed to read it.
 - **When something can't be done** (no permission, no internet, a browser that can't), the app says so itself.
+
+## Calendar, formatted text and codes (App Builder, from 2.58.0)
+`````text
+- BookingsCalendar: calendar; shows: bookings; dateField: "start"; endField: "end"; timeField: "time"; titleField: "what"; colourField: "status"; view: "week"; rowField: "person"
+
+## BookingsCalendar.item clicked
+- Note.text = BookingsCalendar.clickedItem.what
+
+## BookingsCalendar.day clicked
+- DateInput.text = BookingsCalendar.clickedDate
+
+## TodayButton clicked
+- BookingsCalendar.date = today()
+- BookingsCalendar.view = "month"
+
+- HelpText: formatted text; x: 24; y: 80; width: 342; height: 300
+
+  ~~~
+  # Opening hours
+  - **Monday** to Friday, 9 to 5
+  - [Book a visit](Bookings)
+  ~~~
+
+- ItemCode: QR code "{row.code}"
+- StockScanner: scanner
+
+## StockScanner scanned
+- code = StockScanner.code
+`````
+
+- **A calendar is another way to show a table,** so it has `shows`, `titleField` and `colourField`, and `Filter`, as Cards and a chart do. There's nothing to say about months, weeks or how long a month is.
+- **`day clicked` is a tap on a day, `item clicked` is a tap on something in it.** They're apart because they nearly always do different things: add one, and open one. `clickedDate` is written as `today()` is, so it goes straight in a date box or a table.
+- **`rowField` makes a week into a roster:** a row for each person, room or van, and a column for each day. `clickedRow` is whose row was tapped.
+- **`colourField` can be any column.** Colours are used as they are. Other words, such as a status or a name, get a colour each and a key.
+- **Formatted text is written on lines of its own,** between `~~~` and `~~~`, as code is, so it can be read. Its marks are Markdown's, which people and AIs know already. `HelpText.text = article.words` changes it, as with any words.
+- **A link is a web address, an email address, or one of the app's screens by name.** So a page of help can lead into the app with no event.
+- **`scanned` is one trigger for every kind of code,** a QR code or the barcode on a packet. `StockScanner.code` is what it said. Which kind it was isn't something an app needs to decide on.
+- **Turned down:** HTML in formatted text, as it could put anything on the page, and `Start scanning` as a command, as the person has to tap to allow the camera anyway.
 
 ## Ready-made parts (App Builder, from 2.41.0)
 A ready-made part, such as a number line, a spreadsheet or a 3D viewer, is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.

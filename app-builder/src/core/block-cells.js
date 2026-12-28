@@ -34,6 +34,8 @@ const CELLS = {
   isOn: ['{target}', 'is {state}'],
   isPlaying: ['{target}', 'is playing'],
   onEnded: ['{target}', 'finishes playing'],
+  onDayClicked: ['{target}', 'a day is clicked'],
+  onScanned: ['{target}', 'scans a code'],
   onItemClicked: ['{target}', 'an item is clicked'],
   compareInst: ['{target}', '{var} {op} {value}'],
   compareVar: ['{var}', '{op} {value}'],
@@ -78,6 +80,8 @@ const CELLS = {
   setGridRows: ['{target}', 'Show {rows}'],
   setChoice: ['{target}', 'Set choice to {value}'],
   setTicked: ['{target}', 'Set what’s ticked to {value}'],
+  setCalendarDate: ['{target}', 'Show {value}'],
+  setCalendarView: ['{target}', 'Show as a {value}'],
   setTab: ['{target}', 'Switch to tab {value}'],
   setVisible: ['{target}', '{visible}'],
   setEnabled: ['{target}', '{enabled}'],
@@ -134,7 +138,8 @@ const CELLS = {
   importPictures: ['{table}', 'Add chosen pictures: {values}'],
   exportPictures: ['{table}', 'Download its pictures {options}'],
   exportCsv: ['{table}', 'Download as CSV'],
-  printTable: ['{table}', 'Print'],
+  printTable: ['{table}', 'Print {options}'],
+  printShown: ['{target}', 'Print its rows {options}'],
   callFunction: ['{fn}', 'Call {args}'],
 
   // not about one thing: the section, then the label without it

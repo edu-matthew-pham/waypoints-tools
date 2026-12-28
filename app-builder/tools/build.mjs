@@ -126,6 +126,14 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   console.log(`app-player.js: ${(js.length / 1024).toFixed(0)} KB`);
 }
 
+// The Scanner's reader (src/scan-worker.js), on its own: only an app with a Scanner fetches it. ZXing for JavaScript is MIT.
+{
+  const out = await build({ entryPoints: [fileURLToPath(new URL('src/scan-worker.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+  const js = `/* Reads QR codes and barcodes for App Builder's Scanner. Built from app-builder/src/scan-worker.js by tools/build.mjs.\n   ZXing for JavaScript (github.com/zxing-js/library):\n${readFileSync(new URL('node_modules/@zxing/library/LICENSE', here), 'utf8').replace(/\*\//g, '* /')}\n*/\n` + out.outputFiles[0].text;
+  writeFileSync(new URL('scanner/1/reader.js', here), js);
+  console.log(`scanner/1/reader.js: ${(js.length / 1024).toFixed(0)} KB`);
+}
+
 // Portable CLI checker (checker.mjs): zero-dependency Node 20+ bundle so coding agents or sandboxed LLMs
 // can validate and simulate Event Text before handing it back to App Builder (ROADMAP §9 step 3, §17).
 const checkerOut = await build({ entryPoints: [fileURLToPath(new URL('tools/check-app.mjs', here))], bundle: true, minify: true, platform: 'node', format: 'esm', write: false, target: 'node20', legalComments: 'none' });

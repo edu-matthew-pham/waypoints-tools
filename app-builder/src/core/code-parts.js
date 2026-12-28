@@ -116,7 +116,7 @@ function fenced(code, lang) {
 export const codeLines = ({ name, lang, code }) => [`# Code ${name}`, '', ...fenced(code, lang)];
 // a Code box's code, under its own line:  - AnswerBox: code box; x: 20; ...; checks: tests
 export const codeBoxLines = (code, lang) => ['', ...fenced(code, lang).map((l) => l && '  ' + l), ''];
-const FENCE = /^(\s*)(~{3,}|`{3,})\s*([\w+-]*)\s*$/, BOX = /^(\s*-\s*\w+\s*:\s*code box)(?!\s*["“])(\s*(?:;.*)?)$/i;
+const FENCE = /^(\s*)(~{3,}|`{3,})\s*([\w+-]*)\s*$/, BOX = /^(\s*-\s*\w+\s*:\s*(?:code box|formatted text))(?!\s*["“])(\s*(?:;.*)?)$/i;
 const HEAD = /^#\s+Code\s+(.+?)\s*$/i, SECTION = /^#\s+(?:App|Screen|Function|Code|All screens)\b/i;
 // Takes the code out of the app's lines first, as code has lines of its own that start with # or -.
 // -> { lines: the rest, parts: [{ name, lang, code, n, text, problem? }] }. lines: [{ n, text }]
@@ -130,8 +130,8 @@ export function takeCodes(lines) {
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].text.match(HEAD), box = !m && lines[i].text.match(BOX), under = box && fenceAt(i + 1);
     if (under) { // a Code box's code: put in its own line, as the text it starts with
-      const { end, code } = inFence(under);
-      const { lang } = under, said = lang ? boxLang(lang) : null;
+      const { end, code } = inFence(under), words = /formatted text$/i.test(box[1]);
+      const lang = words ? '' : under.lang, said = lang ? boxLang(lang) : null; // Formatted text's words are in the same place, with no language
       rest.push({ ...lines[i], text: `${box[1]} ${JSON.stringify(code)}${said && !/;\s*language\s*:/i.test(box[2]) ? `; language: ${said}` : ''}${box[2]}` });
       if (end < 0) slips.push({ n: lines[i].n, text: lines[i].text, problem: `The code in this Code box never ends. Put ${under.mark} on a line of its own after it` });
       else if (lang && !said) slips.push({ n: lines[under.at].n, text: lines[under.at].text, problem: `A Code box can be python, javascript or html, not ${lang}` });

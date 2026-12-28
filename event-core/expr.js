@@ -354,14 +354,14 @@ function roundTo(x, places = 0) {
 const NEW_NAMES = new Set(['average', 'asMoney', 'asDate']);
 
 // asMoney(1739.2) is $1,739.20: always two decimal places. A blank number stays blank
-function asMoney(x, sign = '$') {
+export function asMoney(x, sign = '$') {
   if (x === null || x === '') return '';
   const [whole, cents] = Math.abs(roundTo(x, 2)).toFixed(2).split('.');
   return `${roundTo(x, 2) < 0 ? '-' : ''}${fmt(sign)}${whole.replace(/\B(?=(\d{3})+$)/g, ',')}.${cents}`;
 }
 // asDate("2027-01-05") is 5 January 2027. The month is a word, as 5/1 is a different day in different countries
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-function asDate(value, size = 'long') {
+export function asDate(value, size = 'long') {
   const text = fmt(value).trim();
   if (!text) return '';
   if (size !== 'long' && size !== 'short') throw new ExprError('asDate() is "long" or "short", like asDate(today(), "short")');

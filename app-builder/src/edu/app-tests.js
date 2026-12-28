@@ -24,7 +24,7 @@ export function appTests(project) {
 }
 
 // The names a test can use, for the Tests tab's help: things to click or type into, and the app's data.
-const USE = { button: 'click', input: 'type', toggle: 'switch', dropdown: 'choose', ticklist: 'tick', menu: 'choose', list: 'row', table: 'row', gallery: 'row', map: 'row', repeater: 'copy', grid: 'click' };
+const USE = { button: 'click', input: 'type', toggle: 'switch', dropdown: 'choose', ticklist: 'tick', menu: 'choose', list: 'row', table: 'row', gallery: 'row', map: 'row', calendar: 'row', repeater: 'copy', grid: 'click' };
 export function testNames(project) {
   const objects = [], seen = new Set();
   for (const s of project?.screens || []) for (const o of s.objects || []) {

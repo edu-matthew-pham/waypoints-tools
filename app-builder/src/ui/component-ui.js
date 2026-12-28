@@ -10,6 +10,9 @@ import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 import { codeBoxUi } from './code-box.js';
 import { mapUi } from './map-view.js';
+import { calendarUi } from './calendar-view.js';
+import { formattedUi } from './formatted-view.js';
+import { qrUi, scannerUi } from './scan-view.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const JUSTIFY_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' };
@@ -31,7 +34,7 @@ export const pictures = { lookup: () => '' };
 // name -> { src, title, credit } for sounds; link -> video source (core/assets.js videoSource). Set by the app.
 // camera, mic: are they allowed for this app (project.allowCamera, allowMic; off unless the teacher turns them on)
 // embed: an Embed's page -> core/assets.js embedSource
-export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), camera: () => false, mic: () => false };
+export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), camera: () => false, mic: () => false, screens: () => [] };
 const isPicValue = isPictureValue;
 const thumb = (v) => (isSoundValue(v) ? h('span', { class: 'cell-snd' }, '🔊 Recording') : h('img', { class: 'cell-pic', src: pictures.lookup(v), alt: '' }));
 let inputCount = 0; // joins each Text input's label to its box
@@ -66,6 +69,10 @@ export const ICONS = {
   ticklist: svg('<rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 14l2 2 4-5"/><rect x="6" y="28" width="12" height="12" rx="3"/><path d="M25 14h17M25 34h17"/>'),
   container: svg('<rect x="6" y="7" width="36" height="34" rx="5"/><rect x="12" y="13" width="24" height="8" rx="2"/><rect x="12" y="25" width="24" height="8" rx="2"/>'),
   gallery:  svg('<rect x="5" y="8" width="17" height="14" rx="3"/><rect x="26" y="8" width="17" height="14" rx="3"/><rect x="5" y="26" width="17" height="14" rx="3"/><path d="M26 40l6-8 4 4 3-3 4 7z"/>'),
+  calendar: svg('<rect x="6" y="9" width="36" height="32" rx="4"/><path d="M6 18h36M15 5v8M33 5v8"/><path d="M14 26h6M28 26h6M14 33h6"/>'),
+  formatted: svg('<path d="M8 11h22" stroke-width="5"/><path d="M8 21h32M8 28h28M16 36h22"/><circle cx="9" cy="36" r="1.5"/>'),
+  qrcode:   svg('<rect x="7" y="7" width="13" height="13" rx="1"/><rect x="28" y="7" width="13" height="13" rx="1"/><rect x="7" y="28" width="13" height="13" rx="1"/><path d="M28 28h5v5h-5M41 28v5M33 41h8v-3M28 41v-2"/>'),
+  scanner:  svg('<path d="M6 15V8h7M35 8h7v7M42 33v7h-7M13 40H6v-7"/><path d="M14 16v16M20 16v16M25 16v16M34 16v16" /><path d="M8 24h32" stroke-dasharray="3 3"/>'),
   codebox:  svg('<rect x="5" y="8" width="38" height="32" rx="4"/><path d="M18 18l-6 6 6 6M30 18l6 6-6 6M26 16l-4 16"/>'),
   map:      svg('<path d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4z"/><path d="M18 8v28M30 12v28"/>'),
   progress: svg('<rect x="5" y="18" width="38" height="12" rx="6"/><path d="M11 24h14" stroke-width="6"/>'),
@@ -568,6 +575,10 @@ export const RENDER = {
   },
   codebox: codeBoxUi({ report }),
   map: mapUi({ report, emptyWords }),
+  calendar: calendarUi({ report, emptyWords }),
+  formatted: formattedUi({ report, pictures, media }),
+  qrcode: qrUi,
+  scanner: scannerUi({ report, media, openCamera, drawnTo }),
   progress: {
     make: () => h('div', { class: 'prog' }),
     write: (el, p) => {
@@ -864,27 +875,32 @@ function choosePhoto(el) {
 async function startCamera(el) {
   const say = (t) => { el._msg.textContent = t; };
   if (!media.camera()) return; // write() already says how to turn it on
-  if (!navigator.mediaDevices?.getUserMedia) { el._failed = true; say('📷 This browser can\u2019t use a camera here.'); return; }
   el._starting = true; el._failed = false;
   say('📷 Starting the camera… (the browser may ask first)');
+  const { stream, problem } = await openCamera();
+  el._starting = false;
+  if (!stream) { el._failed = true; say('📷 ' + problem); return; }
+  if (!el.isConnected) { stream.getTracks().forEach((t) => t.stop()); return; }
+  el._stream = stream;
+  if (el._pic) { el._pic.remove(); el._pic = null; el._chosen = false; } // the camera replaces a chosen photo on screen
+  if (!el._v) { el._v = h('video', { playsinline: '', muted: '', autoplay: '' }); el._v.muted = true; el.prepend(el._v); }
+  el._v.srcObject = stream;
+  await el._v.play().catch(() => {});
+  el.classList.add('live');
+  el._shutter.hidden = !el._shutterOn;
+  el._v.dispatchEvent(new Event('input', { bubbles: true })); // the stage reports it: Photo.ready
+}
+// The back camera, for a Photo or a Scanner: { stream }, or { problem } in words
+async function openCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) return { problem: 'This browser can\u2019t use a camera here.' };
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
-    if (!el.isConnected) { stream.getTracks().forEach((t) => t.stop()); return; }
-    el._stream = stream;
-    if (el._pic) { el._pic.remove(); el._pic = null; el._chosen = false; } // the camera replaces a chosen photo on screen
-    if (!el._v) { el._v = h('video', { playsinline: '', muted: '', autoplay: '' }); el._v.muted = true; el.prepend(el._v); }
-    el._v.srcObject = stream;
-    await el._v.play().catch(() => {});
-    el.classList.add('live');
-    el._shutter.hidden = !el._shutterOn;
-    el._v.dispatchEvent(new Event('input', { bubbles: true })); // the stage reports it: Photo.ready
+    return { stream: await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }) };
   } catch (e) {
-    el._failed = true;
-    say(e?.name === 'NotAllowedError' || e?.name === 'SecurityError'
-      ? '📷 The camera is blocked: permission was refused, or this computer or browser doesn\u2019t allow it (some school devices block cameras).'
-      : e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? '📷 No camera was found on this device.'
-        : '📷 The camera couldn\u2019t start. Is another app using it?');
-  } finally { el._starting = false; }
+    return { problem: e?.name === 'NotAllowedError' || e?.name === 'SecurityError'
+      ? 'The camera is blocked: permission was refused, or this computer or browser doesn\u2019t allow it (some school devices block cameras).'
+      : e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? 'No camera was found on this device.'
+        : 'The camera couldn\u2019t start. Is another app using it?' };
+  }
 }
 
 // ---- recorder helpers ----

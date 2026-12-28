@@ -11,6 +11,7 @@ import { sizeOf } from '../core/project.js';
 import { LEVELS } from '../edu/features.js';
 import { buildAppSpec, buildHandoffPrompt, HANDOFF_STACKS } from '../core/spec-export.js';
 import { loadFilesUsed } from '../core/ready-made.js';
+import { loadScanFile } from './scan-file.js';
 import { testSpecLines } from '../edu/data-flow.js'; // use cases and data flow from the app's own tests (2.8.0)
 import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '../standalone-export.js';
 import { copyText } from './event-text-view.js';
@@ -199,7 +200,7 @@ export async function openShareDialog({ project, linked = project, locked, level
     dlHtmlBtn.disabled = true;
     htmlStatus.textContent = 'Packaging standalone web app…';
     try {
-      const [shell, inlined] = await Promise.all([fetchPlayerShell(project), inlineProjectMedia(linked, getFile), loadFilesUsed(project)]);
+      const [shell, inlined] = await Promise.all([fetchPlayerShell(project), inlineProjectMedia(linked, getFile), loadFilesUsed(project), loadScanFile(project)]);
       const html = buildStandaloneHtml(inlined.project, shell);
       const fname = fileSlug(project.name, '.html');
       triggerDownload(fname, html, 'text/html;charset=utf-8');

@@ -964,7 +964,14 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.56.2 (29 Dec 2026):** each app has its own records. Before, all the apps made on the plain address shared one place for Remember between visits, so a new app with a `jobs` table opened with the last app's jobs. And a changed app's new play link started empty. Now a new app starts with its own rows; making a new version from text keeps the records (a tick box says so, and can be unticked); and a new play link offers the records from the link before. Nothing already kept moves or is lost: see Whose records are whose. Links made before this version can't offer theirs; `Export backup` and `Import backup` still move those.
+**2.58.1 (29 Dec 2026):** each app has its own records. Before, all the apps made on the plain address shared one place for Remember between visits, so a new app with a `jobs` table opened with the last app's jobs. And a changed app's new play link started empty. Now a new app starts with its own rows; making a new version from text keeps the records (a tick box says so, and can be unticked); and a new play link offers the records from the link before. Nothing already kept moves or is lost: see Whose records are whose. Links made before this version can't offer theirs; `Export backup` and `Import backup` still move those.
+
+**2.58.0 (29 Dec 2026):** three new parts. A **Calendar** shows a table's rows on their days, as a month, a week, a list, or a week with a row for each person or thing (Tables). **Formatted text** has headings, bold, lists, tables and links, which can go to a screen (Basic). **QR code** shows its text as a code, and **Scanner** reads QR codes and the barcodes on packets with the camera, a picture or typing (the new QR codes & barcodes extension). Example: the **Hire Desk** template.
+
+**2.57.0 (29 Dec 2026):** `Print` can make an invoice, a quote, a receipt or a report (the Export extension).
+- **Settings:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`, as in `Print LinesTable: title = "Tax invoice 7", money = "cost"`. With none, it prints the same plain table as before. The page is made in `src/core/print-page.js`.
+- **`Print` takes a Table, Cards or List object too,** and prints only the rows it's showing, so one customer's lines can be filtered and printed.
+- **Trying an app** (the AI check) now puts an address in an Email box and a number in a Phone box, so a button that opens an email isn't reported as broken.
 
 **2.56.1 (29 Dec 2026):** Undo of a sub-event just added chooses the event it was in. Before, no event was chosen, so a guided tutorial had nothing to point at and stopped (A reaction timer, Build 3; found by the lesson audit's `--slips`).
 
