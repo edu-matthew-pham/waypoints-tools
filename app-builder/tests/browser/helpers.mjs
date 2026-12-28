@@ -1,7 +1,7 @@
 // Browser tests: App Builder in real Chromium (Playwright), with every request answered from files on disk, so no
 // server is needed. The tutorials site (lessons, their source.json, the list of tutorials) is answered from
 // tests/fixtures. Run: npm run test:browser (needs `npx playwright install chromium` once).
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +23,7 @@ export const region = (files, name) => JSON.parse(files['app.json'].split('// re
 let browser = null;
 // Watch it run: HEADED=1 shows the browser window; SLOWMO=300 waits that many ms between actions.
 export async function launch() {
-  browser ??= await chromium.launch({ headless: !process.env.HEADED, slowMo: Number(process.env.SLOWMO) || 0, executablePath: process.env.CHROMIUM_PATH || undefined });
+  browser ??= await ({ firefox, webkit }[process.env.BROWSER] || chromium).launch({ headless: !process.env.HEADED, slowMo: Number(process.env.SLOWMO) || 0, executablePath: (!process.env.BROWSER && process.env.CHROMIUM_PATH) || undefined }); // BROWSER=webkit is Safari's engine
   return browser;
 }
 export async function close() { await browser?.close(); browser = null; }
