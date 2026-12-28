@@ -527,4 +527,7 @@ sections:
       - type: onBackupRestored
         what: Runs right after a JSON backup is restored so the app can refresh its views.
       - type: printTable
-        what: Opens a clean printable view of a table (Export & Backup extension).
+        what: Opens a table ready to print or save as a PDF. Settings turn it into an invoice, a quote or a receipt (Export & Backup extension).
+        watch: 'The totals are words you make yourself, one line each, such as "GST: {asMoney(gst)}". Print does no sums.'
+      - type: printShown
+        what: Prints only the rows a Table, Cards or List is showing, after any filter (Export & Backup extension).

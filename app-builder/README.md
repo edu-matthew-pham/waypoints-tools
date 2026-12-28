@@ -964,6 +964,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.57.0 (29 Dec 2026):** `Print` can make an invoice, a quote, a receipt or a report (the Export extension).
+- **Settings:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`, as in `Print LinesTable: title = "Tax invoice 7", money = "cost"`. With none, it prints the same plain table as before. The page is made in `src/core/print-page.js`.
+- **`Print` takes a Table, Cards or List object too,** and prints only the rows it's showing, so one customer's lines can be filtered and printed.
+- **Trying an app** (the AI check) now puts an address in an Email box and a number in a Phone box, so a button that opens an email isn't reported as broken.
+
 **2.56.0 (29 Dec 2026):** buttons that start an email, a phone call or a text message, and money and dates written for people.
 - **`Open email to`, `Open call to` and `Open text to`** (Level 4) open the person's own app with the address or number, subject and message filled in. Nothing is sent until they press send. `\n` starts a new line in a message. A file can't be attached. The links are made in `src/core/contact-links.js`, and `Open` still takes web pages only.
 - **`asMoney(739.2)`** is $739.20, and `asMoney(x, "€")` uses another sign. **`asDate("2027-01-05")`** is 5 January 2027, and `asDate(date, "short")` is 5 Jan. Tables keep the plain number and date. An app with its own function called either keeps its own.

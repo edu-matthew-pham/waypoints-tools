@@ -401,6 +401,16 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
 - **`\n` starts a new line** in a message.
 
+## Printing a page (App Builder, from 2.57.0)
+```text
+## PrintButton clicked
+- Print LinesTable: title = "Tax invoice {number}", from = businessDetails, to = "{customer}\n{address}", date = asDate(today()), money = "each, cost", totals = "GST: {asMoney(gst)}\nTotal: {asMoney(total)}", note = "Please pay within 14 days"
+```
+
+- **`Print songs` is every row of the table, and `Print SongTable` is the rows that object is showing,** after its filters. With nothing after it, either is a plain table.
+- **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
+- **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
+
 ## Money and dates in words (from App Builder 2.56.0)
 **`asMoney(total)` is `$739.20` and `asDate(today())` is `5 January 2027`.** They make text to show, so the table keeps the plain number and the `2027-01-05` date, which still add up and sort. Another money sign goes second, `asMoney(total, "€")`, and `asDate(date, "short")` is `5 Jan`. The names start with `as` because apps often have a variable called `money` or `date`. Our own.
 

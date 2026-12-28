@@ -177,6 +177,7 @@ export class Player {
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
+        pictureUrl: (v) => pictures.lookup(v) || v,
         copyPrompt: (prompt) => sayCopied(this, prompt),
         pasteAnswer: (ask) => chooseAnswer(this, ask),
         pickPictures: () => choosePictures(this),
@@ -414,9 +415,12 @@ export class Player {
   #printHtml(html) {
     try {
       const w = window.open('', '_blank');
-      if (!w) { this.#showToast('Allow pop-ups to print this table.'); return; }
+      if (!w) { this.#showToast('Allow pop-ups to print this.'); return; }
       w.document.open(); w.document.write(html); w.document.close();
-      w.focus(); w.print();
+      const print = () => { w.focus(); w.print(); }, waiting = [...w.document.images].filter((i) => !i.complete);
+      if (!waiting.length) { print(); return; }
+      // a logo has to arrive before it can be printed, but one that never does shouldn't stop the rest
+      Promise.race([Promise.all(waiting.map((i) => new Promise((done) => { i.onload = i.onerror = done; }))), new Promise((done) => setTimeout(done, 5000))]).then(print);
     } catch { this.#showToast('Could not open print window.'); }
   }
 }

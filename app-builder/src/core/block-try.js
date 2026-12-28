@@ -261,6 +261,7 @@ const RECIPES = {
   exportXlsx: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to download songs as an Excel (.xlsx) file.' },
   exportBackup: { vars: ['songs'], hint: 'Run it and press Try it to download a JSON backup.' },
   importBackup: null,
+  printShown: { objs: ['SongTable'], vars: ['songs'], use: (i) => ({ ...i, target: 'SongTable' }), hint: 'Run it and press Try it to open the rows ready to print.' },
   printTable: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to open a printable table.' },
 };
 
