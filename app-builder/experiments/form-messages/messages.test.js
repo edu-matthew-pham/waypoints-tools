@@ -20,12 +20,12 @@ test('two people in the same second', () => {
 test('a question the app has no column for', () => {
   const got = get('1,Priya,2,Is there parking?,No\n', [], 'anythingElse');
   assert.deepEqual(got.unplaced, ['Been before?']);
-  assert.equal(got.add[0].anythingElse, 'Is there parking? Been before? No');
+  assert.equal(got.add[0].anythingElse, 'Is there parking?\nBeen before? No');
 });
 test('the same question twice, as when it was deleted from the form and added again', () => {
   const row = (line) => newMessages({ csv: 'Timestamp,Anything else?,Been?,Anything else?\n' + line, fields, rows: [], rest: 'anythingElse' }).add[0].anythingElse;
-  assert.equal(row('1,Is there parking?,No,\n'), 'Is there parking? Been? No');
-  assert.equal(row('1,,No,Is there parking?\n'), 'Is there parking? Been? No');
+  assert.equal(row('1,Is there parking?,No,\n'), 'Is there parking?\nBeen? No');
+  assert.equal(row('1,,No,Is there parking?\n'), 'Is there parking?\nBeen? No');
 });
 test('lines with no time, and sheets that aren’t a form’s', () => {
   assert.equal(get(',a note to self,,,\n').add.length, 0);

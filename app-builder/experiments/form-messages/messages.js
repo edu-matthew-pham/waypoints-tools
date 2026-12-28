@@ -41,7 +41,7 @@ export function newMessages({ csv, fields, rows, rest = '' }) {
     const row = Object.fromEntries(fields.map((f) => [f, '']));
     // Google keeps a deleted question's column, so the same question can be there twice: keep every answer
     head.forEach((q, i) => { const said = (line[i] ?? '').trim(); if (at[i] && said) row[at[i]] = [row[at[i]], said].filter(Boolean).join(', '); });
-    if (rest) row[rest] = [row[rest], ...head.map((q, i) => (!at[i] && q.trim() && line[i]?.trim() ? `${q.trim()} ${line[i].trim()}` : ''))].filter(Boolean).map((x, i, all) => (i < all.length - 1 && !/[.?!]$/.test(x) ? x + '.' : x)).join(' ');
+    if (rest) row[rest] = [row[rest], ...head.map((q, i) => (!at[i] && q.trim() && line[i]?.trim() ? `${q.trim()} ${line[i].trim()}` : ''))].filter(Boolean).join('\n');
     add.push(row);
   }
   return { add, unplaced };

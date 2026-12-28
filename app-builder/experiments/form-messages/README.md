@@ -4,13 +4,13 @@ One button in the pottery owner's app that brings in new answers from their webs
 
 Try it: https://tools.learningwaypoints.com/app-builder/experiments/form-messages/ (made-up messages), then **Try it with a real Google Form**. Google's sign-in works only at registered addresses: that one and `http://localhost:8765`.
 
-**Where it's up to (29 Dec 2026):** **it works with real Google.** Matthew turned on the Google Picker API, signed in, picked his form's sheet, and its one answer arrived in the app. Still to see: a second answer sent later, and signing in again another day.
+**Where it's up to (29 Dec 2026):** **it works with real Google.** Matthew turned on the Google Picker API, signed in, picked his form's sheet, and its answer arrived in the app. A second answer came in by itself, without the first one again. Still to see: signing in again another day.
 
 ## How it works
 - The owner signs in with App Builder's own Google sign-in, with the permission it already asks for (`drive.file`), and picks the sheet in Google's file picker. After that the app can open that sheet, and still no other.
 - The sheet is read with the Drive API's CSV export, not the Sheets API. App Builder has the Drive API on already, so **only one new service is needed, not two** as the plan said. It gives the first tab only, and at most 10 MB.
 - Only messages the app doesn't have are added. What the owner has changed is never written over.
-- An answer to a question the app has no column for goes under "Also said", so nothing a customer wrote goes missing.
+- An answer to a question the app has no column for goes under "Also said", on its own line, so nothing a customer wrote goes missing.
 - The sheet's id stays in this browser. No sheet or form address is in the repo.
 
 ## Found out with real Google
