@@ -62,6 +62,12 @@ export function dropdownOptions(props, listItems, fields) {
   }
   return String(props?.options ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
+// The choice a Dropdown is on, which is what people see: one that isn't offered (its options changed, or no starting choice was
+// given) counts as the first, or as none yet when it must be filled in. '' is none yet: “Choose one”.
+export function dropdownChoice(props, options, mustChoose = false) {
+  const value = String(props?.value ?? '');
+  return options.includes(value) ? value : value && !mustChoose ? options[0] ?? '' : '';
+}
 
 // A Tick list (Forms step 3): options as a Dropdown has them, and .chosen, a list of the ones that are ticked, in the
 // options' own order. Set from a list, or from words with commas ("Chess, Art"), which is how a table's cell keeps it.

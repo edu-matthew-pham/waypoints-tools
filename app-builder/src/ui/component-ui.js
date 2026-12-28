@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
-import { dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
+import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
 import { heldText } from '../core/input-kinds.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
@@ -468,13 +468,13 @@ export const RENDER = {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
     write: (inner, p) => {
       const opts = dropdownOptions(p, p.items, p.fields);
-      const key = JSON.stringify([p._ask, opts]); // _ask: it must be filled in, so it starts on “Choose one”
+      const want = dropdownChoice(p, opts, p._ask), ask = p._ask || (!want && !opts.includes('')); // _ask: it must be filled in, so it starts on “Choose one”
+      const key = JSON.stringify([ask, opts]);
       if (inner._key !== key) {
         inner._key = key;
-        inner.replaceChildren(...(opts.length ? [p._ask ? h('option', { value: '' }, 'Choose one') : null, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
+        inner.replaceChildren(...(opts.length ? [ask ? h('option', { value: '' }, 'Choose one') : null, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
       }
-      const want = p.value != null ? String(p.value) : (opts[0] ?? '');
-      if (inner.value !== want && (opts.includes(want) || (p._ask && want === ''))) inner.value = want;
+      if (inner.value !== want) inner.value = want;
     },
     read: (el) => el.value,
   },

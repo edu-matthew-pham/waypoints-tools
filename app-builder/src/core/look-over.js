@@ -3,12 +3,13 @@
 //   lookOver(project) -> [{ eventId | objectId, message }]
 import { CONDITIONS } from './catalog.js';
 import { tooSmall } from './layout.js';
-import { cardProblems } from './cards.js';
+import { cardProblems, onCard, wordsFrom } from './cards.js';
+import { check } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
 import { isOnline } from './online-source.js';
 import { exprScopeFor } from './project.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...fixedOrder(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -22,6 +23,26 @@ function fixedOrder(project) {
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
 function onCards(project) {
   return project.screens.flatMap((s) => (s.objects || []).some((o) => o.instances.some((i) => i.fromRow || i.parent)) ? cardProblems(project, s, exprScopeFor(project, s)).map(({ o, message }) => ({ objectId: `${s.id}\0${o.name}`, message })) : []);
+}
+
+// { } in an object's own words: they're only worked out on a card or in an event, so people would see the formula itself.
+// Words an event changes are left alone, as is anything in { } that isn't a formula this app could work out.
+function asWritten(project) {
+  const set = new Set(), each = (events) => { for (const ev of events || []) { for (const a of ev.actions || []) if (a.type === 'setText') set.add(a.target); each(ev.children); } };
+  for (const sheet of [project.allScreens || {}, ...project.screens, ...(project.functions || [])]) each(sheet.events);
+  for (const g of project.groups || []) if (set.has(g.name)) for (const m of g.members || []) set.add(m);
+  return project.screens.flatMap((s) => {
+    const scope = exprScopeFor(project, s);
+    return (s.objects || []).flatMap((o) => {
+      const card = onCard(s, o), found = [];
+      const look = (words, message) => { let formula = false; wordsFrom(words ?? '', (src) => { formula ||= !!src.trim() && !/^\s*[\d.]+\s*$/.test(src) && !check(src, scope); return ''; }); if (formula && !found.length) found.push({ objectId: `${s.id}\0${o.name}`, message }); };
+      for (const i of o.instances) {
+        if (['text', 'button', 'shape', 'toggle'].includes(o.kind) && !card && !set.has(o.name)) look(i.text, `People would see "${i.text}" as it's written: { } in an object's own words only works inside Cards. Leave its words empty and set them in an event, such as "Screen starts": ${o.name}.text = "..."`);
+        if (['input', 'ticklist'].includes(o.kind)) look(i.label, `People would see "${i.label}" as it's written: a label can't have { } in it. Use plain words.`);
+      }
+      return found;
+    });
+  });
 }
 
 // "### Else" with nothing under it, then the next step at the same level: that step was meant to be inside the Else, and runs every time
