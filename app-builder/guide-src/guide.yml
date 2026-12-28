@@ -57,7 +57,7 @@ ai:
   intro: App Builder has no AI built in and never sends your work anywhere. Instead, it writes a ready-made prompt that you paste into an AI chat your school allows, and then checks the AI's reply before turning it into an app. You'll find Create with text / AI under Create in the top bar at Level 4 when you open App Builder directly (it stays hidden inside guided tutorials and locked lesson links).
   steps:
     - title: Describe what you want
-      text: 'Open Create › Create with text / AI, then Start a new app. If you want to change an app you already have — like a template or a lesson project — open it first and choose Edit this app (or Edit with AI… in the Text view) so its current event text is included in the prompt. Describe what the app should do, pick a screen size and theme, and tick any extensions it needs.'
+      text: 'Open Create › Create with text / AI, then Start a new app. If you want to change an app you already have — like a template or a lesson project — open it first and choose Edit this app (or Edit with AI… in the Text view) so its current event text is included in the prompt. Describe what the app should do. Then answer the short questions under it: if part of your idea won''t work, you''ll see what will happen instead. Theme and extensions are under More options.'
     - title: Copy the prompt
       text: The prompt gives the AI the exact blocks, objects, and layout rules App Builder understands, along with a short example. Copy it and paste it into your AI chat.
     - title: Paste the reply and check it
