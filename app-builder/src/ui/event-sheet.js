@@ -36,6 +36,16 @@ import { alwaysHint, nestHint } from '../core/sheet-hints.js';
 // Does the event start with a trigger or a loop? The conditions after it are the ones ALL or ANY is about
 const leads = (ev) => { const first = CONDITIONS[ev.conds?.[0]?.type]; return !!(first?.trigger || first?.loop); };
 
+// The ids from the top of a sheet down to an event, or null if it isn't there
+const pathTo = (events, id) => {
+  for (const ev of events || []) {
+    if (ev.id === id) return [id];
+    const inside = pathTo(ev.children, id);
+    if (inside) return [ev.id, ...inside];
+  }
+  return null;
+};
+
 export class EventSheet extends HTMLElement {
   constructor() {
     super();
@@ -56,7 +66,12 @@ export class EventSheet extends HTMLElement {
     this._notes = notes;
     this._where = where;
     this._sequence = sequence;
-    if (this._events !== events) this._outline = false;
+    if (this._events !== events) {
+      this._outline = false;
+      // the chosen event has gone (Undo took back the sub-event just added): choose the event it was in, so the next
+      // move still has one to work on, and a guided tutorial still has something to point at
+      if (this._sel && !pathTo(events, this._sel)) this._sel = pathTo(this._events, this._sel)?.reverse().find((id) => pathTo(events, id)) ?? null;
+    }
     this._events = events;
     this._scope = scope;
     this._exprScope = exprScope;
