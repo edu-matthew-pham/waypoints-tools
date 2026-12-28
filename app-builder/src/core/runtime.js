@@ -4,6 +4,7 @@
 // sound, video, drawing and photos, dialogs and toasts, exports and backups, MIDI and the trained model.
 // No DOM in here: it runs headless, so it can be tested in Node, used to check student projects, and drive the stage.
 
+import { ICONS, SENSORS } from './sensors.js';
 import { instrumentVoice, noteName, PIANO_LOW, PIANO_HIGH } from './instruments.js';
 import { EventRuntime, NOT_SYSTEM, checkPosition, normaliseKey } from '../../../event-core/runtime.js';
 import { triggerIn } from '../../../event-core/events.js';
@@ -245,6 +246,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'piano') Object.assign(props, { note: '', noteName: '', keysDown: [], marked: [] });
     if (od.kind === 'codebox') Object.assign(props, BOX_START, { starter: props.text, shown: props.text });
     if (od.kind === 'calendar') Object.assign(props, { clickedDate: '', clickedRow: '' });
+    if (SENSORS[od.kind]) Object.assign(props, { ...Object.fromEntries(SENSORS[od.kind].reads.map((r) => [r, 0])), ready: false, ...(od.kind === 'microbit' ? { button: '', sentName: '', sentValue: '', icon: '' } : {}) });
     if (od.kind === 'scanner') Object.assign(props, { code: '', ready: false });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
@@ -760,7 +762,7 @@ export class Runtime extends EventRuntime {
     super.click(id);
     if (card && this.byId.has(card.id)) this.click(card.id);
   }
-  press(id) { if (!this.isOff(id)) super.press(id); }
+  press(id) { if (!this.isOff(id) && this.byId.get(id)?.kind !== 'microbit') super.press(id); } // a micro:bit is pressed on its own buttons, not here
   submit(id) { if (!this.isOff(id)) super.submit(id); }
   typeInto(id, text) {
     if (this.isOff(id)) return;
@@ -833,6 +835,17 @@ export class Runtime extends EventRuntime {
       if (typeof value?.ready === 'boolean') { inst.props.ready = value.ready; this.changed(); }
       const code = typeof value?.code === 'string' ? value.code.trim() : '';
       if (code) { inst.props.code = code; this.changed(); this.fire('scanned', { object: inst.object, instance: inst }); }
+      return;
+    } else if (SENSORS[inst.kind]) { // from the micro:bit or the phone: { set: readings }, { ready }, { press }, { shake } or { sent }
+      const { reads, buttons } = SENSORS[inst.kind], about = { object: inst.object, instance: inst };
+      for (const r of reads) if (Number.isFinite(value?.set?.[r])) inst.props[r] = value.set[r];
+      if (typeof value?.ready === 'boolean') inst.props.ready = value.ready;
+      if (buttons.includes(value?.press)) inst.props.button = value.press;
+      if (value?.sent) Object.assign(inst.props, { sentName: String(value.sent.name ?? ''), sentValue: value.sent.value ?? '' });
+      this.changed();
+      if (buttons.includes(value?.press)) this.fire('pressed', about);
+      if (value?.shake) this.fire('shaken', about);
+      if (value?.sent) this.fire('sent', about);
       return;
     } else if (inst.kind === 'formatted') { // a link to one of the app's screens
       const to = this.project.screens.find((s) => s.name === value?.go);
@@ -1165,6 +1178,12 @@ export class Runtime extends EventRuntime {
     const at = whenOf(fmt(value));
     if (!at) throw new ExprError(`${inst.object}.date needs a date like today() or "2027-02-13", not "${fmt(value)}"`);
     this.setProp(inst, 'date', at.day);
+  }
+  showIcon(inst, name) {
+    const v = name.trim().toLowerCase();
+    if (v && !ICONS.includes(v)) throw new ExprError(`There's no icon called "${name}". ${inst.object}.icon can be ${ICONS.join(', ')}.`);
+    this.setProp(inst, 'icon', v);
+    inst.props.text = '';
   }
   showAs(inst, view) {
     const v = view.trim().toLowerCase();

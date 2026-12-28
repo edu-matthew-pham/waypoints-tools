@@ -135,7 +135,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `scanned` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `scanned` `shaken` `sent` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -491,6 +491,34 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **A link is a web address, an email address, or one of the app's screens by name.** So a page of help can lead into the app with no event.
 - **`scanned` is one trigger for every kind of code,** a QR code or the barcode on a packet. `StockScanner.code` is what it said. Which kind it was isn't something an app needs to decide on.
 - **Turned down:** HTML in formatted text, as it could put anything on the page, and `Start scanning` as a command, as the person has to tap to allow the camera anyway.
+
+## Sensors (App Builder, from 2.59.0)
+```text
+- RoomBit: micro:bit; x: 16; y: 60; width: 358; height: 180
+- PhoneMotion: phone sensors; x: 16; y: 60; width: 358; height: 180
+
+## Every 60 seconds
+### RoomBit.ready == true
+- Add row to readings: time = time(), degrees = RoomBit.temperature
+
+## RoomBit pressed
+### RoomBit.button == "A"
+- RoomBit.text = "OK"
+
+## RoomBit shaken
+- RoomBit.icon = "surprised"
+
+## RoomBit sent
+- Add row to log: name = RoomBit.sentName, value = RoomBit.sentValue
+```
+
+- **A sensor is an object with values,** as a Slider is. `RoomBit.temperature`, `light`, `sound`, `tiltX` and `tiltY` are always the latest, so a formula or `Every 60 seconds` can use one straight away. There's nothing to say about cables, ports, baud rates or parsing.
+- **A phone's own sensors have the same names:** `tiltX`, `tiltY`, `sound` and `shaken`, with `heading` for its compass. So an app made with one works with the other.
+- **Numbers mean something:** `temperature` is in degrees C, tilt and heading are in degrees, and `light` and `sound` go from 0 to 100.
+- **`pressed` is one trigger for every button,** and `RoomBit.button` says which: `"A"`, `"B"`, `"A+B"` or `"logo"`.
+- **App Builder has the program for the micro:bit.** The maker drags one file onto it. Someone who'd rather write their own sends `name:value` lines, as MakeCode's `serial write value` does. A name in the list above sets that value, and any other runs `RoomBit sent`.
+- **Text and icons go the other way:** `RoomBit.text = "OK"` and `RoomBit.icon = "heart"` show on its lights.
+- **The person has to press Connect,** as browsers insist. So there's no `Connect` command. With no micro:bit there, the object has a pretend one, so an app can be made and tried without it.
 
 ## Ready-made parts (App Builder, from 2.41.0)
 A ready-made part, such as a number line, a spreadsheet or a 3D viewer, is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.

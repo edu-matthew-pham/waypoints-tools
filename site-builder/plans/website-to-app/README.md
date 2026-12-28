@@ -2,7 +2,7 @@
 
 A made-up business, Thimblewick Pottery, built with the tools as they were (App Builder 2.55.0, Site Builder 0.72.0). Nothing in either tool was changed.
 
-**Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.58.2), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). The gaps are as they were.
+**Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.59.1), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). The gaps are as they were.
 
 **Plan and mock-up (29 Dec), nothing approved to build:** first, a **Filled in by** setting on a form box (`@filled in by: class-finder.classChosen`), with Choices and Number boxes. Then **Get new messages** in the owner's app: a Google sign-in and the sheet they pick, with the `drive.file` permission App Builder already asks for, plus Google's file picker. That works only at registered addresses, and hasn't been tried.
 

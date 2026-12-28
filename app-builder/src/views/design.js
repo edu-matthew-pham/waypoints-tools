@@ -1,4 +1,6 @@
 // Design tab: drag-and-drop stage + properties panel.
+import { SENSORS } from '../core/sensors.js';
+import { programUrl } from '../ui/sensor-view.js';
 import { BOX_LANGS } from '../core/code-box.js';
 import { INSTRUMENT_NAMES } from '../core/instruments.js';
 import { kindLabel } from '../ui/component-ui.js';
@@ -618,6 +620,11 @@ export function initDesign(root) {
       h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowCamera, 'data-ab': 'allow-camera', onchange: (e) => { S.project.allowCamera = e.target.checked; hooks.commit(); } }),
         h('span', {}, 'Allow camera in this app (off by default; the browser also asks the person)')),
       h('p', { class: 'muted small' }, 'Reads QR codes and the barcodes on packets. People can also type a code, or choose a picture of one, so it works with no camera. A hand-held reader that plugs in types the code for them. The camera’s picture stays on the device.'));
+    if (SENSORS[obj.kind]) extra.push(
+      obj.kind === 'microbit' ? h('div', { class: 'small wide' }, h('p', {}, 'First, put the program on your micro:bit V2 (once):'), h('ol', {}, h('li', {}, 'Plug it into the computer with a USB cable.'), h('li', {}, h('a', { href: programUrl(), download: 'app-builder-microbit.hex', 'data-ab': 'microbit-program' }, 'Get the program'), '.'), h('li', {}, 'Drag the file onto the MICROBIT drive. A dot shows when it’s ready.')), h('p', { class: 'muted' }, 'Then run the app and press Connect micro:bit. It needs Chrome, Edge or Firefox on a computer.'))
+        : h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowMic, 'data-ab': 'allow-mic', onchange: (e) => { S.project.allowMic = e.target.checked; hooks.commit(); } }), h('span', {}, 'Allow microphone in this app, for how loud it is (off by default; the browser also asks the person)')),
+      h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: inst.pretend !== false, 'data-ab': 'prop:pretend', onchange: (e) => { inst.pretend = e.target.checked; hooks.commit(); } }), h('span', {}, 'Offer a pretend one, for trying the app. Turn it off when the readings have to be real')),
+      h('p', { class: 'muted small' }, obj.kind === 'microbit' ? `Events can use ${obj.name}.temperature, light, sound, tiltX and tiltY. The temperature is the chip’s own, so it can read a few degrees above the room’s.` : `Events can use ${obj.name}.tiltX, tiltY, heading and sound. They work on phones and tablets, and most laptops have none.`));
     if (obj.kind === 'map') {
       const tables = S.project.variables.filter(isTable), fields = tableFields(tables.find((v) => v.name === inst.source)), found = placeFields(fields);
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'A pin for each row of'),
@@ -775,7 +782,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

@@ -18,7 +18,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 550 KB since 2.53.0: about 28 KB for the Code box and its web pages, 12 of them for saying Python's slips in plain words
   // 560 KB since 2.57.0: about 6 KB for printing an invoice or a report
   // 620 KB since 2.58.0: about 45 KB for the calendar, formatted text, QR codes and the Scanner. What reads a code (135 KB) goes in only with a Scanner
-  assert.ok(shellHtml.length < 620_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 635 KB since 2.59.0: about 13 KB for the micro:bit and Phone sensors. The micro:bit's own program (1.2 MB) isn't in it
+  assert.ok(shellHtml.length < 635_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {
