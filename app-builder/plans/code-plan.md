@@ -1,6 +1,6 @@
 # Code in App Builder: plan
 
-**Where it's up to (29 Dec 2026):** Matthew tried the mock-up and chose "Build it, mixing code in first". Built: the runner and code parts (2.50.0), the Code box, its checks, and web pages in it (2.52.0). Left: step 5, for later.
+**Where it's up to (29 Dec 2026):** Matthew tried the mock-up and chose "Build it, mixing code in first". Built: the runner and code parts (2.50.0), the Code box, its checks, and web pages in it (2.53.0). Left: step 5, for later.
 
 - Plan: https://claude.ai/artifact/G8MmMouha7ZA1qkDNVxFnX (private to Matthew)
 - Mock-up: https://claude.ai/artifact/UjQW6d5boAenfU7z5v5JLT (private to Matthew)
