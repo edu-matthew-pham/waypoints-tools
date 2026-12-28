@@ -7,7 +7,8 @@ import { HighlightStyle, StreamLanguage, bracketMatching, indentUnit, syntaxHigh
 import { tags } from '@lezer/highlight';
 import { evaluate, parse, isRecord } from '../../../event-core/expr.js';
 import { LANGS, findCode, renameCode, signature } from '../core/code-parts.js';
-import { explainError } from '../core/python-errors.js';
+import { colourLine } from '../core/code-colours.js';
+import { inPlainWords } from '../core/python-errors-plain.js';
 import { functionNamesTaken } from '../core/rename.js';
 import { partFiles } from '../core/ready-made.js';
 import { Runtime } from '../core/runtime.js';
@@ -16,24 +17,14 @@ import { S, hooks } from '../state.js';
 import { h } from './dom.js';
 import { renameInput } from './rename-input.js';
 
-const WORDS = {
-  python: new Set('and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield'.split(' ')),
-  javascript: new Set('async await break case catch class const continue default delete do else export extends false finally for function if import in instanceof let new null of return super switch this throw true try typeof undefined var void while yield'.split(' ')),
-};
-// Enough colour to read by: words of the language, text, numbers and notes
 const colours = (lang) => StreamLanguage.define({
-  startState: () => ({ inside: null }),
+  startState: () => ({ inside: '', parts: [] }),
+  copyState: (st) => ({ inside: st.inside, parts: [...st.parts] }),
   token(s, st) {
-    if (st.inside) { if (s.skipTo(st.inside)) { s.match(st.inside); const note = st.inside === '*/'; st.inside = null; return note ? 'comment' : 'string'; } s.skipToEnd(); return st.inside === '*/' ? 'comment' : 'string'; }
-    if (s.eatSpace()) return null;
-    if (lang === 'python' ? s.match('#') : s.match('//')) { s.skipToEnd(); return 'comment'; }
-    const open = lang === 'python' ? s.match('"""') || s.match("'''") : s.match('/*') || s.match('`');
-    if (open) { const t = s.current(); st.inside = t === '/*' ? '*/' : t; return t === '/*' ? 'comment' : 'string'; }
-    if (s.match(/^(["'])(?:\\.|(?!\1).)*\1?/)) return 'string';
-    if (s.match(/^\d[\w.]*/)) return 'number';
-    const w = s.match(/^[A-Za-z_$][\w$]*/);
-    if (w) return WORDS[lang].has(w[0]) ? 'keyword' : null;
-    s.next(); return null;
+    if (s.sol()) { const r = colourLine(s.string, lang, st.inside); st.inside = r.inside; st.parts = r.parts; }
+    const [kind, text] = st.parts.shift() || ['', s.string.slice(s.pos)];
+    s.pos += Math.max(1, text.length);
+    return kind || null;
   },
 });
 const look = HighlightStyle.define([{ tag: tags.keyword, color: '#7c3aed' }, { tag: tags.string, color: '#166534' }, { tag: tags.number, color: '#b45309' }, { tag: tags.comment, color: '#5b6474', fontStyle: 'italic' }]);
@@ -142,9 +133,9 @@ export function createCodePartEditor(host) {
     go.disabled = false;
     const printed = r.printed ? [h('h4', {}, 'It printed'), h('pre', { class: 'code-out', 'data-ab': 'code-printed' }, r.printed)] : [];
     if (r.ok) { out.replaceChildren(h('h4', {}, 'It gave back'), shown(r.value), ...printed, performance.now() - started > 4000 ? h('p', { class: 'muted' }, 'That took a while. An app stops code after 5 seconds.') : ''); return; }
-    const help = p.lang === 'python' && r.line ? explainError(`${r.problem} on line ${r.line}`, p.code, { turtle: false }) : null, line = help?.line || r.line;
-    out.replaceChildren(h('p', { class: 'code-bad', 'data-ab': 'code-problem' }, help ? help.hint.replace(/`/g, '') : line ? `Line ${line}: ${r.problem}` : r.problem),
-      help ? h('p', { class: 'muted' }, `Python says: ${r.problem}`) : '',
+    const said = p.lang === 'python' && r.line ? inPlainWords(r, p.code) : r, line = said.line;
+    out.replaceChildren(h('p', { class: 'code-bad', 'data-ab': 'code-problem' }, line ? `Line ${line}: ${said.problem}` : said.problem),
+      said.said ? h('p', { class: 'muted' }, `Python says: ${said.said}`) : '',
       line ? h('button', { class: 'btn', type: 'button', 'data-ab': 'code-show-line', onclick: () => { const l = view.state.doc.line(Math.min(line, view.state.doc.lines)); view.dispatch({ selection: { anchor: l.to }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) }); view.focus(); } }, `Go to line ${line}`) : '', ...printed);
     if (line) view.dispatch({ effects: mark.of(line) });
   }

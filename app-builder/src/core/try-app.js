@@ -61,7 +61,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
   // One run of the app from its first screen. do(action) works the same each time, so a run can be done again to get back to a screen
   function open() {
     let ran = null, filtered = null, asked = [];  const wrote = new Map(), said = new Set();
-    const hooks = { onEventRan: (id) => { ran = id; if (filters.has(id)) filtered = id; }, onWrite: (name) => wrote.set(name, ran), runCode: ({ name }) => asked.push(name) };
+    const hooks = { onEventRan: (id) => { ran = id; if (filters.has(id)) filtered = id; }, onWrite: (name) => wrote.set(name, ran), runCode: (ask) => asked.push(ask) };
     const rt = new Runtime(structuredClone(project), { hooks, random: () => 0.5 });
     const look = (did) => {
       for (const e of rt.errors) add(e.eventId, e.message, did);
@@ -78,7 +78,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       try { DO[a.op](rt, inst, a.value); rt.tick(); answer(); if (rt.pendingDialog) rt.confirmDialog(rt.pendingDialog.tag, a.typed); } catch (e) { add(null, e?.message || String(e), a.did); }
       look(a.did);
     };
-    const answer = () => { for (let n = 0; asked.length && n < 20; n++) { rt.codeDone(asked.shift(), { ok: true, value: [] }); rt.tick(); } asked = []; };
+    const answer = () => { for (let n = 0; asked.length && n < 20; n++) { const { box, checks, name } = asked.shift(); if (box) rt.boxDone(box, checks, { ok: true, value: checks.map(() => ({ ok: true })) }); else rt.codeDone(name, { ok: true, value: [] }); rt.tick(); } asked = []; };
     try { rt.start(); rt.tick(); answer(); } catch (e) { add(null, e?.message || String(e), 'the app opened'); }
     look('the app opened');
     return { rt, act, lastFilter: () => filtered };
@@ -169,6 +169,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       else if (kind === 'ticklist') { const all = rt.optionsOf(inst); for (const o of new Set([all[0], all.at(-1)])) if (o !== undefined) put('tick', o, `I ticked ${o} in ${object}`); }
       else if (kind === 'toggle') for (const on of rt.ruleOf(inst, 'mustBeFilledIn') ? [false, true] : [true, false]) put('change', on, `I switched ${object} ${on ? 'on' : 'off'}`);
       else if (kind === 'slider' || kind === 'lineargraph') for (const n of [props.max ?? 5, props.min ?? -5]) put('change', n, `I moved ${object} to ${n}`);
+      else if (kind === 'codebox') { if (props.look !== 'plain') put('change', { run: true }, `I pressed Run in ${object}`); }
       else if (kind === 'drawing') put('change', 1, `I drew on ${object}`);
       else if (kind === 'piano') for (const n of [60, 67]) put('change', n, `I played note ${n} on ${object}`);
       else if (kind === 'menu') for (const s of menuScreens(rt.project, props)) { if (s.id !== rt.screen.id) put('change', s.name, `I chose ${s.name} in ${object}`, 3); }
@@ -207,7 +208,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
       screens: { all: project.screens.length, missed: project.screens.filter((s) => !reached.has(s.id)).map((s) => s.name) },
-      untried: [...[...kinds].map((k) => DEVICES[k]), ...(project.codes?.length ? ['the code'] : [])],
+      untried: [...[...kinds].map((k) => DEVICES[k]), ...(project.codes?.length || project.screens.some((s) => (s.objects || []).some((o) => o.kind === 'codebox')) ? ['the code'] : [])],
     };
   }
   function reachedName(name) { return project.screens.some((s) => s.name === name && reached.has(s.id)); }

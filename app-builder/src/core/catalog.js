@@ -77,7 +77,7 @@ export const CONDITIONS = {
   },
   onChanged: {
     category: 'Object', label: '{target} text changes', text: '{target}.text changed', was: ['{target}.text changes'], trigger: 'changed', object: 'target',
-    params: [obj({ kinds: ['input'] })],
+    params: [obj({ kinds: ['input', 'codebox'] })],
   },
   onPressed: {
     category: 'Object', label: '{target} is pressed', text: '{target} pressed', trigger: 'pressed', object: 'target', params: [obj()],
@@ -297,6 +297,16 @@ export const CONDITIONS = {
     params: [{ name: 'code', type: 'code' }],
     help: 'Runs when the code stops with a mistake, or takes more than 5 seconds. OrderList.problem says what went wrong, with your code\u2019s own name.',
   },
+  onBoxFinished: {
+    category: 'Object', label: 'The code in {target} finishes', text: '{target} finished', trigger: 'boxFinished', object: 'target',
+    params: [obj({ kinds: ['codebox'] })],
+    help: 'Runs when the code someone wrote has run and been checked. AnswerBox.passed and AnswerBox.total count the checks, AnswerBox.wrong is about the first one that isn\u2019t right, and AnswerBox.printed is what it printed.',
+  },
+  onBoxFailed: {
+    category: 'Object', label: 'The code in {target} fails', text: '{target} failed', trigger: 'boxFailed', object: 'target',
+    params: [obj({ kinds: ['codebox'] })],
+    help: 'Runs when the code someone wrote stops with a mistake, or takes more than 5 seconds. AnswerBox.problem says what went wrong.',
+  },
   onTableLoaded: {
     category: 'Tables', label: '{table} has loaded', text: '{table} loaded', was: ['{table} has loaded'], trigger: 'tableLoaded', table: 'table',
     params: [{ name: 'table', type: 'table', online: true }],
@@ -386,7 +396,7 @@ export const ACTIONS = {
   setText: {
     category: 'Object', label: 'Set {target} text to {value}', text: '{target}.text = {value}',
     params: [obj(), expr()],
-    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c)))),
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c))); if (inst.kind === 'codebox') { inst.props.starter = inst.props.text; rt.clearBox(inst); } }),
   },
   setImage: {
     category: 'Object', label: 'Set {target} picture to {image}', text: '{target}.picture = {image}',
@@ -709,7 +719,7 @@ export const ACTIONS = {
   filterView: {
     category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target} by {field} {op} {value}', was: ['Filter {target}: {field} {op} {value}'],
     params: [
-      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'list', 'chart'] }),
+      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'list', 'chart', 'codebox'] }),
       expr('field', '"any"'),
       { name: 'op', type: 'filterOp' },
       expr('value', '""'),
@@ -958,6 +968,12 @@ export const ACTIONS = {
     category: 'System', label: 'Find where this device is', text: 'Find location', params: [],
     help: 'The browser asks the person first. "Location found" runs if they say yes. If not, the app tells them why, so give another way too, such as tapping the map.',
     run: (rt) => rt.findLocation(),
+  },
+  runBox: {
+    category: 'Object', label: 'Run the code in {target}', text: 'Run {target}',
+    params: [obj({ kinds: ['codebox'] })],
+    help: 'The same as pressing Run in the Code box. What happened comes a moment later, under "finished" or "failed".',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.runBox(inst)),
   },
   centreMap: {
     category: 'Object', label: 'Centre {target} {options}', text: 'Centre {target}: {options}',

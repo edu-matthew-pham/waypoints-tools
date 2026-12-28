@@ -40,7 +40,7 @@ import { behaviourText, copyKey, copyValues, hasSides } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
-import { codeLines, codesOf } from './code-parts.js';
+import { codeBoxLines, codeLines, codesOf } from './code-parts.js';
 import { COMPONENTS, insideLayout } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
@@ -168,7 +168,7 @@ function propWords(kind, key, v) {
     case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
     case 'image': return v === '' ? 'picture: none' : `picture: ${named('Pictures', v)}`; // an empty Image says so (issue log 24), or it would read back as the default star
     case 'sound': return `sound: ${named('Sounds', v)}`;
-    case 'source': return `shows: ${word(v)}`;
+    case 'source': return `${kind === 'codebox' ? 'checks' : 'shows'}: ${word(v)}`;
     case 'player': return `player: ${yn(v)}`;
     case 'showBox': return `show box: ${yn(v)}`;
     case 'filterMode': return v === 'any' ? 'match: any' : '';
@@ -250,7 +250,9 @@ function objectLines(o, screen, project) {
       ...copies.flatMap((inst) => lines(inst, 'copy', '  ', '    ')),
     ];
   }
-  const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen, project.screens)}`];
+  // a Code box's code goes on lines of its own, as a code part's does (code-parts.js reads both)
+  const code = o.kind === 'codebox' && first?.text ? codeBoxLines(first.text, first.language) : null;
+  const out = [`- ${instanceWords(o, (code ? { ...first, text: '' } : first) || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen, project.screens)}`, ...(code || [])];
   for (const b of o.behaviours || []) out.push(`  - ${behaviourText(b)}`);
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
   for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy', screen, project.screens)}`);
