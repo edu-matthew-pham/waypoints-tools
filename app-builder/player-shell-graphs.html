@@ -1652,7 +1652,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .supa-part + .supa-part { border-top: 1px solid var(--line-strong); }
 .supa-part h4 { margin: 0 0 4px; font-size: 14.5px; }
 .supa-part p { font-size: 14px; line-height: 1.45; }
-.supa-part .supa-sql { max-height: 150px; font-size: 12px; }
+.supa-part .supa-sql { max-height: 190px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 719px) { .supa-part { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 .supa-more { border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; }
 .supa-more summary { cursor: pointer; font-weight: 600; }
@@ -1663,6 +1663,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .supa-pair fieldset { flex: 1 1 240px; min-width: 0; margin: 0; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
 .supa-pair .ctl { width: 100%; box-sizing: border-box; }
 .supa-tries { list-style: none; margin: 0; padding: 0 !important; display: flex; flex-direction: column; gap: 6px; }
+.supa-tries + p { margin-top: 10px; }
 .supa-tries .held { color: #17663a; } .supa-tries .broke { color: #a3231b; font-weight: 600; }
 .props .supa-more { font-size: 13.5px; }
 .supa-good { color: #17663a; font-weight: 600; }

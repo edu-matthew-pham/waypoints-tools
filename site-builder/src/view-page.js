@@ -3,6 +3,8 @@
 // "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
 import { runPageBehaviour } from './behaviour-runtime.js';
 import { bindFullScreen } from './full-screen.js';
+import { bindOneChosen } from './one-chosen.js';
+import { chosenClasses } from './core/behaviours.js';
 import { bindSiteValues } from './site-values.js';
 import { heldHere } from './core/site-values.js';
 import { blockedCss } from './core/custom-css.js';
@@ -91,7 +93,7 @@ export async function startView(code, { root = document.getElementById('app'), b
   const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, cssIssue && h('p', {class:'sb-view-web-bar'}, 'Your CSS is not shown: it tries to load a resource on line ' + cssIssue.line + '.'), frame, note);
   root.replaceChildren(wrap);
 
-  let currentPage = project.pages[0], noteTimer = null, behaviourRun = null, fullScreen = null, siteValues = null;
+  let currentPage = project.pages[0], noteTimer = null, behaviourRun = null, fullScreen = null, siteValues = null, oneChosen = null;
   const held = { visit: heldHere(), kept: heldHere() }; // site values last while the link is open, and are never stored
   const showNote = (text) => {
     clearTimeout(noteTimer);
@@ -139,6 +141,7 @@ export async function startView(code, { root = document.getElementById('app'), b
     siteValues?.dispose(); siteValues = null;
     fullScreen?.dispose(); fullScreen = null;
     behaviourRun?.dispose(); behaviourRun = null;
+    oneChosen?.dispose(); oneChosen = null;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
     for (const img of [...doc.images]) {
       if (img.dataset.webImg !== '1') continue;
@@ -156,6 +159,7 @@ export async function startView(code, { root = document.getElementById('app'), b
     }
     if (project.values?.length) { siteValues = bindSiteValues(doc, project.values, 'view', held); siteValues.draw(); }
     if (p.events?.length) behaviourRun = runPageBehaviour(doc, project, p);
+    if (chosenClasses(p).length) oneChosen = bindOneChosen(doc, chosenClasses(p));
     if (usesFullScreen(p, project)) fullScreen = bindFullScreen(doc);
     document.title = `${p.title || project.name || 'Site'} (made with Site Builder)`;
     if (anchorId) doc.getElementById(anchorId)?.scrollIntoView();

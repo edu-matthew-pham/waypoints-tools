@@ -117,6 +117,33 @@ test('flashcards: a page can choose the topic, and hears which one the card is f
   assert.deepEqual(rt.errors, []);
 });
 
+test('pretend users: each book has an owner, and only the chosen person can change theirs', () => {
+  const disk = new Map(), store = { load: (k) => (disk.has(k) ? JSON.parse(disk.get(k)) : undefined), save: (k, v) => disk.set(k, JSON.stringify(v)) };
+  const visit = () => { const rt = new Runtime(buildTemplate('pretend-users'), { store }); rt.start(); rt.tick(); return rt; };
+  let rt = visit();
+  const one = (name) => rt.instancesOf(name)[0], text = (name) => one(name).props.text, press = (name) => rt.click(one(name).id);
+  const shown = () => rt.viewItems(one('LogTable')).map((r) => r.book), row = (book) => rt.globals.get('readingLog').find((r) => r.book === book);
+  assert.match(text('PretendText'), /isn't a real sign-in/);
+  assert.deepEqual(shown(), ['The Paper Lighthouse', 'Storm Over Gull Island']); assert.equal(text('HeadingText'), "Ana's books (2)");
+
+  rt.userChange(one('PersonPicker').id, 'Ben');
+  assert.deepEqual(shown(), ['Robots at Breakfast', 'The Last Map']);
+  rt.itemClick(one('LogTable').id, 1); assert.equal(row('The Last Map').finished, 'yes');
+  rt.itemClick(one('LogTable').id, 1); assert.equal(row('The Last Map').finished, 'no');
+  press('AddButton'); assert.equal(rt.globals.get('readingLog').length, 5, 'a book needs a name');
+  rt.typeInto(one('BookInput').id, 'Moon Garden'); press('AddButton');
+  assert.deepEqual({ ...row('Moon Garden') }, { owner: 'Ben', book: 'Moon Garden', finished: 'no' }); assert.equal(text('HeadingText'), "Ben's books (3)");
+
+  press('EveryoneButton'); assert.equal(shown().length, 6);
+  rt.itemClick(one('LogTable').id, 2); assert.equal(row('Storm Over Gull Island').finished, 'no', "Ben can't change Ana's"); assert.match(text('MessageText'), /That's Ana's book/);
+  rt.userChange(one('PersonPicker').id, 'Ana'); assert.equal(shown().length, 2, 'choosing a person goes back to their own books');
+  rt.itemClick(one('LogTable').id, 1); assert.equal(row('Storm Over Gull Island').finished, 'yes');
+  press('EveryoneButton'); press('MineButton'); assert.equal(shown().length, 2); assert.deepEqual(rt.errors, []);
+
+  rt = visit(); assert.equal(row('Moon Garden').owner, 'Ben'); assert.equal(row('Storm Over Gull Island').finished, 'yes');
+  assert.deepEqual(rt.errors, []);
+});
+
 test('budget runtime: totals, add expense, filter, and remove row', () => {
   const rt = new Runtime(buildTemplate('budget'));
   rt.start();
@@ -589,7 +616,7 @@ test('what each template keeps between visits: comes back after a reload, and ev
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
-    catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
+    catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
     'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'],
   });
   const disk = new Map(), store = { load: (k) => (disk.has(k) ? JSON.parse(disk.get(k)) : undefined), save: (k, v) => disk.set(k, JSON.stringify(v)) };
