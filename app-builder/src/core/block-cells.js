@@ -122,6 +122,7 @@ const CELLS = {
   onStart: ['Screen', 'On start'],
   setBackground: ['Screen', 'Set background to {value}'],
   goToScreen: ['Screen', 'Go to {screen}'],
+  goBack: ['Screen', 'Go back'],
   resetVars: ['Variables', 'Reset'],
 };
 

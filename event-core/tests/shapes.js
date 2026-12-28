@@ -18,7 +18,7 @@ const ACTIONS = [
   ['call', /^N\(a = V\)$/],
   ['change', one(`(?:class )?${NAME} (?:=|\\+=|-=) (?:V|true)`)],
   ['send', /^Send to N: param N = V$/],
-  ['go', /^Go to N$/],
+  ['go', /^Go (?:to N|back)$/],
   ['match', /^Match (?:class )?N(?:\.\w+)? to V: V = N$/],
   ['put', one(`(?:Add (?:row|${THING}) to|Remove ${THING} from|Toggle class N on|Clear classes from) ${THING}${PAIRS}|Remove N\\[V\\]`)],
   ['do', one(`(?:${VERBS.join('|')})(?: (?:${NOUNS.join('|')}))?(?: ${THING})?(?: (?:for|with|by|at) (?:N == V|V == V|V, V|${THING}))?${PAIRS}`)],

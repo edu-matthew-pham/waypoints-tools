@@ -95,5 +95,7 @@ export const COMPONENTS = {
   // label: the question above them
   ticklist: { id: 'ticklist', label: 'Tick list', category: 'Choices', hint: 'Tick as many as you like from a list.', base: 'TickList', props: { text: '', w: 240, h: 102 }, extra: { label: '', options: 'Option 1, Option 2, Option 3', chosen: [], source: '', field: '' }, exposes: ['chosen', 'enabled'] },
   container: { id: 'container', label: 'Container', category: 'Layout', hint: 'Arranges objects in a column, row, or scrollable box.', base: 'Container', props: { text: '', w: 360, h: 180 }, extra: { layout: 'column', gap: 10, padding: 12, align: 'stretch', justify: 'start', wrap: false, scroll: false, color: '', border: true } },
+  // screens: their names with commas, or '' for all of them. look: 'bar' or 'button' (core/every-screen.js)
+  menu:   { id: 'menu',   label: 'Menu',       category: 'Layout', hint: 'Takes people to your screens, and shows which one they’re on.', base: 'Menu', props: { text: '', w: 380, h: 48 }, extra: { screens: '', look: 'bar' } },
   tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0, layout: 'free', gap: 10, padding: 12, align: 'stretch', scroll: false }, exposes: ['value', 'index'] },
 };

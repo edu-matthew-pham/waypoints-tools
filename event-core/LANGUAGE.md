@@ -118,7 +118,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
 | **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
-| **Go** | `Go to screen` | `- Go to Quiz` |
+| **Go** | `Go to screen` · `Go back` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
 
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
@@ -242,6 +242,29 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`passed`, not `valid`:** it says what happened the last time the button was pressed, in an everyday word.
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
+
+## Getting around (App Builder, from 2.42.0)
+```text
+# Screen Home
+
+- MainMenu: menu; x: 0; y: 0; width: 390; height: 48; every screen: yes; not on: "Welcome"
+
+# Screen Songs
+
+- BackButton: button "Back"; x: 24; y: 640; every screen: yes; not on: "Home, Welcome"
+
+# All screens
+
+## BackButton clicked
+- Go back
+```
+
+- **`every screen: yes` goes on the object's own line,** on the screen where it was made. It shows on the others too, with what's inside it. `not on` lists the screens without it, so it can't name the one it was made on.
+- **Its events go under `# All screens`.** An event on one screen's sheet only runs there, as for anything else.
+- **A Menu needs no events.** It goes to each screen and marks the one people are on. `screens: "Home, Songs"` is only for some of them, or for another order. `look: button` is one ☰ button that opens them.
+- **`Go back` goes to the screen before this one,** as a phone's Back does, so the maker doesn't keep track. On the first screen nothing happens. A second `Go back` goes one further.
+- **A screen with its own object by that name keeps its own,** so one screen can have a different header.
+- **Turned down:** a `# Every screen` section for objects, as the same thing would then be written in two ways.
 
 ## Ready-made parts (App Builder, from 2.41.0)
 A number line, a timeline or probability trials is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.

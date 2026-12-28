@@ -1,9 +1,10 @@
 // Mistakes that show without running an app: found for the AI window by core/try-app.js, before the app is used.
 // All are ones ChatGPT made and running it didn't explain (23 Dec 2026).
 //   lookOver(project) -> [{ eventId | objectId, message }]
+import { CONDITIONS } from './catalog.js';
 import { tooSmall } from './layout.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...tooSmall(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project)]; }
 
 // "### Else" with nothing under it, then the next step at the same level: that step was meant to be inside the Else, and runs every time
 function emptyElses(project) {
@@ -19,6 +20,21 @@ function emptyElses(project) {
     });
   };
   for (const sheet of [project.allScreens || {}, ...project.screens, ...(project.functions || [])]) look(sheet.events, 2);
+  return found;
+}
+
+// Something on every screen whose event is on its own screen's sheet: on the others, nothing happens
+function onlyAtHome(project) {
+  const found = [];
+  for (const s of project.screens) for (const o of s.objects || []) {
+    if (!o.everyScreen || project.screens.length < 2 || o.notOn?.length >= project.screens.length - 1) continue;
+    const inside = new Set(o.instances.map((i) => i.id)), all = s.objects.flatMap((x) => x.instances.map((i) => [x.name, i])), names = new Set([o.name]);
+    for (let more = true; more;) { more = false; for (const [name, i] of all) if (inside.has(i.parent) && !inside.has(i.id)) { inside.add(i.id); names.add(name); more = true; } }
+    for (const ev of s.events || []) {
+      const c = ev.comment == null && (ev.conds || []).find((x) => names.has(x.target) && CONDITIONS[x.type]?.trigger);
+      if (c) found.push({ eventId: ev.id, message: `${c.target} is on every screen, but this event only runs on ${s.name}. Move it under "# All screens".` });
+    }
+  }
   return found;
 }
 

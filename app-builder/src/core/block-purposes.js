@@ -185,6 +185,7 @@ export const BLOCK_PURPOSE = {
   "callFunction": "functions",
   "setReturn": "functions",
   "goToScreen": "screens",
+  "goBack": "screens",
   "openLink": "screens",
   "sendToEmbed": "screens",
   "onEmbedSends": "screens",

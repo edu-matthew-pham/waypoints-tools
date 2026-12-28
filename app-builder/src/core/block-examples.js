@@ -127,6 +127,7 @@ export const EXAMPLES = {
     [{ type: 'openLink', link: '"https://x.org"' }, 'Open "https://x.org"'],
     [{ type: 'classifyPicture', picture: 'Camera.picture' }, 'Classify Camera.picture'],
     [{ type: 'goToScreen', screen: 's1' }, 'Go to Home'],
+    [{ type: 'goBack' }, 'Go back'],
     [{ type: 'listAdd', list: 'journal', value: '"x"' }, 'Add "x" to journal'],
     [{ type: 'listRemoveAt', list: 'journal', index: '2' }, 'Remove journal[2]'],
     [{ type: 'listRemoveValue', list: 'journal', value: '"x"' }, 'Remove "x" from journal'],

@@ -75,6 +75,7 @@ export class Stage {
         const w = e.target.closest('.w');
         if (!w) { this.on.select?.(null); return; }
         const id = w.dataset.id;
+        if (this.items.get(id)?.home) { this.on.select?.(null); this.on.guest?.(this.items.get(id)); return; } // it's from another screen
         // Clicking a tab button in Design mode switches the previewed tab without starting a drag
         const tabBtn = e.target.closest('.tab-btn');
         if (tabBtn && w.classList.contains('w-tabs')) {
@@ -258,6 +259,7 @@ export class Stage {
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
       const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
+      n.wrap.classList.toggle('guest', !!it.home); // on every screen, and made on another one
       n.wrap.classList.toggle('option', !!it.option); // it has One chosen
       n.wrap.classList.toggle('flips', it.flipped !== undefined); // it has Flips
       n.wrap.classList.toggle('flipped', !!it.flipped); // and its back is showing

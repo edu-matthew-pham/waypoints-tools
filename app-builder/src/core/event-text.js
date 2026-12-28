@@ -180,7 +180,7 @@ function propWords(kind, key, v) {
     case 'takes': case 'label': return `${key}: ${q(v)}`;
     case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }
@@ -194,7 +194,7 @@ function findParent(screen, parentId) {
   return null;
 }
 
-function instanceWords(o, inst, lead, screen, own = null) {
+function instanceWords(o, inst, lead, screen, screens = [], own = null) {
   const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
@@ -207,6 +207,10 @@ function instanceWords(o, inst, lead, screen, own = null) {
   else parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
+  if (o.everyScreen && inst === o.instances[0]) {
+    parts.push('every screen: yes');
+    if (o.notOn?.length) parts.push(`not on: ${q(o.notOn.map((id) => screens.find((s) => s.id === id)?.name).filter(Boolean).join(', '))}`);
+  }
   for (const [k, v] of Object.entries(inst)) {
     if (SKIP.has(k) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
@@ -233,7 +237,7 @@ function objectLines(o, screen, project) {
   if (made) {
     const lines = (inst, lead, before, under) => {
       const { parts, rows } = settingWords(project, screen, o, inst, made);
-      return [`${before}- ${instanceWords(o, inst, lead, screen, parts)}`, ...rows.map((r) => `${under}- ${r}`)];
+      return [`${before}- ${instanceWords(o, inst, lead, screen, project.screens, parts)}`, ...rows.map((r) => `${under}- ${r}`)];
     };
     return [
       ...lines(first, `${o.name}: ${made.title}`, '', '  '),
@@ -242,10 +246,10 @@ function objectLines(o, screen, project) {
       ...copies.flatMap((inst) => lines(inst, 'copy', '  ', '    ')),
     ];
   }
-  const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen)}`];
+  const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen, project.screens)}`];
   for (const b of o.behaviours || []) out.push(`  - ${behaviourText(b)}`);
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
-  for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy', screen)}`);
+  for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy', screen, project.screens)}`);
   return out;
 }
 
