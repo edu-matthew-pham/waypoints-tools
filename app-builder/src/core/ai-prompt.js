@@ -2,6 +2,7 @@
 // Pure core module (no DOM): builds the syntax reference directly from components.js, catalog.js and extensions.js
 // so the prompt never drifts from App Builder.
 import { COMPONENTS, readableProps } from './components.js';
+import { partLines } from './ready-made-text.js';
 import { BEHAVIOUR_LIST, behaviourText, newBehaviour } from './behaviours.js';
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
@@ -146,6 +147,11 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     'Components:',
     ...compLines,
     '',
+    'Ready-made parts (objects that already work, so use one when it fits. They need no HTML and no upload, and the app can still be shared by link):',
+    ...partLines(),
+    '- Write one like any other object, with its settings by these names on its line: `- Line1: number line; x: 24; y: 80; width: 366; height: 240; smallest number: 0; largest number: 20`. Leave a setting out for its usual value.',
+    '- Its events: `## Line1 sends param value` runs when it sends that, and `Line1.value` is the latest one it sent. `- Send to Line1: param set_value = 5` changes it. Use only the names listed for that part.',
+    '',
     'Behaviours (ready-made abilities, on an indented line under an object; use only these):',
     ...BEHAVIOUR_LIST.map(behaviourLine),
     '',
@@ -207,7 +213,7 @@ export function buildCreatePrompt({
         '- **Embed output format:** Put the App Builder Event Text in the first ```markdown block (naming the page with `- uploaded page MyWidget` and `page: "MyWidget"`), then output each Embed as its own separate self-contained ```html block starting with `<!-- embed: MyWidget -->` on line 1.',
       ]
     : [
-        '- **Core & Extensions only (no Embed):** Do NOT use `embed` objects or uploaded pictures/sounds, so the finished app stays 100% visually editable and shareable as a `#play=` link. If a requested feature genuinely needs a custom HTML/JS Embed, mention that briefly after the code block instead of inventing unsupported syntax.',
+        '- **Core & Extensions only (no Embed):** Do NOT use `embed` objects (the ready-made parts below are fine) or uploaded pictures/sounds, so the finished app stays 100% visually editable and shareable as a `#play=` link. If a requested feature genuinely needs a custom HTML/JS Embed, mention that briefly after the code block instead of inventing unsupported syntax.',
       ];
 
   const rules = [

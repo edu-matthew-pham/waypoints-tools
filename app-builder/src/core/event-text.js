@@ -34,6 +34,7 @@
 // Add object places it (core/project.js).
 //
 // No DOM in here.
+import { readyMadeOf, settingWords, writtenPages } from './ready-made-text.js';
 import { behaviourText, copyKey, copyValues, hasSides } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
@@ -141,7 +142,8 @@ function appLines(project) {
   for (const k of Object.keys(project)) if (!KNOWN_TOP.has(k)) out.push(`- ${k}: ${json(project[k])}`); // anything newer, kept as it is
   for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);
   for (const s of project.sounds || []) out.push(`- uploaded sound ${word(s.name)}${s.title ? ` ${q(s.title)}` : ''}`);
-  for (const p of project.pages || []) out.push(`- uploaded page ${word(p.name)}`);
+  const written = writtenPages(project); // a ready-made part's settings are with its object
+  for (const p of project.pages || []) if (!written.has(p.name)) out.push(`- uploaded page ${word(p.name)}`);
   if (project.model?.name) out.push(`- uploaded model ${word(project.model.name)}`);
   for (const g of project.groups || []) out.push(`- group ${g.name} = [${(g.members || []).join(', ')}]`);
   for (const v of project.variables || []) out.push(...variableLines(v));
@@ -192,7 +194,7 @@ function findParent(screen, parentId) {
   return null;
 }
 
-function instanceWords(o, inst, lead, screen) {
+function instanceWords(o, inst, lead, screen, own = null) {
   const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
@@ -206,11 +208,12 @@ function instanceWords(o, inst, lead, screen) {
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
   for (const [k, v] of Object.entries(inst)) {
-    if (SKIP.has(k) || copyKey(k)) continue;
+    if (SKIP.has(k) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
     const w = propWords(o.kind, k, v);
     if (w) parts.push(w);
   }
+  if (own) parts.push(...own);
   if (parentHit) {
     const nth = parentHit.obj.instances.indexOf(parentHit.inst); // the first is just its name
     parts.push(`in: ${word(parentHit.obj.name)}${nth > 0 ? ` (copy ${nth + 1})` : ''}`);
@@ -224,8 +227,21 @@ function instanceWords(o, inst, lead, screen) {
   return parts.join('; ');
 }
 
-function objectLines(o, screen) {
-  const [first, ...copies] = o.instances || [];
+const OWN_KEYS = new Set(['page', 'sends', 'listens']); // a ready-made part's: ready-made-text.js writes these when they're needed
+function objectLines(o, screen, project) {
+  const [first, ...copies] = o.instances || [], made = readyMadeOf(project, o);
+  if (made) {
+    const lines = (inst, lead, before, under) => {
+      const { parts, rows } = settingWords(project, screen, o, inst, made);
+      return [`${before}- ${instanceWords(o, inst, lead, screen, parts)}`, ...rows.map((r) => `${under}- ${r}`)];
+    };
+    return [
+      ...lines(first, `${o.name}: ${made.title}`, '', '  '),
+      ...(o.behaviours || []).map((b) => `  - ${behaviourText(b)}`),
+      ...(o.instanceVars || []).map((iv) => `  - variable ${iv.name} = ${json(iv.value)}`),
+      ...copies.flatMap((inst) => lines(inst, 'copy', '  ', '    ')),
+    ];
+  }
   const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen)}`];
   for (const b of o.behaviours || []) out.push(`  - ${behaviourText(b)}`);
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
@@ -247,7 +263,7 @@ export function eventText(project) {
   for (const f of functionsOf(project)) section(functionLines(f, screens));
   for (const s of screens) {
     const head = s.height ? [`- height: ${s.height}`] : [];
-    section(sectionLines(`Screen ${s.name}`, [...head, ...(s.objects || []).flatMap((o) => objectLines(o, s))], s.events, screens));
+    section(sectionLines(`Screen ${s.name}`, [...head, ...(s.objects || []).flatMap((o) => objectLines(o, s, project))], s.events, screens));
   }
   return out.join('\n') + '\n';
 }

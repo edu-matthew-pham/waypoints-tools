@@ -243,6 +243,26 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
+## Ready-made parts (App Builder, from 2.41.0)
+A number line, a timeline or probability trials is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
+
+```text
+- Line1: number line; x: 24; y: 80; width: 366; height: 240; smallest number: -6; largest number: 4; step: 1; starts at: 1; name of the moving point: "P"
+  - point "A"; at: -4
+  - point "B"; at: -1
+
+## Line1 sends param value
+- Note.text = "The point is at {Line1.value}"
+```
+
+- **It describes, so it uses `:`,** as a behaviour does. A row starts with what it is (`point`, `event`, `outcome`) and its first setting, then the others by name.
+- **A setting left out is the usual one.** App Builder writes them all, so nobody has to know what's usual to read it. A list with nothing in it is `fixed points: none` where that isn't clear.
+- **What it sends and gets isn't listed.** A ready-made part always sends the same things, so there's no decision for the maker.
+- **`settings from: Line1`** is for an object that shares another one's settings, as a duplicate does. One on another screen is `settings from: "Quiz".Line1`. A copy shares the first one's settings unless its line has its own.
+- **`version` is only written for an older one,** which stays as it was made.
+- **The words come from the part itself,** so a new one from waypoints-components needs no new rules here.
+- **Turned down:** settings as JSON on one line, as nobody could read or fix it, and an `embed` that names a page described under `# App`, as the maker would have to follow a name to find what they set.
+
 ## Behaviours on a class (Site Builder, from 0.65.0)
 In Site Builder a behaviour goes on a class, so it's one line under `# Page`, after its title and before its CSS and parts. Every part of the right kind with that class has it.
 

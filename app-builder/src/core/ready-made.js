@@ -72,7 +72,8 @@ export function separateSettings(project, inst) {
   return page;
 }
 
-// An app read from text names its pages but can't say a component's settings yet: take them from the app they came from
+// An app's text has a component's settings on its object (ready-made-text.js). Text from before 2.41.0, and an Embed that
+// mixes components, only names the page: take its settings from the app the text came from
 export function keepReadyMade(project, from, uploads) {
   for (const { kind, name } of uploads) {
     if (kind !== 'page' || project.pages?.some((p) => p.name === name)) continue;

@@ -35,6 +35,7 @@ import { INPUT_KINDS, LABEL_ROOM, inputHeight, inputKind, limitOf } from './inpu
 import { EXTENSIONS, extensionId } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
+import { PART_WORDS, makePages, partNamed, readRow, rowKinds, takeSettings } from './ready-made-text.js';
 import { giveHeights } from './layout.js';
 import { POSITIONS_FROM } from './count-from-0.js';
 import { compile, fits, headWords, isLoopLine, ONCE, ONCE_ALONE, takeOnce } from '../../../event-core/event-text.js';
@@ -637,11 +638,24 @@ function placeNew(screen, kind, size, inst) {
   }
 }
 
+// A ready-made part's own settings, taken out of its line (ready-made-text.js); its pages are made once every screen is read
+function ownSettings(part, pieces, l, res) {
+  const own = takeSettings(part.face, pieces, unquote);
+  if (!own.problem) return own;
+  res.errors.push({ line: l.n, text: l.text, message: own.problem });
+  return { given: {}, rest: [], version: null, from: null };
+}
+function startPart(part, screen, o, inst, own, l, res) {
+  inst.sends = part.face.sends.map((s) => s.name).join(', ');
+  inst.listens = part.face.actions.map((a) => a.name).join(', ');
+  (res.parts ||= []).push({ screen, o, inst, id: part.id, version: own.version, from: own.from, given: own.given, lines: {}, l });
+}
+
 function readObjects(project, screen, lines, res) {
   const size = DEVICES[project.device] || DEVICES.web;
   const aimed = []; // the objects behaviours name (Draggable's dropOn), checked once they've all been read
   const noHeight = new Set(), placed = []; // boxes written with no height, and what was put on the screen for want of a y
-  let o = null;
+  let o = null, part = null; // part: the ready-made component this object is
   for (const l of lines) {
     const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
     const sub = /^\s+-/.test(l.text);
@@ -662,9 +676,12 @@ function readObjects(project, screen, lines, res) {
         continue;
       }
       if ((m = t.match(/^copy\b\s*(.*)$/i))) {
-        const parts = splitQuoted(m[1], ';');
+        let parts = splitQuoted(m[1], ';');
         const first = parts.shift().trim();
+        const own = part && ownSettings(part, parts, l, res);
+        if (own) parts = own.rest;
         const inst = { id: uid('i'), text: first ? unquote(first) : '', visible: true, vars: {}, ...structuredClone(COMPONENTS[o.kind].extra || {}) };
+        if (part) startPart(part, screen, o, inst, own, l, res);
         readProps(o, inst, parts, l, res);
         const prev = o.instances[o.instances.length - 1], usual = COMPONENTS[o.kind].props; // (one in a container may not have its own yet)
         if (inst.w == null) inst.w = prev.w ?? usual.w;
@@ -674,6 +691,17 @@ function readObjects(project, screen, lines, res) {
         o.instances.push(inst);
         continue;
       }
+      if (part) {
+        const read = readRow(part.face, splitQuoted(t, ';'), unquote);
+        if (read?.problem) { err(read.problem); continue; }
+        if (read) {
+          const now = res.parts.at(-1);
+          (now.given[read.name] ||= []).push(read.row); (now.lines[read.name] ||= []).push(l);
+          continue;
+        }
+        err(`Under a ${part.title.toLowerCase()}, write ${rowKinds(part.face).map((k) => `"${k} …"`).join(', ')}, "variable name = value", "copy" or "behaviour Draggable"`);
+        continue;
+      }
       err(`Under an object, write "variable name = value", "copy" or "behaviour Draggable"`);
       continue;
     }
@@ -681,15 +709,22 @@ function readObjects(project, screen, lines, res) {
     if (hm) { screen.height = Math.max(size.h, Math.min(3000, Number(hm[1]))); o = null; continue; }
     const m = t.match(/^([A-Za-z_]\w*)\s*:\s*(.*)$/);
     if (!m) { o = null; err(`I can't read this object. Write it as Name: kind "text"; x: 24; y: 100`); continue; }
-    const parts = splitQuoted(m[2], ';');
+    let parts = splitQuoted(m[2], ';');
     const lead = parts.shift().trim();
-    const kw = KIND_WORDS.find(([w]) => lead.toLowerCase() === w || lead.toLowerCase().startsWith(w + ' ') || lead.toLowerCase().startsWith(w + '"'));
-    if (!kw) { o = null; err(`"${lead.split(/\s/)[0]}" isn't a kind of object.${meant(lead.split(/\s/)[0], KIND_WORDS.map(([w]) => w))}`); continue; }
+    part = partNamed(lead);
+    const kw = part ? [lead, 'embed'] : KIND_WORDS.find(([w]) => lead.toLowerCase() === w || lead.toLowerCase().startsWith(w + ' ') || lead.toLowerCase().startsWith(w + '"'));
+    if (!kw) { o = null; err(`"${lead.split(/\s/)[0]}" isn't a kind of object.${meant(lead.split(/\s/)[0], [...KIND_WORDS.map(([w]) => w), ...PART_WORDS])}`); continue; }
     if (screen.objects.some((x) => x.name === m[1])) { o = null; err(`There's already an object called ${m[1]} on this screen`); continue; }
     const rest = lead.slice(kw[0].length).trim();
     const inst = { id: uid('i'), text: rest ? unquote(rest) : '', visible: true, vars: {}, ...structuredClone(COMPONENTS[kw[1]].extra || {}) };
     o = { name: m[1], kind: kw[1], instanceVars: [], instances: [inst] };
+    if (part) {
+      const own = ownSettings(part, parts, l, res);
+      parts = own.rest;
+      startPart(part, screen, o, inst, own, l, res);
+    }
     readProps(o, inst, parts, l, res);
+    if (part) { inst.w ??= Math.min(part.face.size.width, size.w - 16); inst.h ??= Math.min(part.face.size.height, size.h - 16); }
     screen.objects.push(o);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
@@ -990,6 +1025,8 @@ export function readEventText(text) {
       err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name() and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function'])}`);
     }
   }
+  const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page').map((u) => u.name), err);
+  delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });
   if (res.uploads.length) {
     // named so values can use them (Pictures.dog); the files aren't in the text, so Paste asks for them again
@@ -1014,6 +1051,7 @@ export function readEventText(text) {
   }
   // the uploads were only named so values could use them: the files aren't in the text (Paste lists them)
   project.assets = []; project.sounds = []; delete project.pages;
+  if (made.length) project.pages = made;
   res.errors.sort((a, b) => a.line - b.line);
   res.notes.sort((a, b) => a.line - b.line);
   return { project: checkProject(project), ...res };

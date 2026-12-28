@@ -10,12 +10,12 @@ Everything up to 2.37.0 (ready-made components), then on 28 December: labels and
 
 On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. Each merge takes in main first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
 
-- **Forms: Must be filled in, Checks form and Tick list** (2.40.0).
+- **Forms: Must be filled in, Checks form and Tick list** (2.40.0, PR 57).
+- **Event text for the ready-made parts' settings** (2.41.0).
 
 ## Being worked on
 
-- Event text for the ready-made components' settings.
-- Then lists and menus: cards people design, menus on every screen, Go back, reordering, a progress bar and a photo gallery. Matthew tries them after that.
+- Lists and menus: cards people design, menus on every screen, Go back, reordering, a progress bar and a photo gallery. Matthew tries them after that.
 
 ## Ideas, not agreed
 
