@@ -1,8 +1,8 @@
 // The open project, what's picked, undo, and autosave. Views listen with onChange; only commit() changes the project.
 import { cssInUse, cssNews } from './core/generate.js';
 import { settle, sharedBefore } from './core/shared.js';
-import { exampleProject, find, linkShared, newProject, packed, readProject, uid } from './core/tree.js';
-
+import { exampleProject, find, linkShared, newProject, packed, readProject, uid, walk } from './core/tree.js';
+import { connectedForms } from './core/google-form.js';
 import { EVERYTHING, fromAddress, homeSet, readSet } from './core/levels.js';
 import { DEFAULT_FREE_WEB_MODE, DEFAULT_LESSON_WEB_MODE, readWebMode, webModeFromAddress } from './core/web-pictures.js';
 import { lessonLink } from './lesson-link.js';
@@ -149,7 +149,7 @@ export function startNew() {
 export const openTemplate = (project, label) => { swap(project, `Opened the ${label} template.`); startsAs(project); };
 export const openMade = (project) => swap(project, `Made ${project.name}.`); // from text (ui/ai-window.js)
 export const openSite = (project) => swap(project, `Opened ${project.name}.`);
-export const openShared = (project) => swap(project, `This is your own copy of ${project.name || 'the shared site'}.`);
+export const openShared = (project) => swap(project, `This is your own copy of ${project.name || 'the shared site'}.${connectedForms(project, walk).length ? ' Its form still sends to the first maker’s Google Form. To change that, pick the form and look at Where answers go.' : ''}`);
 export function openRecent(i) {
   const r = recentSites()[i];
   try { swap(readProject(r.project), `Opened ${r.name}.`, { key: r.key, without: r.at }); } catch { say('That site couldn’t be opened.'); }

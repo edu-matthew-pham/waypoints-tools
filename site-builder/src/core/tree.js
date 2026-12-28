@@ -18,8 +18,9 @@ import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { cleanMessages } from "../../../shared/app-messages.js";
+import { cleanEntry, cleanGoogle } from './google-form.js';
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 24; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen. Older files still open.
+export const VERSION = 25; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -366,8 +367,11 @@ function cleanFormProps(raw, props) {
   if (!Array.isArray(raw?.fields)) return;
   const list = raw.fields.slice(0, 20)
     .filter((x) => x && typeof x.label === 'string')
-    .map((x) => ({ label: x.label, kind: FORM_KINDS.has(x.kind) ? x.kind : 'text' }));
+    .map((x) => ({ label: x.label, kind: FORM_KINDS.has(x.kind) ? x.kind : 'text', ...cleanEntry(x) }));
   if (list.length) props.fields = list;
+  const google = list.length && cleanGoogle(raw.google, list);
+  if (google) props.google = google;
+  if (!google?.form) for (const f of list) delete f.entry; // a question's number means nothing without its form
 }
 const UPLOAD_DATA_RE = /^(media:[0-9a-f]{8}|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
 const APP_DATA_RE = /^(media:[0-9a-f]{8}|data:application\/json;base64,[A-Za-z0-9+/=]+)$/;
@@ -422,6 +426,7 @@ export function readProject(data) {
     for (const f of TYPES[n.type].fields) {
       if (f.kind === 'table') { cleanTableProps(n.props, props); continue; }
       if (f.kind === 'form') { cleanFormProps(n.props, props); continue; }
+      if (f.kind === 'google') continue; // (with its boxes, above)
       const v = n.props?.[f.name];
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
@@ -458,6 +463,7 @@ export function readProject(data) {
     for (const f of TYPES[n.type].fields) {
       if (f.kind === 'table') { cleanTableProps(n.props, props); continue; }
       if (f.kind === 'form') { cleanFormProps(n.props, props); continue; }
+      if (f.kind === 'google') continue; // (with its boxes, above)
       const v = n.props?.[f.name];
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;

@@ -158,6 +158,7 @@ HTML blocks.
     src/ui/                outline, preview (the page), properties (settings), code
     src/core/starters.js   the templates
     src/core/markdown.js   bold, italic and links in a sentence
+    src/ui/google-form.js  where a form's answers go: the settings and the window (core/google-form.js reads the links)
     src/ui/try-form.js     a form that can be tried in the preview, and the pretend Send
     src/ui/drop-picture.js a photo dropped from outside the browser
     src/ui/format.js       the bar for them, and the help beside the text
@@ -176,7 +177,7 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 21)
+## Project format (version 25)
 
     { tool: 'site-builder', version: 16, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
       pages: [{ id, name, file, title, menu?, events?, children: [{ id, type, props, children? }] }] }

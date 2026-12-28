@@ -183,7 +183,7 @@ What goes where:
 - Use a Text section for a topic with its own heading, and a Container only to keep things together. A Container in a Card can't hold a Row.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.
-- A form's boxes are ${listed(Object.values(FORM_BOXES))}. It only pretends to send until someone connects it, so use one only if asked, and say so.
+- A form's boxes are ${listed(Object.values(FORM_BOXES))}. It only pretends to send until it's connected, so use one only if asked, and say so. If you're given a link to a Google Form, put \`@answers go to: <that link>\` on the line under the Form, two spaces in. A pre-filled link (with entry. numbers in it) keeps the boxes; any other link makes a button that opens it. Copy the link exactly, and never make one up.
 ${includeApp ? `
 The app's place on the page, only for an app straight on the page (not inside a Row, Card or section):
 ${Object.keys(FORMS.app.extra).map((said) => `- \`- App tool-finder, ${said}: …\` ${APP_SETTINGS[said]}.`).join('\n')}

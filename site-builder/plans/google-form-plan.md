@@ -3,10 +3,18 @@
 > People fill in the form on the website. The answers arrive in the maker's own Google Sheet, which visitors can't see.
 
 ## Where it's up to
-**25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
-Matthew said yes to putting this plan, the mock-up and the test page on `main` (25 Dec 2026). They're notes and test files, so Site Builder itself doesn't change.
-A copied form keeps its question numbers, so the ready-made form can work. Matthew finds version 2 of the mock-up more user friendly. **Waiting for Matthew:** the real ready-made form, and a copy made from a school account (**Next test**).
-**Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
+**28 Dec 2026** · **Built as 0.72.0.** On 28 Dec Matthew asked for work to carry on without supervision, and said it can merge as long as no existing functionality is lost.
+**Waiting for Matthew:** the real ready-made form, and a copy made from a school account (**Next test**). That adds the easiest setup, **Help me make one**. Nothing else needs it.
+**Not tested yet:** the built version with a real Google Form (its page sends the same way as the test page that worked), collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
+
+**What was built, and where it differs from the mock-up** (small choices, all easy to change)
+- **The first question is what visitors should see:** a button that opens the Google Form, or the boxes on the page. The mock-up asked **Help me make one** or **I already have a Google Form**, but there's nothing to copy yet. When there is, it goes first.
+- **Nothing changes until the window is finished.** Choosing A Google Form opens the window, and closing it leaves Nowhere. The mock-up had a "not connected yet" state in between, which was one more thing to explain.
+- **The settings link to the Google Form,** so anyone can check whose it is. Opening a copy from a link also says the form still sends to the first maker's.
+- **With a button, Send becomes "Fill in the form"** unless the maker had changed it. The boxes are kept, in case they go back.
+- **As text:** `@answers go to: <link>` under the Form line. The pre-filled link already says which question is which, so one line is enough. *Turned down:* a number beside each box, which nobody could read.
+- **Removing a field and adding another** can't mix two questions, as a new field starts with no question.
+- A typed page's form turns into the Form part whether it was written by this version or an older one.
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.

@@ -25,6 +25,7 @@ import { pickPicture } from './upload.js';
 import { choosePictureField } from './choose-picture.js';
 import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
+import { googlePart } from './google-form.js';
 import { syncPropTip } from './tips.js';
 import { eventReferences } from '../core/behaviour.js';
 import { behaviourSection } from './behaviours.js';
@@ -414,6 +415,7 @@ export function renderProps(force = false) {
           h('button', { type: 'button', 'data-do': 'table-add-col', onclick: addCol }, '+ Column'),
           headers.length > 1 ? h('button', { type: 'button', 'data-do': 'table-del-col', onclick: delCol }, '− Column') : ''));
     }
+    if (f.kind === 'google') return googlePart({ id, renderProps });
     if (f.kind === 'form') {
       const list = n.props.fields || [];
       const setField = (i, key, val) => commit(() => { find(page(), id).node.props.fields[i][key] = val; }, { key: `${id}-ff-${i}-${key}` });

@@ -12,6 +12,7 @@ import { analyzeCss } from './custom-css.js';
 import { RESERVED_CLASSES } from './components.js';
 import { membersOf } from './behaviours.js';
 import { APP_SIZES, GROW, appPath } from './apps.js';
+import { NOT_SENT, cleanEntry, cleanGoogle } from './google-form.js';
 import { checkHtml } from './check.js';
 import { cleanHref, sentence } from './generate.js';
 import { pictureFile, pictureNamed } from './pictures.js';
@@ -533,9 +534,9 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     }
 
     // Form: form.site-form
-    if (tag === 'form' && onlyAttrs(el, ['class', 'action', 'id'])) {
+    if (tag === 'form' && onlyAttrs(el, ['class', 'action', 'id', 'method', 'onsubmit'])) {
       const anchor = nonEmptyId(el);
-      if (anchor === null || el.getAttribute('action') !== '#') return null;
+      if (anchor === null) return null;
       const formMatch = matchClasses(el, ['site-form'], [], null, project);
       if (formMatch && canPlace('form')) {
         const f = tryForm(el, anchor);
@@ -634,9 +635,16 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     return { id: uid(), type: 'table', props: { anchor, headers, rows } };
   }
 
+  // The three ways the builder writes one: sending nowhere now, sending nowhere before 0.72.0, and sending to a Google Form
   function tryForm(form, anchor) {
     if (hasNonWsText(form) || form.children.length < 2) return null;
-    const kids = [...form.children], btn = kids.pop();
+    const kids = [...form.children], at = (name) => form.getAttribute(name), action = at('action'), google = /^https:\/\/docs\.google\.com\/forms\/d\/e\/([\w-]+)\/formResponse$/.exec(action || '')?.[1];
+    if (google) { if (at('method') !== 'post' || at('onsubmit') !== null) return null; }
+    else if (action === null) {
+      if (at('method') !== 'dialog' || at('onsubmit') !== 'this.lastElementChild.hidden = false') return null;
+      const says = kids.pop(); if (says.localName !== 'p' || !onlyAttrs(says, ['role', 'hidden']) || says.getAttribute('role') !== 'status' || !says.hasAttribute('hidden') || says.children.length || oneLine(says.textContent) !== NOT_SENT) return null;
+    } else if (action !== '#' || at('method') !== null || at('onsubmit') !== null) return null;
+    const btn = kids.pop(); if (!btn) return null;
     if (btn.localName !== 'button' || !onlyAttrs(btn, ['class', 'type']) || btn.getAttribute('type') !== 'submit' || btn.children.length) return null;
     const bcls = classList(btn.getAttribute('class'));
     if (bcls.length !== 1 || bcls[0] !== 'button') return null;
@@ -650,16 +658,18 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
       let fname = base;
       for (let k = 2; usedNames.has(fname); k++) fname = `${base}-${k}`;
       usedNames.add(fname);
+      const entry = google && ctrl.getAttribute('name'), sends = google ? cleanEntry({ entry }) : {}; if (google) fname = entry; // (no name: it isn't sent)
+      if (google && entry !== null && !sends.entry) return null;
       if (ctrl.localName === 'textarea') {
         if (!onlyAttrs(ctrl, ['name', 'rows']) || ctrl.getAttribute('name') !== fname || ctrl.getAttribute('rows') !== '4' || ctrl.textContent) return null;
-        fields.push({ label, kind: 'long' });
+        fields.push({ label, kind: 'long', ...sends });
       } else if (ctrl.localName === 'input') {
         const type = ctrl.getAttribute('type');
         if (!onlyAttrs(ctrl, ['type', 'name']) || !['text', 'email'].includes(type) || ctrl.getAttribute('name') !== fname) return null;
-        fields.push({ label, kind: type });
+        fields.push({ label, kind: type, ...sends });
       } else return null;
     }
-    return { id: uid(), type: 'form', props: { anchor, fields, submit: oneLine(btn.textContent) } };
+    return { id: uid(), type: 'form', props: { anchor, fields, submit: oneLine(btn.textContent), ...(google ? { google: cleanGoogle({ form: google, questions: [] }, fields) } : {}) } };
   }
 
   const children = convertList(doc.body, struct.children, [], true, lines.length + 1);

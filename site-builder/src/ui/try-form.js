@@ -86,10 +86,15 @@ function sent(key, form, button) {
   note = h('div', { class: 'sent-note', role: 'status' }, h('button', { type: 'button', 'aria-label': 'Close', onclick: () => { closeNote(); button?.focus(); } }, '×'));
   note.group = key; note.button = button;
   layer.append(note); // (there first, so a screen reader hears what goes in)
+  const page = groups.find((g) => g.key === key).pairs[0][0].form, google = /^https:\/\/docs\.google\.com\/forms\//.test(page?.getAttribute('action') || ''), ours = page?.getAttribute('method') === 'dialog'; // (as generate.js writes them)
+  const labelled = (name) => boxes.find((x) => x.name === name)?.getAttribute('aria-label') || name; // entry.123 says nothing to anyone
   note.append(h('strong', {}, 'Sent! (pretend)'),
-    h('p', {}, 'Nothing was really sent. A real form needs a server to receive the answers.' + (list.length ? ' This is what it would get:' : '')),
-    list.length ? h('dl', {}, ...list.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, secret(name) ? '•'.repeat(value.length) : value || h('em', {}, 'nothing typed'))))) : '',
-    nameless ? h('p', {}, `${nameless === 1 ? 'One box has' : nameless + ' boxes have'} no name="…" in the code, so a server wouldn’t get what’s in ${nameless === 1 ? 'it' : 'them'}.`) : '');
+    h('p', {}, google ? 'Preview never sends. On your finished website this goes to your Google Form, and the visitor then sees Google’s page.' + (list.length ? ' This is what Google would get:' : '')
+      : ours ? 'Nothing was really sent, and your finished website only pretends too. To get answers, choose where they go in the form’s settings.' + (list.length ? ' This is what would be sent:' : '')
+        : 'Nothing was really sent. A real form needs a server to receive the answers.' + (list.length ? ' This is what it would get:' : '')),
+    list.length ? h('dl', {}, ...list.map(([name, value]) => h('div', {}, h('dt', {}, google ? labelled(name) : name), h('dd', {}, secret(name) ? '•'.repeat(value.length) : value || h('em', {}, 'nothing typed'))))) : '',
+    nameless && google ? h('p', {}, `${nameless === 1 ? 'One box has' : nameless + ' boxes have'} no question in the Google Form, so Google wouldn’t get what’s in ${nameless === 1 ? 'it' : 'them'}.`)
+      : nameless ? h('p', {}, `${nameless === 1 ? 'One box has' : nameless + ' boxes have'} no name="…" in the code, so a server wouldn’t get what’s in ${nameless === 1 ? 'it' : 'them'}.`) : '');
   placeNote(groups.find((g) => g.key === key));
   note.scrollIntoView({ block: 'nearest' });
 }
