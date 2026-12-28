@@ -10,8 +10,9 @@ import { triggerIn } from '../../../event-core/events.js';
 import { ExprError, isRecord, fmt, compare } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { soundNames, imageNames } from './assets.js';
-import { isRef, isDataUrl, withRange } from './media.js';
+import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
+import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
@@ -953,6 +954,87 @@ export class Runtime extends EventRuntime {
     const html = tableToPrintHtml(`${this.project.name || 'App'} — ${tableName}`, fields, rows);
     this.lastPrint = { table: tableName, html };
     this.hooks.print?.(html);
+  }
+  // ---------- the person's own AI chat (ai-chat.js) ----------
+  // the values a column that links to another table can have: { pages: ['S01', …] }
+  #linkedValues(fields) {
+    return Object.fromEntries(fields.filter((f) => f.type === 'link' && this.tables.has(f.to)).map((f) => [f.to, this.tableOf(f.to).map((r) => String(r[this.fieldsOf(f.to)[0]?.name] ?? ''))]));
+  }
+  copyPrompt(name, { ask, using, columns }) {
+    if (!String(ask ?? '').trim()) throw new ExprError('Say what to ask: Copy prompt for ' + name + ': ask = "…"');
+    const { fields, error } = fieldsNamed(this.fieldsOf(name), columns);
+    if (error) throw new ExprError(error);
+    const tables = namesIn(using).map((n) => ({ name: n, fields: this.fieldsOf(n), rows: this.tableOf(n) }));
+    const text = answerPrompt({ ask, table: name, fields, using: tables, linked: this.#linkedValues(fields) });
+    this.lastCopied = { table: name, text };
+    this.hooks.copyPrompt?.({ text, sent: tables.map((t) => ({ name: t.name, count: t.rows.length })) });
+  }
+  pasteAnswer(name, { match } = {}) {
+    if (isSheet(this.#online(name))) this.tableChange(name, () => {}); // says it can't be changed
+    const { fields, error } = match ? fieldsNamed(this.fieldsOf(name), match) : { fields: [] };
+    if (error) throw new ExprError(error);
+    this.pendingAnswer = { table: name, match: fields };
+    this.hooks.pasteAnswer?.({ table: name, fields: this.fieldsOf(name).filter((f) => f.type !== 'picture' && f.type !== 'sound') });
+  }
+  readAnswer(text) {
+    const { table, match } = this.pendingAnswer, fields = this.fieldsOf(table);
+    return readAnswer({ text, fields, rows: this.tableOf(table), match, linked: this.#linkedValues(fields) });
+  }
+  // the person looked it over and said yes. -> what readAnswer says; the table only changes when there are no problems
+  putAnswer(text) {
+    if (!this.pendingAnswer) return null;
+    const { table } = this.pendingAnswer, got = this.readAnswer(text);
+    if (got.problems.length) return got;
+    this.pendingAnswer = null;
+    try {
+      this.tableChange(table, (rows) => {
+        for (const { at, values } of got.change) rows[at] = { ...rows[at], ...values };
+        for (const values of got.add) rows.push(this.#blankRow(table, values));
+      });
+    } catch (e) { this.reportError(null, e.message); return got; }
+    this.fire('answerPasted', { table });
+    return got;
+  }
+  #blankRow(table, values) { return Object.fromEntries(this.fieldsOf(table).map((f) => [f.name, values[f.name] ?? (f.type === 'number' ? null : f.type === 'list' ? [] : '')])); }
+
+  // ---------- many pictures at once ----------
+  #pictureField(name) {
+    const f = this.fieldsOf(name).find((x) => x.type === 'picture');
+    if (!f) throw new ExprError(`${name} needs a picture column first, such as photo (picture)`);
+    return f.name;
+  }
+  // The person chooses the files, and addPictures() gives each a row. values: formulas for the row's other fields, with index as its place
+  importPictures(name, values) {
+    this.#pictureField(name);
+    if (isSheet(this.#online(name))) this.tableChange(name, () => {}); // says it can't be changed
+    this.pendingPictures = { table: name, values: values || {} };
+    this.hooks.pickPictures?.();
+  }
+  addPictures(srcs) {
+    const p = this.pendingPictures;
+    this.pendingPictures = null;
+    if (!p || !srcs.length) return;
+    const pic = this.#pictureField(p.table);
+    try {
+      this.tableChange(p.table, (rows) => {
+        const more = srcs.map((src, i) => {
+          const ctx = { picked: new Map(), loop: [{ kind: 'index', index: rows.length + i }] };
+          const given = Object.entries(p.values).filter(([f, v]) => f !== pic && String(v ?? '').trim() !== '');
+          return this.#blankRow(p.table, { ...Object.fromEntries(given.map(([f, v]) => [f, this.toField(p.table, f, this.evalExpr(v, ctx))])), [pic]: src });
+        });
+        rows.push(...more);
+      });
+    } catch (e) { this.reportError(null, e.message); }
+  }
+  exportPictures(name, as) {
+    const pic = this.#pictureField(name), rows = this.tableOf(name), names = pictureNames(name, this.fieldsOf(name), rows);
+    const kind = String(as || 'zip').toLowerCase().replace(/^\./, '');
+    if (kind !== 'zip' && kind !== 'pdf') throw new ExprError(`Pictures can be saved as "zip" or "PDF", not "${as}"`);
+    const files = rows.map((r, i) => ({ name: names[i], src: r[pic], type: isRef(r[pic]) ? mediaType(r[pic]) : '' })).filter((f) => f.src);
+    const filename = `${this.#slug(name)}-pictures-${this.#stampDate()}.${kind}`;
+    this.lastExport = { kind: 'pictures', filename, files };
+    if (!files.length) { this.toast('There are no pictures to download yet'); return; }
+    this.hooks.savePictures?.({ filename, kind, files });
   }
   modelResult(res) {
     if (!res) return;

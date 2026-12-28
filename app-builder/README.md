@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.46.0 (28 Dec 2026):** an extension, **AI chat**, for handing work to the person's own AI chat. `Copy prompt for marks: ask = "…", using = "questions, pages"` copies the maker's words, those tables' rows and how to answer. `Paste answer to marks: match = "code"` checks what comes back, shows it, and fills in the rows, or says what to tell the AI; `## marks pasted` runs after. The app connects to nothing (`src/core/ai-chat.js`). Export & Backup gains `Import pictures to pages: code = "S{index + 1}"` (choose any number, a row each, at most 1800 pixels) and `Export pictures from pages: as = "PDF"` (or a zip). PDFs can't be brought in: save the pages as pictures first. A template, **Mark a Class Set**, has five made-up pages. In an exported app, these pictures are kept as files in the browser, so a JSON backup doesn't have them. An exported app is about 20 KB bigger.
+
 **2.45.0 (28 Dec 2026):** a behaviour, **Can be reordered** (`Reorders`), for a List, Table or Cards. Each row gets a grip to drag, or the arrow keys, and the list or table itself changes order. `## Tasks reordered` runs after.
 
 **2.44.0 (28 Dec 2026):** **Cards you design.** Choose Cards, then **Design your own card**: put any objects on the first card, and every row gets the same. Words use `{row.title}`; a picture, colour, tick, value or Hidden can come from a column. A button on a card knows its row: `songs[Likes.index].likes += 1`. How it works: `src/core/cards.js`.

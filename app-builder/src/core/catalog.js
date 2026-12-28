@@ -340,6 +340,11 @@ export const CONDITIONS = {
     trigger: 'confirmed', tag: 'tag', params: [expr('tag', '"ok"')],
     help: 'Runs when the user clicks OK on a Confirm or Prompt dialog with this tag. For Prompt, Dialog.value holds what they typed.',
   },
+  onAnswerPasted: {
+    category: 'Tables', label: 'An answer is pasted to {table}', text: '{table} pasted', trigger: 'answerPasted', table: 'table',
+    params: [{ name: 'table', type: 'table' }],
+    help: 'Runs once an AI\u2019s answer has been checked and is in the table.',
+  },
   onBackupRestored: {
     category: 'Export', label: 'Backup is restored', text: 'Backup restored',
     trigger: 'backupRestored', params: [],
@@ -885,6 +890,34 @@ export const ACTIONS = {
     help: 'Shows a dialog with a text box. If the user clicks OK, "Dialog ... is confirmed" runs and Dialog.value holds what they typed.',
     run: (rt, ctx, p) => rt.askInput(fmt(rt.evalExpr(p.tag, ctx)), fmt(rt.evalExpr(p.message, ctx))),
   },
+  copyPrompt: {
+    category: 'Tables', label: 'Copy a prompt for table {table} {options}', text: 'Copy prompt for {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options({
+      ask: 'What you want the AI to do, in your own words.',
+      using: 'The tables to send with it, like "questions, pages". Leave out anything private.',
+      columns: 'The columns the AI fills in, like "code, mark". Empty: all of them, except pictures and sounds.',
+    })],
+    help: 'Copies a prompt for the person to paste into their own AI chat. It has what you ask, the rows of the tables you name, and how to answer so Paste answer can read it. The app itself sends nothing.',
+    run: (rt, ctx, p) => { const of = (n) => (given(p.options?.[n]) ? fmt(rt.evalExpr(p.options[n], ctx)) : ''); rt.copyPrompt(p.table, { ask: of('ask'), using: of('using'), columns: of('columns') }); },
+  },
+  pasteAnswer: {
+    category: 'Tables', label: 'Paste an answer to table {table} {options}', text: 'Paste answer to {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options({ match: 'The columns that say which row an answer is for, like "code". A row that\u2019s already there is filled in, not added again. Empty: every row is added.' })],
+    help: 'Opens a box to paste the AI\u2019s answer into. It shows the rows it found, or what\u2019s wrong and what to tell the AI. Nothing goes in the table until the person says so.',
+    run: (rt, ctx, p) => rt.pasteAnswer(p.table, { match: given(p.options?.match) ? fmt(rt.evalExpr(p.options.match, ctx)) : '' }),
+  },
+  importPictures: {
+    category: 'Export', label: 'Add chosen pictures to table {table}: {values}', text: 'Import pictures to {table}: {values}',
+    params: [{ name: 'table', type: 'table' }, { name: 'values', type: 'fields' }],
+    help: 'The person chooses any number of pictures, and each gets a row, in order of file name. They go in the table\u2019s first picture column. In the other values, index is the row\u2019s place, from 0.',
+    run: (rt, ctx, p) => rt.importPictures(p.table, p.values),
+  },
+  exportPictures: {
+    category: 'Export', label: 'Download the pictures from table {table} {options}', text: 'Export pictures from {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options({ as: '"PDF" for one file with a page for each picture, or "zip" for separate files. Empty: "zip".' }, { as: () => ['PDF', 'zip'] })],
+    help: 'Downloads every picture in the table\u2019s first picture column. Each is named by its row\u2019s first column, or numbered if two are the same.',
+    run: (rt, ctx, p) => rt.exportPictures(p.table, given(p.options?.as) ? fmt(rt.evalExpr(p.options.as, ctx)) : ''),
+  },
   exportCsv: {
     category: 'Export', label: 'Download table {table} as CSV', text: 'Export CSV {table}',
     params: [{ name: 'table', type: 'table' }],
@@ -961,7 +994,7 @@ export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
 // The tables a block can use. The online blocks need one whose rows come from elsewhere (own: a person's own rows in Supabase); adding or
 // changing rows needs one that doesn't read a sheet.
-const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear'].map((id) => ACTIONS[id]));
+const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'pasteAnswer', 'importPictures'].map((id) => ACTIONS[id]));
 export function tablesFor(entry, prm, scope) {
   const online = scope.onlineTables || [], sheets = scope.sheetTables || [];
   if (prm.sheet) return sheets;

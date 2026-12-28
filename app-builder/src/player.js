@@ -15,6 +15,7 @@ import { pictures, media as mediaLookups } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
 import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
+import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
 import { ownTables, shareOf } from './core/supabase.js';
@@ -160,6 +161,10 @@ export class Player {
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
+        copyPrompt: (prompt) => sayCopied(this, prompt),
+        pasteAnswer: (ask) => chooseAnswer(this, ask),
+        pickPictures: () => choosePictures(this),
+        savePictures: (batch) => savePictures(this, batch),
       },
     });
     this.rt = rt;
@@ -312,6 +317,13 @@ export class Player {
     (inp || form.querySelector('.primary'))?.focus();
   }
 
+  download(file) { this.#download(file); }
+  toast(words) { this.#showToast(words); }
+  // a window over the app. Gives a function that closes it
+  dialog(node) {
+    this.dlgEl.replaceChildren(node); this.dlgEl.hidden = false;
+    return () => { if (this.dlgEl.firstChild === node) { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); } };
+  }
   #download({ filename, mime, content, bytes }) {
     try {
       const blob = new Blob([bytes ?? content], { type: mime });

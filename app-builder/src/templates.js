@@ -26,6 +26,7 @@ import soundboard from './templates/soundboard.js';
 import aiShapes from './templates/ai-shapes.js';
 import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
+import markClassSet from './templates/mark-class-set.js';
 import loanTracker from './templates/loan-tracker.js';
 import readingAnalysis from './templates/reading-analysis.js';
 import numberLine from './templates/number-line.js';
@@ -75,6 +76,7 @@ export const TEMPLATES = [
   fieldGuide,
   storyGuide,
   loanTracker,
+  markClassSet,
   memoryMatch,
   wordGuess,
   gridStudio,
