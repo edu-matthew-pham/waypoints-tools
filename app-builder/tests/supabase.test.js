@@ -2,7 +2,7 @@
 // (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, newColumns, addFieldsText, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, signsIn, soundProject, ROW } from '../src/core/supabase.js';
+import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, addFieldsText, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, signsIn, soundProject, ROW } from '../src/core/supabase.js';
 import { Account, SupabaseProblem } from '../src/supabase-client.js';
 import { OnlineData, canSignIn } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
@@ -70,6 +70,10 @@ test('the setup text locks the table before letting anyone in, and never replace
   assert.equal(sql.match(/create policy/g).length, 4);
   assert.ok(!/drop |if not exists|to anon, authenticated using/.test(sql));
   assert.match(sql, /"pages" double precision/);
+  // shown in parts, and every line of it is in one that says what it does
+  const parts = setupParts(book(), 'log');
+  assert.equal(parts.map((p) => p.sql).join('\n'), sql);
+  for (const p of parts) assert.ok(p.title && p.says && p.sql.trim(), p.title);
 });
 test('new fields get a column of their own, and renamed ones keep theirs', () => {
   const p = app(), log = p.variables[0];

@@ -28,7 +28,7 @@ function standIn() {
       const pw = /crypt\('(.+?)'[^]*where email = '(.+?)'/.exec(text); if (pw) s.people.set(pw[2], pw[1]);
     },
     closeSignUps() { s.signUps = false; },
-    loosen() { s.open = true; },
+    loosen() { s.open = true; }, tighten() { s.open = false; }, rows() { return s.rows.length; },
     async person(email, password) { s.people.set(email, password); },
     async answer({ method, path, query, body, token }) {
       if (path === '/auth/v1/token') {
@@ -41,10 +41,11 @@ function standIn() {
       if (path.startsWith('/auth/')) return { status: 204 };
       if (path.endsWith('/waypoints_rules')) return s.columns ? { status: 200, body: { locked: true, signed_out: false, columns: s.columns, rules: [rule('DELETE', 'using'), rule('INSERT', 'check'), { ...rule('SELECT', 'using'), ...(s.open ? { using: 'true' } : {}) }, rule('UPDATE', 'using', 'check')] } } : fail(404, 'PGRST202');
       if (!token) return fail(401, '42501');
-      const id = query.get('_row_id'), hit = (r) => r.who === token && (!id || id.includes(r._row_id));
+      const id = query.get('_row_id'), not = query.get('_row_owner')?.slice(4), sees = (r) => r.who === token || (s.open && method === 'GET'), hit = (r) => sees(r) && (!id || id.includes(r._row_id)) && 'id-' + r.who !== not;
+      if (method === 'POST' && body.some((r) => r._row_owner && r._row_owner !== 'id-' + token)) return fail(403, '42501');
       if (Object.values(body || {}).flat().some((x) => x && Object.values(x).some((v) => String(v).length > 10000))) return fail(400, '23514');
       if (method === 'GET') return { status: 200, body: s.rows.filter(hit).reverse() };
-      if (method === 'POST') { s.rows.push(...body.map((r) => ({ ...r, who: token }))); return { status: 201 }; }
+      if (method === 'POST') { s.rows.push(...body.map((r) => ({ _row_added: '2026-12-28T00:00:00Z', ...r, who: token }))); return { status: 201 }; }
       if (method === 'PATCH') { const got = s.rows.filter(hit); got.forEach((r) => Object.assign(r, body)); return { status: 200, body: got }; }
       s.rows = s.rows.filter((r) => !hit(r)); return { status: 204 };
     },
@@ -58,6 +59,8 @@ function realOne() {
     sql(text) { psql(text); execSync('sleep 1.5'); }, // PostgREST reads the new table a moment later
     closeSignUps() { this.closed = true; }, // the program here has them off already: its answer is changed, below
     loosen() { psql(`alter policy "read own" on public.reading_log using (true);`); },
+    tighten() { psql(`alter policy "read own" on public.reading_log using ((select auth.uid()) = _row_owner);`); },
+    rows() { return Number(psql('select count(*) from public.reading_log;')); },
     async person(email, password) {
       const r = await fetch(AUTH + '/admin/users', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + admin }, body: JSON.stringify({ email, password, email_confirm: true }) });
       assert.ok(r.ok, await r.text());
@@ -151,9 +154,23 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   assert.ok(await p.isDisabled(at('keep')));
   await p.click(at('check')); await problem(p, /no table called reading_log/);
   await p.fill(at('name'), 'Bad Name'); assert.ok(await p.isDisabled(at('check'))); await p.fill(at('name'), 'reading_log');
-  db.sql(await p.textContent(at('copy-text')));
-  await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled'); await shot(p, 'table'); await p.click(at('keep'));
+  // every line of the text is on show, beside what it does
+  const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean), setup = await p.textContent(at('copy-text'));
+  assert.deepEqual(lines((await p.locator('.supa-part pre').allTextContents()).join('\n')), lines(setup)); await shot(p, 'parts');
+  db.sql(setup);
   await db.person('ana@example.com', 'made-up-ana-1'); await db.person('ben@example.com', 'made-up-ben-1');
+  assert.ok(await p.locator(at('break-rules')).isHidden());
+  await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled'); await shot(p, 'table');
+  // trying to break the rules: they hold, a loose one is caught, and nothing is left behind
+  await p.click(at('break-rules') + ' summary');
+  const tries = async (other = 'made-up-ben-1') => { await p.fill(at('owner-password'), 'made-up-ana-1'); await p.fill(at('other-password'), other); await p.click(at('break')); await p.waitForSelector(at('break') + ':enabled'); return p.locator('.supa-tries li').allTextContents(); };
+  assert.deepEqual(await tries('wrong'), []); assert.match(await p.textContent(at('break-problem')), /don’t match/);
+  const held = await tries(); assert.equal(held.length, 5); assert.ok(held.every((t) => t.startsWith('✓')), held.join()); await p.locator(at('tries')).scrollIntoViewIfNeeded(); await shot(p, 'held');
+  assert.equal(await p.inputValue(at('owner-password')), ''); assert.equal(db.rows(), 0);
+  db.loosen(); const broke = await tries(); assert.match(broke[0], /^✗ ben could read/); assert.ok(broke.slice(1).every((t) => t.startsWith('✓')), broke.join()); assert.equal(db.rows(), 0); db.tighten();
+  assert.ok(!/made-up-/.test(await p.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, window.__app.S.project]))), 'the try keeps no password or sign-in');
+  await p.click('.supa-dlg ' + at('risks') + ' summary'); await p.locator('.supa-dlg ' + at('risks')).scrollIntoViewIfNeeded(); await shot(p, 'risks');
+  await p.click(at('keep'));
   assert.deepEqual((await saved())[1], { kind: 'supabase', table: 'reading_log', columns: { book: 'book', pages: 'pages' } });
   assert.match(await p.textContent(at('table:readingLog')), /Kept in Supabase/); await shot(p, 'kept');
   // the Table on the screen has the same choice in its Properties

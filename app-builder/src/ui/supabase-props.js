@@ -7,6 +7,7 @@ import { Account, SupabaseProblem } from '../supabase-client.js';
 import { isOnline } from '../core/online-source.js';
 import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, newPasswordText, madePassword } from '../core/supabase.js';
 import { openTableSetup } from './supabase-setup.js';
+import { whatCouldGoWrong } from './supabase-safety.js';
 
 const b = (text) => h('strong', {}, text), muted = (...text) => h('p', { class: 'muted small' }, ...text);
 const link = (href, text, id) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', 'data-ab': id }, text);
@@ -82,6 +83,7 @@ function connected(on) {
     h('h4', {}, 'Tables'),
     ...(tables.length ? tables.map(row) : [muted('This app has no tables yet. Add one on the left, under Tables.')]),
     ...people(on),
+    h('h4', {}, 'Keeping it safe'), whatCouldGoWrong(on.address),
     h('h4', {}, 'Sharing'),
     muted('People use your app from its exported page: Share › Web app. A play link shows only the example rows.'),
     muted('A free project can pause after about a week with little use. Your rows are kept, and you can start it again in Supabase.'),

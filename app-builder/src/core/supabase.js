@@ -75,38 +75,43 @@ revoke all on function public.waypoints_rules(text) from public;
 grant execute on function public.waypoints_rules(text) to anon, authenticated;
 notify pgrst, 'reload schema';`;
 
-// A new table with its rules. It never replaces or deletes anything: if the table is there already, it stops
-export function setupText(table, name) {
+// A new table with its rules. It never replaces or deletes anything: if the table is there already, it stops.
+// In parts, each with what it does in plain words: a maker shouldn't have to run something they can't follow. The parts
+// joined up are the whole text -> [{ title, says, sql }]
+export function setupParts(table, name) {
   const t = `public.${id(name)}`;
-  return `-- ${name}: each person who signs in sees and changes only their own rows.
+  return [
+    { title: 'Start', says: 'It all happens together, or not at all. If you already have a table with this name, it stops and changes nothing.', sql: `-- ${name}: each person who signs in sees and changes only their own rows.
 -- Made by App Builder. Paste all of this into Supabase's SQL Editor and press Run.
 -- If a table called ${name} is already there, it stops without changing it.
 begin;
-
-create table ${t} (
+` },
+    { title: 'Make the table', says: 'Your fields, and three that App Builder hides: an id, who owns the row, and when it was added. Supabase fills in the owner from who is signed in. If you delete a person, their rows go too.', sql: `create table ${t} (
   ${id(HIDDEN.id)} uuid primary key default gen_random_uuid(),
   ${id(HIDDEN.owner)} uuid not null default auth.uid() references auth.users (id) on delete cascade,
   ${id(HIDDEN.added)} timestamptz not null default clock_timestamp(),
   ${table.table.fields.map((f) => columnLine(f)).join(',\n  ')}
 );
 create index on ${t} (${id(HIDDEN.owner)}, ${id(HIDDEN.added)});
-
--- Nobody can use the table, then people who sign in can.
+` },
+    { title: 'Lock it', says: 'Row level security means Supabase checks every row against the rules below. The second line takes everyone’s access away. The third lets people who have signed in ask, and the rules decide what they get.', sql: `-- Nobody can use the table, then people who sign in can.
 alter table ${t} enable row level security;
 revoke all on ${t} from public, anon, authenticated;
 grant select, insert, update, delete on ${t} to authenticated;
-
--- The rules: only rows you own.
+` },
+    { title: 'Four rules: read, add, change, delete', says: 'Each one asks the same question: is the person signed in, auth.uid(), the owner of this row? Supabase asks it itself, so it still holds if someone skips your app and writes to your project directly.', sql: `-- The rules: only rows you own.
 create policy "read own" on ${t} for select to authenticated using (${MINE});
 create policy "add own" on ${t} for insert to authenticated with check (${MINE});
 create policy "change own" on ${t} for update to authenticated using (${MINE}) with check (${MINE});
 create policy "delete own" on ${t} for delete to authenticated using (${MINE});
-
-${CHECKER}
+` },
+    { title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
 
 commit;
-`;
+` },
+  ];
 }
+export const setupText = (table, name) => setupParts(table, name).map((p) => p.sql).join('\n');
 // The fields App Builder has that Supabase doesn't yet -> { field: column }. A renamed field keeps its old column, so a new
 // field with that name needs another
 export function newColumns(table) {
