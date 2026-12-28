@@ -137,7 +137,7 @@ export const BEHAVIOURS = {
   // Forms (what they check, and what they say: form-check.js)
   mustBeFilledIn: {
     id: 'mustBeFilledIn', name: 'MustBeFilledIn', title: 'Must be filled in', hint: 'A form can’t go on while this is empty.',
-    suits: ['input', 'dropdown', 'toggle'],
+    suits: ['input', 'dropdown', 'ticklist', 'toggle'],
     settings: [
       { name: 'message', label: 'What to say if it’s empty', type: 'words', default: '', empty: 'Fill this in.' },
     ],
@@ -145,8 +145,8 @@ export const BEHAVIOURS = {
     blocks: { cond: [], act: ['setMustBeFilledIn'] },
     reads: [],
     help: 'Give a button Checks form, and it looks for this when it’s pressed.',
-    helpFor: { dropdown: 'It starts on “Choose one”, so a choice is one somebody made.', toggle: 'It has to be switched on, or ticked.' },
-    forAi: 'It does nothing until a Button with ChecksForm is pressed. A Dropdown with it starts empty, on “Choose one”. A Toggle has to be on, such as “I agree”. Leave message out unless other words are better than “Fill this in.”, “Choose one.” or “Tick this to go on.”.',
+    helpFor: { dropdown: 'It starts on “Choose one”, so a choice is one somebody made.', ticklist: 'At least one has to be ticked.', toggle: 'It has to be switched on, or ticked.' },
+    forAi: 'It does nothing until a Button with ChecksForm is pressed. A Dropdown with it starts empty, on “Choose one”. A Tick list needs at least one ticked, and a Toggle has to be on, such as “I agree”. Leave message out unless other words are better than “Fill this in.”, “Choose one.”, “Tick at least one.” or “Tick this to go on.”.',
   },
   checksForm: {
     id: 'checksForm', name: 'ChecksForm', title: 'Checks form', hint: 'Pressing it checks the boxes, and says what to fix beside each one.',

@@ -13,7 +13,7 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { isContainerKind, storedProp, tabNames } from './components.js';
+import { dropdownOptions, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
@@ -316,12 +316,12 @@ export class Runtime extends EventRuntime {
 
   // Checks form: what's wrong with each box that's showing, kept on it as inst.problem for the stage to draw, and the first
   // one to go to (formFocus). A message goes as soon as its box is right, and none is shown before the button is pressed.
-  #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, inst: i })); }
+  #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, tab: i.props.tab, tabs: i.props.tabs, inst: i })); }
   #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.props, this.working(inst, 'mustBeFilledIn')); }
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;
-    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent }, rule.within)) {
+    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent, tab: button.props.tab }, rule.within)) {
       const was = inst.problem || '';
       inst.problem = this.#problemOf(inst);
       if (inst.problem !== was) this.changed();
@@ -586,6 +586,9 @@ export class Runtime extends EventRuntime {
     super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text));
     if (this.byId.has(id)) this.#lookAgain(this.byId.get(id));
   }
+  // what a Dropdown or Tick list offers now, from its own options or the list or table it shows
+  optionsOf(inst) { const { source } = inst.props; return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name)); }
+  setTicked(inst, value) { this.setProp(inst, 'chosen', tickedFrom(value, this.optionsOf(inst))); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
@@ -598,6 +601,10 @@ export class Runtime extends EventRuntime {
       inst.props.value = inst.kind === 'lineargraph' ? Math.max(-5, Math.min(5, n)) : Math.max(inst.props.min, Math.min(inst.props.max, n));
     } else if (inst.kind === 'dropdown') {
       inst.props.value = String(value);
+    } else if (inst.kind === 'ticklist') { // { option, on }: one box ticked or cleared
+      const now = new Set(inst.props.chosen);
+      if (value?.on) now.add(value.option); else now.delete(value?.option);
+      inst.props.chosen = tickedFrom([...now], this.optionsOf(inst));
     } else if (inst.kind === 'tabs') {
       const names = String(inst.props.tabs || '').split(',').map((s) => s.trim()).filter(Boolean);
       inst.props.value = String(value);

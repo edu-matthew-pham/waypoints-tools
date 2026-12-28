@@ -258,7 +258,7 @@ export class Player {
     this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
-        : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
+        : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }

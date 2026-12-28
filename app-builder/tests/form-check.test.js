@@ -114,6 +114,22 @@ test('within a container: what is in it, however deep, and nothing else', () => 
   assert.match(eventText(p), /- behaviour ChecksForm; within: Card/);
 });
 
+test('a button on a tab checks only that tab, and says (optional) only there', () => {
+  const p = read(`# App Tabs
+# Screen Home
+- Nav: tabs; tabs: "Find, Add"; value: "Add"; x: 0; y: 0; width: 300; height: 400; layout: "column"
+- FindInput: text input; label: "Find"; in: Nav
+- NameInput: text input; label: "Name"; in: Nav; tab: "Add"
+  - behaviour MustBeFilledIn
+- NoteInput: text input; label: "Note"; in: Nav; tab: "Add"
+- AddButton: button "Add"; in: Nav; tab: "Add"
+  - behaviour ChecksForm; within: screen
+`), rt = run(p);
+  assert.deepEqual(screenItems(p, p.screens[0]).filter((i) => i.optional).map((i) => i.name), ['NoteInput']);
+  rt.click(one(rt, 'AddButton').id); rt.tick();
+  assert.deepEqual(problems(rt).map(([n]) => n), ['NameInput']);
+});
+
 test('text: written and read back the same, and slips say what to write', () => {
   const p = read(SIGN_UP), text = eventText(p);
   assert.match(text, /\n {2}- behaviour MustBeFilledIn\n/);

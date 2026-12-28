@@ -91,3 +91,44 @@ test('Properties: both are added and set from the panel, and only containers can
   assert.deepEqual(await p.evaluate(() => window.__app.S.project.screens[0].objects.map((o) => o.behaviours || null)), [[{ id: 'mustBeFilledIn', message: 'Your name, please.' }], null, [{ id: 'checksForm', within: 'Box' }]]);
   assert.deepEqual(p.errors, []);
 });
+
+test('Tick list: made in Properties, and ticked with the mouse and the keyboard', async () => {
+  const p = await page();
+  await openApp(p);
+  await loadProject(p, app(`# App C
+# Screen Home
+- Clubs: tick list; label: "Clubs"; options: "Chess, Art"; x: 24; y: 24; width: 260
+  - behaviour MustBeFilledIn
+- Plain: tick list; options: "One, Two"; x: 320; y: 24
+- Note: text ""; x: 24; y: 260; width: 400
+- Go: button "Go"; x: 24; y: 200
+  - behaviour ChecksForm; within: screen
+- Off: button "Turn off"; x: 200; y: 200
+
+## Clubs changed
+- Note.text = "{Clubs.chosen}"
+## Off clicked
+- Clubs.enabled = false
+`));
+  await p.evaluate(() => { const S = window.__app.S; S.selId = S.project.screens[0].objects[0].instances[0].id; window.__app.setTab('events'); window.__app.setTab('design'); });
+  const prop = (k) => p.locator(`.props [data-ab="prop:${k}"]`), inst = () => p.evaluate(() => { const { h, options, chosen, label } = window.__app.S.project.screens[0].objects[0].instances[0]; return { h, options, chosen, label }; });
+  await prop('options').fill('Chess, Art, Band'); await prop('options').press('Tab');
+  await prop('chosen:Art').check();
+  assert.deepEqual(await inst(), { h: 128, options: 'Chess, Art, Band', chosen: ['Art'], label: 'Clubs' }, 'it grows to fit');
+  assert.equal(await p.locator('.stage.design [data-ab="widget:Clubs"] input:checked').count(), 1);
+  await prop('chosen:Art').uncheck();
+  await p.evaluate(() => window.__app.setTab('run'));
+  const run = p.locator('.stage:not(.design)'), clubs = run.getByRole('group', { name: 'Clubs' });
+  assert.equal(await run.getByRole('group', { name: 'Plain' }).count(), 1);
+  await run.getByRole('button', { name: 'Go' }).click();
+  await run.getByText('Tick at least one.').waitFor();
+  if (process.env.SHOT) await run.last().screenshot({ path: `${process.env.SHOT}-ticks.png` });
+  assert.equal(await clubs.getByLabel('Chess').evaluate((el) => el === document.activeElement), true);
+  await p.keyboard.press('Space');
+  await run.getByText('Tick at least one.').waitFor({ state: 'detached' });
+  await clubs.getByText('Band').click();
+  await run.locator('[data-ab="widget:Note"]').getByText('Chess, Band').waitFor();
+  await run.getByRole('button', { name: 'Turn off' }).click();
+  await p.waitForFunction(() => [...document.querySelectorAll('.stage:not(.design) [data-ab="widget:Clubs"] input')].every((b) => b.disabled));
+  assert.deepEqual(p.errors, []);
+});

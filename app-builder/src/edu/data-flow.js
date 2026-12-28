@@ -12,8 +12,8 @@ import { appTests } from './app-tests.js';
 import { eventLabels, show } from './behaviour-tests.js';
 
 // objects whose values come from the user: reading them is data from the user
-const USER_KINDS = new Set(['input', 'toggle', 'dropdown', 'slider', 'drawing', 'photo', 'recorder', 'piano']);
-const OP_WORDS = { click: 'clicks', row: 'clicks a row of', type: 'types into', switch: 'switches', choose: 'chooses in', press: 'presses', sends: 'sends from' };
+const USER_KINDS = new Set(['input', 'toggle', 'dropdown', 'ticklist', 'slider', 'drawing', 'photo', 'recorder', 'piano']);
+const OP_WORDS = { click: 'clicks', row: 'clicks a row of', type: 'types into', switch: 'switches', choose: 'chooses in', tick: 'ticks in', press: 'presses', sends: 'sends from' };
 
 // "when SaveButton is clicked" → "SaveButton clicked"; "always" → "every tick"
 // an event's path ("when A > when B > else"): split only where a sub-event starts, not at a > comparison
@@ -47,7 +47,7 @@ export function dataFlow(project, run = appTests(project)) {
     if (!procs.has(f.id)) procs.set(f.id, { id: f.id, name: processName(f.label) });
     for (const via of f.from) {
       const [op, target] = via.split(':');
-      if (op === 'type' || op === 'switch' || op === 'choose') continue; // the value goes in through what the event reads
+      if (op === 'type' || op === 'switch' || op === 'choose' || op === 'tick') continue; // the value goes in through what the event reads
       flow('user', p, `${OP_WORDS[op] || op} ${target}`.trim());
     }
     for (const k of f.reads) {
@@ -126,7 +126,7 @@ export function stepRows(result) {
   for (const s of result.steps) {
     if (s.op === 'do') continue;
     const quiet = !s.ran.length && !s.data.length && !s.shown.length && !s.played.length && !s.goes && !s.error;
-    if (quiet && (s.op === 'type' || s.op === 'switch' || s.op === 'choose')) { pending.push(s); continue; }
+    if (quiet && (s.op === 'type' || s.op === 'switch' || s.op === 'choose' || s.op === 'tick')) { pending.push(s); continue; }
     rows.push({
       steps: [...pending, s],
       process: s.ran.length ? s.ran.map(pathName) : s.data.length || s.shown.length || s.played.length ? ['every tick'] : [],

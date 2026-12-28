@@ -14,7 +14,7 @@
 //   - glasses == 0
 //   - The screen shows "0 of 8"
 //
-// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Switch X on|off · Choose "a" in X ·
+// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Switch X on|off · Choose "a" in X · Tick "a" in X · Untick "a" in X ·
 //         Sim sends period 2.01 (an Embed's page sending a value) · Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
 //         the data first so a typed-in answer can't pass (Do: Add row to songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (glasses == 0, songs[0].title == "Blue Sky", glasses <= goal)
@@ -42,6 +42,7 @@ const STEP_FORMS = [
   [/^type "(.*)" in(?:to)? (\w+)$/i, (m) => ({ op: 'type', target: m[2], value: m[1] })],
   [/^switch (\w+) (on|off)$/i, (m) => ({ op: 'switch', target: m[1], value: m[2].toLowerCase() === 'on' })],
   [/^choose "(.*)" in (\w+)$/i, (m) => ({ op: 'choose', target: m[2], value: m[1] })],
+  [/^(un)?tick "(.*)" in (\w+)$/i, (m) => ({ op: 'tick', target: m[3], value: { option: m[2], on: !m[1] } })],
   [/^wait (\d+(?:\.\d+)?) seconds?$/i, (m) => ({ op: 'wait', seconds: Math.min(+m[1], MAX_WAIT) })],
   [/^close and reopen the app$/i, () => ({ op: 'reopen' })],
   [/^press (?:the )?(?:key )?(\S+)(?: key)?$/i, (m) => ({ op: 'press', key: m[1] === 'space' || m[1] === 'Space' ? ' ' : m[1] })],
@@ -128,7 +129,7 @@ export function parseTests(text) {
         const body = fill(s.body, s.line);
         const st = parseLine(STEP_FORMS, body);
         if (st) test.steps.push({ ...st, given: s.body });
-        else if (n === 0) errors.push({ line: s.line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>, Sim sends period 2.01` });
+        else if (n === 0) errors.push({ line: s.line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Tick "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>, Sim sends period 2.01` });
       }
       for (const e of t.expect) { const body = fill(e.body, e.line); test.expect.push({ ...(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body }), given: e.body }); }
       tests.push(test);
@@ -295,7 +296,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
         }
         else if (s.op === 'row') act(() => rt.itemClick(one().id, s.index));
         else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
-        else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));
+        else if (s.op === 'switch' || s.op === 'choose' || s.op === 'tick') act(() => rt.userChange(one().id, s.value));
         else if (s.op === 'wait') for (let n = Math.round(s.seconds * 60); n > 0; n--) { last = frame(rt); framed.push(...last); }
         else if (s.op === 'sends') { const inst = one(); act(() => rt.embedMessage(inst.id, s.name, s.value)); }
         else if (s.op === 'press') act(() => { rt.key(s.key, true); rt.key(s.key, false); });

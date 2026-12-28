@@ -23,7 +23,7 @@
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
-import { COMPONENTS, isContainerKind, tabNames } from './components.js';
+import { COMPONENTS, dropdownOptions, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
@@ -692,6 +692,7 @@ function readObjects(project, screen, lines, res) {
     readProps(o, inst, parts, l, res);
     screen.objects.push(o);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
+    if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
     if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
     if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }

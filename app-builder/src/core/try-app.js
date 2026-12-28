@@ -161,6 +161,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       else if (LISTS.has(kind)) { if (rt.viewItems(inst)?.length) put('choose', 0, `I chose the first item in ${object}`); }
       else if (kind === 'grid') put('cell', 0, `I pressed the first square in ${object}`);
       else if (kind === 'dropdown') { const all = dropdownOptions(props, rt.globals.get(props.source), rt.tables.get(props.source)?.map((f) => f.name)); for (const o of new Set([all.at(-1), all[0]])) if (o !== undefined) put('change', o, `I chose ${o} in ${object}`); }
+      else if (kind === 'ticklist') { const all = rt.optionsOf(inst); for (const o of new Set([all[0], all.at(-1)])) if (o !== undefined) put('tick', o, `I ticked ${o} in ${object}`); }
       else if (kind === 'toggle') for (const on of rt.ruleOf(inst, 'mustBeFilledIn') ? [false, true] : [true, false]) put('change', on, `I switched ${object} ${on ? 'on' : 'off'}`);
       else if (kind === 'slider' || kind === 'lineargraph') for (const n of [props.max ?? 5, props.min ?? -5]) put('change', n, `I moved ${object} to ${n}`);
       else if (kind === 'drawing') put('change', 1, `I drew on ${object}`);
@@ -207,6 +208,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
 }
 
 const DO = {
+  tick: (rt, i, v) => rt.userChange(i.id, { option: v, on: true }),
   type: (rt, i, v) => rt.typeInto(i.id, v),
   submit: (rt, i) => rt.submit(i.id),
   click: (rt, i) => { rt.press(i.id); rt.release(i.id); if (rt.byId.has(i.id)) rt.click(i.id); },

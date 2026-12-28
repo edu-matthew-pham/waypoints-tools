@@ -24,7 +24,7 @@ export function appTests(project) {
 }
 
 // The names a test can use, for the Tests tab's help: things to click or type into, and the app's data.
-const USE = { button: 'click', input: 'type', toggle: 'switch', dropdown: 'choose', list: 'row', table: 'row', repeater: 'copy', grid: 'click' };
+const USE = { button: 'click', input: 'type', toggle: 'switch', dropdown: 'choose', ticklist: 'tick', list: 'row', table: 'row', repeater: 'copy', grid: 'click' };
 export function testNames(project) {
   const objects = [], seen = new Set();
   for (const s of project?.screens || []) for (const o of s.objects || []) {
@@ -42,6 +42,7 @@ export function stepFor(o) {
   if (o.use === 'type') return `Type "25" in ${o.name}`;
   if (o.use === 'switch') return `Switch ${o.name} on`;
   if (o.use === 'choose') return `Choose "…" in ${o.name}`;
+  if (o.use === 'tick') return `Tick "…" in ${o.name}`;
   if (o.use === 'row') return `Click ${o.name} row 0`;
   if (o.use === 'copy') return `Click ${o.name} copy 0`;
   return `Click ${o.name}`;

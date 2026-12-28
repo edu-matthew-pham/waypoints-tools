@@ -4,7 +4,7 @@ import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
+import { dropdownOptions, isContainerKind, tabNames, tickedFrom, ticksHeight } from '../core/components.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
@@ -140,7 +140,7 @@ export function initDesign(root) {
           INPUT_KINDS.map((k) => h('option', { value: k.id, selected: k.id === kind.id }, k.label)))),
       kind.from ? h('div', { class: 'limits' }, limit('from'), limit('to')) : null,
       backwards ? h('p', { class: 'small limit-bad' }, `${kind.from} comes after ${kind.to.toLowerCase()}, so nothing fits. Swap them.`) : null,
-      kind.id === 'number' ? h('p', { class: 'muted small' }, 'In events, its value is a number, ready for maths. A limit guides the box but doesn’t stop someone typing past it, so check it in an event if it matters.') : null,
+      kind.id === 'number' ? h('p', { class: 'muted small' }, 'In events, its value is a number, ready for maths. A limit guides the box but doesn’t stop someone typing past it. Give the form’s button Checks form to catch that.') : null,
       kind.id === 'date' ? h('p', { class: 'muted small' }, 'In events, a date is text like 2027-02-13, the same as today() gives.') : null,
     ].filter(Boolean);
   }
@@ -506,17 +506,27 @@ export function initDesign(root) {
           h('option', { value: 'all', selected: inst.filterMode !== 'any' }, 'All filters (AND)'),
           h('option', { value: 'any', selected: inst.filterMode === 'any' }, 'Any filter (OR)'))));
     }
-    if (obj.kind === 'dropdown') {
+    if (obj.kind === 'dropdown' || obj.kind === 'ticklist') {
       const sources = S.project.variables.filter((v) => isList(v) || isTable(v));
       const bound = sources.find((v) => v.name === inst.source);
       const fields = bound && isTable(bound) ? tableFields(bound) : [];
       const opts = dropdownOptions(inst, bound?.value, fields);
+      const ticks = obj.kind === 'ticklist';
+      // a Tick list that fits its options goes on fitting them
+      const refit = (fn) => { const count = () => dropdownOptions(inst, bound?.value, fields).length, fitted = ticks && inst.h === ticksHeight(inst.label, count()); fn(); if (fitted) inst.h = ticksHeight(inst.label, count()); };
+      if (ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above them)'),
+        h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Which clubs?', 'data-ab': 'prop:label', onchange: (e) => { refit(() => { inst.label = e.target.value.trim(); }); hooks.commit(); } })));
       if (!inst.source) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Options (separated by commas)'),
           h('input', { class: 'ctl', 'data-ab': 'prop:options', value: inst.options || '', placeholder: 'Option 1, Option 2, Option 3', 'aria-label': 'Options',
-            oninput: (e) => { inst.options = e.target.value; sync(); }, onchange: () => hooks.commit() })));
+            oninput: (e) => { refit(() => { inst.options = e.target.value; }); sync(); }, onchange: () => hooks.commit() })));
       }
-      if (opts.length) {
+      if (ticks && opts.length) {
+        const on = new Set(tickedFrom(inst.chosen, opts));
+        extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Starts ticked'),
+          [...new Set(opts)].map((o) => h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: on.has(o), 'data-ab': 'prop:chosen:' + o,
+            onchange: (e) => { if (e.target.checked) on.add(o); else on.delete(o); inst.chosen = opts.filter((x) => on.has(x)); hooks.commit(); } }), h('span', {}, o)))));
+      } else if (opts.length) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Starts at'),
           h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts at', onchange: (e) => { inst.value = e.target.value; hooks.commit(); } },
             opts.map((o) => h('option', { value: o, selected: inst.value === o }, o)))));
@@ -619,7 +629,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

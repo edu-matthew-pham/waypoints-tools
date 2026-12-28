@@ -17,6 +17,7 @@ export function stepFor(rt, what, inst, value) {
     if (inst.kind === 'input') return String(value).includes('"') ? { skip: 'text with " in it' } : `Type "${value}" in ${name}`;
     if (inst.kind === 'toggle') return `Switch ${name} ${value ? 'on' : 'off'}`;
     if (inst.kind === 'dropdown') return `Choose "${value}" in ${name}`;
+    if (inst.kind === 'ticklist') return `${value.on ? 'Tick' : 'Untick'} "${value.option}" in ${name}`;
     return { skip: `${inst.kind} ${name}` }; // sliders, drawing, photos, recorders: not a test step yet
   }
   return null;

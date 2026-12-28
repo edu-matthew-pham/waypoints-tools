@@ -193,6 +193,20 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - **`YearInput.value` is a number.** An empty box gives a blank, which works as an empty number cell in a table does: 0 in a sum or beside a number, and equal to `""`. Other boxes have only `.text`.
 - **Setting one uses `.text`,** whatever it takes: `YearInput.text = ""` empties it. `YearInput.value = 8` reads as the same thing.
 
+**A Tick list is for choosing any number** (from 2.40.0):
+
+```text
+- ClubTicks: tick list; label: "Which clubs?"; options: "Chess, Art, Band"
+
+## ClubTicks changed
+### ClubTicks.chosen contains "Chess"
+- Note.text = "{count(ClubTicks.chosen)} ticked: {ClubTicks.chosen}"
+```
+
+- **`chosen` is a list,** so the words for lists work: `contains`, `count`. It's in the options' own order. A Dropdown has `value`, as it's only ever one.
+- **`ClubTicks.chosen = []` clears it,** and `= ["Chess", "Art"]` ticks those and clears the rest. Words with commas work too, so a table cell can put an answer back: `ClubTicks.chosen = people[0].clubs`.
+- **In a form it's one object, not a Toggle for each option,** so nobody has to join the answers together.
+
 ## Behaviours on an object (App Builder, from 2.20.0)
 A behaviour is a ready-made ability. It's one line under the object, written the way an object's own line is: the word `behaviour`, its name, then its settings with colons. Every copy has it.
 
