@@ -209,6 +209,9 @@ export const BLOCK_PURPOSE = {
   "goToScreen": "screens",
   "goBack": "screens",
   "openLink": "screens",
+  "openEmail": "screens",
+  "openCall": "screens",
+  "openText": "screens",
   "sendToEmbed": "screens",
   "onEmbedSends": "screens",
   "runBox": "screens",
@@ -228,5 +231,6 @@ export const BLOCK_PURPOSE = {
   "exportBackup": "screens",
   "importBackup": "screens",
   "onBackupRestored": "screens",
-  "printTable": "screens"
+  "printTable": "screens",
+  "printShown": "screens"
 };

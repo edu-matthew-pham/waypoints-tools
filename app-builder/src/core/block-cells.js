@@ -138,7 +138,8 @@ const CELLS = {
   importPictures: ['{table}', 'Add chosen pictures: {values}'],
   exportPictures: ['{table}', 'Download its pictures {options}'],
   exportCsv: ['{table}', 'Download as CSV'],
-  printTable: ['{table}', 'Print'],
+  printTable: ['{table}', 'Print {options}'],
+  printShown: ['{target}', 'Print its rows {options}'],
   callFunction: ['{fn}', 'Call {args}'],
 
   // not about one thing: the section, then the label without it

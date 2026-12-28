@@ -964,6 +964,20 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.58.0 (29 Dec 2026):** three new parts. A **Calendar** shows a table's rows on their days, as a month, a week, a list, or a week with a row for each person or thing (Tables). **Formatted text** has headings, bold, lists, tables and links, which can go to a screen (Basic). **QR code** shows its text as a code, and **Scanner** reads QR codes and the barcodes on packets with the camera, a picture or typing (the new QR codes & barcodes extension). Example: the **Hire Desk** template.
+
+**2.57.0 (29 Dec 2026):** `Print` can make an invoice, a quote, a receipt or a report (the Export extension).
+- **Settings:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`, as in `Print LinesTable: title = "Tax invoice 7", money = "cost"`. With none, it prints the same plain table as before. The page is made in `src/core/print-page.js`.
+- **`Print` takes a Table, Cards or List object too,** and prints only the rows it's showing, so one customer's lines can be filtered and printed.
+- **Trying an app** (the AI check) now puts an address in an Email box and a number in a Phone box, so a button that opens an email isn't reported as broken.
+
+**2.56.1 (29 Dec 2026):** Undo of a sub-event just added chooses the event it was in. Before, no event was chosen, so a guided tutorial had nothing to point at and stopped (A reaction timer, Build 3; found by the lesson audit's `--slips`).
+
+**2.56.0 (29 Dec 2026):** buttons that start an email, a phone call or a text message, and money and dates written for people.
+- **`Open email to`, `Open call to` and `Open text to`** (Level 4) open the person's own app with the address or number, subject and message filled in. Nothing is sent until they press send. `\n` starts a new line in a message. A file can't be attached. The links are made in `src/core/contact-links.js`, and `Open` still takes web pages only.
+- **`asMoney(739.2)`** is $739.20, and `asMoney(x, "€")` uses another sign. **`asDate("2027-01-05")`** is 5 January 2027, and `asDate(date, "short")` is 5 Jan. Tables keep the plain number and date. An app with its own function called either keeps its own.
+- Not checked on a real phone or with a real email app: tests check the link the browser is given.
+
 **2.55.0 (29 Dec 2026):** **How-to**, step 3: an **AI voice** (Kokoro, seven voices). **Make the voice** makes every line first, with a count, then Play and Record a video use it. It runs in the browser, after one download of about 115 MB.
 
 **2.54.1 (29 Dec 2026):** apps made from text are more reliable. Five small business apps were made from plain requests with only the copied prompt; these are what went wrong. (1) A Dropdown with no starting choice, or on one that isn't offered any more, showed its first choice while events got "Option 1" or the old one, in apps made in Design too. Events now get what it shows (`dropdownChoice`, components.js), and one set to `""` shows “Choose one”. (2) A card's words can have quotes and `{ }` inside `{ }`, as an event's can, and the check before Make the app finds a formula people would see as it's written (`asWritten`, look-over.js). (3) A dialog's name or a list of tables without quotes, and `F(x = 1)` inside a formula, now say what to write. (4) The AI instructions show those quotes, and warn that a screen starts again when it's opened, that two rows can share a name, that data stays on one device, and that a PIN made with events keeps nobody out. (5) Edit this app in the AI window gave an error and left the extension ticks as they were. Tests: `text-to-app` (unit and browser).

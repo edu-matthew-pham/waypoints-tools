@@ -115,7 +115,15 @@ export class Player {
     this.signInEl = null;
     this.store = store;
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
-    this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
+    this.openLink = openLink || ((link) => {
+      try {
+        if (/^https?:/i.test(link)) { window.open(link, '_blank', 'noopener'); return; }
+        // An email, call or text message. A link that's clicked leaves no blank tab behind, and "_blank" keeps the app
+        // open when someone's email is a website
+        h('a', { href: link, target: '_blank', rel: 'noopener' }).click();
+        this.#showToast({ 'mailto:': 'Opening your email app', 'tel:': 'Opening your phone app', 'sms:': 'Opening your messages app' }[new URL(link).protocol]);
+      } catch { /* blocked */ }
+    });
     this.online = new OnlineData({ store, examples, signIn, checkRules, onState: () => { this.dirty = true; }, onSignedOut: () => this.#signedOut() }); // rows from a Google Sheet or Supabase
     // changes to someone's own rows that haven't been sent yet: send them, and ask before the page closes
     addEventListener('pagehide', () => this.online.save());
@@ -171,6 +179,7 @@ export class Player {
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
+        pictureUrl: (v) => pictures.lookup(v) || v,
         copyPrompt: (prompt) => sayCopied(this, prompt),
         pasteAnswer: (ask) => chooseAnswer(this, ask),
         pickPictures: () => choosePictures(this),
@@ -408,9 +417,12 @@ export class Player {
   #printHtml(html) {
     try {
       const w = window.open('', '_blank');
-      if (!w) { this.#showToast('Allow pop-ups to print this table.'); return; }
+      if (!w) { this.#showToast('Allow pop-ups to print this.'); return; }
       w.document.open(); w.document.write(html); w.document.close();
-      w.focus(); w.print();
+      const print = () => { w.focus(); w.print(); }, waiting = [...w.document.images].filter((i) => !i.complete);
+      if (!waiting.length) { print(); return; }
+      // a logo has to arrive before it can be printed, but one that never does shouldn't stop the rest
+      Promise.race([Promise.all(waiting.map((i) => new Promise((done) => { i.onload = i.onerror = done; }))), new Promise((done) => setTimeout(done, 5000))]).then(print);
     } catch { this.#showToast('Could not open print window.'); }
   }
 }

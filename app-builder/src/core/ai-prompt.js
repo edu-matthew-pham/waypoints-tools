@@ -25,13 +25,16 @@ function behaviourLine(b) {
   return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ') || 'none'}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
 }
 
+const PRINT_SAID = ' (you can add `: title = "Tax invoice {number}", from = "Sparky Electrical\\nABN 00 000 000 000", to = "{customer}\\n{address}", date = asDate(today()), columns = "what, cost", money = "cost", totals = "GST: {asMoney(gst)}\\nTotal: {asMoney(total)}", note = "Please pay within 14 days"`, or `logo`)';
 function sampleTemplate(entry) {
+  if (entry.text === 'Print {table}: {options}') return `Print {table}${PRINT_SAID}`;
+  if (entry.text === 'Print {target}: {options}') return 'Print {target} (with the same settings as Print {table})';
   if (entry.once) return `${ONCE} {condition} (in front of a condition, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
     .replace(/^(\{target\}\.(?:[A-Z]\w+\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
-    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"', ask: '"Mark each answer"', using: '"questions, answers"', columns: '"code, mark"', match: '"code"', as: '"PDF"', from: '"weather"', place: '"Ballarat"', lat: '-37.56', lon: '143.86', zoom: 12, language: '"fr"', speed: 1, days: 7, country: '"AU"', year: 2027, size: 4.5, currency: '"AUD"', km: 10, name: '"kookaburra"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
+    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"', ask: '"Mark each answer"', using: '"questions, answers"', columns: '"code, mark"', match: '"code"', as: '"PDF"', from: '"weather"', place: '"Ballarat"', lat: '-37.56', lon: '143.86', zoom: 12, language: '"fr"', speed: 1, days: 7, country: '"AU"', year: 2027, size: 4.5, currency: '"AUD"', km: 10, name: '"kookaburra"', subject: '"Your quote"', message: '"Hi {NameInput.text}"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')
@@ -40,6 +43,7 @@ function sampleTemplate(entry) {
     .replace(/\{sound\}/g, 'Sounds.win')
     .replace(/\{fields\}/g, 'field = value')
     .replace(/\{args\}/g, 'arg = value')
+    .replace(/^(Open email to )\{to\}/, '$1EmailInput.text').replace(/^(Open (?:call|text) to )\{to\}/, '$1PhoneInput.text')
     .replace(/\{note\}/g, '60')
     .replace(/\{tag\}/g, '"clear"').replace(/\{message\}/g, '"Clear the list?"')
     .replace(/\{tables\}/g, '"songs, scores"')
@@ -76,6 +80,7 @@ function valueLines(extensions) {
       '  - It gets values and gives one back: a number, text, true or false, a list, or a list of rows. It can\u2019t see or change the screen, use the internet, ask with input(), or run for more than 5 seconds. Python has its own modules, such as math, datetime and statistics, but not numpy or pandas.',
     ] : []),
     ...(extensions.includes('codes') ? ['- A `QR code` shows its own text as a code: `ItemCode: QR code "{row.code}"; width: 140; height: 140` on a card, or `ItemCode.text = items[chosen].code`. At least 120 wide. A `scanner` reads QR codes and the barcodes on packets: under `## StockScanner scanned`, `StockScanner.code` is the text it read. Look it up with `find(items, "code", StockScanner.code)` or `### For each row in items where row.code == StockScanner.code`, and always say something when no row has it. It has its own camera button and a box for typing a code, so add neither. Keep codes in a text column. Tell the person to turn on Allow camera in the Scanner\u2019s properties.'] : []),
+    ...(extensions.includes('export') ? ['- For an invoice, a quote, a receipt or a report, use `Print` with settings, never extra rows for the totals. `Print LinesTable`, with the name of a Table, Cards or List, prints only the rows it is showing, so filter it to one customer first. `Print lines`, with the name of a table, prints every row. Put `\\n` between lines. Work out each total first, and write `Name: amount` for each line of `totals`. Money columns go in `money`. Ask people for their business name, ABN and how to pay, and keep them in remembered variables.'] : []),
     ...(extensions.includes('maps') ? ['- A `map` shows a pin for each row of its table: `FindsMap: map; x: 24; y: 80; width: 460; height: 320; shows: finds; titleField: "name"`, where finds has the number columns lat and lon. It shows every pin by itself. `## FindsMap clicked` gives `FindsMap.clickedLat` and `FindsMap.clickedLon`, for putting something where someone tapped. `Find location` answers later: use `Location.lat` and `Location.lon` under `## Location found`, and always give another way, as people can say no.'] : []),
   ];
 }
@@ -155,6 +160,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     ...(allow.ids.includes('music') ? ['- `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(tasks)}"`) and 0-based indexing (`tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.',
+    '- Show money with `asMoney`, which puts the $ in: `"Total: {asMoney(total)}"`, never `"${round(total, 2)}"`. Show a date with `asDate`: `"Due {asDate(row.due)}"`. Only for words people read: keep the plain number and the YYYY-MM-DD date in variables and tables, so they still add up and sort.',
+    '- `Open email to`, `Open call to` and `Open text to` open the person\'s own app, filled in. Nothing goes until they press send or call, so never say it was sent, and a file can\'t be attached. `\\n` starts a new line in a message. Keep phone numbers in a text column, as a number loses the 0 at the start.',
     '- Confirm and Prompt each have a short name in quotes, and so does the event that follows: `Confirm "clear": message = "Clear the list?"`, then `## Dialog "clear" confirmed`. After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
     '- A function run as an action has its values named: `- AddPoints(amount = 5)`. One that gives a value back with `Return` goes inside a formula, with its values in order and no names: `price = PriceFor(SizePicker.value)`.',
     '- In an object\'s own words, `{...}` is only worked out inside Cards. Anywhere else, start with `text ""` and set the words in an event, such as `## Screen starts`.',

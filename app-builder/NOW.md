@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.55.0)
+## Live (App Builder 2.58.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -23,9 +23,11 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **How-to** (2.49.0, PR 67), step 1 of 3: a text script that plays in the app, and written steps. Step 2, **Record a video** with captions and your own voice, is 2.52.0. Step 3, an **AI voice**, is 2.55.0. Not tried on a real laptop, and the real voice hasn't been heard. Plan: `plans/how-to-videos.md`.
 - **Code parts** (2.50.0): the maker writes one function in Python or JavaScript, and events run it and use its answer. The Code extension, `# Code OrderList` in event text, an editor with Try it, and the Café Stocktake template. First of four steps in `plans/code-plan.md`.
 - **Code box** (2.53.0): people using an app write and run Python, JavaScript or a web page in it, checked against a table. Code Practice and Web Page Practice templates. That finishes `plans/code-plan.md`, apart from the ideas for later: SQL, `input()`, more Python packages. To try: Safari, Firefox, a phone and an iPad.
+- **Calendar, Formatted text, QR code and Scanner** (2.58.0): with the Hire Desk template. What reads the codes is one file, `scanner/1/reader.js`, fetched only when an app has a Scanner, and carried inside a downloaded app that has one. Next on Matthew's list: sensors, with a micro:bit V2 they have for testing.
 
 ## Not tested yet
 
+- The Scanner with a real camera, on a phone or iPad. The tests feed a drawn code to a pretend camera.
 - Code parts and the Code box in Safari, Firefox, and on a phone or iPad. Python is about 10 MB the first time.
 
 - A real phone, iPad or Safari (above all, dragging to reorder, location and speech), and a real screen reader.
@@ -34,7 +36,7 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 
 ## Next, after Matthew has tried those
 
-Calendar, formatted text, QR codes and sensors.
+Sensors: device sensors and the micro:bit V2.
 
 ## Ideas, not agreed
 

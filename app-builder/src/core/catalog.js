@@ -1,5 +1,7 @@
 import { COMPONENTS, tabNames } from './components.js';
 import { SERVICE_NAMES, WEB_OPTIONS } from './web-data.js';
+import { emailLink, callLink, textLink } from './contact-links.js';
+import { PRINT_SETTINGS } from './print-page.js';
 import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
@@ -51,6 +53,7 @@ const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def }
 // { instrument: '"Piano"' }, as Add row keeps a value for each field. help: a line for each; pick: names to choose from
 const options = (help, pick = {}) => ({ name: 'options', type: 'fields', names: Object.keys(help), helps: help, pick });
 const given = (v) => (String(v ?? '').trim() === '' ? '' : v);
+const printSettings = (rt, ctx, p) => Object.fromEntries(Object.entries(p.options || {}).filter(([, v]) => given(v)).map(([k, v]) => [k, k === 'logo' ? rt.evalExpr(v, ctx) : fmt(rt.evalExpr(v, ctx))]));
 // a default that names the clicked item of the screen's first List or Table (Results.clickedItem.picture), or else
 // the fallback; LIST stands for the object's name
 const clickedDefault = (name, field, fallback) => ({ ...expr(name, `LIST.clickedItem.${field}`), fallback });
@@ -575,9 +578,28 @@ export const ACTIONS = {
     help: 'Opens a web page in a new browser tab (the app keeps running). Only http and https links open.',
     run: (rt, ctx, p) => {
       const link = fmt(rt.evalExpr(p.link, ctx)).trim();
+      if (/^(mailto|tel|sms):/i.test(link)) throw new ExprError('For this, use Open email to, Open call to or Open text to, with just the address or number');
       if (!/^https?:\/\//i.test(link)) throw new ExprError(`"${link}" isn't a web link (it should start with https://)`);
       rt.openLink(link);
     },
+  },
+  openEmail: {
+    category: 'System', label: 'Open an email to {to} {options}', text: 'Open email to {to}: {options}',
+    params: [expr('to', '"hello@example.com"'), options({ subject: 'The email\u2019s subject.', message: 'What it says. \\n starts a new line.' })],
+    help: 'Opens a new email in the person\u2019s own email app, filled in and ready. Nothing is sent until they press send.',
+    run: (rt, ctx, p) => { const of = (n) => (given(p.options?.[n]) ? fmt(rt.evalExpr(p.options[n], ctx)) : ''); rt.openLink(emailLink(fmt(rt.evalExpr(p.to, ctx)), { subject: of('subject'), message: of('message') })); },
+  },
+  openCall: {
+    category: 'System', label: 'Open a phone call to {to}', text: 'Open call to {to}',
+    params: [expr('to', '"0400 000 000"')],
+    help: 'Opens the phone app with the number in it, on a device that can make calls. The person presses call.',
+    run: (rt, ctx, p) => rt.openLink(callLink(fmt(rt.evalExpr(p.to, ctx)))),
+  },
+  openText: {
+    category: 'System', label: 'Open a text message to {to} {options}', text: 'Open text to {to}: {options}',
+    params: [expr('to', '"0400 000 000"'), options({ message: 'What it says. \\n starts a new line.' })],
+    help: 'Opens the messages app with the number and the words in it. Nothing is sent until the person presses send.',
+    run: (rt, ctx, p) => rt.openLink(textLink(fmt(rt.evalExpr(p.to, ctx)), given(p.options?.message) ? fmt(rt.evalExpr(p.options.message, ctx)) : '')),
   },
   classifyPicture: {
     category: 'System', label: 'Classify picture {picture} with model', text: 'Classify {picture}',
@@ -1067,10 +1089,16 @@ export const ACTIONS = {
     run: (rt) => rt.importBackup(),
   },
   printTable: {
-    category: 'Export', label: 'Print table {table}', text: 'Print {table}',
-    params: [{ name: 'table', type: 'table' }],
-    help: 'Opens a clean printable view of the table.',
-    run: (rt, ctx, p) => rt.printTable(p.table),
+    category: 'Export', label: 'Print table {table} {options}', text: 'Print {table}: {options}',
+    params: [{ name: 'table', type: 'table' }, options(PRINT_SETTINGS)],
+    help: 'Opens the table ready to print or save as a PDF. With a title, from, to and totals it\u2019s an invoice, a quote or a receipt.',
+    run: (rt, ctx, p) => rt.printTable(p.table, printSettings(rt, ctx, p)),
+  },
+  printShown: {
+    category: 'Object', label: 'Print the rows {target} shows {options}', text: 'Print {target}: {options}',
+    params: [obj({ kinds: ['table', 'repeater', 'list'] }), options(PRINT_SETTINGS)],
+    help: 'Prints only the rows a Table, Cards or List is showing, so a filtered one prints one customer\u2019s lines. The settings are the same as printing a table.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.printShown(inst, printSettings(rt, c, p))),
   },
 };
 

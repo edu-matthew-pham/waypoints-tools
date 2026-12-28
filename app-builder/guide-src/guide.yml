@@ -490,6 +490,14 @@ sections:
         what: Goes to the screen the person was on before this one.
       - type: openLink
         what: Opens a web page in a new tab.
+      - type: openEmail
+        what: Opens a new email in the person's own email app, with the address, subject and message filled in.
+        watch: Nothing is sent until they press send. A file can't be attached, so ask them to add it.
+      - type: openCall
+        what: Opens the phone app with a number in it, ready to call.
+        watch: Keep phone numbers in a text column. A number column drops the 0 at the start.
+      - type: openText
+        what: Opens the messages app with a number and a message filled in.
       - type: sendToEmbed
         what: Sends a message with a value to an Embed object, such as a simulation's setting. Also sends to WebPage, the web page the app is in, once messages are turned on in Properties.
       - type: onEmbedSends
@@ -530,4 +538,7 @@ sections:
       - type: onBackupRestored
         what: Runs right after a JSON backup is restored so the app can refresh its views.
       - type: printTable
-        what: Opens a clean printable view of a table (Export & Backup extension).
+        what: Opens a table ready to print or save as a PDF. Settings turn it into an invoice, a quote or a receipt (Export & Backup extension).
+        watch: 'The totals are words you make yourself, one line each, such as "GST: {asMoney(gst)}". Print does no sums.'
+      - type: printShown
+        what: Prints only the rows a Table, Cards or List is showing, after any filter (Export & Backup extension).
