@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Get new messages (a test)</title>
+<style>
+  /* html body: the app's own look is added after this, and is made for a page that is only the app */
+  html, html body { height: auto; min-height: 0; overflow: auto; }
+  html body { font: 17px/1.5 system-ui, sans-serif; margin: 0; color: #33261d; background: #faf5ef; }
+  main { max-width: 840px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 8px 0; } p { margin: 0 0 12px; }
+  .page-btn { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #8a5a3c; border-radius: 8px; background: #fff; color: #33261d; cursor: pointer; }
+  .link { font: inherit; width: auto; margin: 0; padding: 4px 0; border: 0; background: none; color: #8a3f17; text-decoration: underline; cursor: pointer; }
+  a { color: #8a3f17; }
+  #says { min-height: 26px; margin: 12px 0; font-weight: 600; } .good { color: #28602f; } .bad { color: #a01818; }
+  #owner-app { position: relative; height: auto; min-height: 0; padding: 0; background: none; }
+  details { margin: 20px 0; } summary { cursor: pointer; }
+  #log { font: 13px/1.6 ui-monospace, monospace; background: #fff; border: 1px solid #e0d3c5; border-radius: 8px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 20px; }
+  label { display: block; margin: 12px 0; } input { font: inherit; display: block; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #8a7a6c; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Messages from your website, in your app</h1>
+  <div id="made-up" hidden>
+    <p>This is a test with a made-up pottery studio. Pretend a customer has filled in the form on your website, then press <strong>Get new messages</strong> in the app.</p>
+    <p><button class="page-btn" id="send">Pretend a customer sends the form</button></p>
+    <p><a href="?with=google">Try it with a real Google Form</a></p>
+  </div>
+  <div id="real" hidden>
+    <p>Press <strong>Get new messages</strong> in the app. The first time, sign in to Google and pick the sheet your form fills in.</p>
+    <p>The app can only open the sheet you pick, and this test never changes it. Please use a form with made-up answers.</p>
+    <p id="which" hidden>Getting messages from <strong id="sheet-name"></strong>. <button class="link" id="other">Pick a different sheet</button></p>
+    <p><a href="./">Go back to the made-up messages</a></p>
+  </div>
+  <p id="says" role="status"></p>
+  <div id="owner-app"></div>
+  <details>
+    <summary>Something not working?</summary>
+    <p>Copy these notes and send them to Claude. They don’t include anyone’s messages.</p>
+    <pre id="log"></pre>
+    <button class="page-btn" id="copy">Copy the notes</button>
+    <label>If Google asked for an API key, paste it here <input id="key" autocomplete="off" spellcheck="false"></label>
+  </details>
+  <p><button class="link" id="again">Clear this test and start again</button></p>
+</main>
+<script src="../../app-player.js"></script>
+<script type="module" src="page.js"></script>
+</body>
+</html>
