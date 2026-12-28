@@ -89,7 +89,7 @@ test('top bar menus: mouse, arrow keys, Home/End, Escape back to button, and Scr
   await p.click("[data-ab='create']");
   assert.equal(await p.getAttribute("[data-ab='create']", 'aria-expanded'), 'true');
   await p.keyboard.press('End');
-  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'ai-create');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'howto', 'the last item');
   await p.keyboard.press('Home');
   assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'templates');
   await p.keyboard.press('Escape');
