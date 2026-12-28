@@ -12,7 +12,7 @@ import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
 import { behaviourPath, behaviourScript } from './behaviour-script.js';
-import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
+import { appHtmlId, boxFrom, hasScript, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
 import { chosenClasses, membersOf, onlyOneOpen } from './behaviours.js';
 import { oneChosenPath, oneChosenScript, usesOneChosen } from './one-chosen-script.js';
@@ -36,6 +36,7 @@ export function cleanHref(v) {
   return /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^(https?|mailto|tel):/i.test(s) ? '#' : s;
 }
 
+export const CHOOSE = 'Choose one'; // the first line of a Choices box, which isn't an answer
 const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : '');
 const extraClass = (n, project) => { const c = n.props.component && componentById(project, n.props.component); return c ? ` ${c.className}` : ''; };
 // type -> [opening tag, text or null for "children go inside", closing tag]
@@ -205,8 +206,14 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
         if (google && !f.entry) put(depth + 1, '<!-- The Google Form has no question for this one, so it isn’t sent -->', n.id);
         put(depth + 1, '<label>', n.id);
         put(depth + 2, `<span>${escapeText(f.label) || 'Field'}</span>`, n.id);
-        if (f.kind === 'long') put(depth + 2, `<textarea${named} rows="4"></textarea>`, n.id);
-        else put(depth + 2, `<input type="${f.kind === 'email' ? 'email' : 'text'}"${named}>`, n.id);
+        const filled = f.from ? ` data-filled-by="${escapeAttr(boxFrom(f.from))}"` : '';
+        if (f.kind === 'long') put(depth + 2, `<textarea${named} rows="4"${filled}></textarea>`, n.id);
+        else if (f.kind === 'choice') {
+          put(depth + 2, `<select${named}${filled}>`, n.id);
+          put(depth + 3, `<option value="">${CHOOSE}</option>`, n.id);
+          for (const o of f.options || []) put(depth + 3, `<option>${escapeText(o)}</option>`, n.id);
+          put(depth + 2, '</select>', n.id);
+        } else put(depth + 2, `<input type="${f.kind === 'number' ? 'number" step="any' : f.kind === 'email' ? 'email' : 'text'}"${named}${filled}>`, n.id);
         put(depth + 1, '</label>', n.id);
       }
       put(depth + 1, `<button class="button" type="submit">${escapeText(n.props.submit) || 'Send'}</button>`, n.id);
@@ -229,7 +236,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     put(1, '</style>');
   }
   if (!options.preview && usesValues(page, project)) put(1, `<script src="${valuesPath(project)}"></script>`); // in the head and not deferred, so nothing hidden flashes up
-  if (page.events?.length && !options.preview) put(1, `<script src="${behaviourPath(page)}" defer></script>`);
+  if (hasScript(page) && !options.preview) put(1, `<script src="${behaviourPath(page)}" defer></script>`);
   if (!options.preview && usesOneChosen(page)) put(1, `<script src="${oneChosenPath(project)}" defer></script>`); // after the events, which show their own buttons
   if (!options.preview && usesFullScreen(page, project)) put(1, `<script src="${fullScreenPath(project)}" defer></script>`);
   put(0, '</head>'); put(0, '<body>');
@@ -473,6 +480,7 @@ button.button[hidden] {
 }
 
 .site-form input,
+.site-form select,
 .site-form textarea {
   font: inherit;
   padding: 0.55rem 0.7rem;
@@ -786,7 +794,7 @@ export function siteFiles(project) {
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
-    ...project.pages.filter(p => p.events?.length).map(p => ({ name: behaviourPath(p), text: behaviourScript(project,p) })),
+    ...project.pages.filter(hasScript).map(p => ({ name: behaviourPath(p), text: behaviourScript(project,p) })),
     ...(project.pages.some((p) => usesValues(p, project)) ? [{ name: valuesPath(project), text: valuesScript(project) }] : []),
     ...(project.pages.some(usesOneChosen) ? [{ name: oneChosenPath(project), text: oneChosenScript(project) }] : []),
     ...(project.pages.some((p) => usesFullScreen(p, project)) ? [{ name: fullScreenPath(project), text: fullScreenScript() }] : []),

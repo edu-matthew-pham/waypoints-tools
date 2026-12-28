@@ -23,6 +23,7 @@ import { parseWebImageUrl } from './web-pictures.js';
 import { pageHtml } from './generate.js';
 import { tagsIn } from './check.js';
 import { analyzeCss } from './custom-css.js';
+import { talkingApps } from './behaviour-messages.js';
 import { NAME, parseWhen, readPlain, valueNamed } from './site-values.js';
 
 export { near };
@@ -77,7 +78,7 @@ function siteLines(text, { allowApp = false } = {}) {
     for (let i = at; i < end; i++) {
       const words = from[i].words, css = cssHead.exec(words) || htmlHead.exec(words);
       if (css) { const next = cssBody(from.slice(0, end), i, css[1].length).end; last = next - 1; i = last; }
-      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from|show when|answers go to):|\|)/.test(words)) last = i;
+      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from|show when|answers go to|filled in by):|\|)/.test(words)) last = i;
     }
     if (!/^\s*#/.test(from[last].words)) end = last + 1;
   }
@@ -85,9 +86,23 @@ function siteLines(text, { allowApp = false } = {}) {
 }
 
 // Each page's event lines, read onto the project. -> what's wrong with them
+// @filled in by: the app has to be on the box's page, and send that message
+function checkFills(project, page, fills, errors, notes) {
+  const talks = talkingApps(project, page);
+  for (const { line, text, app, message, options } of fills) {
+    const found = talks.find((a) => a.app.slug === app), wrong = (says) => errors.push({ line, text, message: says });
+    if (![...walk(page)].some(({ node: n }) => n.type === 'app' && n.props.app === app)) wrong(`There’s no app called ${app} on this page, so it can’t fill this in.${meant(app, [...walk(page)].filter(({ node: n }) => n.type === 'app').map(({ node: n }) => n.props.app))}`);
+    else if (!found?.messages.sends.includes(message)) wrong(`The app ${app} doesn’t send ${message}.${meant(message, found?.messages.sends || [])} In the app’s own text, it needs the line - sends to the page: param ${message}`);
+    else if (options) {
+      const odd = (found.messages.choices[message] || []).filter((v) => !options.some((o) => low(o) === low(v)));
+      if (odd.length) notes.push({ line, text, message: `The app can send ${odd.map((v) => `“${v}”`).join(', ')}, which isn’t one of this box’s choices, so it won’t fill it in.` });
+    }
+  }
+}
 export function addEvents(project, eventText, notes = []) {
   const errors = [];
-  for (const { page: id, rows } of eventText) {
+  for (const { page: id, rows, fills = [] } of eventText) {
+    checkFills(project, project.pages.find((p) => p.id === id), fills, errors, notes);
     const page = project.pages.find((p) => p.id === id), read = readEvents(project, page, rows);
     errors.push(...read.errors); notes.push(...read.notes);
     if (read.errors.length) continue;
@@ -98,7 +113,7 @@ export function addEvents(project, eventText, notes = []) {
 }
 
 export function readSiteText(text, { allowApp = false, base = null } = {}) {
-  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after, before } = siteLines(text, { allowApp }), links = [], answersTo = [], lineOf = new Map();
+  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after, before } = siteLines(text, { allowApp }), links = [], answersTo = [], lineOf = new Map(), boxLines = new Map();
   const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [],
     ...(base ? { uploads: base.uploads, sounds: base.sounds, components: base.components, apps: base.apps } : {}) };
   if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }], ...(allowApp ? { appRefs } : {}) };
@@ -108,6 +123,8 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
   let place = null, stack = [], page = null;
   let lastOwner = null, inEvents = null; // inEvents: the page's lines from its first event on
   const eventRows = [], behaviourLines = [];
+  // What can only be checked once the page has all its parts and its app: its events, and the boxes an app fills in
+  const waiting = (p) => { let it = eventRows.find((r) => r.page === p); if (!it) eventRows.push(it = { page: p, rows: [], fills: [] }); return it; };
   function review(source, body, scope, inline, pageId) {
     const check = analyzeCss(source, inline);
     cssReview.push({ scope, source, line: body[0].line, rules: check.rules.length, inline, pageId });
@@ -123,7 +140,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     const heading = /^\s*#/.test(full) && full.replace(/^\s*#+\s*/, '').trim();
     if (heading && place === 'page' && page && isEventLine(full)) {
       if (typeof page.html === 'string') { wrong('Events only work on pages made from parts, not on a page of typed HTML.'); continue; }
-      if (!inEvents) { inEvents = { page, rows: [] }; eventRows.push(inEvents); }
+      if (!inEvents) inEvents = waiting(page);
     } else if (heading && inEvents && (isSection(full) || /^\s*#\s/.test(full))) inEvents = null;
     if (inEvents) { inEvents.rows.push({ line, text: full }); continue; }
     if (/^\s*\/\//.test(full)) { notes.push({ line, text: full.trim(), message: 'Notes aren’t kept in a site’s text, so this one is left out.' }); continue; }
@@ -138,6 +155,14 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       else if (!valueNamed(raw, check.name)) wrong('There’s no site value called ' + check.name + '.' + meant(check.name, (raw.values || []).map((v) => v.name)) + ' Add it under # Site: - value ' + check.name + ' = false');
       else if (typeof check.value !== typeof valueNamed(raw, check.name).start) wrong(check.name + ' starts as ' + JSON.stringify(valueNamed(raw, check.name).start) + ', so it can’t be compared with ' + JSON.stringify(check.value) + '.');
       else lastOwner.props.showWhen = check;
+      continue;
+    }
+    const filled = /^( *)@filled in by:\s*(.*)$/i.exec(full);
+    if (filled) {
+      const box = stack.findLast((n) => n.type === 'field'), [, app, message] = /^(?:param\s+)?([a-z0-9]+(?:-[a-z0-9]+)*)\.([A-Za-z][A-Za-z0-9_]{0,31})$/.exec(filled[2].trim()) || [];
+      if (!box || filled[1].length !== box.indent + 2) { if (!stack.some((n) => n.bad)) wrong('Put @filled in by two spaces inside a form’s box, straight under it.'); }
+      else if (!app) wrong('Write the app and what it sends, such as @filled in by: class-finder.classChosen');
+      else { box.field.from = { app, message }; waiting(page).fills.push({ line, text: full.trim(), app, message, ...(box.field.options ? { options: box.field.options } : {}) }); }
       continue;
     }
     const sends = /^( *)@answers go to:\s*(.*)$/i.exec(full);
@@ -219,6 +244,15 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     const parent = stack.at(-1) || null; stack.push(node);
     if (parent?.bad) { node.bad = true; continue; } // one message is enough
     if (!parent && place !== 'every page') { const done = setting(what, wrong, line, full); if (done) { node.bad = done === 'bad'; node.type = 'setting'; continue; } }
+    if (parent?.type === 'field' && parent.field.options) {
+      node.type = 'option';
+      if (!what) wrong('Write the words of this choice.');
+      else if (parent.field.options.some((o) => low(o) === low(what))) wrong(`The choice ${what.slice(0, 40)} is here twice.`);
+      else if (parent.field.options.length === 30) wrong('A box can have up to 30 choices.');
+      else parent.field.options.push(what);
+      continue;
+    }
+    if (parent?.type === 'option') { node.bad = true; wrong('Nothing goes inside a choice.'); continue; }
     if (parent?.type === 'field') { node.bad = true; wrong('Nothing goes inside a form’s box.'); continue; }
     if (parent?.type === 'setting') { node.bad = true; wrong('Nothing goes inside a setting.'); continue; }
     if (place === 'site') { node.bad = true; wrong('Under # Site there’s only style and colours. Parts go under a # Page line.'); continue; }
@@ -291,7 +325,9 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       const [, box, label = ''] = /^([^:]+?)\s*(?::\s*(.*))?$/.exec(what) || [], names = Object.values(FORM_BOXES), kind = Object.keys(FORM_BOXES).find((k) => low(FORM_BOXES[k]) === low(box || ''));
       if (!kind) return wrong(`There’s no box called ${(box || 'that').slice(0, 30)}.${meant(box || '', names) || ` ${oneOf(names)} Then a colon and its label, such as - Email: Your email`}`);
       if (parent.props.fields.length === 20) return wrong('A form can have up to 20 boxes.');
-      parent.props.fields.push({ label, kind }); return { type: 'field' };
+      const field = { label, kind, ...(kind === 'choice' ? { options: [] } : {}) };
+      parent.props.fields.push(field); boxLines.set(field, node.line);
+      return { type: 'field', field };
     }
     const cut = /:(\s|$)/.exec(what);
     let words = cut ? what.slice(cut.index + 1).trim() : '';
@@ -378,6 +414,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
   if (!raw.pages.length) errors.push({ line: from[0].line, text: from[0].words.trim(), message: 'There are no pages. Start one with a line like # Page Home.' });
   for (const { node } of [...raw.pages, { children: [raw.footer].filter(Boolean) }].flatMap((p) => [...walk(p)])) {
     if (node.type === 'table' && !node.props.headers.length) errors.push({ ...lineOf.get(node.id), message: 'A table needs its rows on the lines below, two spaces in: | Day | Activity |' });
+    if (node.type === 'form') for (const f of node.props.fields) if (f.options && !f.options.length) errors.push({ line: boxLines.get(f), text: `- Choices: ${f.label}`, message: 'Choices needs what people can pick on the lines below, two more spaces in: - Yes' });
     if (node.type === 'form' && !node.props.fields.length) errors.push({ ...lineOf.get(node.id), message: 'A form needs its boxes on the lines below, two spaces in: - Short text: Your name' });
   }
   // Rows inside columns: only as deep as the tool itself allows
@@ -396,7 +433,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
   raw.pages.forEach((p, i) => places.push({ line: p.line, node: null, page: project.pages[i].id }));
   places.sort((a, b) => a.line - b.line);
   // Events come last, as they name the parts. With an app still to come in the same reply, they wait for it (site-app-ai.js)
-  const eventText = eventRows.map(({ page: p, rows }) => ({ page: project.pages[raw.pages.indexOf(p)].id, rows }));
+  const eventText = eventRows.map(({ page: p, rows, fills }) => ({ page: project.pages[raw.pages.indexOf(p)].id, rows, ...(fills.length ? { fills } : {}) }));
   if (base || !allowApp) {
     const wrong = addEvents(project, eventText, notes);
     if (wrong.length) return { project: null, notes, errors: wrong, ...(cssReview.length ? { cssReview } : {}), ...(allowApp ? { appRefs } : {}) };

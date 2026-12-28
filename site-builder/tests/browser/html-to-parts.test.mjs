@@ -254,13 +254,14 @@ test('every built Site Builder part (except Navbar) round-trips through pageHtml
   add(p, null, 'section');
   add(p, null, 'gallery');
   add(p, null, 'table');
-  add(p, null, 'form');
+  const boxes = add(p, null, 'form').props.fields; boxes.push({ label: 'People', kind: 'number' }, { label: 'Been before?', kind: 'choice', options: ['No', 'Yes & no'], from: { app: 'class-finder', message: 'before' } });
   add(p, null, 'row', 'pictureText');
   add(p, null, 'link');
   add(p, null, 'html');
   const html = bodyOf(p.children, project);
   const r = await convert(html, project);
   assert.deepEqual(r.children.map((c) => c.type), p.children.map((c) => c.type));
+  assert.deepEqual(r.children.find((c) => c.type === 'form').props.fields, boxes);
   assert.equal(r.kept.length, 1, 'only the existing custom-html block stays in kept');
   assert.equal(await sameDom(html, bodyOf(r.children, project)), true);
 });

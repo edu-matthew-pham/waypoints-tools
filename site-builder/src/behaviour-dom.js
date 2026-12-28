@@ -104,6 +104,17 @@ export function bindPageEvents(doc, rows, dispatch, onChange = () => {}, { host 
         if (off.length) { el.classList.remove(...off); count++; }
       }
       binding.results.push('Cleared classes on ' + count + (count === 1 ? ' part' : ' parts'));
+    } else if (action.type === 'fill') {
+      // Fills in a form's box with what the app sent. The visitor can still change it
+      let count = 0;
+      for (const el of action.nodes) {
+        const said = binding.value.trim(), option = el.tagName === 'SELECT' && Array.from(el.options).find(o => o.value && o.value.trim().toLowerCase() === said.toLowerCase());
+        if (el.tagName === 'SELECT' ? !option : el.type === 'number' && (!said || !Number.isFinite(Number(said)))) continue;
+        el.value = option ? option.value : said;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        count++;
+      }
+      binding.results.push(count ? action.appName + ' filled in the form: ' + binding.value : binding.value + ' doesn’t fit the form, so nothing was filled in');
     } else if (action.type === 'send') {
       const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;
       const data={name:action.message,value};
@@ -131,7 +142,7 @@ export function bindPageEvents(doc, rows, dispatch, onChange = () => {}, { host 
       }
     }
   }
-  const nodesOf = t => t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));
+  const nodesOf = t => t.type === 'fill' ? Array.from(doc.querySelectorAll('[data-filled-by]')).filter(el => el.getAttribute('data-filled-by') === t.from) : t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));
   const whole = t => t.nodes.length === t.count && t.nodes.every(el => el);
   // The classes each part came with, before any event ran. Clear classes leaves these
   const given = new Map(Array.from(doc.querySelectorAll('[class]'), el => [el, new Set(el.classList)]));

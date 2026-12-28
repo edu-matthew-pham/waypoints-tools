@@ -65,6 +65,11 @@ function lay(c, real) {
   Object.assign(s, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   c.style.visibility = 'hidden';
 }
+// An app filled in a box on the page: the real box over it says the same
+export function filledIn(el) {
+  const real = groups.flatMap((g) => g.pairs).find(([c]) => c === el)?.[1];
+  if (real) { real.value = el.value; closeNote(); }
+}
 // A click on a box's label, which is on the page and not over it
 export function labelAt(el) {
   const c = el?.closest('label')?.control, real = c && groups.flatMap((g) => g.pairs).find(([x]) => x === c)?.[1];

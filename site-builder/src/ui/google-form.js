@@ -5,7 +5,7 @@ import { commit, page, say } from '../state.js';
 import { find } from '../core/tree.js';
 import { connect, googleAddress, matchFields, readAnyForm, readPrefilled, sendAddress, testAnswers } from '../core/google-form.js';
 
-const KINDS = { text: 'Short answer', email: 'Short answer', long: 'Paragraph' };
+const KINDS = { text: 'Short answer', email: 'Short answer', long: 'Paragraph', number: 'Short answer', choice: 'Multiple choice' };
 const node = (id) => find(page(), id).node;
 const bold = (text) => h('b', {}, text);
 const outside = (address, text) => h('a', { href: address, target: '_blank', rel: 'noopener' }, text);
@@ -104,9 +104,9 @@ function keepBoxes(id, renderProps) {
   show('Keep the boxes on your page', true,
     h('div', { class: 'g-cols' },
       h('ol', { class: 'g-steps' },
-        step('Make a Google Form with these questions', h('ul', {}, ...fields.map((f) => h('li', {}, bold(f.label || 'Field'), h('small', {}, KINDS[f.kind] || KINDS.text)))), copy),
+        step('Make a Google Form with these questions', h('ul', {}, ...fields.map((f) => h('li', {}, bold(f.label || 'Field'), h('small', {}, (KINDS[f.kind] || KINDS.text) + (f.options?.length ? `, with exactly these: ${f.options.join(' / ')}` : ''))))), copy),
         step('Check its settings', h('ul', {}, h('li', {}, 'Published, and ', bold('Anyone with the link'), ' can answer'), h('li', {}, 'Collect email addresses: ', bold('off')), h('li', {}, 'Limit to 1 response: ', bold('off')), h('li', {}, 'View results summary: ', bold('off'), ', or visitors can read the answers'))),
-        step('Get the pre-filled link', h('p', {}, 'Three dots → ', bold('Pre-fill form'), '. Type each question’s own name as its answer. If Google wants an email address there, type any made-up one. Then press ', bold('Get link'), ' and ', bold('Copy link'), '.'))),
+        step('Get the pre-filled link', h('p', {}, 'Three dots → ', bold('Pre-fill form'), '. Type each question’s own name as its answer. If Google wants an email address there, type any made-up one. For a number, type any number, and for choices, pick any of them. Then press ', bold('Get link'), ' and ', bold('Copy link'), '.'))),
       h('div', {}, linkBox('Paste the link here', readPrefilled, (q) => { got = q; entries = q ? matchFields(fields, q.questions) : []; drawFound(); }), found,
         h('p', { class: 'hint' }, 'After they press Send, visitors see Google’s own page. This way of sending works today, but it isn’t an official Google feature, so send a test answer now and then.'))),
     footer(() => start(id, renderProps), go)).querySelector('#google-link').focus();
