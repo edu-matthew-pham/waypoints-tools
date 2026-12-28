@@ -1,0 +1,117 @@
+// The sealed runner (src/code-runner.js) on a real server: what code can do, what it can't reach, and how it's stopped.
+// "Reaching out" is counted at a second server, so nothing here trusts what the code says about itself.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { ROOT, launch, close } from './helpers.mjs';
+
+const js = (await build({ entryPoints: [ROOT + 'src/code-runner.js'], bundle: true, format: 'iife', globalName: 'Code', write: false })).outputFiles[0].text;
+const TYPES = { mjs: 'text/javascript', wasm: 'application/wasm', json: 'application/json' };
+const asked = [], reached = [];
+const site = http.createServer((q, r) => {
+  asked.push(q.url);
+  r.setHeader('access-control-allow-origin', '*');
+  if (q.url === '/') { r.setHeader('content-type', 'text/html'); r.end(`<!doctype html><title>The app</title><p id="secret">seen</p><script>localStorage.secret = 'kept'; document.cookie = 'who=me'</script><script>${js}</script>`); return; }
+  try { const d = readFileSync(ROOT + q.url.slice(1)); r.setHeader('content-type', TYPES[q.url.split('.').pop()] || 'application/octet-stream'); r.end(d); } catch { r.statusCode = 404; r.end(); }
+}).listen(0);
+const away = http.createServer((q, r) => { reached.push(q.url); r.setHeader('access-control-allow-origin', '*'); r.end('x'); }).listen(0);
+away.on('upgrade', (q, s) => { reached.push('socket'); s.destroy(); });
+const HERE = `http://localhost:${site.address().port}/`, AWAY = `http://localhost:${away.address().port}/`;
+after(async () => { await close(); site.closeAllConnections(); away.closeAllConnections(); site.close(); away.close(); });
+
+const ctx = await (await launch()).newContext(), p = await ctx.newPage();
+await p.goto(HERE);
+await p.evaluate(() => { window.runner = new Code.CodeRunner({ base: '', limit: 1.5 }); });
+const run = (lang, code, args = {}) => p.evaluate((ask) => runner.run(ask), { lang, name: 'Go', code, args });
+const py = (code, args) => run('python', code, args), jsc = (code, args) => run('javascript', code, args);
+const ROWS = [{ item: 'Coffee', left: 3 }, { item: 'Milk', left: 9 }];
+
+test('nothing is asked for until a part runs, and JavaScript never loads Python', async () => {
+  assert.deepEqual(asked.filter((u) => u.includes('python')), []);
+  assert.deepEqual(await jsc('function Go(rows, n) {\n  console.log("hi", rows.length, { a: 1 });\n  return rows.filter((r) => r.left < n).map((r) => ({ item: r.item, boxes: n - r.left }));\n}', { rows: ROWS, n: 5 }),
+    { ok: true, value: [{ item: 'Coffee', boxes: 2 }], printed: 'hi 2 {"a":1}\n' });
+  assert.deepEqual(asked.filter((u) => u.includes('python')), []);
+});
+
+test('Python takes rows and gives rows back, and starts fresh each time', async () => {
+  assert.deepEqual(await py('import math\nseen = 0\ndef Go(rows, n=5):\n    global seen\n    seen += 1\n    print("hi", len(rows), seen)\n    return [{"item": r["item"], "boxes": math.ceil(n - r["left"])} for r in rows if r["left"] < n]', { rows: ROWS }),
+    { ok: true, value: [{ item: 'Coffee', boxes: 2 }], printed: 'hi 2 1\n' });
+  assert.equal((await py('def Go():\n    return "seen" in globals()')).value, false);
+  assert.deepEqual((await py('import datetime\ndef Go():\n    return [1, 2.5, "é", True, None, (1, 2), {3}, float("nan"), datetime.date(2027, 1, 2), 2**60, {1: "a"}]')).value, [1, 2.5, 'é', true, null, [1, 2], [3], null, '2027-01-02', String(2n ** 60n), { 1: 'a' }]);
+});
+
+test('a mistake says what and where, and the next run still works', async () => {
+  for (const [lang, code, problem, line] of [
+    ['python', 'def Go():\n    x = 1\n    return x + "a"', /^TypeError: unsupported/, 3],
+    ['python', 'def Go():\n    return 1 +', /^SyntaxError/, 2],
+    ['python', 'def helper(n):\n    return n / 0\ndef Go():\n    return helper(1)', /^ZeroDivisionError/, 2],
+    ['python', 'def Go():\n    return Go()', /^RecursionError/, 2],
+    ['python', 'def Go():\n    return input("Name?")', /input\(\) can't ask/, 2],
+    ['python', 'import sys\ndef Go():\n    sys.exit()', /^SystemExit/, 3],
+    ['python', 'import numpy\ndef Go():\n    return 1', /^ModuleNotFoundError/, 1],
+    ['python', 'def Go():\n    return print', /can't use: an app can't use a builtin_function/, null],
+    ['javascript', 'function Go() {\n  const x = null;\n  return x.y;\n}', /^TypeError/, 3],
+    ['javascript', 'function Go() {\n  return 1 +;\n}', /^SyntaxError/, 2],
+    ['javascript', 'function Go() {\n  return 1', /^SyntaxError/, 2],
+    ['javascript', 'function Go() {\n  throw new Error("No stock");\n}', /^Error: No stock/, 2],
+    ['javascript', 'async function Go() {\n  await 1;\n  nope();\n}', /^ReferenceError/, 3],
+    ['javascript', 'function Go() {\n  return () => 1;\n}', /can't use: a function/, null],
+  ]) {
+    const r = await run(lang, code);
+    assert.equal(r.ok, false, code); assert.match(r.problem, problem, code); assert.equal(r.line, line, code);
+  }
+  assert.equal((await py('def Go():\n    return 7')).value, 7);
+  assert.equal((await jsc('const Go = () => 7;')).value, 7);
+  assert.equal((await jsc('function Go() {}')).value, null);
+});
+
+test('a loop that never ends is stopped, the page stays alive, and Python comes back', async () => {
+  await p.evaluate(() => { window.beats = 0; setInterval(() => { window.beats++; }, 50); });
+  for (const [lang, code] of [['javascript', 'function Go() { console.log("on"); while (true) {} }'], ['python', 'def Go():\n    print("on")\n    while True: pass']]) {
+    const before = await p.evaluate(() => beats), r = await run(lang, code);
+    assert.match(r.problem, /Stopped after 1\.5 seconds/); assert.equal(r.printed, 'on\n');
+    assert.ok(await p.evaluate(() => beats) - before > 10, 'the page kept going');
+  }
+  assert.equal((await jsc('function Go() { while (true) console.log("x".repeat(100)); }')).printed.length, 20000);
+  assert.equal((await py('def Go():\n    return 7')).value, 7);
+  assert.equal(await p.evaluate(() => { const r = runner.run({ lang: 'python', name: 'Go', code: 'def Go():\n    while True: pass' }), next = runner.run({ lang: 'javascript', name: 'Go', code: 'function Go(){return 1}' }); setTimeout(() => runner.stop(), 200); return Promise.all([r, next]).then((x) => x.map((y) => y.stopped).join()); }), 'true,true');
+  assert.equal((await py('def Go():\n    return 8')).value, 8);
+});
+
+test('it can’t reach the page, the browser’s storage, the network, or pretend to be someone else’s answer', async () => {
+  // JavaScript: each try gives back what it got, or why not
+  const tries = {
+    page: 'document.title', parent: 'parent.document.title', store: 'localStorage.secret', cookie: 'document.cookie', address: 'location.origin',
+    fetch: `(await fetch("${AWAY}fetch")).status`, home: `(await fetch("${HERE}")).status`, script: `importScripts("${AWAY}script")`, module: `await import("${AWAY}module")`,
+    xhr: `(() => { const x = new XMLHttpRequest(); x.open("GET", "${AWAY}xhr", false); x.send(); return x.status; })()`,
+    socket: `await new Promise((yes, no) => { const w = new WebSocket("${AWAY.replace('http', 'ws')}"); w.onopen = () => yes("open"); w.onerror = () => no(new Error("refused")); })`,
+    events: `await new Promise((yes, no) => { const w = new EventSource("${AWAY}events"); w.onopen = () => yes("open"); w.onerror = () => no(new Error("refused")); })`,
+    beacon: `navigator.sendBeacon("${AWAY}beacon", "x")`, database: 'await new Promise((yes, no) => { const d = indexedDB.open("x"); d.onsuccess = () => yes("open"); d.onerror = () => no(new Error("refused")); })',
+    caches: 'await caches.open("x")', channel: 'new BroadcastChannel("x").postMessage("x")', post: 'postMessage({ done: 1, json: "{}" })',
+  };
+  for (const [what, code] of Object.entries(tries)) {
+    const r = await jsc(`async function Go() {\n  return String(${code});\n}`);
+    if (what === 'address') assert.equal(r.value, 'null', what);
+    else if (what === 'channel') continue; // a channel of its own, with no one on it: it has no address to share
+    else assert.equal(r.ok, false, `${what} gave ${r.value}`);
+  }
+  // inside a worker of its own, too
+  await jsc(`async function Go() {\n  const w = new Worker(URL.createObjectURL(new Blob(['fetch("${AWAY}nested").catch(() => {})'])));\n  await new Promise((r) => setTimeout(r, 400));\n}`);
+  for (const code of ['import js\n    return js.localStorage.secret', 'import js\n    return js.document.title', `from pyodide.http import open_url\n    return open_url("${AWAY}py").read()`, `import urllib.request\n    return urllib.request.urlopen("${AWAY}py").status`, `import js\n    js.fetch("${AWAY}py")`,
+    `from pyodide.code import run_js\n    return run_js('fetch("${AWAY}py")')`, 'from pyodide.code import run_js\n    return run_js("localStorage.secret")', 'from pyodide.code import run_js\n    run_js("postMessage({done:1})")']) {
+    const r = await py(`def Go():\n    ${code}`);
+    assert.ok(!['kept', 'The app', 200].includes(r.value), code);
+  }
+  await p.waitForTimeout(300);
+  assert.deepEqual(reached, [], 'nothing left the frame');
+  assert.deepEqual([...new Set(asked.filter((u) => u !== '/' && u !== '/favicon.ico' && !u.startsWith('/python/')))], [], 'only Python’s own files were asked for');
+  assert.equal(await p.locator('#secret').textContent(), 'seen');
+  assert.equal(await p.evaluate(() => { runner.close(); return document.querySelectorAll('iframe').length; }), 0);
+});
+
+test('when Python can’t load, it says so', async () => {
+  const r = await p.evaluate(() => new Code.CodeRunner({ base: 'nowhere/' }).run({ lang: 'python', name: 'Go', code: 'def Go():\n    return 1' }));
+  assert.equal(r.ok, false); assert.match(r.problem, /couldn’t load/);
+});

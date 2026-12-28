@@ -63,7 +63,7 @@ site.apps = [...site.apps, ...built.map(({ slug, project }) => ({ slug, name: pr
 // An app with its made-up ids replaced by their order (an event's id is never used), so two copies can be compared
 function sameApp(project) {
   const p = checkProject(structuredClone(project)), ids = new Map(), find = (v) => { if (v && typeof v === 'object') { if (typeof v.id === 'string' && !v.actions && !ids.has(v.id)) ids.set(v.id, `id ${ids.size}`); Object.values(v).forEach(find); } };
-  for (const s of p.screens) find(s); find(p.allScreens); find(p.functions);
+  for (const s of p.screens) find(s); find(p.allScreens); find(p.functions); find(p.codes);
   const swap = (v) => (Array.isArray(v) ? v.map(swap) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'id' || !v.actions).map(([k, x]) => [k, ['id', 'parent', 'screen'].includes(k) ? ids.get(x) ?? x : swap(x)])) : v);
   return swap(p);
 }

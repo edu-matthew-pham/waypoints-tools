@@ -31,5 +31,5 @@ test('no chips at Level 1; a handful from Level 2', () => {
   };
   assert.equal(chips(1, 'cond'), 0);
   assert.equal(chips(1, 'act'), 0);
-  for (const level of [2, 3, 4]) for (const kind of ['cond', 'act']) assert.ok(chips(level, kind) >= 3 && chips(level, kind) <= 7, `${level} ${kind}`);
+  for (const level of [2, 3, 4]) for (const kind of ['cond', 'act']) assert.ok(chips(level, kind) >= 3 && chips(level, kind) <= 8, `${level} ${kind}`);
 });

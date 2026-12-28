@@ -569,6 +569,7 @@ export function check(src, scope) {
           }
           walk(n.e); if (!(n.e.k === 'prop' && n.e.obj === 'Model' && n.e.prop === 'scores')) checkField(n.name); break;
         case 'call': {
+          if (scope.codes?.has(n.name)) throw new ExprError(`${n.name} is code, so its answer comes a moment later. Run it as an action, then use ${n.name}.result under "${n.name} finished"`);
           const own = scope.functions?.get(n.name);
           if (own && n.args.length !== own.length) throw new ExprError(`${n.name}() needs ${own.length} value${own.length === 1 ? '' : 's'}${own.length ? ` (${own.join(', ')})` : ''}`);
           if (!own && !FUNCTION_NAMES().includes(n.name)) throw new ExprError(`There's no function called "${n.name}".${meant(n.name, [...(scope.functions?.keys() || []), ...FUNCTION_NAMES()])}`);

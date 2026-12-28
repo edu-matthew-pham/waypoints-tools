@@ -422,6 +422,7 @@ export function openExpressionBrowser(sheet, insert) {
       ...o.vars.map((v) => ({ code: `${o.name}.${v}`, desc: 'its own variable' })),
       ...['visible', 'x', 'y', 'width', 'height'].map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p], extra: true })),
     ]]),
+    ...(sc.codes || []).map((c) => [c + ' (Code)', [{ code: `${c}.result`, desc: 'its answer, once it has finished' }, { code: `${c}.problem`, desc: 'what went wrong, if it failed' }, { code: `${c}.printed`, desc: 'what it printed' }]]),
     ['Joining and maths', OPERATOR_HELP.map(([op, desc, ex]) => ({ code: op.split(/\s+/)[0], label: op, desc, ex }))],
     ['Your functions', ownFns.map((f) => ({ code: `${f.name}()`, label: `${f.name}(${f.params.join(', ')})`, desc: 'the value it gives back (Set return value)', fn: true }))],
     ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([name, [sig, desc, ex]]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true, steps: stepsFor(name, stepsScope(sheet)) }))],

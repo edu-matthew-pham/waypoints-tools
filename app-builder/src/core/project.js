@@ -380,6 +380,7 @@ function groupInfo(project, screen, g) {
 }
 
 import { withWebPage } from "./web-page.js";
+import { CODE_VALUES, cleanCodes, codeWords, codesOf, signature } from "./code-parts.js";
 import { cleanMessages } from "../../../shared/app-messages.js";
 
 // a Text input that takes a number also has .value
@@ -405,7 +406,9 @@ export function scopeFor(project, screen) {
     sheetTables: project.variables.filter(isSheet).map((v) => v.name),
     tableFields: Object.fromEntries(project.variables.filter(isTable).map((v) => [v.name, tableFields(v)])),
     screens: project.screens.map((s) => ({ id: s.id, name: s.name })),
-    functions: (project.functions || []).map((f) => ({ name: f.name, params: [...f.params], gives: givesValue(f) })),
+    functions: (project.functions || []).map((f) => ({ name: f.name, params: [...f.params], gives: givesValue(f) }))
+      .concat(codesOf(project).map((c) => ({ name: c.name, ...signature(c), gives: false, code: true }))), // called the same way
+    codes: codesOf(project).map((c) => c.name),
     pictures: imageNames(project),
     sounds: soundNames(project),
   };
@@ -448,18 +451,20 @@ export function exprScopeFor(project, screen, fn) {
   };
   return {
     start,
-    fields: new Set(project.variables.filter(isTable).flatMap(tableFields)),
+    fields: new Set(project.variables.filter(isTable).flatMap(tableFields).concat(codeWords(project))),
     vars: new Set([...project.variables.map((v) => v.name), ...(fn?.params || [])]),
     params: new Set(fn?.params || []),
     pictures: imageNames(project),
     sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),
+    codes: new Set(codesOf(project).map((c) => c.name)),
     inside: BEHAVIOUR_VALUES, // what comes after a behaviour's name: Card.Draggable.enabled
     // an Embed's values are the names it sends (Sim.period)
     objects: new Map([
       ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name), ...(givesNumber(o) ? ['value'] : []), ...(onCard(screen, o) ? ['index', 'row'] : []),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
+      ...codesOf(project).map((c) => [c.name, new Set(CODE_VALUES)]), // OrderList.result
       ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
       ...(hasExtension(project, 'maps') ? [['Location', new Set(['lat', 'lon', 'accuracy'])]] : []),
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores', 'classes', 'probs'])]] : []),
@@ -491,6 +496,7 @@ export function checkProject(p) {
   p.allScreens.events ||= [];
   p.functions ||= []; // core/functions.js
   for (const f of p.functions) { f.id ||= uid('f'); f.params ||= []; f.events ||= []; if (!f.events.length) f.events.push(newEvent()); }
+  cleanCodes(p);
   if (Array.isArray(p.groups)) p.groups = p.groups.filter((g) => g && g.name).map((g) => ({ name: String(g.name), members: Array.isArray(g.members) ? g.members.map(String) : [] }));
   if (p.extensions !== undefined) { p.extensions = enabledExtensions(p); if (!p.extensions.length) delete p.extensions; } // the ids they have now
   joinActions(p); // actions that have joined another one

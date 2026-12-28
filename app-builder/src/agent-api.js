@@ -131,6 +131,7 @@ export function createAgentApi({ getProject, allowed, review, applyProject, star
       const rt = new Runtime(parsed.project, { hooks: {
         toast: (msg) => toasts.push(String(msg)), synth: () => {}, sendToEmbed: () => {},
         dialog: () => {}, download: () => {}, openLink: () => {},
+        runCode: ({ name }) => rt.reportError(null, `Code isn't run in this test, so ${name} never finishes. Run the app to try it`),
       } });
       const sc = screen === undefined ? undefined : parsed.project.screens.find((s) => s.name === screen);
       if (screen !== undefined && !sc) return fail('Unknown screen: ' + screen);

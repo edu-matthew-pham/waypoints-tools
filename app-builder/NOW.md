@@ -17,15 +17,22 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Cards you design** (2.44.0, PR 61): anything put inside a Cards object is on every row's card.
 - **Can be reordered** (2.45.0, PR 62). That finishes Lists and menus: **stop here for Matthew to try it.**
 
-- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures, and the Mark a Class Set template with made-up work. Before real student work: which AI the school allows, whether names are covered, and how many pages it takes at once.
+- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures. Its example is the Receipts to Expenses template (2.51.0), which replaced Mark a Class Set: Matthew wasn't sure about marking (student privacy, school AI rules). Old links to that template open the new one, and apps made from it still work.
 - **A 3D viewer and seven more ready-made components** (2.47.0): all eleven parts in waypoints-components 0.11.0 are in Add an object → Ready-made. Not tested: Safari, Firefox, a real phone or iPad, a screen reader, a 3D file near the 10 MB limit.
 - **The outside world** (2.48.0): maps and location, reading aloud and speaking, opening a CSV or text file, data from websites, and the Fieldwork Log template. **Stop here for Matthew to try AI chat and this.**
 - **How-to** (2.49.0, PR 67), step 1 of 3: a text script that plays in the app, and written steps. Step 2, **Record a video** with captions and your own voice, is 2.52.0. Not tried on a real laptop yet. Next: an AI voice, after a speed test on a laptop. Plan: `plans/how-to-videos.md`.
+- **Code parts** (2.50.0): the maker writes one function in Python or JavaScript, and events run it and use its answer. The Code extension, `# Code OrderList` in event text, an editor with Try it, and the Café Stocktake template. First of four steps in `plans/code-plan.md`.
+
+## Being built
+
+- **Code box:** people using the app write code, and the app checks it. Then web pages (HTML, CSS and JavaScript) in the same box.
 
 ## Not tested yet
 
+- Code parts in Safari, Firefox, and on a phone or iPad. Python is about 10 MB the first time.
+
 - A real phone, iPad or Safari (above all, dragging to reorder, location and speech), and a real screen reader.
-- Marking with a real AI chat.
+- Reading receipts with a real AI chat.
 - The real map pictures and the six data websites: the tests answer for them, because the build machine can't reach them.
 
 ## Next, after Matthew has tried those

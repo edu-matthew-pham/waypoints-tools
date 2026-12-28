@@ -26,7 +26,7 @@ async function checkApp(app, label) {
         const at = `${label} › ${it.type}.${prm.name}`;
         if (prm.type === 'object') assert.ok(screen.objects.some((o) => o.name === v), `${at}: no object ${v}`);
         if (['list', 'table', 'variable'].includes(prm.type)) assert.ok(p.variables.some((x) => x.name === v), `${at}: no ${prm.type} ${v}`);
-        if (prm.type === 'function') assert.ok((p.functions || []).some((x) => x.name === v), `${at}: no function ${v}`);
+        if (prm.type === 'function') assert.ok([...(p.functions || []), ...(p.codes || [])].some((x) => x.name === v), `${at}: no function ${v}`);
         const formulas = prm.type === 'expr' ? [v] : ['fields', 'args'].includes(prm.type) ? Object.values(v || {}) : [];
         for (const src of formulas) { const err = check(src, scope); assert.ok(!err, `${at}: ${src} → ${err?.message ?? err}`); }
       }

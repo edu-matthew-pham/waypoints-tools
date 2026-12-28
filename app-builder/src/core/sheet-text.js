@@ -91,6 +91,7 @@ export function sheetText(project) {
   };
   if (allScreensEvents(project).some((ev) => ev.comment == null)) { out.push('all screens'); walk(allScreensEvents(project), []); }
   for (const f of functionsOf(project)) { out.push(`function ${f.name}(${f.params.join(', ')})${f.copyPicked ? ' (only the picked ones)' : ''}`); walk(f.events, []); }
+  for (const c of project.codes || []) out.push(`code ${c.name} (${c.lang}): ${val(c.code)}`);
   for (const s of project.screens || []) {
     out.push(`screen ${s.name}`);
     for (const o of s.objects || []) {

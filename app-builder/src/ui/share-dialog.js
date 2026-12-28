@@ -221,6 +221,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
         : online || signIn ? 'Built-in sounds load from tools.learningwaypoints.com.' : 'Runs completely offline except for built-in sounds, which load from tools.learningwaypoints.com.'),
       online ? h('li', {}, 'The Google Sheet’s rows need the internet, and only load once the file is on a website. Double-clicked from a folder, the app shows the example rows.') : null,
       signIn ? h('li', {}, 'People sign in to your Supabase project, so it needs the internet. It works on a website, or opened from a folder.') : null,
+      project.codes?.some((c) => c.lang === 'python') ? h('li', {}, 'Python loads from tools.learningwaypoints.com (about 10 MB, and the browser keeps it), so it needs the internet the first time.') : null,
       h('li', {}, 'Need to edit later? Keep your ', h('code', {}, '.app.json'), ' / ', h('code', {}, '.app.zip'), ' (or use File › Open… on the exported ', h('code', {}, '.html'), ' as a backup).')),
     online ? sheetNote('This file') : null,
     signIn ? h('p', { class: 'online-warn', 'data-ab': 'share-signin-file' }, 'Give this file to the people you’ve added, or put it on your own website. It holds your project’s address and its publishable key, which are safe to share. Its example rows are in the file too, so keep them made up.') : null,
