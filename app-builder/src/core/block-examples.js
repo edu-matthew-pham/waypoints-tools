@@ -46,6 +46,7 @@ export const EXAMPLES = {
     [{ type: 'triggerOnce' }, 'Once while true'],
     [{ type: 'forEachRow', table: 'songs' }, 'For each row in songs'],
     [{ type: 'onTableLoaded', table: 'songs' }, 'songs loaded'],
+    [{ type: 'onTableFailed', table: 'songs' }, 'songs failed'],
     [{ type: 'forEach', list: 'journal' }, 'For each item in journal'],
     [{ type: 'repeat', count: '3' }, 'Repeat 3 times'],
     [{ type: 'listHas', list: 'journal', value: '"x"' }, 'journal contains "x"'],

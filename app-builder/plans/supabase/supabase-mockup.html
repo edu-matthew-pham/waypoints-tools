@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supabase in App Builder mock-up</title>
+<meta name="claude:search" content="A clickable mock-up of connecting an App Builder table to a Supabase project. Step through a four-step setup window, then try a made-up reading log as two different people, and read the events it would use. Blue and white, like App Builder.">
+<style>
+:root { color-scheme: light; --blue: #1f5fd6; --deep: #123f98; --ink: #1c2333; --soft: #596277; --line: #cfd6e3; --warn: #fff3d6; --good: #17663a; --bad: #a4231c; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; overflow-x: clip; }
+header { background: var(--blue); color: #fff; padding: 22px max(4vw, 16px); }
+h1 { font-size: 32px; line-height: 1.1; margin: 0 0 6px; } header p { margin: 0; max-width: 68ch; }
+.band { padding: 34px max(4vw, 16px); } .band.tint { background: #e9f0fd; }
+.in { max-width: 1120px; margin: 0 auto; } h2 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; } .lead { margin: 0 0 20px; max-width: 68ch; color: var(--soft); }
+.two { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.panel, .win, .app { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.panel { padding: 16px; } .panel h3 { font-size: 14px; margin: 0 0 8px; color: var(--soft); } .panel p { font-size: 14px; margin: 8px 0 0; }
+.win { box-shadow: 0 10px 30px #12306a2b; overflow: hidden; }
+.win > .t { padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.win .b { padding: 16px 18px; min-height: 400px; } .win > .f { padding: 12px 18px; border-top: 1px solid var(--line); background: #f7f9fc; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.step { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .step h3 { font-size: 19px; margin: 0; } .step span { color: var(--soft); font-size: 14px; white-space: nowrap; }
+button, select, input { font: inherit; border: 1px solid #93a0b8; border-radius: 8px; background: #fff; color: var(--ink); padding: 8px 14px; min-height: 44px; }
+input:not([type=checkbox]), select { width: 100%; padding: 8px 10px; } button { cursor: pointer; } button.main { background: var(--blue); border-color: var(--blue); color: #fff; } button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #86aef5; outline-offset: 1px; }
+.warn { background: var(--warn); border-radius: 8px; padding: 10px 14px; margin: 12px 0; } .warn p { margin: 4px 0; }
+label.f { display: block; font-weight: 600; margin: 12px 0 4px; } label.c { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-weight: 600; min-height: 44px; } label.c input { width: 20px; height: 20px; min-height: 0; flex: none; }
+.say { font-weight: 600; margin: 12px 0 0; min-height: 1.5em; } .bad { color: var(--bad); } .good { color: var(--good); }
+ol { padding-left: 22px; margin: 10px 0; } li { margin: 5px 0; }
+pre { background: #f3f5fa; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font: 14px/1.6 ui-monospace, Consolas, monospace; overflow: auto; margin: 10px 0; } pre.short { max-height: 150px; }
+.try { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .try button { font-size: 14px; }
+.app { max-width: 720px; overflow: hidden; } .app .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 18px; background: var(--deep); color: #fff; flex-wrap: wrap; } .app .bar b { font-size: 19px; } .app .b { padding: 18px; min-height: 330px; }
+.sign { max-width: 360px; margin: 0 auto; } .small { font-size: 14px; color: var(--soft); }
+table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); } td:last-child { text-align: right; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 8px; align-items: end; } .who { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; } .who [aria-pressed=true] { background: var(--ink); color: #fff; }
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Real data with Supabase</h1><p>A mock-up to click through. Nothing here connects to Supabase, and every name and book is made up.</p></div></header>
+
+<section class="band tint"><div class="in">
+  <h2>Setting it up</h2>
+  <p class="lead">Supabase becomes a third choice under “Rows come from”, inside the Online data extension. That stays off by default and hidden in lessons.</p>
+  <div class="two">
+    <div class="panel"><h3>Tables (whole app)</h3><b>readingLog</b>
+      <label class="f" for="from">Rows come from</label>
+      <select id="from"><option>This app</option><option>A Google Sheet</option><option selected>My Supabase project</option></select>
+      <p id="from-note"></p></div>
+    <div class="win" id="win"><div class="t">Rows for readingLog</div><div class="b" id="step"></div><div class="f" id="foot"></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>What people using the app see</h2>
+  <p class="lead">Sign in as Ana, add a book, then switch to Ben. Each person has only their own rows.</p>
+  <div class="who" id="who"></div>
+  <div class="app"><div class="bar"><b>Reading log</b><span id="acct"></span></div><div class="b" id="app"></div></div>
+</div></section>
+
+<section class="band tint"><div class="in">
+  <h2>The events stay the same</h2>
+  <p class="lead">Adding, changing and removing rows use the lines App Builder already has. Only the two marked lines are new, and their wording is a suggestion.</p>
+  <pre>- table readingLog: book, pages: number, finished (own rows, from Supabase)   // new
+
+## AddButton clicked
+- Add row to readingLog: book = BookInput.text, pages = PagesInput.text
+
+## readingLog failed                                                          // new
+- Show TryAgainText</pre>
+  <p>App Builder draws the sign-in box itself. So a password never reaches the app’s own boxes, variables or events.</p>
+</div></section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// ---------- the setup window ----------
+let at = 0;
+const done = [false, false, false, false];
+const NOTES = ['Each person has their own rows, kept in their browser if you turn on Remember.', 'Everyone sees the same rows. Your app can read them but not change them.', 'People sign in. Each person sees and changes only their own rows, on any device.'];
+const STEPS = [
+  { title: 'Before you start', next: 'Next', html: `
+    <p>Your app’s rows will live in your own Supabase project. App Builder never holds them.</p>
+    <div class="warn"><p><b>You’ll be looking after other people’s details.</b></p>
+      <p>You can see everything they save. If someone asks you to show or delete theirs, that’s your job.</p>
+      <p>Don’t use it for students, health details or anything that would hurt someone if it got out.</p></div>
+    <p><b>Good to know:</b> a free project can pause after about a week with little use. Your rows are kept, and you can start it again in Supabase.</p>
+    <label class="c"><input type="checkbox" id="ok"> I’m an adult, and I’ll look after this data.</label>`,
+    wire() { $('ok').checked = done[0]; $('ok').onchange = () => { done[0] = $('ok').checked; foot(); }; } },
+  { title: 'Connect your project', next: 'Next', html: `
+    <ol><li>In Supabase, make a project and choose the Sydney region.</li><li>Copy its address and its <b>publishable</b> key, and paste them here.</li></ol>
+    <label class="f" for="addr">Project address</label><input id="addr" value="https://madeupreadinglog000.supabase.co" autocomplete="off">
+    <label class="f" for="key">Publishable key</label><input id="key" placeholder="sb_publishable_…" autocomplete="off">
+    <p class="say" id="say" role="status"></p>
+    <p class="small">For this mock-up, try pasting:</p><div class="try"><button data-k="sb_publishable_made_up">The right key</button><button data-k="sb_secret_made_up">A secret key</button><button data-k="eyJ_made_up">An older key</button></div>`,
+    wire() {
+      const look = () => {
+        const k = $('key').value.trim(); done[1] = /^sb_publishable_\w+$/.test(k);
+        let t = k ? 'That isn’t a publishable key. It starts with sb_publishable_.' : '';
+        if (done[1]) t = 'That’s the right kind of key.';
+        else if (/^sb_secret_/.test(k)) { t = 'That’s a secret key. It gets past every rule, so it must never go in an app. It hasn’t been saved.'; $('key').value = ''; }
+        else if (/^eyJ/.test(k)) { t = 'That’s one of Supabase’s older keys, and some of those are secret. Copy the publishable key instead.'; $('key').value = ''; }
+        $('say').textContent = t; $('say').className = 'say ' + (done[1] ? 'good' : 'bad'); foot();
+      };
+      if (done[1]) { $('key').value = 'sb_publishable_made_up'; look(); }
+      $('key').oninput = look;
+      $('step').querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { $('key').value = b.dataset.k; look(); }; });
+    } },
+  { title: 'Make the table and its rules', next: 'Next', html: `
+    <p>App Builder has written this from your table’s fields. It makes one new table, where each person can reach only their own rows.</p>
+    <pre class="short" tabindex="0">create table public.reading_log (
+  id uuid primary key …,
+  owner uuid not null default auth.uid() …,
+  book text, pages double precision, finished boolean
+);
+alter table public.reading_log enable row level security;
+create policy "read own" on public.reading_log for select
+  to authenticated using ((select auth.uid()) = owner);
+…</pre>
+    <ol><li>Copy the setup text.</li><li>In Supabase, open <b>SQL Editor</b>, paste it and press <b>Run</b>.</li><li>Come back and check it.</li></ol>
+    <button id="chk">Check the rules</button><p class="say" id="say" role="status"></p>
+    <p class="small">App Builder checks again each time you open the app here. It can only compare the rules with the ones it wrote.</p>`,
+    wire() {
+      const good = () => { $('say').className = 'say good'; $('say').textContent = '✓ Someone who hasn’t signed in is refused. ✓ The rules match the ones App Builder wrote.'; };
+      if (done[2]) good();
+      $('chk').onclick = () => { done[2] = true; good(); foot(); };
+    } },
+  { title: 'Add the people', next: 'Finish', html: `
+    <p>Only people you add can sign in.</p>
+    <ol><li>In Supabase, open <b>Authentication</b> and turn off <b>Allow new users to sign up</b>.</li><li>Under <b>Users</b>, add each person with their email and a first password.</li><li>Give them that password yourself. They can change it in your app.</li></ol><p class="small">If Supabase can’t add someone, wait a few minutes and try again.</p>
+    <div class="warn"><p><b>If someone forgets their password,</b> they ask you. App Builder gives you a line to paste into Supabase that sets a new one. Don’t delete them and add them again, because that deletes their rows.</p></div>
+    <label class="c"><input type="checkbox" id="ok"> I signed in as two made-up people, and neither saw the other’s rows.</label>
+    <p class="say good" id="say" role="status"></p>`,
+    wire() { $('ok').checked = done[3]; $('ok').onchange = () => { done[3] = $('ok').checked; foot(); }; } },
+];
+function foot() {
+  $('foot').innerHTML = `<button id="back" ${at ? '' : 'disabled'}>Back</button><button class="main" id="next" ${done[at] ? '' : 'disabled'}>${STEPS[at].next}</button>`;
+  $('back').onclick = () => { at--; step(); };
+  $('next').onclick = () => { if (at < 3) { at++; step(); } else $('say').textContent = 'readingLog now keeps its rows in your Supabase project.'; };
+}
+function step() {
+  $('step').innerHTML = `<div class="step"><h3>${STEPS[at].title}</h3><span>Step ${at + 1} of 4</span></div>${STEPS[at].html}`;
+  STEPS[at].wire(); foot();
+}
+$('from').onchange = () => { const i = $('from').selectedIndex; $('from-note').textContent = NOTES[i]; $('win').hidden = i !== 2; };
+$('from').onchange(); step();
+
+// ---------- the app, as two people ----------
+const people = { Ana: { in: false, rows: [['The Paper Kite', 120, true], ['Tin Harbour', 88, false]] }, Ben: { in: false, rows: [['Night Ferry', 210, false]] } };
+let me = 'Ana';
+function app() {
+  const p = people[me];
+  $('who').innerHTML = Object.keys(people).map((n) => `<button data-p="${n}" aria-pressed="${n === me}">${n}’s device</button>`).join('');
+  $('who').querySelectorAll('button').forEach((b) => { b.onclick = () => { me = b.dataset.p; app(); }; });
+  $('acct').innerHTML = p.in ? `${me} &nbsp;<button id="out">Sign out</button>` : '';
+  if (!p.in) {
+    $('app').innerHTML = `<div class="sign"><h3>Sign in to Reading log</h3><label class="f" for="em">Email</label><input id="em" value="${me.toLowerCase()}@example.com" readonly><label class="f" for="pw">Password</label><input id="pw" type="password" value="made-up" readonly><p><button class="main" id="go">Sign in</button></p><p class="small">The person who runs this app can see what you save here. Forgotten your password? Ask them.</p></div>`;
+    $('go').onclick = () => { p.in = true; app(); };
+    return;
+  }
+  $('out').onclick = () => { p.in = false; app(); };
+  $('app').innerHTML = `<div class="add"><div><label class="f" for="bk">Book</label><input id="bk"></div><div><label class="f" for="pg">Pages</label><input id="pg" inputmode="numeric"></div><button class="main" id="ad">Add</button></div><p class="say good" id="st" role="status"></p>
+    <table><thead><tr><th>Book</th><th>Pages</th><th>Finished</th><th></th></tr></thead><tbody>${p.rows.map((r, i) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${r[2] ? 'Yes' : 'No'}</td><td><button data-d="${i}" aria-label="Delete ${esc(r[0])}">Delete</button></td></tr>`).join('')}</tbody></table>`;
+  const save = (text) => { app(); $('st').textContent = 'Saving…'; setTimeout(() => { if ($('st')) $('st').textContent = text; }, 700); };
+  $('ad').onclick = () => { if ($('bk').value.trim()) { p.rows.push([$('bk').value.trim(), $('pg').value, false]); save('Saved'); } };
+  $('app').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { p.rows.splice(+b.dataset.d, 1); save('Deleted'); }; });
+}
+app();
+}
+</script>
+</body>
+</html>

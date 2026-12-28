@@ -1,5 +1,6 @@
 // Online data: a table whose rows come from somewhere else (plans/online-data-plan.md). For now that's a Google Sheet
-// shared as "anyone with the link", read only. This file knows a link, Google's answer and the rows; it never uses the
+// shared as "anyone with the link", read only, or the maker's own Supabase project, where each person has their own rows
+// (supabase.js). This file knows a link, Google's answer and the rows; it never uses the
 // network (../online-loader.js does) and has no DOM in it.
 //
 //   variable.source = { kind: 'google-sheet', id, gid?, columns: { against: 'Playing against' }, form?: { url, label }, prototype?: true }
@@ -9,11 +10,13 @@
 //   No source means the rows are the app's own, as they always were.
 import { fieldValue } from '../../../event-core/values.js';
 import { nameProblem } from './rename.js';
+import { isOwn } from './supabase.js';
 
 export const MAX_ROWS = 1000;
 export const isOnline = (v) => !!v?.table && !!v.source?.kind;
 // Which sheet is known too. An app written by an AI only says "from a Google Sheet" (event-text.js): the maker connects it.
-export const isConnected = (v) => isOnline(v) && !!v.source.id;
+export const isConnected = (v) => isOnline(v) && !!(v.source.id || v.source.table); // table: its name in Supabase
+export const isSheet = (v) => isOnline(v) && !isOwn(v);
 
 // Something that stopped the rows arriving. code: link, missing, unreachable, folder, busy, notdata, empty, answers, emails, twice,
 // heading. message: what the maker reads.
@@ -196,13 +199,21 @@ export function keepSources(project, open) {
     const from = open?.variables.find((x) => x.name === v.name && isConnected(x));
     if (!from) { if (isOnline(v)) missing.push(v.name); continue; }
     v.source = structuredClone(from.source);
-    for (const f of Object.keys(v.source.columns)) if (!v.table.fields.some((x) => x.name === f)) delete v.source.columns[f];
+    for (const f of Object.keys(v.source.columns || {})) if (!v.table.fields.some((x) => x.name === f)) delete v.source.columns[f];
     delete v.remember; kept.push(v.name);
   }
+  if (open?.supabase && (kept.length || project.extensions?.includes('supabase'))) project.supabase = { ...open.supabase };
   return { kept, missing };
 }
 const changeOnline = (project, change) => (project.variables.some(isConnected) ? { ...project, variables: project.variables.map((v) => (isConnected(v) ? change(v) : v)) } : project);
 // For a play link: no example rows, so an older copy of App Builder can't show them as real
-export const withoutExamples = (project) => changeOnline(project, (v) => ({ ...v, value: [] }));
-// For a problem report: no sheet or form address
-export const withoutAddresses = (project) => changeOnline(project, (v) => ({ ...v, source: { kind: v.source.kind } }));
+export const withoutExamples = (project) => changeOnline(project, (v) => (isOwn(v) ? v : { ...v, value: [] }));
+// A link never carries a Supabase project, and one that does is opened without it. Links open on App Builder's own address,
+// where a sign-in box for somebody else's project could be used to collect passwords. So the app shows its example rows
+export function withoutSignIn(project) {
+  if (!project?.supabase && !(Array.isArray(project?.variables) && project.variables.some((v) => isOwn(v) && Object.keys(v.source).length > 1))) return project;
+  const { supabase, ...rest } = project;
+  return { ...rest, variables: (rest.variables || []).map((v) => (isOwn(v) ? { ...v, source: { kind: v.source.kind } } : v)) };
+}
+// For a problem report: no sheet, form or project address
+export const withoutAddresses = (project) => changeOnline(withoutSignIn(project), (v) => ({ ...v, source: { kind: v.source.kind } }));

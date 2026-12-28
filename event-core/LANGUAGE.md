@@ -133,7 +133,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |

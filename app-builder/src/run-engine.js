@@ -1,6 +1,7 @@
 // Runner: the editor's player. Wraps Player (player.js: core plus the stage only) and adds what the editor shows
 // while an app runs: live values beside each variable in the sidebar, and the Problems panel.
 // Used by the Events tab (compact preview) and the Run tab (full size).
+import { rulesProblem } from './core/supabase.js';
 import { Player, localStore } from './player.js';
 import { h } from './ui/dom.js';
 import { isPictureValue, isSoundValue, mediaSrc } from './core/media.js';
@@ -18,6 +19,7 @@ export class Runner extends Player {
   constructor(stageHost, { problems, flash, falseAt, onScreen } = {}) {
     super(stageHost, {
       store: () => rememberStore(), // the key is read at each start
+      signIn: true, checkRules: rulesProblem, // the maker tries it here, on App Builder's own address
       keepMedia: keepNow, // drawings and photos go to the media store; a reference straight away
       onEventRan: (id) => flash?.(id),
       // the condition that stopped an event, marked on the sheet; for a click, said in words too
@@ -45,9 +47,9 @@ export class Runner extends Player {
   // Forget the remembered values, so the next start is like a first visit.
   // Pictures and recordings only those values used are deleted too (privacy: Forget means forget).
   forget(project) {
-    const st = rememberStore(), refs = new Set();
+    const st = this.storeFor(project), refs = new Set();
     for (const v of project.variables) if (v.remember) { collectRefs(st.load(v.name), refs); st.save(v.name, undefined); }
-    forgetCopies(project, st);
+    forgetCopies(project, rememberStore());
     forgetMedia(refs, project).catch(() => {});
   }
 

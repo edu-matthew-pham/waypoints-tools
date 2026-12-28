@@ -15,7 +15,8 @@ import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '..
 import { copyText } from './event-text-view.js';
 import { getFile } from '../media-store.js';
 import { hasExtension } from '../core/extensions.js';
-import { isConnected } from '../core/online-source.js';
+import { isConnected, isSheet } from '../core/online-source.js';
+import { signsIn } from '../core/supabase.js';
 
 const fileSlug = (name, ext) => (String(name || 'app').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'app') + ext;
 
@@ -82,8 +83,11 @@ function embedOptions(project, playUrl) {
 // Sharing an app that reads a Google Sheet shares the sheet too
 const sheetNote = (what) => h('p', { class: 'online-warn', 'data-ab': 'share-sheet' }, `${what} also shares your Google Sheet’s address. Anyone with the app can open the whole spreadsheet.`);
 
+// People can sign in on a page of the maker's own, not on a link to App Builder's address
+const signInNote = () => h('p', { class: 'online-warn', 'data-ab': 'share-signin' }, 'This link shows the example rows, and nobody can sign in. To use your Supabase project, export the Web app (.html).');
+
 export async function openShareDialog({ project, locked, level, onSaveFile, notify }) {
-  const online = project.variables.some(isConnected);
+  const online = project.variables.some((v) => isSheet(v) && isConnected(v)), signIn = !!signsIn(project);
   const full = !locked && (level ?? 4) >= 4;
 
   // --- Simple student Link-only dialog (locked or Levels 1–3) ---
@@ -105,7 +109,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
     const { close } = modal('Share by link',
       h('div', {},
         h('p', {}, 'Anyone with this link can use your app, and open their own copy to look inside. Your app stays as it is; if you change it later, share a new link.'),
-        box, online ? sheetNote('This link') : null,
+        box, online ? sheetNote('This link') : null, signIn ? signInNote() : null,
         url.length > 8000 ? h('p', { class: 'muted small' }, `A long link (${Math.round(url.length / 1000)}k characters). Email or a class page is safest; some chat apps cut long links short.`) : null,
         h('p', { class: 'muted small' }, `Nothing is uploaded: the app is inside the link itself${online ? ', and its rows come from your Google Sheet' : ''}. What the app remembers stays in each person’s own browser.`),
         embedOptions(project, url)),
@@ -169,7 +173,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
 
     linkPanel = h('div', { class: 'share-panel' },
       h('p', {}, 'Anyone with this link can run your app right away (and optionally open their own copy). Nothing is uploaded: ' + (online ? 'the app lives inside the link, and its rows come from your Google Sheet.' : 'everything lives inside the link.')),
-      online ? sheetNote('This link') : null,
+      online ? sheetNote('This link') : null, signIn ? signInNote() : null,
       playBox,
       h('div', { class: 'share-actions-row' },
         copyPlayBtn,
@@ -213,10 +217,12 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
       h('li', {}, 'Includes your screens, events, themes, uploaded pictures/sounds, and sandboxed Embed pages.'),
       h('li', {}, usesModel
         ? 'Built-in sounds and Pattern Trainer AI models load from tools.learningwaypoints.com (needs internet).'
-        : online ? 'Built-in sounds load from tools.learningwaypoints.com.' : 'Runs completely offline except for built-in sounds, which load from tools.learningwaypoints.com.'),
+        : online || signIn ? 'Built-in sounds load from tools.learningwaypoints.com.' : 'Runs completely offline except for built-in sounds, which load from tools.learningwaypoints.com.'),
       online ? h('li', {}, 'The Google Sheet’s rows need the internet, and only load once the file is on a website. Double-clicked from a folder, the app shows the example rows.') : null,
+      signIn ? h('li', {}, 'People sign in to your Supabase project, so it needs the internet. It works on a website, or opened from a folder.') : null,
       h('li', {}, 'Need to edit later? Keep your ', h('code', {}, '.app.json'), ' / ', h('code', {}, '.app.zip'), ' (or use File › Open… on the exported ', h('code', {}, '.html'), ' as a backup).')),
     online ? sheetNote('This file') : null,
+    signIn ? h('p', { class: 'online-warn', 'data-ab': 'share-signin-file' }, 'Give this file to the people you’ve added, or put it on your own website. It holds your project’s address and its publishable key, which are safe to share. Its example rows are in the file too, so keep them made up.') : null,
     h('div', { class: 'share-actions-row' }, dlHtmlBtn),
     htmlStatus);
 

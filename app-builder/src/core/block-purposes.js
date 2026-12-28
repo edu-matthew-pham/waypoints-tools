@@ -137,6 +137,7 @@ export const BLOCK_PURPOSE = {
   "tableShuffle": "tables",
   "tableSort": "tables",
   "onTableLoaded": "tables",
+  "onTableFailed": "tables",
   "refreshTable": "tables",
   "openForm": "tables",
   "filterView": "tables",

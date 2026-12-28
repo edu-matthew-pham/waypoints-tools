@@ -48,6 +48,7 @@ and on **Refresh**; if Google can't be reached, the last copy shows with its tim
 address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
 prompt never offers it. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
 `src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
+The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, or shared: `plans/supabase-plan.md`.
 
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
@@ -961,6 +962,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.39.0 (28 Dec 2026):** a table's rows can be kept in the maker's own **Supabase** project (the new **Supabase** extension, off by default). People sign in, on any device. **Who can use them** is set for each table: **Private** (each person's own rows), **Shared, edit your own**, or **Shared, edit each other's**. The rules are in Supabase, so choosing another gives new setup text, and Check it makes sure the two agree. A private table never becomes a shared one: that's a new table. Turning it on puts **Supabase** in the Project list, for the whole app: select it, and Properties has the project's address and publishable key, the tables to keep there, and the people. For each table, App Builder writes the setup text to paste into Supabase's SQL Editor, says what each part does, and checks the rules it made. **Try to break the rules** has one made-up person go after another's row, and **What could go wrong** covers secret keys, tables with no rules and AI tools. **Rows come from** is also in the Properties of a Table on the screen. Changes save by themselves; offline, they stay on the screen and are sent later; one Supabase refuses is undone. Sign-in works in Run and in the exported web page, never on a play link (links leave the project out and show the example rows). New trigger `Log failed`. App Builder still runs no server and never receives the rows or passwords. Plan and limits: `plans/supabase-plan.md`.
 
 **2.38.1 (28 Dec 2026):** **Duplicate** on a Container or Tabs copies what's inside it too. Before, the copy was empty. Event text can say which copy something is in: `in: Card (copy 2)`. With no number it's the first, as before. Before this, something in a second copy was written as if it were in the first.
 
