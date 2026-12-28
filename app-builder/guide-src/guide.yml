@@ -43,7 +43,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events, or add a Code box where people write their own), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -483,6 +483,12 @@ sections:
         what: Sends a message with a value to an Embed object, such as a simulation's setting. Also sends to WebPage, the web page the app is in, once messages are turned on in Properties.
       - type: onEmbedSends
         what: Runs when an Embed object sends a message, such as a reading from a simulation, or when WebPage, the web page the app is in, sends one.
+      - type: runBox
+        what: Runs what someone wrote in a Code box, the same as its own Run button (Code extension).
+      - type: onBoxFinished
+        what: Runs when the code in a Code box has finished and been checked. AnswerBox.passed of AnswerBox.total checks were right.
+      - type: onBoxFailed
+        what: Runs when the code in a Code box stops with a mistake, or takes longer than 5 seconds. AnswerBox.problem says what went wrong.
       - type: showToast
         what: Shows a brief status message at the bottom of the app.
       - type: askConfirm

@@ -1,4 +1,5 @@
 // Design tab: drag-and-drop stage + properties panel.
+import { BOX_LANGS } from '../core/code-box.js';
 import { INSTRUMENT_NAMES } from '../core/instruments.js';
 import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
@@ -32,6 +33,13 @@ import { screenItems } from '../ui/screen-items.js';
 import { menuScreens } from '../core/every-screen.js';
 
 let renamingIvar = null;
+
+// what a Code box will make of the table chosen for its checks
+function checksNote(fields, name) {
+  const has = (f) => fields.some((x) => x.toLowerCase() === f);
+  if (has('try') && has('expect')) return `Each row is one check: try has to give the same as expect. To use only some of the rows, filter them: Filter ${name}.`;
+  return `This table needs a column called try and one called expect. Its first two, ${fields.slice(0, 2).join(' and ')}, are used until then.`;
+}
 
 export function confirmDeleteObject(sc, obj, inst) {
   const kids = descendantsOf(sc, inst.id);
@@ -371,6 +379,17 @@ export function initDesign(root) {
     }
     if (obj.kind === 'shape') {
       extra.push(h('label', { class: 'f' }, h('span', {}, 'Colour'), h('input', { type: 'color', value: inst.color || '#2f6fdd', 'aria-label': 'Colour', oninput: (e) => { inst.color = e.target.value; sync(); }, onchange: () => hooks.commit() })));
+    }
+    if (obj.kind === 'codebox') {
+      const tables = S.project.variables.filter(isTable), from = tables.find((v) => v.name === inst.source);
+      const pick = (label, key, options) => h('label', { class: 'f wide' }, h('span', {}, label), h('select', { class: 'ctl', 'aria-label': label, 'data-ab': 'prop:' + key, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
+        options.map(([id, said]) => h('option', { value: id, selected: inst[key] === id }, said))));
+      extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'Starting code'), h('textarea', { class: 'ctl cbx-start', rows: '7', spellcheck: 'false', autocapitalize: 'off', wrap: 'off', 'data-ab': 'prop:text', 'aria-label': 'Starting code', oninput: (e) => { inst.text = e.target.value; sync(); }, onchange: () => hooks.commit() }, inst.text)),
+        pick('Language', 'language', Object.entries(BOX_LANGS)),
+        pick('Checks', 'source', [['', tables.length ? 'None' : 'Add a table on the left first'], ...tables.map((v) => [v.name, v.name])]),
+        h('p', { class: 'muted small' }, from ? checksNote(tableFields(from), obj.name) : inst.language === 'html' ? 'To check people\u2019s pages, choose a table with two columns: try, such as text("h1"), and expect, such as "Hello". There\u2019s also count("li"), style("h1", "color") and click("#go").' : 'To check people\u2019s code, choose a table with two columns: try, such as double(4), and expect, such as 8.'),
+        pick('Show', 'look', [['full', 'The code, Run and what happened'], ['plain', 'Only the code (use your own button and Run)']]));
     }
     if (obj.kind === 'chart') {
       const tables = S.project.variables.filter(isTable);
@@ -730,7 +749,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
