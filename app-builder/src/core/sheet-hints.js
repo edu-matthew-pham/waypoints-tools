@@ -9,7 +9,7 @@ import { labelParts } from './sheet-text.js';
 export const ADDS_UP = new Set([
   'addTo', 'subtractFrom', 'addToInst', 'listAdd', 'listRemoveAt', 'tableAdd', 'tableAddTo', 'tableRemove',
   'playSound', 'playNote', 'playDrum', 'createCopy', 'createCopyWithContents',
-  'showToast', 'askConfirm', 'askInput', 'openLink', 'takePhoto',
+  'showToast', 'askConfirm', 'askInput', 'openLink', 'openEmail', 'openCall', 'openText', 'takePhoto',
 ]);
 
 // 0 is a top-level event, so 3 is the fourth level: the nesting hint starts there

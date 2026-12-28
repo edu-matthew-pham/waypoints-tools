@@ -964,7 +964,12 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.55.1 (29 Dec 2026):** Undo of a sub-event just added chooses the event it was in. Before, no event was chosen, so a guided tutorial had nothing to point at and stopped (A reaction timer, Build 3; found by the lesson audit's `--slips`).
+**2.56.1 (29 Dec 2026):** Undo of a sub-event just added chooses the event it was in. Before, no event was chosen, so a guided tutorial had nothing to point at and stopped (A reaction timer, Build 3; found by the lesson audit's `--slips`).
+
+**2.56.0 (29 Dec 2026):** buttons that start an email, a phone call or a text message, and money and dates written for people.
+- **`Open email to`, `Open call to` and `Open text to`** (Level 4) open the person's own app with the address or number, subject and message filled in. Nothing is sent until they press send. `\n` starts a new line in a message. A file can't be attached. The links are made in `src/core/contact-links.js`, and `Open` still takes web pages only.
+- **`asMoney(739.2)`** is $739.20, and `asMoney(x, "€")` uses another sign. **`asDate("2027-01-05")`** is 5 January 2027, and `asDate(date, "short")` is 5 Jan. Tables keep the plain number and date. An app with its own function called either keeps its own.
+- Not checked on a real phone or with a real email app: tests check the link the browser is given.
 
 **2.55.0 (29 Dec 2026):** **How-to**, step 3: an **AI voice** (Kokoro, seven voices). **Make the voice** makes every line first, with a count, then Play and Record a video use it. It runs in the browser, after one download of about 115 MB.
 

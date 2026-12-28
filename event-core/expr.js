@@ -351,7 +351,24 @@ function roundTo(x, places = 0) {
   return Number(`${Math.round(Number(`${text}e${places}`))}e-${places}`); // by moving the point, as 1.005 * 100 isn't quite 100.5
 }
 // Added after apps were already made, so an app's own function with one of these names is still the one it uses
-const NEW_NAMES = new Set(['average']);
+const NEW_NAMES = new Set(['average', 'asMoney', 'asDate']);
+
+// asMoney(1739.2) is $1,739.20: always two decimal places. A blank number stays blank
+function asMoney(x, sign = '$') {
+  if (x === null || x === '') return '';
+  const [whole, cents] = Math.abs(roundTo(x, 2)).toFixed(2).split('.');
+  return `${roundTo(x, 2) < 0 ? '-' : ''}${fmt(sign)}${whole.replace(/\B(?=(\d{3})+$)/g, ',')}.${cents}`;
+}
+// asDate("2027-01-05") is 5 January 2027. The month is a word, as 5/1 is a different day in different countries
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function asDate(value, size = 'long') {
+  const text = fmt(value).trim();
+  if (!text) return '';
+  if (size !== 'long' && size !== 'short') throw new ExprError('asDate() is "long" or "short", like asDate(today(), "short")');
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || [];
+  if (!year || !MONTHS[month - 1] || day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) throw new ExprError(`asDate() needs a YYYY-MM-DD date, like today() or "2027-01-05", but this is "${text}"`);
+  return size === 'short' ? `${Number(day)} ${MONTHS[month - 1].slice(0, 3)}` : `${Number(day)} ${MONTHS[month - 1]} ${year}`;
+}
 
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
@@ -378,7 +395,7 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'asMoney', 'asDate', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
 //   hasFunction?(name): the app has its own function with this name
@@ -429,6 +446,14 @@ export function evaluate(n, env) {
       if (n.name === 'round') {
         if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('round() needs a number, or a number and how many decimal places: round(2.6) or round(price, 2)');
         return roundTo(...n.args.map(ev));
+      }
+      if (n.name === 'asMoney') {
+        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('asMoney() needs a number, or a number and a money sign: asMoney(total) or asMoney(total, "€")');
+        return asMoney(...n.args.map(ev));
+      }
+      if (n.name === 'asDate') {
+        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('asDate() needs a date, and can take "short": asDate(today()) or asDate(today(), "short")');
+        return asDate(...n.args.map(ev));
       }
       if (n.name === 'random') {
         // random(n): 0 up to n - 1. random(a, b): a whole number from a to b, both included (random(1, 6) is a dice roll)
@@ -618,6 +643,8 @@ export const FUNCTION_HELP = {
   daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
   distance:  ['distance(lat1, lon1, lat2, lon2)', 'How far apart two places are, in kilometres.', 'round(distance(Location.lat, Location.lon, row.lat, row.lon), 1)'],
   weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
+  asMoney:   ['asMoney(x) or asMoney(x, sign)', 'A number written as money, with its own $ sign and two decimal places.', 'asMoney(739.2)  gives $739.20'],
+  asDate:    ['asDate(date) or asDate(date, "short")', 'A YYYY-MM-DD date written in words, or without the year if it\u2019s "short".', 'asDate("2027-01-05")  gives 5 January 2027'],
   average:   ['average(list) or average(table, "field")', 'All the numbers in a list, or in one field of a table, added up and divided by how many there are.', 'round(average(trials, "time"), 2)'],
   sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(expenses, "amount")'],
 };
