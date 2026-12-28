@@ -22,6 +22,11 @@ test('a question the app has no column for', () => {
   assert.deepEqual(got.unplaced, ['Been before?']);
   assert.equal(got.add[0].anythingElse, 'Is there parking? Been before? No');
 });
+test('the same question twice, as when it was deleted from the form and added again', () => {
+  const row = (line) => newMessages({ csv: 'Timestamp,Anything else?,Been?,Anything else?\n' + line, fields, rows: [], rest: 'anythingElse' }).add[0].anythingElse;
+  assert.equal(row('1,Is there parking?,No,\n'), 'Is there parking? Been? No');
+  assert.equal(row('1,,No,Is there parking?\n'), 'Is there parking? Been? No');
+});
 test('lines with no time, and sheets that aren’t a form’s', () => {
   assert.equal(get(',a note to self,,,\n').add.length, 0);
   assert.match(newMessages({ csv: '', fields, rows: [] }).problem, /empty/);

@@ -53,7 +53,7 @@
 - MessageWho: text "{row.yourName}{if(row.done == "yes", " (booked)", "")}"; width: 720; height: 26; in: MessageCards
 - MessageClass: text "Would like: {row.whichClassAndWhatDay}"; width: 720; height: 26; in: MessageCards
 - MessagePeople: text "How many people: {row.howManyPeople}"; width: 720; height: 26; in: MessageCards
-- MessageMore: text "{if(row.anythingElse == "", "", "Also said: {row.anythingElse}")}"; width: 720; height: 26; in: MessageCards
+- MessageMore: text "{if(row.anythingElse == "", "", "Also said: {row.anythingElse}")}"; width: 720; height: 90; in: MessageCards
 
 // The page this app is on answers this with the Google Sheet, in place of a file.
 ## OpenButton clicked
