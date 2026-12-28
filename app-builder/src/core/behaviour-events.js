@@ -4,7 +4,7 @@
 //
 //   eventsFor(project, screen, obj, b) -> { vars: [[name, value]], text, fn: { name, text }, first, notes: [sentence] }, or null
 //     vars: what each copy needs to remember; first: the one that's true for the first copy; fn: a function they call
-import { sizeOf } from './project.js';
+import { childrenOf, sizeOf } from './project.js';
 import { functionsOf } from './functions.js';
 import { playSize } from '../../../shared/app-size.js';
 
@@ -92,6 +92,35 @@ const EVENTS = {
         'These events don’t stop at the edge of the grid.'],
     };
   },
+  flips({ o, b, name, kind, kids }) {
+    const flipped = name('flipped'), untapped = b.onTap ? null : 'These events turn it when it’s tapped. Yours doesn’t, so put the actions in the event you want instead.';
+    if (kind === 'container') {
+      const on = (side) => kids.filter((k) => (k.inst.side || 'front') === side).map((k) => k.obj.name).filter((n, i, all) => all.indexOf(n) === i);
+      const turn = (show, hide) => [...show.map((n) => `- Show ${n}`), ...hide.map((n) => `- Hide ${n}`)];
+      return {
+        vars: [[flipped, false]],
+        text: listed([
+          on('back').length ? listed(['## Screen starts', ...on('back').map((n) => `- Hide ${n}`), '']) : null,
+          `## ${o} clicked`,
+          `### ${o}.${flipped} == false`, ...turn(on('back'), on('front')), `- ${o}.${flipped} = true`,
+          '### Else', ...turn(on('front'), on('back')), `- ${o}.${flipped} = false`,
+        ]),
+        notes: ['With events, tapping something inside the card isn’t tapping the card. The behaviour looks after that, and draws it turning.', untapped],
+      };
+    }
+    const [front, back] = ['front', 'back'].map(name);
+    return {
+      vars: [[front, ''], [back, ''], [flipped, false]],
+      text: listed([
+        '## Screen starts', `- ${o}.${front} = ${o}.text`, '',
+        `## ${o} clicked`,
+        `### ${o}.${flipped} == false`, `- ${o}.text = ${o}.${back}`, `- ${o}.${flipped} = true`,
+        '### Else', `- ${o}.text = ${o}.${front}`, `- ${o}.${flipped} = false`,
+      ]),
+      notes: [`Type each copy’s ${back} under “Each copy remembers…”. The first event fills in ${front}.`,
+        'The behaviour also draws it turning, and a screen reader says the new side.', untapped],
+    };
+  },
 };
 
 export function eventsFor(project, screen, obj, b) {
@@ -102,7 +131,7 @@ export function eventsFor(project, screen, obj, b) {
   const box = b.within && screen.objects.find((o) => o.name === b.within);
   const { w, h } = playSize(project, screen, sizeOf(project, screen));
   const made = make({
-    o: b.among || obj.name, b, inst, has: (id) => obj.behaviours?.find((x) => x.id === id), kind: obj.kind, size: { w, h }, many: obj.instances.length > 1,
+    o: b.among || obj.name, b, inst, has: (id) => obj.behaviours?.find((x) => x.id === id), kind: obj.kind, kids: childrenOf(screen, inst.id), size: { w, h }, many: obj.instances.length > 1,
     sameBox: !!box && !!inst.parent && box.instances.some((i) => i.id === inst.parent),
     name: (n) => free(n, taken), functionName: (n) => free(n, new Set(functionsOf(project).map((f) => f.name))),
   });

@@ -11,6 +11,8 @@ const made = (text) => { const r = readEventText(text); assert.deepEqual(r.error
 const QUIZ = made(readFileSync(new URL('../fixtures/behaviours-quiz.md', import.meta.url), 'utf8'));
 const ROOM = made(readFileSync(new URL('../fixtures/behaviours-room.md', import.meta.url), 'utf8'));
 const PLANNER = made(readFileSync(new URL('../fixtures/behaviours-planner.md', import.meta.url), 'utf8'));
+const CARDS = made(readFileSync(new URL('../fixtures/behaviours-flashcards.md', import.meta.url), 'utf8'));
+const SIDED = made(readFileSync(new URL('../fixtures/behaviours-cards.md', import.meta.url), 'utf8'));
 const small = (objects, events = '') => made(`# App A\n- size: phone\n# Screen Home\n${objects}\n\n${events}\n`);
 
 async function running(project, opts) {
@@ -140,6 +142,78 @@ test('the planner: keys and dragging land on the same squares, and Design draws 
   const [a, b] = [await lines.boundingBox(), await r.p.locator(".view-design [data-ab='widget:Week']").boundingBox()];
   for (const side of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(a[side] - b[side]) < 2.5, `${side} ${a[side]} ${b[side]}`);
   await r.done();
+});
+
+test('flashcards: a tap or Enter turns one over and says it, each has its own back, and the text on it fits', async () => {
+  const r = await running(CARDS), card = (n) => r.thing('Card', n).locator('button'), said = () => r.p.locator(".view-run [data-ab='flip-says']").textContent();
+  assert.deepEqual([await r.says('Card'), await r.thing('Card', 1).textContent()], ['le chat', 'le chien']);
+  await card(1).click(); await r.p.waitForTimeout(80);
+  assert.deepEqual([await card(0).textContent(), await card(1).textContent(), await r.says('Says'), await said()], ['le chat', 'the dog', 'le chien means the dog.', 'Back: the dog']);
+  assert.equal(await card(1).getAttribute('aria-pressed'), null);
+  await card(1).press('Enter'); await r.p.waitForTimeout(80);
+  assert.deepEqual([await card(1).textContent(), await said()], ['le chien', 'Front: le chien']);
+  await card(4).click(); await r.thing('TurnBack').click(); await r.p.waitForTimeout(80);
+  assert.equal(await r.stage.locator('.flipped').count(), 0);
+  await r.done();
+});
+
+test('flips: a Text is a button to the keyboard, less motion means no turning, and a dragged card turns too', async () => {
+  const r = await running(small('- T: text "2 + 2"; Flips.back: "4"; x: 24; y: 40\n  - behaviour Flips\n- D: button "Cat"; Flips.back: "Chat"; colour: "#14532d"; x: 24; y: 200; width: 120; height: 60\n  - behaviour Flips\n  - behaviour Draggable'));
+  await r.p.emulateMedia({ reducedMotion: 'reduce' });
+  const t = r.thing('T'); assert.deepEqual([await t.getAttribute('role'), await t.getAttribute('tabindex')], ['button', '0']);
+  await t.focus(); await t.press('Space'); assert.equal(await r.says('T'), '4');
+  assert.equal(await t.evaluate((e) => e.getAnimations({ subtree: true }).map((a) => a.constructor.name).join()), '');
+  await r.thing('D').click(); assert.equal(await r.says('D'), 'Chat');
+  await r.done();
+});
+
+test('cards that hold anything: a tap or its button turns one, a right answer turns another, and the focus stays on the card', async () => {
+  const r = await running(SIDED), seen = (n) => r.thing(n).isVisible(), said = () => r.p.locator(".view-run [data-ab='flip-says']").textContent();
+  const focused = () => r.p.evaluate(() => document.activeElement.dataset.ab);
+  assert.deepEqual([await seen('Photo'), await seen('French'), await r.p.locator('.view-run .turn-btn').count()], [true, false, 1]);
+  await r.thing('Photo').click(); await r.p.waitForTimeout(80); assert.deepEqual([await seen('Photo'), await seen('French')], [false, true]);
+  await r.p.locator('.view-run .turn-btn').press('Enter'); await r.p.waitForTimeout(80);
+  assert.deepEqual([await seen('Photo'), await said()], [true, 'Front: A heart. What is this in French?']);
+  await r.thing('Sentence').click(); assert.equal(await seen('Sentence'), true); // only events turn this one
+  await r.thing('Word').locator('input').fill('chien'); await r.thing('CheckWord').click(); assert.equal(await r.says('Hint'), 'Not yet. It starts with ch.');
+  await r.thing('Word').locator('input').fill('Chat'); await r.thing('CheckWord').locator('button').press('Enter'); await r.p.waitForTimeout(80);
+  assert.deepEqual([await seen('Word'), await focused(), await said()], [false, 'widget:Missing', 'Back: Le chat dort. Yes, chat!. Try it again']);
+  await r.p.keyboard.press('Tab'); assert.equal(await r.p.evaluate(() => document.activeElement.textContent), 'Try it again');
+  await r.thing('Choice', 1).click(); await r.thing('CheckPick').click(); assert.equal(await r.says('Reason'), 'Yes! La maison is the house.');
+  await r.done();
+});
+
+test('Design: choose which side a thing shows on, see either side, and what you add goes on the side you see', async () => {
+  const p = await page();
+  await openApp(p);
+  await loadProject(p, SIDED);
+  await p.click("[data-ab='tab:design']");
+  const seen = (n) => p.locator(`.view-design [data-ab='widget:${n}']`).isVisible(), side = () => p.evaluate(() => window.__app.S.project.screens[0].objects.map((o) => [o.name, o.instances[0].side]).filter(([n]) => n === 'Look' || n.startsWith('Text')));
+  await p.click(".view-design [data-ab='widget:Look']");
+  await p.selectOption("[data-ab='prop:side']", 'back');
+  assert.deepEqual([await seen('Look'), await seen('French'), await seen('Photo'), await side()], [true, true, false, [['Look', 'back']]]);
+  await p.click("[data-ab='side-slot:Picture:front']"); assert.deepEqual([await seen('Look'), await seen('Photo')], [false, true]);
+  await p.click("[data-ab='see-side']"); assert.equal(await seen('Look'), true);
+  await p.uncheck("[data-ab='behaviour-flips:onTap']"); assert.equal(await p.evaluate(() => window.__app.S.project.screens[0].objects[0].behaviours[0].onTap), false);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test('Design: a flashcard’s back is typed on each copy, and stays with it', async () => {
+  const p = await page();
+  await openApp(p);
+  await loadProject(p, small('- Card: button "Cat"; x: 24; y: 40; width: 120; height: 60\n  - copy "Dog"; x: 24; y: 200'));
+  await p.click("[data-ab='tab:design']");
+  const cards = p.locator(".view-design [data-ab='widget:Card']"), back = p.locator("[data-ab='behaviour-flips:back']");
+  await cards.nth(0).click(); await p.click("[data-ab='add-behaviour']"); await p.click("[data-ab='behaviour:flips']");
+  await back.fill('Chat'); await back.press('Tab');
+  await cards.nth(1).click(); assert.equal(await back.inputValue(), ''); await back.fill('Chien'); await back.press('Tab');
+  await cards.nth(0).click(); assert.equal(await back.inputValue(), 'Chat');
+  assert.deepEqual(await p.evaluate(() => window.__app.S.project.screens[0].objects[0].instances.map((i) => i['Flips.back'])), ['Chat', 'Chien']);
+  await p.click("[data-ab='show-events:flips']");
+  assert.match(await p.locator("[data-ab='behaviour-events']").innerText(), /### Card\.flipped == false\s+- Card\.text = Card\.back/);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
 });
 
 test('Design: add them, set them, and only suitable ones are offered', async () => {

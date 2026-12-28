@@ -1,4 +1,4 @@
-// The behaviours that are shortcuts for events (core/behaviours.js): Counts down, One chosen, Moves with keys and Stays
+// The behaviours that are shortcuts for events (core/behaviours.js): Counts down, One chosen, Flips, Moves with keys and Stays
 // inside, while an app runs and as text, and Show the events (core/behaviour-events.js), which opens each one up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { readEventText, readSheetEventText } from '../src/core/event-text-read.j
 import { newFunction } from '../src/core/functions.js';
 import { renameGroup, renameObject } from '../src/core/rename.js';
 import { Runtime } from '../src/core/runtime.js';
+import { checkProject } from '../src/core/project.js';
 import { tryApp } from '../src/core/try-app.js';
 import { usesKeys, objectsUseKeys } from '../src/core/catalog.js';
 import { parseTests, runTest } from '../src/edu/behaviour-tests.js';
@@ -249,6 +250,101 @@ test('Snaps to grid: events read the square, and the planner names it', () => {
   assert.deepEqual(rt.errors, []);
 });
 
+// ---------- Flips ----------
+const CARDS = '- Card: button "Cat"; Flips.back: "Chat"\n  - behaviour Flips\n  - copy "Dog"; Flips.back: "Chien"\n  - copy "Owl"\n- Go: button "Go"';
+const sides = (rt) => rt.instancesOf('Card').map((i) => rt.sideShown(i));
+
+test('Flips: a tap turns one card over before its clicked event, and its text stays the front', () => {
+  const rt = run(app(CARDS, '## Card clicked\n- log = "{log}{Card.text}={Card.Flips.back} {Card.Flips.flipped}, "')), [cat, dog, owl] = rt.instancesOf('Card');
+  assert.deepEqual(sides(rt), ['Cat', 'Dog', 'Owl']);
+  rt.click(dog.id); assert.deepEqual(sides(rt), ['Cat', 'Chien', 'Owl']);
+  rt.click(owl.id); assert.deepEqual(sides(rt), ['Cat', 'Chien', '']);
+  rt.click(dog.id); assert.deepEqual([sides(rt), cat.props.text, dog.props.text], [['Cat', 'Dog', ''], 'Cat', 'Dog']);
+  assert.equal(rt.globals.get('log'), 'Dog=Chien true, Owl= true, Dog=Chien false, ');
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Flips: events read it, set it and switch it off, and a copy an event makes has its own back', () => {
+  const press = (events) => { const rt = run(app(CARDS, `## Go clicked\n${events}`)), cards = rt.instancesOf('Card'); rt.click(cards[0].id); rt.click(rt.instancesOf('Go')[0].id); return { rt, cards, seen: sides(rt) }; };
+  assert.deepEqual(press('- Card.Flips.flipped = true').seen, ['Chat', 'Chien', '']);
+  assert.deepEqual(press('- Card.Flips.flipped = false').seen, ['Cat', 'Dog', 'Owl']);
+  assert.deepEqual(press('### Card.Flips.flipped == true\n- Card.Flips.back = "un {Card.Flips.back}"').rt.instancesOf('Card').map((i) => i.props['Flips.back'] ?? ''), ['un Chat', 'Chien', '']);
+  assert.deepEqual(press('### Card.Flips.flipped == false\n- Card.text = "?"').seen, ['Chat', '?', '?']);
+  const off = press('- Card.Flips.enabled = false'); off.rt.click(off.cards[0].id); off.rt.click(off.cards[1].id); assert.deepEqual(sides(off.rt), ['Chat', 'Dog', 'Owl']);
+  const more = press('- Create Card at 10, 10\n- Card.text = "Cow"\n- Card.Flips.back = "Vache"'), cow = more.rt.instancesOf('Card')[3];
+  assert.equal(more.rt.sideShown(cow), 'Cow'); more.rt.click(cow.id); assert.equal(more.rt.sideShown(cow), 'Vache');
+  assert.deepEqual([off, more].flatMap((x) => x.rt.errors), []);
+});
+
+test('Flips: each back is on its copy’s line, and only where the behaviour is', () => {
+  const p = app(CARDS); assert.match(eventText(p), /- copy "Dog"; Flips\.back: "Chien"; x:/);
+  assert.equal(eventText(read(eventText(p))), eventText(p));
+  assert.match(errorsIn('- Card: button "Cat"; Flips.back: "Chat"')[0], /^Card needs the Flips behaviour before it can have Flips\.back\. Write "- behaviour Flips" under it\./);
+  assert.match(errorsIn('- Card: button "Cat"; Flips.front: "Chat"\n  - behaviour Flips')[0], /has no property called "Flips\.front"/);
+  assert.match(errorsIn('- Card: slider\n  - behaviour Flips')[0], /can’t have Flips|can't have Flips/);
+  const q = structuredClone(p), [o] = q.screens[0].objects;
+  delete o.behaviours; assert.ok(!('Flips.back' in checkProject(q).screens[0].objects[0].instances[0])); // from a file: no behaviour, no back
+});
+
+test('Flips: works with One chosen on the same object, and the flashcards app runs', () => {
+  const both = run(app(CARDS.replace('- behaviour Flips', '- behaviour Flips\n  - behaviour OneChosen'))), [cat, dog] = both.instancesOf('Card');
+  both.click(cat.id); both.click(dog.id);
+  assert.deepEqual([sides(both), both.behaviourValue(cat, 'oneChosen', 'chosen'), both.behaviourValue(dog, 'oneChosen', 'chosen')], [['Chat', 'Chien', 'Owl'], false, true]);
+  const rt = run(read(readFileSync(new URL('fixtures/behaviours-flashcards.md', import.meta.url), 'utf8'))), says = () => rt.instancesOf('Says')[0].props.text;
+  rt.click(rt.instancesOf('Card')[1].id); assert.equal(says(), 'le chien means the dog.');
+  rt.click(rt.instancesOf('Card')[1].id); assert.equal(says(), 'What does le chien mean?');
+  assert.deepEqual([...both.errors, ...rt.errors], []);
+});
+
+const BOX = '- Box: container; x: 20; y: 20; width: 200; height: 160\n  - behaviour Flips\n- Q: text "Ask"; in: Box\n- Go: button "Go"; in: Box\n- A: text "Answer"; in: Box; side: back\n- T: text "Title"; in: Box; side: both';
+const seenOn = (rt) => ['Q', 'Go', 'A', 'T'].filter((n) => rt.isEffectivelyVisible(rt.instancesOf(n)[0])).join(' ');
+
+test('Flips on a container: things show on the front, the back or both, and a control inside doesn’t turn it', () => {
+  const rt = run(app(BOX, '## Box clicked\n- log = "{log}{Box.Flips.flipped} "')), id = (n) => rt.instancesOf(n)[0].id;
+  assert.equal(seenOn(rt), 'Q Go T');
+  rt.click(id('Go')); assert.equal(seenOn(rt), 'Q Go T');
+  rt.click(id('Q')); assert.equal(seenOn(rt), 'A T');
+  rt.click(id('A')); rt.click(id('Box')); assert.equal(seenOn(rt), 'A T');
+  assert.equal(rt.globals.get('log'), 'true false true ');
+  const own = run(app(BOX, '## Q clicked\n- log = "mine"')); own.click(own.instancesOf('Q')[0].id); assert.deepEqual([seenOn(own), own.globals.get('log')], ['Q Go T', 'mine']);
+  assert.deepEqual([...rt.errors, ...own.errors], []);
+});
+
+test('Flips: onTap no leaves it to events', () => {
+  for (const [objects, name] of [[BOX, 'Box'], ['- Card: button "Cat"; Flips.back: "Chat"\n  - behaviour Flips\n- Go: button "Go"', 'Card']]) {
+    const rt = run(app(objects.replace('behaviour Flips', 'behaviour Flips; onTap: no'), `## Go clicked\n- ${name}.Flips.flipped = true`)), [card] = rt.instancesOf(name), up = () => rt.behaviourValue(card, 'flips', 'flipped');
+    rt.click(card.id); assert.equal(up(), false);
+    rt.click(rt.instancesOf('Go')[0].id); assert.equal(up(), true);
+    assert.deepEqual(rt.errors, []);
+  }
+});
+
+test('Flips on a container: sides as text and from a file, how big it has to be, and dropping something on the back', () => {
+  const p = app(BOX); assert.match(eventText(p), /- A: text "Answer";.* in: Box; side: back/); assert.equal(eventText(read(eventText(p))), eventText(p));
+  assert.match(errorsIn('- Box: container\n- A: text "x"; in: Box; side: back')[0], /^side is for something in a container that has the Flips behaviour\. Write "- behaviour Flips" under Box\./);
+  assert.match(errorsIn('- A: text "x"; side: back')[0], /^side is for something in a container/);
+  assert.match(errorsIn(BOX.replace('side: back', 'side: top'))[0], /^side is front, back or both/);
+  const q = structuredClone(p); delete q.screens[0].objects[0].behaviours; assert.ok(checkProject(q).screens[0].objects.every((o) => !('side' in o.instances[0])));
+  const tall = (sides) => app(`- Box: container; width: 200\n  - behaviour Flips\n- A: text; height: 100; width: 90; in: Box\n- B: text; height: 80; width: 90; in: Box${sides}`).screens[0].objects[0].instances[0].h;
+  assert.equal(tall('') - tall('; side: back'), 90); // the taller side, not the two together
+  const rt = run(app(`${BOX}\n- Tile: box; x: 300; y: 20; width: 40; height: 40\n  - behaviour Draggable; dropOn: Box`)), [tile] = rt.instancesOf('Tile'), [box] = rt.instancesOf('Box');
+  rt.click(box.id); rt.dropOnto(tile.id, box.id); assert.deepEqual([tile.props.side, rt.isEffectivelyVisible(tile)], ['back', true]);
+  rt.click(box.id); assert.equal(rt.isEffectivelyVisible(tile), false);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('the pairs app: two that match stay, two that don’t turn back, and a third waits', () => {
+  const rt = run(read(readFileSync(new URL('fixtures/behaviours-pairs.md', import.meta.url), 'utf8'))), cards = rt.instancesOf('Card'), back = (i) => i.props['Flips.back'];
+  const up = () => cards.filter((i) => rt.behaviourValue(i, 'flips', 'flipped')).length, mate = { 'le chien': 'the dog', 'la maison': 'the house', 'le livre': 'the book' };
+  const fr = cards.filter((i) => mate[back(i)]), en = (i) => cards.find((x) => back(x) === mate[back(i)]);
+  assert.equal(new Set(cards.map(back)).size, 6);
+  rt.click(fr[0].id); rt.click(fr[1].id); rt.click(fr[2].id); rt.tick(); assert.equal(up(), 2);
+  rt.advance(2000); rt.tick(); assert.equal(up(), 0);
+  for (const i of fr) { rt.click(i.id); rt.click(i.id); rt.click(en(i).id); rt.tick(); }
+  assert.deepEqual([up(), rt.instancesOf('Says')[0].props.text], [6, 'You found all the pairs!']);
+  assert.deepEqual(rt.errors, []);
+});
+
 // ---------- Show the events ----------
 // the app with a behaviour taken off and its events put in, to compare them
 const swapped = (p, id) => {
@@ -311,6 +407,21 @@ test('the events do the same job: Snaps to grid', () => {
   for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowUp']) { keys.key(key, true); keys.tick(); keys.key(key, false); }
   assert.deepEqual(at(k), [160, 115]);
   assert.deepEqual([...rt.errors, ...keys.errors], []);
+});
+
+test('the events do the same job: Flips', () => {
+  const p = swapped(app(CARDS), 'flips');
+  p.screens[0].objects[0].instances.forEach((i, n) => { i.vars.back = ['Chat', 'Chien', ''][n]; });
+  const rt = run(p), cards = rt.instancesOf('Card'), seen = () => cards.map((i) => i.props.text);
+  rt.click(cards[1].id); assert.deepEqual(seen(), ['Cat', 'Chien', 'Owl']);
+  rt.click(cards[0].id); rt.click(cards[1].id); assert.deepEqual(seen(), ['Chat', 'Dog', 'Owl']);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('the events do the same job: Flips on a container', () => {
+  const p = app(BOX.replace('- T: text "Title"; in: Box; side: both', '- T: text "Title"; in: Box')), rt = run(swapped(p, 'flips')), [box] = rt.instancesOf('Box'), shown = () => ['Q', 'A', 'T'].filter((n) => rt.instancesOf(n)[0].props.visible).join(' ');
+  assert.equal(shown(), 'Q T'); rt.click(box.id); assert.equal(shown(), 'A'); rt.click(box.id); assert.equal(shown(), 'Q T');
+  assert.deepEqual(rt.errors, []);
 });
 
 test('the events never take a name that’s in use', () => {

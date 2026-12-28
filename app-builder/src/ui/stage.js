@@ -3,6 +3,7 @@
 // about events. In design mode it also handles select / drag / resize.
 //
 // item = { id, kind: 'button'|'text'|'input', props: { x, y, w, h, text, visible } }
+import { onSide } from '../core/behaviours.js';
 import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
 import { tabNames } from '../core/components.js';
@@ -241,7 +242,10 @@ export class Stage {
       const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
       n.wrap.classList.toggle('option', !!it.option); // it has One chosen
-      n.wrap.classList.toggle('tinted', !!it.option && !!p.color); // and a colour of its own
+      n.wrap.classList.toggle('flips', it.flipped !== undefined); // it has Flips
+      n.wrap.classList.toggle('flipped', !!it.flipped); // and its back is showing
+      n.wrap.classList.toggle('turns', !!it.taps); // and a tap turns it
+      n.wrap.classList.toggle('tinted', (!!it.option || it.flipped !== undefined) && !!p.color); // either, and a colour of its own
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
@@ -292,7 +296,8 @@ export class Stage {
         s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px';
       }
 
-      if (parentItem?.kind === 'tabs' && parentNode?.body) {
+      if (parentItem?.kind === 'container' && parentItem.flipped !== undefined) n.wrap.classList.toggle('tab-off', !onSide(p, parentItem.flipped));
+      else if (parentItem?.kind === 'tabs' && parentNode?.body) {
         const names = tabNames(parentItem.props.tabs);
         const active = parentItem.props.value || names[0] || '';
         const myTab = p.tab || names[0] || '';

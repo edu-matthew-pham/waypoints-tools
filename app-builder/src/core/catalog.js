@@ -62,6 +62,7 @@ const switchFor = (id, label, off) => ({
   run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.switchBehaviour(inst, id, p.enabled !== 'disable')),
 });
 
+const FLIPPED = { name: 'state', type: 'onoff', words: { on: 'flipped', off: 'not flipped' } };
 const CHOSEN = { name: 'state', type: 'onoff', words: { on: 'chosen', off: 'not chosen' } };
 
 export const CONDITIONS = {
@@ -109,6 +110,16 @@ export const CONDITIONS = {
     // Picking: keeps only the chosen one, or only the others.
     test: (rt, ctx, p) => {
       const keep = rt.pickList(ctx, p.target).filter((inst) => rt.behaviourValue(inst, 'oneChosen', 'chosen') === (p.state !== 'off'));
+      ctx.picked.set(p.target, keep);
+      return keep.length > 0;
+    },
+  },
+  isFlipped: {
+    category: 'Object', label: '{target} is {state}', text: '{target}.Flips.flipped == {state}',
+    params: [obj({ kinds: BEHAVIOURS.flips.suits, behaviour: 'flips' }), FLIPPED],
+    help: 'Picks the ones showing the back, or the ones showing the front.',
+    test: (rt, ctx, p) => {
+      const keep = rt.pickList(ctx, p.target).filter((inst) => rt.behaviourValue(inst, 'flips', 'flipped') === (p.state !== 'off'));
       ctx.picked.set(p.target, keep);
       return keep.length > 0;
     },
@@ -577,6 +588,19 @@ export const ACTIONS = {
   setMovesWithKeys: switchFor('movesWithKeys', 'moving {target} with keys', 'the keys don’t move it.'),
   setStaysInside: switchFor('staysInside', 'keeping {target} inside', 'it can go past the edges.'),
   setSnapsToGrid: switchFor('snapsToGrid', 'snapping {target}', 'it can land anywhere, and keys move it smoothly.'),
+  setFlipped: {
+    category: 'Object', label: 'Make {target} {state}', text: '{target}.Flips.flipped = {state}',
+    params: [obj({ kinds: BEHAVIOURS.flips.suits, behaviour: 'flips' }), FLIPPED],
+    help: 'Turns it to the back, or to the front again, such as for the next card. Its clicked event doesn’t run.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.flip(inst, p.state !== 'off')),
+  },
+  setBack: {
+    category: 'Object', label: 'Set {target} back to {value}', text: '{target}.Flips.back = {value}',
+    params: [obj({ kinds: ['button', 'text'], behaviour: 'flips' }), expr('value', '"Answer"')],
+    help: 'Changes the words on its back. Set its text to change the front.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setBack(inst, fmt(rt.evalExpr(p.value, c)))),
+  },
+  setFlips: switchFor('flips', 'flipping {target}', 'it stays on the side it’s showing.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],
