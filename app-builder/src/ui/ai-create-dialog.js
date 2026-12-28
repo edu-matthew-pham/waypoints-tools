@@ -6,10 +6,12 @@ import { modal } from './sheet-dialogs.js';
 import { DEVICES, THEMES } from '../core/project.js';
 import { AI_EXTENSIONS, enabledExtensions } from '../core/extensions.js';
 import { buildCreatePrompt } from '../core/ai-prompt.js';
+import { IDEA_QUESTIONS } from '../core/idea-check.js';
 import { VERSION } from '../version.js';
 import { buildPastePanel } from './paste-text.js';
 import { copyText } from './event-text-view.js';
 
+const GUIDE_HREF = /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'make-with-ai.html' : 'https://tools.learningwaypoints.com/app-builder/make-with-ai.html'; // lessons run a copy without the page
 let editing = null; // the app the last prompt copied asks to change (its name and records), for a reply pasted after closing the window
 const whose = (p) => (p ? `${p.appId || ''} ${p.name}` : null);
 
@@ -66,6 +68,29 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     h('span', {}, h('strong', {}, 'Ask the AI to test the app'),
       ' if it can run code. One that can’t still writes the app.'));
 
+  // Will it suit your idea? Optional, and only for a new app. Pressing an answer again takes it back
+  const answers = {};
+  const ideaRows = IDEA_QUESTIONS.map((q) => {
+    const note = h('p', { class: 'idea-note', 'aria-live': 'polite', 'data-ab': `idea-note:${q.id}`, hidden: true });
+    const btns = q.answers.map((a) => h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', 'data-ab': `idea:${q.id}:${a.id}`, onclick: () => choose(a) }, a.say));
+    function choose(a) {
+      if (answers[q.id] === a.id) delete answers[q.id]; else answers[q.id] = a.id;
+      show();
+      if (a.device && answers[q.id]) devSel.value = a.device;
+      updatePreview();
+    }
+    function show() {
+      btns.forEach((b, i) => { const on = answers[q.id] === q.answers[i].id; b.classList.toggle('primary', on); b.setAttribute('aria-pressed', String(on)); });
+      const said = q.answers.find((a) => a.id === answers[q.id])?.note;
+      note.textContent = said || ''; note.hidden = !said;
+    }
+    // a size chosen in More options wins over the answer about what it's used on
+    if (q.id === 'device') devSel.addEventListener('change', () => { const a = q.answers.find((x) => x.device === devSel.value); if (a) answers.device = a.id; else delete answers.device; show(); });
+    return h('div', { class: 'idea-q', role: 'group', 'aria-label': q.ask }, h('span', { class: 'idea-ask' }, q.ask), h('div', { class: 'idea-answers' }, ...btns), note);
+  });
+  const ideaBox = h('fieldset', { class: 'ai-idea', 'data-ab': 'ai-idea', hidden: currentMode === 'edit' },
+    h('legend', {}, 'A few quick questions (skip any you like)'), ...ideaRows);
+
   const previewText = h('textarea', { class: 'ai-preview', rows: 10, readonly: '', 'aria-label': 'Generated prompt preview', 'data-ab': 'ai-preview' });
   const previewDetails = h('details', { class: 'ai-preview-wrap' }, h('summary', {}, 'Preview prompt'), previewText);
 
@@ -76,6 +101,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     extensions: [...selectedExts],
     allowEmbed: embedCb.checked,
     agentTesting: agentTestingCb.checked,
+    answers,
     version: VERSION,
     currentProject: currentMode === 'edit' ? project : null,
   });
@@ -94,6 +120,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     currentMode = m;
     modeNew.classList.toggle('primary', m === 'new');
     modeEdit.classList.toggle('primary', m === 'edit');
+    ideaBox.hidden = m === 'edit';
     goalBox.placeholder = m === 'edit'
       ? 'e.g. Add a Reset button, a dark theme, and a summary screen showing totals.'
       : 'e.g. A classroom exit-ticket app with 3 quick questions, a table of responses, and a summary chart.';
@@ -111,8 +138,10 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   modeEdit.addEventListener('click', () => { if (hasCurrent) setMode('edit'); });
 
   const promptPanel = h('div', { class: 'ai-panel' },
+    h('p', { class: 'small' }, 'First time? ', h('a', { href: GUIDE_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'ai-guide' }, 'See how it goes, start to finish'), '.'),
     h('div', { class: 'ai-mode-row' }, modeNew, modeEdit),
     h('label', { class: 'ai-lbl' }, 'What should the app do?', goalBox),
+    ideaBox,
     h('details', { class: 'ai-preview-wrap ai-more', 'data-ab': 'ai-more' }, h('summary', {}, 'More options'),
     h('div', { class: 'ai-row' },
       h('label', { class: 'ai-lbl' }, 'Screen size', devSel),

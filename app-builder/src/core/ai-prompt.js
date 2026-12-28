@@ -16,6 +16,7 @@ import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
 import { isSheet } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
+import { ideaLines } from './idea-check.js';
 
 // One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
 const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on this screen', group: 'a group', container: 'a container on this screen' }[s.takes] || 'an object or group on this screen'}, or ${s.empty[0]}`
@@ -223,6 +224,7 @@ export function buildCreatePrompt({
   allowEmbed = false,
   currentProject = null,
   agentTesting = false,
+  answers = {}, // to idea-check.js's questions, for a new app
   version = '',
 } = {}) {
   const dev = DEVICES[device] || DEVICES.web;
@@ -285,6 +287,7 @@ export function buildCreatePrompt({
     : [
         '## App idea',
         cleanGoal || '(Describe the app you want to build here)',
+        ...ideaLines(answers),
       ];
 
   const miniExample = editing
@@ -444,6 +447,9 @@ export function extractEmbedBlocks(raw) {
   }
   return { text: src, embeds };
 }
+
+// A reply with no app in it, such as an AI asking about the idea
+export const hasNoApp = (text) => !/^\s*#{1,3}\s*(app|(all )?screens?|function|code)\b/im.test(String(text ?? ''));
 
 // Formats readEventText() errors into a concise correction prompt to paste back to an AI chat.
 export function formatErrorsForAi(errors = [], notes = []) {
