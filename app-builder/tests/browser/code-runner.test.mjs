@@ -138,10 +138,10 @@ test('a web page: checks read the page, click in it and ask how it looks; it has
   assert.deepEqual(r.marks, [true, true, true, true, true, false, true, true, true, false], JSON.stringify(r)); assert.match(r.value[5].slip, /^Nothing on the page matches h2$/); assert.equal(r.printed, 'ready\n');
   // slips: the line is the page's own, whatever checks there are
   for (const c of [[], [['1', '1'], ['2', '2']]]) {
-    r = await check('<p>a</p>\n<script>\nlet a = 1;\nb.c = 2;\n</script>', ...c); assert.equal(r.ok, false); assert.match(r.problem, /b is not defined/); assert.equal(r.line, 4);
+    r = await check('<p>a</p>\n<script>\nlet a = 1;\nb.c = 2;\n</script>', ...c); assert.equal(r.ok, false); assert.match(r.problem, /b is not defined|variable: b/); assert.equal(r.line, 4);
     r = await check('<p>a</p>\n<script>\nlet a = ;\n</script>', ...c); assert.match(r.problem, /SyntaxError/); assert.equal(r.line, 3);
   }
-  r = await check('<button onclick="oops()">x</button>', ['click("button")', '']); assert.match(r.value[0].slip, /oops is not defined/);
+  r = await check('<button onclick="oops()">x</button>', ['click("button")', '']); assert.match(r.value[0].slip, /oops is not defined|variable: oops/);
   r = await check('<p>a</p>', ['text("p")', '"a']); assert.match(r.problem, /One of the checks/);
   r = await check('<p>never closed <script>let a = 1;', ['count("p")', '1']); assert.deepEqual(r.marks, [true]);
   asked.length = 0;
