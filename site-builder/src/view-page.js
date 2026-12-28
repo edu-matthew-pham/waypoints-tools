@@ -16,6 +16,8 @@ import { PICTURES, pictureNamed } from './core/pictures.js';
 import { parseWebImageUrl } from './core/web-pictures.js';
 import { canShareByLink, decodeSite, shareUrls } from './core/share-link.js';
 
+// What Send says: this page never sends, whatever the finished website does
+const formNote = (at) => (/^https:\/\/docs\.google\.com\/forms\//.test(at?.closest?.('form')?.getAttribute('action') || '') ? 'Forms don’t send in a shared preview. On the finished website, this one goes to a Google Form.' : 'Forms don’t send anywhere in a shared preview.');
 const STYLE_ID = 'sb-view-style';
 const VIEW_CSS = `
 .sb-view-root { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto 1fr; background: #fff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1b2430; z-index: 1; }
@@ -186,13 +188,13 @@ export async function startView(code, { root = document.getElementById('app'), b
       if (sub && sub.closest('form')) {
         e.preventDefault();
         e.stopPropagation();
-        showNote('Forms don’t send anywhere in a shared preview.');
+        showNote(formNote(e.target));
       }
     }, true);
     doc.addEventListener('submit', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      showNote('Forms don’t send anywhere in a shared preview.');
+      showNote(formNote(e.target));
     }, true);
     renderPage(p);
   };

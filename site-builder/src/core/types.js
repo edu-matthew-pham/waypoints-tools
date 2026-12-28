@@ -135,10 +135,11 @@ export const TYPES = {
     } }),
   },
   form: {
-    label: 'Form', group: 'component', component: 'Form', about: 'Boxes for visitors to type into. In Preview, Send only pretends: a real form needs a server to receive the answers.',
+    label: 'Form', group: 'component', component: 'Form', about: 'Boxes for visitors to type into. Send only pretends until you choose where answers go.',
     fields: [
       { name: 'fields', label: 'Form fields', kind: 'form' },
       { name: 'submit', label: 'Button text', kind: 'text' },
+      { name: 'google', label: 'Where answers go', kind: 'google' },
       { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' },
     ],
     start: () => ({ props: {

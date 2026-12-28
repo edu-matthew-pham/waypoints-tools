@@ -3,6 +3,7 @@
 import { RICH, linksIn, parse } from './markdown.js';
 import { TYPES } from './types.js';
 import { PICTURES, isWebPicture, pictureFile, pictureNamed, uploadId, webPictureUrl } from './pictures.js';
+import { NOT_SENT, sendAddress } from './google-form.js';
 import { formatCredit, parseWebImageUrl } from './web-pictures.js';
 import { SOUNDS, soundNamed } from './sounds.js';
 import { tagsIn } from './check.js';
@@ -64,7 +65,9 @@ const TAGS = {
   card: (n, p) => [`<article class="card${extraClass(n, p)}">`, null, '</article>'],
   gallery: (n, p) => [`<div class="gallery${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   table: (n) => [`<div class="table-wrap"${idAttr(n)}>`, null, '</div>'],
-  form: (n) => [`<form class="site-form" action="#"${idAttr(n)}>`, null, '</form>'],
+  // Connected to a Google Form, it's an ordinary form that sends there, or a button that opens it. If not, Send does nothing and says so
+  form: (n) => { const g = n.props.google; return g?.page ? [`<a class="button" href="${escapeAttr(g.page)}"${idAttr(n)}>`, escapeText(n.props.submit) || 'Fill in the form', '</a>']
+    : [`<form class="site-form" ${g ? `method="post" action="${escapeAttr(sendAddress(g.form))}"` : 'method="dialog" onsubmit="this.lastElementChild.hidden = false"'}${idAttr(n)}>`, null, '</form>']; },
   footer: (n, p) => [`<footer class="site-footer${extraClass(n, p)}"${idAttr(n)}>`, null, '</footer>'],
   app: (n, p) => {
     const a = n.props.app && appBySlug(p, n.props.app);
@@ -144,6 +147,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
     const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
     let [tag, text, close] = TAGS[n.type](n, project, page);
+    if (options.preview && n.type === 'form') tag = tag.replace(/ onsubmit="[^"]*"/, ''); // no scripts run there, and ui/try-form.js answers Send
     text = valueWords(text, project);
     if(keepsWords(page,n))tag=tag.replace(" hidden>"," disabled>");
     if(n.type==="app" && usesApp(page,n))tag=tag.replace("<iframe",`<iframe id="${escapeAttr(appHtmlId(page,n))}"`);
@@ -189,7 +193,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
       put(depth + 1, '</table>', n.id);
       put(depth, close, n.id);
     }
-    else if (n.type === 'form') {
+    else if (n.type === 'form' && !n.props.google?.page) {
       put(depth, open, n.id);
       const usedNames = new Set();
       for (const f of n.props.fields || []) {
@@ -197,13 +201,16 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
         let fname = base;
         for (let k = 2; usedNames.has(fname); k++) fname = `${base}-${k}`;
         usedNames.add(fname);
+        const google = n.props.google, named = !google ? ` name="${escapeAttr(fname)}"` : f.entry ? ` name="${f.entry}"` : ''; // no name: the browser doesn't send it
+        if (google && !f.entry) put(depth + 1, '<!-- The Google Form has no question for this one, so it isn’t sent -->', n.id);
         put(depth + 1, '<label>', n.id);
         put(depth + 2, `<span>${escapeText(f.label) || 'Field'}</span>`, n.id);
-        if (f.kind === 'long') put(depth + 2, `<textarea name="${escapeAttr(fname)}" rows="4"></textarea>`, n.id);
-        else put(depth + 2, `<input type="${f.kind === 'email' ? 'email' : 'text'}" name="${escapeAttr(fname)}">`, n.id);
+        if (f.kind === 'long') put(depth + 2, `<textarea${named} rows="4"></textarea>`, n.id);
+        else put(depth + 2, `<input type="${f.kind === 'email' ? 'email' : 'text'}"${named}>`, n.id);
         put(depth + 1, '</label>', n.id);
       }
       put(depth + 1, `<button class="button" type="submit">${escapeText(n.props.submit) || 'Send'}</button>`, n.id);
+      if (!n.props.google) put(depth + 1, `<p role="status" hidden>${NOT_SENT}</p>`, n.id);
       put(depth, close, n.id);
     }
     else if (text !== null || (!n.children.length && !full)) put(depth, open + (text ?? '') + close, n.id);
@@ -451,7 +458,7 @@ button.button[hidden] {
   background: var(--soft);
   font-weight: 700;
 }` },
-  { name: 'form', types: ['form'], css: `/* Component: Form */
+  { name: 'form', types: ['form'], when: (n) => !n.props.google?.page, css: `/* Component: Form */
 .site-form {
   display: grid;
   gap: 1rem;

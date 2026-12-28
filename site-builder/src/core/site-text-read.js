@@ -17,6 +17,7 @@ import { RICH, linksIn } from './markdown.js';
 import { FORMS, FORM_BOXES, OWN_LOOK, OWN_NAMES, hasId } from './site-text.js';
 import { EVENT_TEXT_NUMBER, isEventLine, readEvents } from './events-text.js';
 import { keepEvents, keepFrom } from './site-text-keep.js';
+import { connect, readGoogleLink } from './google-form.js';
 import { meant, near, oneOf } from './near.js';
 import { parseWebImageUrl } from './web-pictures.js';
 import { pageHtml } from './generate.js';
@@ -76,7 +77,7 @@ function siteLines(text, { allowApp = false } = {}) {
     for (let i = at; i < end; i++) {
       const words = from[i].words, css = cssHead.exec(words) || htmlHead.exec(words);
       if (css) { const next = cssBody(from.slice(0, end), i, css[1].length).end; last = next - 1; i = last; }
-      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from|show when):|\|)/.test(words)) last = i;
+      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from|show when|answers go to):|\|)/.test(words)) last = i;
     }
     if (!/^\s*#/.test(from[last].words)) end = last + 1;
   }
@@ -97,7 +98,7 @@ export function addEvents(project, eventText, notes = []) {
 }
 
 export function readSiteText(text, { allowApp = false, base = null } = {}) {
-  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after, before } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
+  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after, before } = siteLines(text, { allowApp }), links = [], answersTo = [], lineOf = new Map();
   const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [],
     ...(base ? { uploads: base.uploads, sounds: base.sounds, components: base.components, apps: base.apps } : {}) };
   if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }], ...(allowApp ? { appRefs } : {}) };
@@ -137,6 +138,12 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       else if (!valueNamed(raw, check.name)) wrong('There’s no site value called ' + check.name + '.' + meant(check.name, (raw.values || []).map((v) => v.name)) + ' Add it under # Site: - value ' + check.name + ' = false');
       else if (typeof check.value !== typeof valueNamed(raw, check.name).start) wrong(check.name + ' starts as ' + JSON.stringify(valueNamed(raw, check.name).start) + ', so it can’t be compared with ' + JSON.stringify(check.value) + '.');
       else lastOwner.props.showWhen = check;
+      continue;
+    }
+    const sends = /^( *)@answers go to:\s*(.*)$/i.exec(full);
+    if (sends) {
+      if (lastOwner?.type !== 'form' || lastOwner.bad || sends[1].length !== lastOwner.indent + 2) wrong('Put @answers go to two spaces inside a Form, straight under it.');
+      else answersTo.push({ node: lastOwner, link: sends[2], line, text: full.trim() });
       continue;
     }
     const typed = htmlHead.exec(full), row = /^( *)\|/.exec(full);
@@ -367,6 +374,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     return { type, props };
   }
 
+  for (const { node, link, line, text } of answersTo) try { const to = readGoogleLink(link, node.props.fields); connect(node.props, to.google, to.entries); } catch (e) { errors.push({ line, text, message: e.message.replace(/ \(step 3\)/, '') }); }
   if (!raw.pages.length) errors.push({ line: from[0].line, text: from[0].words.trim(), message: 'There are no pages. Start one with a line like # Page Home.' });
   for (const { node } of [...raw.pages, { children: [raw.footer].filter(Boolean) }].flatMap((p) => [...walk(p)])) {
     if (node.type === 'table' && !node.props.headers.length) errors.push({ ...lineOf.get(node.id), message: 'A table needs its rows on the lines below, two spaces in: | Day | Activity |' });
