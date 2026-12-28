@@ -33,7 +33,9 @@ reasons: ROADMAP § 17.
    size and theme, and tick any **extensions** it should use. Leave **Allow custom HTML Embed** off unless the app needs a
    widget the blocks can't make: Core blocks come first, then extensions, then Embed, and an app with an Embed can't be
    shared as a link.
-2. **Copy prompt**, paste it into your AI chat. The prompt lists exactly the blocks, objects and layout (Container, Tabs)
+2. **Answer the short questions** under the description, if you like (a new app only): who will use it, on what, whether it holds
+   anything private, and whether it should do anything while closed. Where App Builder can't, it says so there and says what
+   happens instead. The answers go into the prompt. Then **Copy prompt**, paste it into your AI chat. The prompt lists exactly the blocks, objects and layout (Container, Tabs)
    this version of App Builder has, with a worked example.
 3. **Paste the reply** into tab 2, **Paste & build**, and press **Read it**. Every line is checked. A line it can't read
    is listed with its number and a hint ("did you mean…?"). **Copy errors for AI** puts that list on the clipboard to paste
@@ -963,6 +965,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.60.0 (29 Dec 2026):** Create with text / AI has four optional questions under **What should the app do?**, called **A few quick questions**. Matthew asked how people would know whether an idea suits App Builder. An answer App Builder can't meet says at once what happens instead, and the answers go into the prompt. A first version had the AI ask the questions; Matthew suggested a form, which gives the answer before anything is copied and keeps questions out of replies meant for pasting. The prompt for a new app also has the AI say first which part of an idea won't work, and build the closest version that does. Pasting a reply with no app in it says so, instead of listing every line as an error. Questions, notes and limits: `src/core/idea-check.js`; update them when App Builder can do more. Not tried with an outside AI chat.
 
 **2.59.0 (29 Dec 2026):** sensors (the new Sensors & micro:bit extension). A **micro:bit** object gives an app the temperature, light, sound, tilt, buttons and shaking of a micro:bit V2 on a USB cable, and can show words or an icon on its lights. **Phone sensors** gives the tilt, compass, shaking and sound of the phone the app is on, with the same names. Each has a pretend one for trying an app. App Builder has the micro:bit's program ready to drag on (`microbit/1/`, made from `src/microbit-program.py` by `tools/microbit-program.mjs`). Example: the **Cool Room Log** template.
 

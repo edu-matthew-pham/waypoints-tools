@@ -206,3 +206,24 @@ test('App Builder turns on the extensions an AI reply uses, says which, and leav
   await p.click("[data-ab='paste-make']"); await p.waitForFunction(() => document.querySelector("[data-ab='project-name']")?.value === 'Rain');
   await clickTop(p, 'extensions').catch(() => {}); assert.match(await p.textContent("[data-ab='extensions']"), /\(1\)/); assert.deepEqual(p.errors, []); await p.context().close();
 });
+
+test('Create with AI: the questions say what won\u2019t work and go into the prompt, and a reply with no app says so', async () => {
+  const p = await page(); await openApp(p); await clickTop(p, 'ai-create');
+  const ab = (id) => `[data-ab='${id}']`;
+  await p.click(ab('idea:who:people')); assert.match(await p.textContent(ab('idea-note:who')), /won\u2019t see what each other types/);
+  await p.click(ab('idea:who:one')); assert.equal(await p.isVisible(ab('idea-note:who')), false);
+  await p.click(ab('idea:private:yes')); await p.click(ab('idea:private:yes')); assert.equal(await p.getAttribute(ab('idea:private:yes'), 'aria-pressed'), 'false', 'pressed again, it\u2019s taken back');
+  await p.click(ab('idea:device:phone')); await p.click(ab('idea:closed:yes'));
+  await p.click(`${ab('ai-more')} > summary`); assert.equal(await p.inputValue(ab('ai-device')), 'phone');
+  await p.locator('.ai-preview-wrap', { has: p.locator(ab('ai-preview')) }).last().locator('summary').click();
+  await p.waitForFunction(() => document.querySelector("[data-ab='ai-preview']").value);
+  const prompt = await p.inputValue(ab('ai-preview'));
+  assert.match(prompt, /## How it will be used\n- One person uses it, on one device\.\n- It's mostly used on a phone\.\n- They want things to happen while it's closed/); assert.match(prompt, /Screen size: `phone`/); assert.doesNotMatch(prompt, /private things/);
+  await p.selectOption(ab('ai-device'), 'web'); assert.equal(await p.getAttribute(ab('idea:device:computer'), 'aria-pressed'), 'true');
+  await p.click(ab('ai-tab-paste'));
+  await p.fill(ab('paste-text'), 'Before I build it:\n\n1. Who will use it?\n2. Phone or computer?\n'); await p.click(ab('paste-read'));
+  assert.match(await p.textContent(ab('paste-out')), /^There\u2019s no app in this yet\./);
+  assert.equal(await p.isVisible(ab('paste-copy-errors')), false); assert.equal(await p.isEnabled(ab('paste-make')), false);
+  await p.fill(ab('paste-text'), VALID_AI_REPLY); await p.click(ab('paste-read')); assert.match(await p.textContent(ab('paste-out')), /Ready: /);
+  await p.close();
+});
