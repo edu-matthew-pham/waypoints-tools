@@ -342,10 +342,16 @@ export class Runtime extends EventRuntime {
     for (const o of this.objects.values()) o.instances = o.instances.filter((i) => !gone.has(i));
     for (const i of gone) this.byId.delete(i.id);
   }
+  // A card's formula can call a function that changes a variable. While the cards are being worked out, that doesn't start them
+  // again, and once they're done it doesn't count as a change since: otherwise it would never end.
   #dealCards() {
+    if (this.dealing) return;
+    this.dealing = true;
+    try { this.#deal(); } finally { this.dealing = false; }
+  }
+  #deal() {
     if (this.dealtFor !== this.objects) this.#findPatterns();
     if (!this.decks.size || this.dealtAt === this.version) return;
-    this.dealtAt = this.version; // first, as working out a formula may ask for copies
     for (const [id, deck] of this.decks) {
       const cards = this.byId.get(id);
       if (!cards) { for (const h of deck.hands) for (const i of h.parts) this.#takeOff(i); this.decks.delete(id); continue; }
@@ -370,6 +376,7 @@ export class Runtime extends EventRuntime {
       }
       for (const h of hands) for (const inst of h.parts) this.#fromRow(inst);
     }
+    this.dealtAt = this.version;
   }
   #newHand(cards, deck, of) {
     const ids = new Map([[cards.id, cards.id]]), key = `c${this.cardCount = (this.cardCount || 0) + 1}`;
