@@ -11,6 +11,8 @@ const open = async (project) => {
   await p.addInitScript(() => { window.__asked = 0; navigator.requestMIDIAccess = () => { window.__asked++; return Promise.reject(new Error('no')); }; });
   await openApp(p); await loadProject(p, project); return p;
 };
+// Run shows the app at full size for one frame, then shrinks it to fit. A key measured before that is somewhere else a moment later
+const settled = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const done = async (p) => { assert.deepEqual(p.errors, []); await p.context().close(); };
 
 test('Play note is under Music in the Add action menu, and takes an instrument', async () => {
@@ -59,7 +61,7 @@ test('Piano: added from Add object, it plays by mouse, by sliding, by touch and 
   await p.context().close();
 
   const app = made('- Piano: piano; x: 20; y: 100; width: 700; height: 200; instrument: "Organ"', '- Heard: text ""; x: 20; y: 320; width: 700; height: 40', '## Piano played', '- Heard.text = "{Heard.text}{Piano.noteName} "', '- Clear Piano', '- Highlight Piano: note = Piano.note', '## Key ArrowRight pressed', '- Heard.text = "arrow"');
-  const q = await open(app); await q.click("[data-ab='tab:run']");
+  const q = await open(app); await q.click("[data-ab='tab:run']"); await settled(q);
   const key = (n) => q.locator(`.view-run .pk[data-note='${n}']`), heard = async () => (await q.textContent(".view-run [data-ab='widget:Heard']")).trim();
   const low = async (n) => { const b = await key(n).boundingBox(); return [b.x + b.width / 2, b.y + b.height - 8]; };
   const says = (w) => q.waitForFunction((x) => document.querySelector(".view-run [data-ab='widget:Heard']").textContent.trim() === x, w, { timeout: 3000 });
@@ -76,7 +78,7 @@ test('Piano: added from Add object, it plays by mouse, by sliding, by touch and 
 
 test('Piano: two fingers play two notes', async () => {
   const p = await page({ touch: true }); await openApp(p);
-  await loadProject(p, made('- Piano: piano; x: 20; y: 100; width: 700; height: 200; instrument: "Organ"')); await p.click("[data-ab='tab:run']");
+  await loadProject(p, made('- Piano: piano; x: 20; y: 100; width: 700; height: 200; instrument: "Organ"')); await p.click("[data-ab='tab:run']"); await settled(p);
   const cdp = await p.context().newCDPSession(p);
   const at = async (n, id) => { const b = await p.locator(`.view-run .pk[data-note='${n}']`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height - 8, id }; };
   const a = await at(60, 1), b = await at(64, 2), down = () => p.evaluate(() => [...document.querySelectorAll('.view-run .pk.dn')].map((k) => k.dataset.note));
