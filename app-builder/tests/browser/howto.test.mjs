@@ -150,3 +150,73 @@ test('it follows the app to another screen', async () => {
   assert.equal(await p.textContent($('note')), '');
   assert.deepEqual(p.errors, []);
 });
+
+// The browser the tests use can't capture a tab, so these stand in for it: a canvas for the tab, and a crop that's noted.
+const pretendCapture = (p, { crop = true, allow = true } = {}) => p.addInitScript(({ crop, allow }) => {
+  window.CropTarget = { fromElement: async (el) => { window.cropped = el.dataset.ab; return {}; } };
+  navigator.mediaDevices.getDisplayMedia = async () => {
+    if (!allow) throw new DOMException('no', 'NotAllowedError');
+    const c = Object.assign(document.createElement('canvas'), { width: 320, height: 200 }), g = c.getContext('2d');
+    let n = 0;
+    setInterval(() => { g.fillStyle = n++ % 2 ? '#fff' : '#eee'; g.fillRect(0, 0, 320, 200); }, 50);
+    const s = c.captureStream(30);
+    s.getVideoTracks()[0].cropTo = async () => { if (!crop) throw new Error('another tab'); };
+    window.track = s.getVideoTracks()[0];
+    return s;
+  };
+}, { crop, allow });
+async function openToRecord(opts) {
+  const p = await page();
+  await pretendCapture(p, opts);
+  await openApp(p);
+  await loadProject(p, { ...APP, howto: 'Video: Tick it off\n\nSay: Tick Boxes.\n- Tick "Boxes" in DoneTicks' });
+  await clickTop(p, 'howto');
+  await p.waitForSelector($('script'));
+  return p;
+}
+const idle = (p) => p.waitForFunction((s) => !document.querySelector(s).disabled, $('record'), { timeout: 30000 });
+
+test('it records only the app and its caption, and gives the video to download', async () => {
+  const p = await openToRecord();
+  await p.click($('record'));
+  await p.waitForSelector($('record-stop'));
+  await idle(p);
+  assert.equal(await p.evaluate(() => window.cropped), 'howto-frame');
+  assert.equal(await p.evaluate(() => window.track.readyState), 'ended', 'the tab stops being shared');
+  assert.equal(await p.isVisible($('record-stop')), false);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click($('download'))]);
+  assert.match(d.suggestedFilename(), /^tick-it-off\.(mp4|webm)$/);
+  assert.equal(await p.locator('.howto-beat').count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('stopping it, or not sharing this tab, saves nothing and says so', async () => {
+  const p = await openToRecord();
+  await p.click($('record'));
+  await p.click($('record-stop'));
+  await idle(p);
+  assert.match(await p.textContent($('note')), /Stopped, so nothing was saved/);
+  assert.equal(await p.isVisible($('download')), false);
+  await p.click($('record'));
+  await p.waitForFunction((s) => document.querySelector(s).textContent === 'Tick Boxes.', $('caption'));
+  await p.evaluate(() => { window.track.stop(); window.track.dispatchEvent(new Event('ended')); }); // the browser's own Stop sharing
+  await idle(p);
+  assert.match(await p.textContent($('note')), /Sharing was stopped/);
+  const no = await openToRecord({ allow: false });
+  await no.click($('record')); await idle(no);
+  assert.match(await no.textContent($('note')), /wasn’t allowed to record/);
+  const other = await openToRecord({ crop: false });
+  await other.click($('record')); await idle(other);
+  assert.match(await other.textContent($('note')), /Choose This tab/);
+});
+
+test('a browser that can’t record says so, and still plays', async () => {
+  const p = await page();
+  await p.addInitScript(() => { delete window.CropTarget; Object.defineProperty(window, 'CropTarget', { value: undefined }); });
+  await openApp(p);
+  await loadProject(p, { ...APP, howto: SCRIPT });
+  await clickTop(p, 'howto');
+  assert.match(await p.textContent($('cannot')), /needs Chrome or Edge/);
+  assert.equal(await p.isDisabled($('record')), true);
+  assert.equal(await p.isDisabled($('play')), false);
+});

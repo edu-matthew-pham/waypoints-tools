@@ -6,6 +6,7 @@ import { S, hooks } from '../state.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { copyText } from '../ui/event-text-view.js';
 import { createHowtoPlayer } from '../ui/howto-player.js';
+import { recordHowto, whyNoRecording, fileName } from '../ui/howto-record.js';
 import { listenForSteps, addStep } from '../edu/test-recorder.js';
 import { checkHowto, problemsForAi, writtenSteps, writtenText, draftScript, worthKeeping, howtoPrompt } from '../edu/howto.js';
 
@@ -13,7 +14,7 @@ const WAIT = 400; // ms after the last edit before the script is tried (and save
 const EXAMPLE = 'Video: Add some minutes\n\nSay: Type how long you practised.\n- Type "25" in MinutesInput\nSay: Click Save.\n- Click SaveButton\n- Point to TotalText\n\nExpect:\n- The screen shows "25"';
 
 export function initHowto(root) {
-  let active = false, timer = null, checked = { videos: [], problems: [] }, key = null, which = 0, recording = null;
+  let active = false, timer = null, checked = { videos: [], problems: [] }, key = null, which = 0, recording = null, filming = false, quit = false, url = null; // recording: using the app once; filming: making the video
   const box = h('textarea', { class: 'howto-script', spellcheck: 'false', 'aria-label': 'How-to script', 'data-ab': 'howto-script', placeholder: EXAMPLE });
   const status = h('div', { class: 'howto-check', role: 'status', 'data-ab': 'howto-check' });
   const player = createHowtoPlayer({ onState: (on) => { playBtn.textContent = on ? '■ Stop' : '▶ Play'; } });
@@ -22,6 +23,14 @@ export function initHowto(root) {
   const askBtn = btn('ask', 'Ask an AI chat', 'Copy a prompt for an AI chat you’re allowed to use', askAi);
   const pasteBtn = btn('paste', 'Paste the reply', 'Paste the script an AI chat wrote', pasteReply);
   const playBtn = btn('play', '▶ Play', 'Play the script in your app', () => (player.playing ? player.stop() : playIt()), 'btn primary');
+  const tip = h('p', { class: 'howto-tip' }), stopBtn = btn('record-stop', '■ Stop recording', 'Stop, and save nothing', () => { quit = true; player.stop(); });
+  // while it records, the app is alone on a layer over the page, so nothing covers it; Stop is outside the picture
+  const layer = h('div', { class: 'howto-layer' }, player.el, tip, stopBtn);
+  const cannot = whyNoRecording();
+  const filmBtn = btn('record', '● Record a video', cannot || 'Play it and save it as a video. It’s made on this computer and not sent anywhere', film);
+  const mic = h('input', { type: 'checkbox', 'data-ab': 'howto-mic' });
+  const micRow = h('label', { class: 'howto-mic' }, mic, h('span', {}, 'Record my voice'));
+  const result = h('div', { class: 'howto-card', hidden: true, 'data-ab': 'howto-result' });
   const pick = h('select', { class: 'ctl', 'aria-label': 'Which how-to', 'data-ab': 'howto-pick', onchange: () => { which = +pick.value; player.stop(); drawResults(); } });
   const note = h('p', { class: 'muted small', 'data-ab': 'howto-note', role: 'status' });
   const steps = h('ol', { class: 'howto-steps', 'data-ab': 'howto-steps' });
@@ -31,7 +40,7 @@ export function initHowto(root) {
     h('p', { class: 'hint' }, 'Show people how to use your app. Say: lines are captions, and the steps are the ones your tests use. It plays in a fresh copy of your app, so it never changes what your app remembers.'),
     h('div', { class: 'howto-cols' },
       h('div', { class: 'howto-write' }, h('div', { class: 'tests-tools' }, useBtn, askBtn, pasteBtn), box, status, written),
-      h('div', { class: 'howto-show' }, player.el, h('div', { class: 'tests-tools' }, playBtn, pick), note)));
+      h('div', { class: 'howto-show' }, layer, h('div', { class: 'tests-tools' }, playBtn, pick, filmBtn, micRow), cannot ? h('p', { class: 'muted small', 'data-ab': 'howto-cannot' }, cannot) : '', note, result)));
 
   function said(b, ok) { const was = b.dataset.was || (b.dataset.was = b.textContent); b.textContent = ok ? 'Copied' : 'Couldn’t copy here'; setTimeout(() => { b.textContent = was; }, 1800); }
   function save() {
@@ -63,6 +72,8 @@ export function initHowto(root) {
       status.replaceChildren('Fix these before you play it:', h('ul', {}, problems.map((p) => h('li', {}, `Line ${p.line}: ${p.message}.`))), ...(aiOn() ? [fix] : []));
     } else status.replaceChildren(ready ? '✓ Works in your app. Every step was tried just now.' : 'Nothing to play yet. Use the app once to get a first script, or write one.');
     playBtn.disabled = !recordingOff() || !ready;
+    filmBtn.disabled = !!cannot || playBtn.disabled || filming;
+    micRow.hidden = !!cannot;
     pick.hidden = videos.length < 2;
     pick.replaceChildren(...videos.map((v, i) => h('option', { value: String(i), selected: i === which }, v.title)));
     const v = videos[which];
@@ -78,6 +89,37 @@ export function initHowto(root) {
     if (timer) save();
     try { await player.play(S.project, checked.videos[which]); } catch (e) { note.textContent = `It stopped: ${e.message}.`; }
   }
+
+  // ---------- record a video ----------
+  const lockWhile = (on) => { for (const b of [useBtn, askBtn, pasteBtn, box, pick, mic]) b.disabled = on; };
+  async function film() {
+    if (timer) save();
+    const video = checked.videos[which];
+    if (filming || !video || checked.problems.length) return;
+    filming = true; quit = false;
+    clearResult();
+    lockWhile(true); drawResults();
+    player.stop(); layer.classList.add('on'); showStart();
+    note.textContent = '';
+    tip.textContent = mic.checked ? 'Choose This tab, then read the captions aloud as they come up.' : 'Choose This tab when the browser asks.';
+    stopBtn.focus();
+    try {
+      const made = await recordHowto({ el: player.el, mic: mic.checked, play: () => (quit || !active ? false : player.play(S.project, video)), halt: () => player.stop() });
+      if (!active) return;
+      note.textContent = made ? '' : 'Stopped, so nothing was saved.';
+      if (made) showResult(made, video.title);
+    } catch (e) { note.textContent = e.said ? e.message : `It couldn’t record: ${e.message}.`; } finally { filming = false; layer.classList.remove('on'); lockWhile(false); if (active) drawResults(); }
+  }
+  function showResult({ blob, type }, title) {
+    url = URL.createObjectURL(blob);
+    const name = fileName(title, type);
+    result.replaceChildren(h('h3', {}, 'Your video'), h('video', { src: url, controls: '', playsinline: '', 'aria-label': title, 'data-ab': 'howto-video' }),
+      h('p', { class: 'hint' }, `${(blob.size / 1e6).toFixed(1)} MB. It isn’t kept in your app: download it before you leave this tab or record again.`),
+      h('a', { class: 'btn primary', href: url, download: name, 'data-ab': 'howto-download' }, 'Download the video'));
+    result.hidden = false;
+    result.scrollIntoView({ block: 'nearest' });
+  }
+  function clearResult() { if (url) URL.revokeObjectURL(url); url = null; result.hidden = true; result.replaceChildren(); }
 
   // ---------- use the app once ----------
   function useStart() {
@@ -149,6 +191,6 @@ export function initHowto(root) {
       if (!recording) check();
     },
     activate() { active = true; key = null; this.render(); },
-    deactivate() { if (recording) { recording = null; useBtn.textContent = '● Use the app once'; askBtn.disabled = pasteBtn.disabled = box.disabled = false; note.textContent = ''; } if (timer) save(); player.end(); active = false; },
+    deactivate() { if (recording) { recording = null; useBtn.textContent = '● Use the app once'; askBtn.disabled = pasteBtn.disabled = box.disabled = false; note.textContent = ''; } if (timer) save(); active = false; player.end(); clearResult(); },
   };
 }
