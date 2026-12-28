@@ -1,13 +1,13 @@
 // Settings → Behaviours: what's attached to the picked part, which other parts share it, and a button for each one it could have.
 // The list comes from core/behaviours.js.
 import { h } from './dom.js';
-import { BEHAVIOURS, addBehaviour, behaviourOn, behavioursFor, changeClass, joinSet, leaveSet, membersOf, removeBehaviour } from '../core/behaviours.js';
+import { BEHAVIOURS, addBehaviour, behaviourOn, behavioursFor, changeClass, chooseAtStart, chosenAtStart, joinSet, leaveSet, membersOf, removeBehaviour } from '../core/behaviours.js';
 import { shows } from '../core/levels.js';
 import { find, walk } from '../core/tree.js';
 import { TYPES } from '../core/types.js';
 import { commit, page, say, state } from '../state.js';
 
-const nameOf = (n) => n.props.label || TYPES[n.type].label;
+const nameOf = (n) => n.props.label || n.props.text || TYPES[n.type].label;
 const same = (b) => (page().behaviours || []).find((x) => x.id === b.id && x.class === b.class); // after undo it's a new object
 
 export function behaviourSection(node, redraw) {
@@ -35,8 +35,12 @@ export function behaviourSection(node, redraw) {
           onchange: () => { const at = `[data-member="${CSS.escape(n.id)}"]`; change(() => { const x = find(page(), n.id).node; if (mine) leaveSet(x, b); else joinSet(x, b); }, mine ? `Took class ${b.class} off ${nameOf(n)}.` : `Gave ${nameOf(n)} class ${b.class}.`, at); } }),
         h('span', {}, nameOf(n), other && !mine ? h('small', {}, ` (in .${other.class})`) : ''));
       })),
+      d.id === 'oneChosen' ? h('label', { class: 'field' }, 'Starts with', h('select', { name: 'starts-chosen',
+        onchange: (e) => { const to = e.target.value; change(() => chooseAtStart(page(), same(b), to && find(page(), to).node), to ? `${nameOf(find(page(), to).node)} starts chosen.` : 'None starts chosen.', '[name=starts-chosen]'); } },
+        h('option', { value: '' }, 'None chosen'), ...members.map((n) => h('option', { value: n.id, selected: chosenAtStart(page(), b)[0] === n }, nameOf(n))))) : '',
       members.length < 2 ? h('p', { class: 'hint', 'data-note': 'one' }, `It needs another ${label} in the same class to do anything.`) : '',
       open.length > 1 ? h('p', { class: 'hint', 'data-note': 'open' }, `Only one can start open, so that’s the first: ${nameOf(open[0])}.`) : '',
-      h('p', { class: 'hint' }, d.help));
+      h('p', { class: 'hint' }, d.help),
+      d.id === 'oneChosen' ? h('p', { class: 'hint' }, 'To change its look, write CSS for ', h('code', {}, `button.${b.class}.chosen`), '.') : '');
   }
 }

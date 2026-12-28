@@ -21,12 +21,24 @@ The **Text** tab, beside Outline and Code, holds the whole site: its look, pages
 
 ## Behaviours (Layout and Everything)
 
-A behaviour is a ready-made ability you attach. The first is **Only one open**: opening one Show more closes the others.
+A behaviour is a ready-made ability you attach. There are two: **Only one open** for Show more, and **One chosen** for Action buttons.
+
+**Only one open:** opening one Show more closes the others.
 
 - Pick a Show more, then **Settings → Behaviours → + Only one open**. The ticks choose which Show mores share it.
 - It goes on a class, so anything you give that class later joins in. The browser does the work: each `<details>` gets the same `name`, and no JavaScript is added. Older browsers (Chrome before 120, Safari before 17.2 and Firefox before 130) can leave several open.
 - Only one in a set can start open. If more are set to, the first one does.
-- As text: `- class questions: behaviour OnlyOneOpen`, under `# Page`. To add another behaviour, start in `src/core/behaviours.js`.
+- As text: `- class questions: behaviour OnlyOneOpen`, under `# Page`.
+
+**One chosen:** the button people press stays marked, and the others are cleared, such as for topics or filters.
+
+- Pick an Action button, then **Settings → Behaviours → + One chosen**. The buttons beside it join in, and the ticks change that. **Starts with** picks one that's chosen when the page opens.
+- It goes on a class, `choices` unless you change it. The chosen button gets class `chosen` and `aria-pressed="true"`. Buttons are outlined, and the chosen one is filled in with a tick. Your own CSS can change that with `button.choices.chosen`.
+- It only marks the button. An event says what a choice does: one event for the whole class, with **Match class**, can show the parts that fit. An event can also choose a button, by adding class `chosen` to it.
+- An exported site gets `js/one-chosen.js`. Without JavaScript the buttons don't work, as with any Action button.
+- As text: `- class choices: behaviour OneChosen`, under `# Page`, and `@classes: choices chosen` on the one that starts chosen.
+
+To add another behaviour, start in `src/core/behaviours.js`.
 
 ## Your CSS (Layout and Everything)
 

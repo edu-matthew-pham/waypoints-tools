@@ -8,7 +8,7 @@
 // Opening a saved site leaves out what it doesn't know. Here that would lose part of what was asked for without a word, so
 // everything is checked first, and what was read is counted against what was made.
 import { COLOURS, STYLES } from './looks.js';
-import { BEHAVIOURS, BEHAVIOUR_LIST, behaviourNamed, membersOf } from './behaviours.js';
+import { BEHAVIOURS, BEHAVIOUR_LIST, CHOSEN, CHOSEN_TAKEN, behaviourNamed, chosenAtStart, membersOf } from './behaviours.js';
 import { TYPES, whyNot } from './types.js';
 import { PICTURES, uploadId, webPictureId } from './pictures.js';
 import { VERSION, CLASS_TOKEN, cantHold, fileFor, isShared, readProject, slug, uid, walk } from './tree.js';
@@ -264,6 +264,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       if (page.children.length || Object.hasOwn(page, 'customCss')) { wrong('Put a class’s behaviour after the page’s title, before its CSS and its parts.'); return 'bad'; }
       if (!CLASS_TOKEN.test(cls)) { wrong('Write one class name, without a dot or spaces, such as - class questions: behaviour OnlyOneOpen'); return 'bad'; }
       if (!found) { wrong(`There’s no behaviour called ${onClass[2]}.${meant(onClass[2], list) || ` ${list.length > 1 ? oneOf(list) : `Site Builder has ${list[0]}.`}`}`); return 'bad'; }
+      if (found.id === 'oneChosen' && cls === CHOSEN) { wrong(CHOSEN_TAKEN); return 'bad'; }
       if ((page.behaviours || []).some((b) => b.id === found.id && b.class === cls)) { wrong(`Class ${cls} already has ${found.name}.`); return 'bad'; }
       (page.behaviours ||= []).push({ id: found.id, class: cls }); behaviourLines.push({ page, line, text: full.trim(), b: page.behaviours.at(-1) });
       return true;
@@ -397,11 +398,13 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     const in_ = membersOf(project.pages[raw.pages.indexOf(p)], b), { label } = BEHAVIOURS[b.id], kind = TYPES[BEHAVIOURS[b.id].suits[0]].label;
     if (in_.length < 2) notes.push({ line, text: said, message: `${label} needs at least two ${kind} parts with @classes: ${b.class}, and this page has ${in_.length || 'none'}.` });
     else if (in_.filter((n) => n.props.open === 'yes').length > 1) notes.push({ line, text: said, message: `Only one ${kind} in class ${b.class} can start open, so it’s the first one.` });
+    else if (b.id === 'oneChosen' && chosenAtStart(project.pages[raw.pages.indexOf(p)], b).length > 1) notes.push({ line, text: said, message: `Only one ${kind} in class ${b.class} can start chosen, so it’s the first one.` });
   }
   if (cssReview.length) {
     const classes = new Map(project.pages.map(p => [p.id, new Set([...tagsIn(pageHtml(p, project, { preview: true }).lines.map(l => l.text).join('\n'))].flatMap(t => (t.attrs.class || '').split(/\s+/)))]));
     // A class the page's events add isn't on any part yet, so its rule is no mistake
     const later = new Set(eventRows.flatMap(({ rows }) => rows.flatMap(r => [...r.text.matchAll(/\bclass\s+([A-Za-z_][\w-]*)/g)].map(m => m[1]))));
+    if (behaviourLines.some(({ b }) => b.id === 'oneChosen')) later.add(CHOSEN);
     for (const item of cssReview.filter(i => !i.inline)) {
       const used = item.pageId ? classes.get(item.pageId) : new Set([...classes.values()].flatMap(set => [...set]));
       for (const rule of analyzeCss(item.source).rules) {
