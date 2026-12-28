@@ -70,7 +70,7 @@ export const codeBoxUi = ({ report }) => ({
       p.problem ? h('p', { class: 'cbx-problem' }, p.problem) : null,
       p.printed ? h('pre', { class: 'cbx-printed' }, p.printed) : null,
       p.results?.length ? h('p', { class: 'cbx-sum' }, p.passed === p.total ? `All ${p.total === 1 ? 'checks' : `${p.total} checks`} passed` : `${p.passed} of ${p.total} checks passed`) : null,
-      p.results?.length ? h('ul', { class: 'cbx-checks' }, p.results.map((c) => h('li', { class: c.ok ? 'ok' : 'no' }, h('span', { 'aria-hidden': 'true' }, c.ok ? '✓ ' : '✗ '), h('span', { class: 'sr-only' }, c.ok ? 'Passed: ' : 'Not yet: '), c.ok ? c.try : missed(c)))) : null,
+      p.results?.length ? h('ul', { class: 'cbx-checks' }, p.results.map((c, i) => h('li', { class: c.ok ? 'ok' : 'no' }, h('span', { 'aria-hidden': 'true' }, c.ok ? '✓ ' : '✗ '), h('span', { class: 'sr-only' }, c.ok ? 'Passed: ' : 'Not yet: '), c.ok ? c.try : c.slip && p.results.slice(0, i).some((x) => x.slip === c.slip && x.line === c.line) ? `${c.try} stopped there too.` : missed(c)))) : null,
       !p.problem && !p.printed && !p.results?.length ? h('p', { class: 'cbx-sum' }, 'It ran, and printed nothing.') : null,
     ].filter(Boolean)));
   },

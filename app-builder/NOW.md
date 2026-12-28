@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.50.0)
+## Live (App Builder 2.51.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -21,10 +21,11 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **A 3D viewer and seven more ready-made components** (2.47.0): all eleven parts in waypoints-components 0.11.0 are in Add an object → Ready-made. Not tested: Safari, Firefox, a real phone or iPad, a screen reader, a 3D file near the 10 MB limit.
 - **The outside world** (2.48.0): maps and location, reading aloud and speaking, opening a CSV or text file, data from websites, and the Fieldwork Log template. **Stop here for Matthew to try AI chat and this.**
 - **Code parts** (2.50.0): the maker writes one function in Python or JavaScript, and events run it and use its answer. The Code extension, `# Code OrderList` in event text, an editor with Try it, and the Café Stocktake template. First of four steps in `plans/code-plan.md`.
+- **Code box** (2.51.0): people using an app write and run code in it, checked against a table. Code Practice template. To try: Safari, Firefox, a phone and an iPad.
 
 ## Being built
 
-- **Code box:** people using the app write code, and the app checks it. Then web pages (HTML, CSS and JavaScript) in the same box.
+- **Web pages in the Code box:** HTML, CSS and JavaScript, with the page beside it. Last step of `plans/code-plan.md`.
 
 ## Not tested yet
 

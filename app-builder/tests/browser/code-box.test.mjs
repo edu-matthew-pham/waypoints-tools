@@ -30,7 +30,7 @@ test('Code Practice: a wrong answer, a slip, then a right one, and on to the nex
   await w('NextButton').click(); await w('PlaceText').getByText('Task 2 of 4').waitFor();
   assert.match(await code.inputValue(), /def greet/); assert.equal((await out.innerText()).trim(), '', 'the last task’s results have gone');
   await code.fill('x'); await box.getByRole('button', { name: 'Start again' }).click();
-  assert.match(await code.inputValue(), /def (greet|double)/);
+  await p.waitForFunction((el) => el.value.startsWith('def greet'), await code.elementHandle()); // this task's code, not the first one's
   assert.deepEqual(p.errors, []);
 });
 

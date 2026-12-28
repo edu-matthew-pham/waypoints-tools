@@ -144,6 +144,7 @@ test('the Code Practice template: a pass opens Next, the checks follow the task,
   rt.boxDone(inst.id, asks[0].checks, { ok: true, value: asks[0].checks.map(() => ({ ok: true })) }); assert.equal(text('SaidText'), 'That’s right.');
   rt.fire('clicked', { object: 'NextButton', instance: rt.instancesOf('NextButton')[0] });
   assert.equal(text('PlaceText'), 'Task 2 of 4'); assert.match(inst.props.text, /^def greet/); assert.equal(inst.props.ran, false);
+  rt.userChange(inst.id, 'x'); rt.userChange(inst.id, { again: true }); assert.match(inst.props.text, /^def greet/, 'Start again is this task, not the first');
   rt.userChange(inst.id, { run: true }); assert.match(asks[1].checks[0].try, /^greet/); assert.equal(asks[1].checks.length, 2);
   const tried = tryApp(p); assert.deepEqual(tried.problems ?? [], []);
 });

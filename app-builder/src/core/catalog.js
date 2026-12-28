@@ -396,7 +396,7 @@ export const ACTIONS = {
   setText: {
     category: 'Object', label: 'Set {target} text to {value}', text: '{target}.text = {value}',
     params: [obj(), expr()],
-    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c))); if (inst.kind === 'codebox') rt.clearBox(inst); }),
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c))); if (inst.kind === 'codebox') { inst.props.starter = inst.props.text; rt.clearBox(inst); } }),
   },
   setImage: {
     category: 'Object', label: 'Set {target} picture to {image}', text: '{target}.picture = {image}',
