@@ -92,6 +92,20 @@ const EVENTS = {
         'These events don’t stop at the edge of the grid.'],
     };
   },
+  flips({ o, name }) {
+    const [front, back, flipped] = ['front', 'back', 'flipped'].map(name);
+    return {
+      vars: [[front, ''], [back, ''], [flipped, false]],
+      text: listed([
+        '## Screen starts', `- ${o}.${front} = ${o}.text`, '',
+        `## ${o} clicked`,
+        `### ${o}.${flipped} == false`, `- ${o}.text = ${o}.${back}`, `- ${o}.${flipped} = true`,
+        '### Else', `- ${o}.text = ${o}.${front}`, `- ${o}.${flipped} = false`,
+      ]),
+      notes: [`Type each copy’s ${back} under “Each copy remembers…”. The first event fills in ${front}.`,
+        'The behaviour also draws it turning, and a screen reader says the new side.'],
+    };
+  },
 };
 
 export function eventsFor(project, screen, obj, b) {

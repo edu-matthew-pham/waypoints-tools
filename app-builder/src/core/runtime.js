@@ -13,7 +13,7 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { isContainerKind, storedProp, tabNames } from './components.js';
-import { BEHAVIOURS, behaviourOf, startValues } from './behaviours.js';
+import { BEHAVIOURS, behaviourOf, copyValues, startValues } from './behaviours.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
@@ -122,7 +122,7 @@ export class Runtime extends EventRuntime {
     super.changed(name);
   }
   // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
-  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen'); }
+  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen') && !this.ruleOf(occ.instance, 'flips'); }
   // inside Tabs, only the open tab's objects are shown
   shownIn(p, cur) {
     if (p.kind !== 'tabs') return true;
@@ -223,6 +223,7 @@ export class Runtime extends EventRuntime {
   }
   // a copy as its screen opens
   #begin(props, b, od, d) {
+    for (const { key } of copyValues({ behaviours: [b] })) if (key in d) props[key] = d[key];
     if (b.id === 'countsDown' && b.show) props.text = String(b.from);
     if (b.id === 'oneChosen' && b.firstChosen && od.instances[0] === d) {
       const objects = this.screen.objects, mates = objects.filter((o) => behaviourOf(o, 'oneChosen')?.among === b.among);
@@ -286,6 +287,17 @@ export class Runtime extends EventRuntime {
     if (on) for (const i of others) if (this.behaviourValue(i, 'oneChosen', 'chosen')) this.setProp(i, 'OneChosen.chosen', false);
     this.setProp(inst, 'OneChosen.chosen', on);
   }
+
+  // Flips: its text is always the front. What's drawn is sideShown
+  flip(inst, over = !this.behaviourValue(inst, 'flips', 'flipped')) {
+    if (!this.ruleOf(inst, 'flips')) throw new ExprError(`${inst.object} doesn't have the Flips behaviour. Add it in the Design tab.`);
+    this.setProp(inst, 'Flips.flipped', over);
+  }
+  setBack(inst, words) {
+    if (!this.ruleOf(inst, 'flips')) throw new ExprError(`${inst.object} doesn't have the Flips behaviour. Add it in the Design tab.`);
+    this.setProp(inst, 'Flips.back', words);
+  }
+  sideShown(inst) { return this.behaviourValue(inst, 'flips', 'flipped') ? this.behaviourValue(inst, 'flips', 'back') : inst.props.text; }
 
   // Moves with keys: as far as its speed takes it in this time. Two keys at once go diagonally, at the same speed
   movers() { return this.having('movesWithKeys').filter((i) => this.working(i, 'movesWithKeys') && this.isEffectivelyVisible(i)); }
@@ -502,6 +514,7 @@ export class Runtime extends EventRuntime {
     if (this.isOff(id)) return;
     const inst = this.byId.get(id);
     if (inst && this.working(inst, 'oneChosen')) this.choose(inst); // first, so its clicked event sees the new choice
+    if (inst && this.working(inst, 'flips')) this.flip(inst);
     super.click(id);
   }
   press(id) { if (!this.isOff(id)) super.press(id); }

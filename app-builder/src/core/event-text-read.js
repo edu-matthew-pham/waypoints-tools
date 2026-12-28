@@ -24,7 +24,7 @@
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, KEYS, objectFits } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
-import { BEHAVIOURS, readBehaviour } from './behaviours.js';
+import { BEHAVIOURS, copyKey, copyValues, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
@@ -545,6 +545,12 @@ function readProps(o, inst, parts, l, res) {
   for (const raw of parts) {
     const part = raw.trim();
     if (!part) continue;
+    const mine = part.match(/^([A-Za-z]+\.[A-Za-z]+)\s*:\s*(.*)$/); // a copy's own value for a behaviour: Flips.back: "Chat"
+    if (mine) {
+      const k = copyKey(mine[1]);
+      if (k) { inst[k] = unquote(mine[2].trim()); (res.ofCopy ||= []).push({ o, k, l }); } else err(`${KIND_NAME[o.kind]} has no property called "${mine[1]}"`);
+      continue;
+    }
     const m = part.match(/^([A-Za-z][\w -]*?)\s*:\s*(.*)$/);
     if (!m) { err(`I can't read "${part}". Write each property as name: value`); continue; }
     const key = m[1].toLowerCase(), val = m[2].trim();
@@ -653,6 +659,9 @@ function readObjects(project, screen, lines, res) {
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
     if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
+  }
+  for (const { o, k, l } of (res.ofCopy || []).splice(0)) {
+    if (!copyValues(o).some((v) => v.key === k)) res.errors.push({ line: l.n, text: l.text, message: `${o.name} needs the ${k.split('.')[0]} behaviour before it can have ${k}. Write "- behaviour ${k.split('.')[0]}" under it.` });
   }
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
   for (const { name, setting: { takes, missing }, l } of aimed) {

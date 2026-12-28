@@ -34,7 +34,7 @@
 // Add object places it (core/project.js).
 //
 // No DOM in here.
-import { behaviourText } from './behaviours.js';
+import { behaviourText, copyKey, copyValues } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
@@ -193,6 +193,7 @@ function instanceWords(o, inst, lead, screen) {
   const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
+  for (const { key } of copyValues(o)) if (inst[key]) parts.push(`${key}: ${q(inst[key])}`);
   const parentHit = findParent(screen, inst.parent);
   const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
@@ -202,7 +203,7 @@ function instanceWords(o, inst, lead, screen) {
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
   for (const [k, v] of Object.entries(inst)) {
-    if (SKIP.has(k)) continue;
+    if (SKIP.has(k) || copyKey(k)) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
     const w = propWords(o.kind, k, v);
     if (w) parts.push(w);

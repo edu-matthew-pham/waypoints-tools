@@ -241,7 +241,8 @@ export class Stage {
       const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
       n.wrap.classList.toggle('option', !!it.option); // it has One chosen
-      n.wrap.classList.toggle('tinted', !!it.option && !!p.color); // and a colour of its own
+      n.wrap.classList.toggle('flips', it.flipped !== undefined); // it has Flips
+      n.wrap.classList.toggle('tinted', (!!it.option || it.flipped !== undefined) && !!p.color); // either, and a colour of its own
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;

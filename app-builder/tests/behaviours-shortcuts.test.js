@@ -1,4 +1,4 @@
-// The behaviours that are shortcuts for events (core/behaviours.js): Counts down, One chosen, Moves with keys and Stays
+// The behaviours that are shortcuts for events (core/behaviours.js): Counts down, One chosen, Flips, Moves with keys and Stays
 // inside, while an app runs and as text, and Show the events (core/behaviour-events.js), which opens each one up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { readEventText, readSheetEventText } from '../src/core/event-text-read.j
 import { newFunction } from '../src/core/functions.js';
 import { renameGroup, renameObject } from '../src/core/rename.js';
 import { Runtime } from '../src/core/runtime.js';
+import { checkProject } from '../src/core/project.js';
 import { tryApp } from '../src/core/try-app.js';
 import { usesKeys, objectsUseKeys } from '../src/core/catalog.js';
 import { parseTests, runTest } from '../src/edu/behaviour-tests.js';
@@ -249,6 +250,52 @@ test('Snaps to grid: events read the square, and the planner names it', () => {
   assert.deepEqual(rt.errors, []);
 });
 
+// ---------- Flips ----------
+const CARDS = '- Card: button "Cat"; Flips.back: "Chat"\n  - behaviour Flips\n  - copy "Dog"; Flips.back: "Chien"\n  - copy "Owl"\n- Go: button "Go"';
+const sides = (rt) => rt.instancesOf('Card').map((i) => rt.sideShown(i));
+
+test('Flips: a tap turns one card over before its clicked event, and its text stays the front', () => {
+  const rt = run(app(CARDS, '## Card clicked\n- log = "{log}{Card.text}={Card.Flips.back} {Card.Flips.flipped}, "')), [cat, dog, owl] = rt.instancesOf('Card');
+  assert.deepEqual(sides(rt), ['Cat', 'Dog', 'Owl']);
+  rt.click(dog.id); assert.deepEqual(sides(rt), ['Cat', 'Chien', 'Owl']);
+  rt.click(owl.id); assert.deepEqual(sides(rt), ['Cat', 'Chien', '']);
+  rt.click(dog.id); assert.deepEqual([sides(rt), cat.props.text, dog.props.text], [['Cat', 'Dog', ''], 'Cat', 'Dog']);
+  assert.equal(rt.globals.get('log'), 'Dog=Chien true, Owl= true, Dog=Chien false, ');
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Flips: events read it, set it and switch it off, and a copy an event makes has its own back', () => {
+  const press = (events) => { const rt = run(app(CARDS, `## Go clicked\n${events}`)), cards = rt.instancesOf('Card'); rt.click(cards[0].id); rt.click(rt.instancesOf('Go')[0].id); return { rt, cards, seen: sides(rt) }; };
+  assert.deepEqual(press('- Card.Flips.flipped = true').seen, ['Chat', 'Chien', '']);
+  assert.deepEqual(press('- Card.Flips.flipped = false').seen, ['Cat', 'Dog', 'Owl']);
+  assert.deepEqual(press('### Card.Flips.flipped == true\n- Card.Flips.back = "un {Card.Flips.back}"').rt.instancesOf('Card').map((i) => i.props['Flips.back'] ?? ''), ['un Chat', 'Chien', '']);
+  assert.deepEqual(press('### Card.Flips.flipped == false\n- Card.text = "?"').seen, ['Chat', '?', '?']);
+  const off = press('- Card.Flips.enabled = false'); off.rt.click(off.cards[0].id); off.rt.click(off.cards[1].id); assert.deepEqual(sides(off.rt), ['Chat', 'Dog', 'Owl']);
+  const more = press('- Create Card at 10, 10\n- Card.text = "Cow"\n- Card.Flips.back = "Vache"'), cow = more.rt.instancesOf('Card')[3];
+  assert.equal(more.rt.sideShown(cow), 'Cow'); more.rt.click(cow.id); assert.equal(more.rt.sideShown(cow), 'Vache');
+  assert.deepEqual([off, more].flatMap((x) => x.rt.errors), []);
+});
+
+test('Flips: each back is on its copy’s line, and only where the behaviour is', () => {
+  const p = app(CARDS); assert.match(eventText(p), /- copy "Dog"; Flips\.back: "Chien"; x:/);
+  assert.equal(eventText(read(eventText(p))), eventText(p));
+  assert.match(errorsIn('- Card: button "Cat"; Flips.back: "Chat"')[0], /^Card needs the Flips behaviour before it can have Flips\.back\. Write "- behaviour Flips" under it\./);
+  assert.match(errorsIn('- Card: button "Cat"; Flips.front: "Chat"\n  - behaviour Flips')[0], /has no property called "Flips\.front"/);
+  assert.match(errorsIn('- Card: slider\n  - behaviour Flips')[0], /can’t have Flips|can't have Flips/);
+  const q = structuredClone(p), [o] = q.screens[0].objects;
+  delete o.behaviours; assert.ok(!('Flips.back' in checkProject(q).screens[0].objects[0].instances[0])); // from a file: no behaviour, no back
+});
+
+test('Flips: works with One chosen on the same object, and the flashcards app runs', () => {
+  const both = run(app(CARDS.replace('- behaviour Flips', '- behaviour Flips\n  - behaviour OneChosen'))), [cat, dog] = both.instancesOf('Card');
+  both.click(cat.id); both.click(dog.id);
+  assert.deepEqual([sides(both), both.behaviourValue(cat, 'oneChosen', 'chosen'), both.behaviourValue(dog, 'oneChosen', 'chosen')], [['Chat', 'Chien', 'Owl'], false, true]);
+  const rt = run(read(readFileSync(new URL('fixtures/behaviours-flashcards.md', import.meta.url), 'utf8'))), says = () => rt.instancesOf('Says')[0].props.text;
+  rt.click(rt.instancesOf('Card')[1].id); assert.equal(says(), 'le chien means the dog.');
+  rt.click(rt.instancesOf('Card')[1].id); assert.equal(says(), 'What does le chien mean?');
+  assert.deepEqual([...both.errors, ...rt.errors], []);
+});
+
 // ---------- Show the events ----------
 // the app with a behaviour taken off and its events put in, to compare them
 const swapped = (p, id) => {
@@ -311,6 +358,15 @@ test('the events do the same job: Snaps to grid', () => {
   for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowUp']) { keys.key(key, true); keys.tick(); keys.key(key, false); }
   assert.deepEqual(at(k), [160, 115]);
   assert.deepEqual([...rt.errors, ...keys.errors], []);
+});
+
+test('the events do the same job: Flips', () => {
+  const p = swapped(app(CARDS), 'flips');
+  p.screens[0].objects[0].instances.forEach((i, n) => { i.vars.back = ['Chat', 'Chien', ''][n]; });
+  const rt = run(p), cards = rt.instancesOf('Card'), seen = () => cards.map((i) => i.props.text);
+  rt.click(cards[1].id); assert.deepEqual(seen(), ['Cat', 'Chien', 'Owl']);
+  rt.click(cards[0].id); rt.click(cards[1].id); assert.deepEqual(seen(), ['Chat', 'Dog', 'Owl']);
+  assert.deepEqual(rt.errors, []);
 });
 
 test('the events never take a name that’s in use', () => {

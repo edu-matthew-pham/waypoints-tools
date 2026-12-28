@@ -14,6 +14,8 @@
 //              when(b): is this setting any use, with the others as they are?
 //   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
 //              Every behaviour has enabled: false turns it off for one copy, and leaves it attached
+//   ofCopy     values each copy has its own of, typed in Design: [{ name, label }]. Kept on the copy as inst['Flips.back'], in words.
+//              In event text they're on the copy's own line: copy "Cat"; Flips.back: "Chat"
 //   starts(b)  what those values are when the app opens (enabled is true if it isn't said)
 //   uses(b)    may this copy of it need the keyboard? (the player then says so)
 //   blocks     the conditions and actions it adds (catalog.js); reads: the names formulas can read with it
@@ -115,10 +117,26 @@ export const BEHAVIOURS = {
     help: 'Add Draggable, Moves with keys or both. A drop lands on the nearest square, and one press of a key moves one square. Select it to see the squares here.',
     forAi: 'It only decides where the object lands, so add Draggable, MovesWithKeys or both to move it. The squares start at the top left of within, and an object smaller than a square sits in its middle. `Card.SnapsToGrid.column` and `Card.SnapsToGrid.row` say which square it is on: the first is 0, and both are -1 when it is off the grid. So a list can name them: `Days[Card.SnapsToGrid.row]`. Check `Card.SnapsToGrid.column >= 0` first.',
   },
+  flips: {
+    id: 'flips', name: 'Flips', title: 'Flips', hint: 'Tap it to turn it over, like a flashcard.',
+    suits: ['button', 'text'],
+    settings: [],
+    gives: ['enabled', 'flipped', 'back'],
+    ofCopy: [{ name: 'back', label: 'Words on the back' }],
+    starts: () => ({ flipped: false, back: '' }),
+    blocks: { cond: ['isFlipped'], act: ['setFlipped', 'setBack', 'setFlips'] },
+    reads: [],
+    help: 'Its text is the front. Each copy has its own front and back. With a keyboard: Tab to it, then Enter.',
+    forAi: 'Write each copy’s back on its own line: `copy "Cat"; Flips.back: "Chat"; x: 24; y: 200`. It turns itself over when tapped, so don’t also write a clicked event for that. `Card.text` is always the front, and `Card.Flips.back` the back, whichever is showing. For one card that shows many, set both and turn it to the front: `Card.Flips.flipped = false`, `Card.text = Words[n].front`, `Card.Flips.back = Words[n].back`. It has turned before its clicked event runs.',
+  },
 };
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 
 export const behaviourOf = (obj, id) => (obj?.behaviours || []).find((b) => b.id === id) || null;
+// what each copy types in for its own: [{ name, label, key: 'Flips.back' }]
+export const copyValues = (obj) => (obj?.behaviours || []).flatMap((b) => (BEHAVIOURS[b.id]?.ofCopy || []).map((v) => ({ ...v, key: `${BEHAVIOURS[b.id].name}.${v.name}` })));
+const COPY_KEYS = BEHAVIOUR_LIST.flatMap((b) => (b.ofCopy || []).map((v) => `${b.name}.${v.name}`));
+export const copyKey = (word) => COPY_KEYS.find((k) => k.toLowerCase() === word.toLowerCase());
 export const behavioursFor = (kind) => BEHAVIOUR_LIST.filter((b) => b.suits.includes(kind));
 // the names an object's behaviours put after its own (Card.Draggable), and what each has after that: { Draggable: ['enabled'] }
 export const behaviourNames = (obj) => (obj?.behaviours || []).map((b) => BEHAVIOURS[b.id]?.name).filter(Boolean);
@@ -133,6 +151,11 @@ export const newBehaviour = (id) => ({ id, ...Object.fromEntries(BEHAVIOURS[id].
 
 // A project from a file or a link: each behaviour once, with every setting it has and nothing else
 export function cleanBehaviours(obj) {
+  cleanList(obj);
+  const own = copyValues(obj).map((v) => v.key);
+  for (const i of obj.instances || []) for (const k of COPY_KEYS) if (k in i && (!own.includes(k) || typeof i[k] !== 'string')) delete i[k];
+}
+function cleanList(obj) {
   if (obj.behaviours === undefined) return;
   const out = [];
   for (const b of Array.isArray(obj.behaviours) ? obj.behaviours : []) {

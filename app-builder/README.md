@@ -299,6 +299,7 @@ Events can already do these, so they save writing them. **Show the events** open
 | **Moves with keys** (`MovesWithKeys`) | Box, Image, Text, Button, Container | `keys`, `directions`, `speed` (pixels a second), `showArrows` | |
 | **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
 | **Snaps to grid** (`SnapsToGrid`, 2.22.0) | Box, Image, Text, Button, Container | `within` (the screen, or an object), `width` and `height` (of each square) | `Task.SnapsToGrid.column` and `.row`, to read |
+| **Flips** (`Flips`, 2.32.0) | Button, Text | None. Each copy has its own words for the back | `Card.Flips.flipped`, to check or set, and `Card.Flips.back`, to read or set |
 
 - **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
 - **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
@@ -306,6 +307,7 @@ Events can already do these, so they save writing them. **Show the events** open
 - **Moves with keys** shows arrows to press, over the bottom left of the app, on a computer as well as a phone. The keys and the arrows work together, and a key lights up its arrow. They're laid out as on a game controller, and a thumb can slide from one to the next. They press the real keys, so your own key events hear them too.
 - **Stays inside** works however the object moves: keys, dragging or events. A row or column places its own things, so neither of these moves them.
 - **Snaps to grid** decides where something lands, and Draggable or Moves with keys does the moving. A drop goes to the nearest square, and a key press moves one square, then keeps going while it's held. Columns and rows count from 0, and are -1 off the grid, so `Days[Task.SnapsToGrid.row]` can name the place. Something dropped off the grid stays where it was dropped. More than one thing can be on a square. In Design, selecting the object draws the squares.
+- **Flips** turns a card over when it's tapped, before its `clicked` event runs. Its text is always the front, whichever side is showing, so `Card.text` and `Card.Flips.back` are the pair. In Design, select a copy and type its back. In event text, the back is on the copy's own line: `- copy "le chien"; Flips.back: "the dog"; x: 24; y: 244`. For one card that shows many words, set the front, the back and `Card.Flips.flipped = false`. With Draggable, a tap turns it over and picks it up.
 - **Show the events** shows events that do the same job, to read or copy. The behaviour stays. Draggable has no such button, as tapping and the keyboard can't be done with events.
 
 **In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
@@ -954,6 +956,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.32.0 (28 Dec 2026):** **Flips**, a behaviour for things with two sides, such as flashcards. Each copy has its own back. See *Behaviours* above. New blocks: `Card.Flips.flipped == true`, `Card.Flips.flipped = false`, `Card.Flips.back = "Paris"` and `Card.Flips.enabled = false`. Apps made before this don't change.
 
 **2.30.0 (28 Dec 2026):** a new template, **Reading Log (Pretend Users)** (`src/templates/pretend-users.js`), for showing how an app with several users works without accounts or real data. You choose who you are from a table of made-up people. Each row in `readingLog` has an `owner`, `Filter LogTable by "owner" == currentUser` shows your own, and a condition stops you changing someone else's. The app says it isn't a real sign-in. Everything stays in that browser.
 

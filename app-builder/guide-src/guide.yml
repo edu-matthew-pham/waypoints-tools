@@ -170,6 +170,12 @@ sections:
         what: Lets an object that has the StaysInside behaviour go past the edges (false), or keeps it in again (true).
       - type: setSnapsToGrid
         what: Lets an object that has the SnapsToGrid behaviour land anywhere (false), or on the squares again (true).
+      - type: setFlipped
+        what: Turns an object with the Flips behaviour to its back (true), or to its front again (false), such as before the next card.
+      - type: setBack
+        what: Changes the words on the back of an object with the Flips behaviour. Set its text to change the front.
+      - type: setFlips
+        what: Stops people turning a card over (false), or lets them again (true). It stays on the side it’s showing.
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
@@ -220,6 +226,8 @@ sections:
         what: Checks whether a toggle is switched on.
       - type: isChosen
         what: Checks which one is chosen, on an object with the OneChosen behaviour. The actions under it use only that one.
+      - type: isFlipped
+        what: Checks which ones are showing the back, on an object with the Flips behaviour. The actions under it use only those.
       - type: notCheck
         what: 'not in front of a condition turns it round, so the event runs when the condition isn''t true. In blocks, tick Not on the condition.'
         watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: minutes < 30.'

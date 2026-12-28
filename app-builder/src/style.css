@@ -111,6 +111,14 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.option.chosen::after { background: var(--opt-mark); color: var(--opt); box-shadow: none; }
 .w.option.chosen:not(.wide)::after { top: -8px; right: -8px; } /* on the corner, clear of the words */
 .w.option.chosen.wide::after { top: 50%; right: 14px; margin-top: -10px; }
+/* Flips: a card, with a mark in the corner that says it turns. The back is tinted, with a line round it */
+.stage .w.flips { cursor: pointer; }
+.stage .w.w-button.flips > button { background: var(--opt); color: var(--opt-ink); border: 2px solid var(--opt-line); box-shadow: 0 2px 6px rgba(20, 30, 60, .14); }
+.stage .w.w-button.flips.flipped > button { background: var(--opt-on); border-color: var(--opt-mark); }
+.stage .w.w-button.flips.tinted.flipped > button, .w.w-text.flips.flipped > .t { box-shadow: inset 0 0 0 2px currentColor; }
+.w-button.flips > button, .w-text.flips > .t { position: relative; }
+.w-button.flips > button::after, .w-text.flips > .t::after { content: '↻' / ''; position: absolute; right: 8px; bottom: 5px; font: 700 15px/1 system-ui, sans-serif; opacity: .7; }
+.w-button.flips.option > button::after, .w-text.flips.option > .t::after { right: auto; left: 8px; } /* the tick is on the right */
 .snap-lines { position: absolute; z-index: 15; pointer-events: none; border: solid rgba(53, 99, 233, .55); border-width: 0 1px 1px 0; background-image: linear-gradient(to right, rgba(53, 99, 233, .55) 1px, transparent 1px), linear-gradient(to bottom, rgba(53, 99, 233, .55) 1px, transparent 1px); }
 .snap-lines[hidden] { display: none; }
 .screen-arrows { position: sticky; bottom: 0; height: 0; z-index: 30; }
