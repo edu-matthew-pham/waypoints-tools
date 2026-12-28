@@ -361,8 +361,8 @@ const swapped = (p, id) => {
 
 test('every shortcut opens up, and the ones that are more than their events don’t', () => {
   for (const b of BEHAVIOUR_LIST) {
-    const p = app(`- A: ${{ text: 'text', shape: 'box', input: 'text input', button: 'button' }[['text', 'shape', 'input', 'button'].find((k) => b.suits.includes(k))]}\n  - behaviour ${b.name}`), s = p.screens[0];
-    assert.equal(!!eventsFor(p, s, s.objects[0], s.objects[0].behaviours[0]), !['draggable', 'mustBeFilledIn', 'checksForm'].includes(b.id), b.id);
+    const p = app(`- A: ${{ text: 'text', shape: 'box', input: 'text input', button: 'button', list: 'list' }[['text', 'shape', 'input', 'button', 'list'].find((k) => b.suits.includes(k))]}\n  - behaviour ${b.name}`), s = p.screens[0];
+    assert.equal(!!eventsFor(p, s, s.objects[0], s.objects[0].behaviours[0]), !['draggable', 'reorders', 'mustBeFilledIn', 'checksForm'].includes(b.id), b.id);
   }
 });
 

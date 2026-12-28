@@ -106,6 +106,8 @@ sections:
       - type: onCountedDown
         what: Runs once when an object with the CountsDown behaviour gets to 0.
         watch: It runs again if you set its seconds remaining and it counts down again.
+      - type: onReordered
+        what: Runs after someone drags a row of something with the Reorders behaviour to a new place.
       - type: onToggled
         what: Runs when a toggle is switched, on or off.
       - type: onSlid
@@ -182,6 +184,8 @@ sections:
         what: Ticks these options in a Tick list and clears the rest. An empty list, [], clears them all, such as after a form is sent.
       - type: setMustBeFilledIn
         what: Lets something with the MustBeFilledIn behaviour be left empty (false), or makes it needed again (true), such as when another answer changes what you ask.
+      - type: setReorders
+        what: Stops people putting the rows of something with the Reorders behaviour in a new order (false), or lets them again (true).
       - type: setChecksForm
         what: Lets a button with the ChecksForm behaviour go on without checking the boxes (false), or checks them again (true).
       - type: setSlider

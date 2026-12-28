@@ -104,6 +104,11 @@ export const CONDITIONS = {
     params: [obj({ kinds: BEHAVIOURS.countsDown.suits, behaviour: 'countsDown' })],
     help: 'Runs once when its CountsDown behaviour reaches 0. Set its seconds remaining to count again.',
   },
+  onReordered: {
+    category: 'Object', label: '{target} is put in a new order', text: '{target} reordered', trigger: 'reordered', object: 'target',
+    params: [obj({ kinds: BEHAVIOURS.reorders.suits, behaviour: 'reorders' })],
+    help: 'Runs after someone moves a row, once the list or table is in its new order.',
+  },
   isChosen: {
     category: 'Object', label: '{target} is {state}', text: '{target}.OneChosen.chosen == {state}',
     params: [obj({ kinds: BEHAVIOURS.oneChosen.suits, behaviour: 'oneChosen' }), CHOSEN],
@@ -646,6 +651,7 @@ export const ACTIONS = {
   },
   setFlips: switchFor('flips', 'flipping {target}', 'it stays on the side it’s showing.'),
   setMustBeFilledIn: switchFor('mustBeFilledIn', 'needing {target}', 'it can be left empty.'),
+  setReorders: switchFor('reorders', 'reordering {target}', 'the rows stay in the order they’re in.'),
   setChecksForm: switchFor('checksForm', 'checking {target}’s form', 'the boxes aren’t checked, and its form always passes.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',

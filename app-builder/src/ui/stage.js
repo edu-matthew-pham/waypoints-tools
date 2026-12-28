@@ -9,6 +9,7 @@ import { DEVICES } from '../core/project.js';
 import { insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { wireDrag } from './stage-drag.js';
+import { wireReorder } from './stage-reorder.js';
 import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
 
@@ -146,6 +147,7 @@ export class Stage {
     } else {
       this.drags = wireDrag(this, spoken); // first, so a tap that drops something isn't also a click
       this.extras = wireBehaviours(this, spoken);
+      this.grips = wireReorder(this);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -338,6 +340,7 @@ export class Stage {
     }
     this.drags?.drawn();
     this.extras?.drawn();
+    this.grips?.drawn();
     this.#applySelection();
   }
 

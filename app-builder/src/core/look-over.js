@@ -4,9 +4,20 @@
 import { CONDITIONS } from './catalog.js';
 import { tooSmall } from './layout.js';
 import { cardProblems } from './cards.js';
+import { behaviourOf } from './behaviours.js';
+import { isOnline } from './online-source.js';
 import { exprScopeFor } from './project.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...fixedOrder(project)]; }
+
+// Reorders on something that has no order of its own to change
+function fixedOrder(project) {
+  return project.screens.flatMap((s) => (s.objects || []).filter((o) => behaviourOf(o, 'reorders')).flatMap((o) => {
+    const v = project.variables.find((x) => x.name === o.instances[0]?.source);
+    const message = !v ? `${o.name} can be reordered, but doesn't show a list or table yet. Add shows: and its name.` : isOnline(v) ? `${o.name} can't be reordered, as the order of ${v.name} comes from where its rows are kept. Sort it by a column instead.` : '';
+    return message ? [{ objectId: `${s.id}\0${o.name}`, message }] : [];
+  }));
+}
 
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
 function onCards(project) {
