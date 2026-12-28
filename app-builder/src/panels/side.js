@@ -9,7 +9,7 @@ import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
 import { openMenu } from '../ui/menu.js';
 import { openObjectPicker } from '../ui/object-picker.js';
-import { addPicked, isReadyMade, titleOf } from '../core/ready-made.js';
+import { addPicked, isReadyMade, settingsUsing, titleOf } from '../core/ready-made.js';
 import { renameInput } from '../ui/rename-input.js';
 import { renameScreen, renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
 import { newFunction, functionUsers, paramNames, functionsOf } from '../core/functions.js';
@@ -297,10 +297,11 @@ export function renderSide(el) {
     ...((S.project.pages || []).length ? [
       h('h3', {}, 'Web pages (whole app)'),
       h('div', { class: 'pic-list' }, S.project.pages.map((a) => h('div', { class: 'var pic-row', 'data-ab': 'page:' + a.name },
-        h('span', { class: 'snd-ico', 'aria-hidden': 'true' }, isReadyMade(a) ? '🧩' : '🌐'), h('span', { class: 'vname' }, a.name),
+        h('span', { class: 'snd-ico', 'aria-hidden': 'true' }, isReadyMade(a) ? '🧩' : a.kind === 'model' ? '🧊' : '🌐'), h('span', { class: 'vname' }, a.name),
         h('span', { class: 'muted start-count' }, isReadyMade(a) ? titleOf(a) : `${Math.round(uploadSize(a) / 1024)} KB`),
-        h('button', { class: 'icon danger', title: isReadyMade(a) ? 'Delete these settings' : 'Delete web page', onclick: () => {
+        h('button', { class: 'icon danger', title: isReadyMade(a) ? 'Delete these settings' : a.kind === 'model' ? 'Delete 3D file' : 'Delete web page', onclick: () => {
           const users = S.project.screens.flatMap((sc) => sc.objects.filter((o) => o.instances.some((i) => i.page === a.name)).map((o) => o.name));
+          if (a.kind === 'model') users.push(...partUsers('model', a.name));
           if (users.length) { hooks.notify(`${a.name} is still used by ${users.join(', ')}. Change those first.`); return; }
           S.project.pages = S.project.pages.filter((x) => x !== a);
           if (!S.project.pages.length) delete S.project.pages;
@@ -383,8 +384,13 @@ function eachEventWhere(cb) {
 }
 
 // objects and events that use a picture (so it isn't deleted out from under them)
+// objects whose ready-made settings name a picture or 3D file
+function partUsers(type, name) {
+  const pages = settingsUsing(S.project, type, name);
+  return S.project.screens.flatMap((sc) => sc.objects.filter((o) => o.instances.some((i) => pages.includes(i.page))).map((o) => o.name));
+}
 function pictureUsers(name) {
-  const out = new Set();
+  const out = new Set(partUsers('picture', name));
   for (const sc of S.project.screens) {
     for (const o of sc.objects) if (o.instances.some((i) => i.image === name)) out.add(o.name);
   }

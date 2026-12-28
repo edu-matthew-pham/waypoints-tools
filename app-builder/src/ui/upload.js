@@ -11,6 +11,7 @@ const mbText = (n) => `${Math.round(n / 1e6)} MB`;
 const PICTURE_CAP = [5_000_000, 1_000_000];
 const SOUND_CAP = [5_000_000, 1_000_000];
 const cap = async ([big, small]) => ((await available()) ? big : small);
+const MODEL_CAP = [10_000_000, 1_000_000];
 const dataBytes = (url) => Math.round((url.length - url.indexOf(',') - 1) * 0.75);
 
 export function pickPicture(onReady, notify) {
@@ -81,6 +82,24 @@ export function pickPage(onReady, notify) {
       onReady({ fileName: file.name, html: await file.text() });
     } catch {
       notify('Could not read that page.');
+    }
+  });
+  input.click();
+}
+
+// Pick a 3D file (.glb) for the 3D viewer. The viewer says so itself when it can't open one.
+export function pickModel(onReady, notify) {
+  const input = h('input', { type: 'file', accept: '.glb,model/gltf-binary' });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      const max = await cap(MODEL_CAP);
+      if (file.size > max) { notify(`That 3D file is too big (keep it under about ${mbText(max)}).`); return; }
+      if (await file.slice(0, 4).text() !== 'glTF') { notify('Use a .glb file. Most 3D programs can export one.'); return; }
+      onReady({ fileName: file.name, data: await readAsDataUrl(new Blob([file], { type: 'model/gltf-binary' })) });
+    } catch {
+      notify('Could not read that 3D file.');
     }
   });
   input.click();

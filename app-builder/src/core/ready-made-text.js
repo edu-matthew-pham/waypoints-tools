@@ -65,16 +65,17 @@ export function settingWords(project, screen, o, inst, made) {
   }
   return { parts, rows };
 }
-function rowWords(s, row) {
+// every: quiet ones too, to show an AI all there is
+function rowWords(s, row, every = false) {
   const [first, ...rest] = s.fields;
-  return [`${s.itemLabel} ${value(row[first.name])}`, ...rest.map((f) => `${words(f.label)}: ${value(row[f.name])}`)].join('; ');
+  return [`${s.itemLabel} ${value(row[first.name])}`, ...rest.filter((f) => every || !(f.quiet && row[f.name] === f.default)).map((f) => `${words(f.label)}: ${value(row[f.name])}`)].join('; ');
 }
 
 // ---- reading ----
 
 // The component an object's line starts with, or null
-export const partNamed = (lead) => READY_MADE.find((c) => words(c.title) === lead.trim().toLowerCase()) ?? null;
-export const PART_WORDS = READY_MADE.map((c) => words(c.title));
+export const partNamed = (lead) => READY_MADE.find((c) => c.title.toLowerCase() === lead.trim().toLowerCase()) ?? null;
+export const PART_WORDS = READY_MADE.map((c) => c.title.toLowerCase());
 
 const called = (s, key) => [s.label, s.name].some((n) => n.toLowerCase() === key);
 const plain = (type, text, read) => {
@@ -153,13 +154,16 @@ export function makePages(project, found, taken, say) {
 export function partLines() {
   return READY_MADE.flatMap((c) => {
     const { face } = c, one = face.settings.filter((s) => s.type !== 'list'), lists = face.settings.filter((s) => s.type === 'list');
-    const limits = (s) => (s.type === 'yesno' ? 'yes or no' : s.type === 'text' ? 'text' : 'number');
+    const KINDS = { yesno: 'yes or no', text: 'text', colour: 'a colour', picture: 'the name of a picture in the app, or "" for its own example', model: 'the name of a 3D file in the app, or ""' };
+    const limits = (s) => KINDS[s.type] ?? (s.type === 'choice' ? s.options.join(', ') : 'number');
+    const usual = (s) => (s.default === '' || String(s.default).length > 60 ? '' : `, usually ${value(s.default)}`);
+    const aside = (s) => (s.type === 'text' && s.help && s.name !== 'title' ? `. ${s.help.replace(/\.$/, '')}` : '');
     return [
       `- ${words(c.title)}: ${c.description} Give it width: ${face.size.width}; height: ${face.size.height}.`,
-      ...(one.length ? [`  - settings: ${one.map((s) => `\`${words(s.label)}\` (${limits(s)}, usually ${value(s.default)})`).join(', ')}`] : []),
-      ...lists.map((s) => `  - ${s.min || 'up to'}${s.min ? ' to' : ''} ${s.max} lines under it, such as \`  - ${rowWords(s, (face.example[s.name] ?? s.default)[0])}\``),
+      ...(one.length ? [`  - settings: ${one.map((s) => `\`${words(s.label)}\` (${limits(s)}${usual(s)}${aside(s)})`).join(', ')}`] : []),
+      ...lists.map((s) => `  - ${s.min || 'up to'}${s.min ? ' to' : ''} ${s.max} lines under it, such as \`  - ${rowWords(s, (face.example[s.name] ?? s.default)[0], true)}\`${s.help ? `. ${s.help.replace(/\.$/, '')}` : ''}`),
       `  - sends: ${face.sends.map((m) => `\`${m.name}\` (${m.help.replace(/\.$/, '')})`).join(', ')}`,
-      `  - gets: ${face.actions.map((m) => `\`Send to ${face.objectName}: param ${m.name} = ${m.example}\` (${m.does}${m.type === 'true' ? '' : `. ${m.help.replace(/\.$/, '')}`})`).join(', ')}`,
+      `  - gets: ${face.actions.map((m) => `\`Send to ${face.objectName}: param ${m.name} = ${json(m.example)}\` (${m.does}${m.type === 'true' ? '' : `. ${m.help.replace(/\.$/, '')}`})`).join(', ')}`,
     ];
   });
 }

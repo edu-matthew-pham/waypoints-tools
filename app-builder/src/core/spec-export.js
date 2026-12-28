@@ -142,6 +142,7 @@ export function buildAppSpec(project, { embedHtml = {}, extraLines = [] } = {}) 
         out.push('', `### Ready-made component: \`${pg.name}\``, '', `${titleOf(pg)} ${pg.version}, from https://github.com/edu-matthew-pham/waypoints-components, with these settings:`, '', '```json', JSON.stringify(pg.settings, null, 2), '```');
         continue;
       }
+      if (pg.kind === 'model') { out.push(`- **3D file (.glb):** \`${pg.name}\``); continue; }
       const html = embedHtml[pg.name];
       if (html) {
         out.push('', `### Embed page: \`${pg.name}\``, '', '```html', String(html).trimEnd(), '```');

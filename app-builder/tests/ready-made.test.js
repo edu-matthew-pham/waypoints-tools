@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { newProject, checkProject } from '../src/core/project.js';
-import { READY_MADE, addPicked, readyMadeSource, separateSettings, keepReadyMade, partOf, filesUsed } from '../src/core/ready-made.js';
+import { READY_MADE, partFiles, loadFilesUsed, settingsUsing, addPicked, readyMadeSource, separateSettings, keepReadyMade, partOf, filesUsed } from '../src/core/ready-made.js';
 import { READY_MADE_FILES } from '../src/core/ready-made-files.js';
 import { readyMadeModule } from '../tools/ready-made-files.mjs';
 import { embedSource } from '../src/core/assets.js';
@@ -15,11 +15,20 @@ import { buildAppSpec } from '../src/core/spec-export.js';
 import { Runtime } from '../src/core/runtime.js';
 
 const app = (pick = 'ready:number-line', device = 'web') => { const p = newProject('Lines'); p.device = device; return { p, ...addPicked(p, p.screens[0], pick) }; };
+// the big ones are fetched when they're used, from beside App Builder
+partFiles.base = 'test:'; const web = globalThis.fetch;
+let asked = [];
+globalThis.fetch = async (url, ...more) => {
+  if (!String(url).startsWith('test:')) return web(url, ...more);
+  asked.push(url);
+  try { return new Response(readFileSync(new URL('../' + String(url).slice(5), import.meta.url), 'utf8')); } catch { return new Response('', { status: 404 }); }
+};
+const addressOf = async (src) => src.src ?? await src.later;
 const html = async (src) => (await (await fetch(src)).text());
 
 test('the module matches the pinned files', () => {
   assert.equal(readFileSync(new URL('../src/core/ready-made-files.js', import.meta.url), 'utf8'), readyMadeModule());
-  assert.deepEqual(READY_MADE.map((c) => c.title), ['Number line', 'Probability trials', 'Timeline']);
+  assert.deepEqual(READY_MADE.map((c) => c.title), ['Number line', 'Probability trials', 'Timeline', 'Slope explorer', 'Spreadsheet', 'Reading evidence', 'Image labelling', 'Before and after', 'Image hotspots', 'Text identification', '3D viewer']);
 });
 test('each one is added as an Embed that lists its messages, and fits every screen size', async () => {
   for (const c of READY_MADE) for (const device of ['web', 'wide', 'phone']) {
@@ -31,8 +40,9 @@ test('each one is added as an Embed that lists its messages, and fits every scre
     assert.deepEqual(Object.keys(page), ['name', 'component', 'version', 'settings']);
     const src = embedSource(p, inst.page);
     assert.equal(src.kind, 'page'); assert.equal(src.title, c.title);
-    assert.equal(embedSource(p, inst.page).src, src.src, 'the same address, so it is not loaded again');
-    assert.ok(!(await html(src.src)).includes(c.face.marker));
+    assert.equal(!!src.later, !!c.file); assert.equal(embedSource(p, inst.page).key, src.key);
+    assert.equal(await addressOf(embedSource(p, inst.page)), await addressOf(src), 'the same address, so it is not loaded again');
+    assert.ok(!(await html(await addressOf(src))).includes(c.face.marker));
   }
   const { p, obj } = app('button');
   assert.equal(obj.kind, 'button'); assert.equal(p.pages, undefined);
@@ -155,4 +165,62 @@ test('an uploaded page of the same name keeps it, and older text still reads', (
   const old = readEventText('# App A\n\n- event text: 3\n- uploaded page line1\n\n# Screen Home\n\n- Line1: embed; page: "line1"; sends: "value"; listens: "set_value"');
   keepReadyMade(old.project, p, old.uploads);
   assert.deepEqual(old.project.pages, [page]);
+});
+
+// ---- pictures, 3D files, and the big ones (0.11.0) ----
+const PNG = 'data:image/png;base64,iVBORw0KGgo=', GLB = 'data:model/gltf-binary;base64,Z2xURg==';
+test('big ones stay out of the module, are fetched once, and an exported app carries them', async () => {
+  for (const c of READY_MADE) assert.ok(c.file ? !c.html : c.html.length < 50_000, c.id);
+  assert.deepEqual(READY_MADE.filter((c) => c.file).map((c) => c.id), ['reading-analysis', 'image-dropzone', 'compare-image', 'identify-hotspots', 'viewer-3d']);
+  assert.ok(asked.length && new Set(asked).size === asked.length, 'each is fetched once');
+  const { p } = app('ready:viewer-3d');
+  await loadFilesUsed(p);
+  assert.match(filesUsed(p)['viewer-3d']['0.11.0'].html, /__WP_VIEWER_3D_CONFIG__/);
+  const shell = readFileSync(new URL('../player-shell.html', import.meta.url), 'utf8'), out = buildStandaloneHtml(p, shell);
+  assert.ok(out.includes('__WP_VIEWER_3D_CONFIG__')); assert.equal((out.match(/<script/gi) || []).length, 1);
+  assert.deepEqual(extractProjectFromHtml(out).pages, p.pages);
+});
+test('its pictures and 3D files are the app’s own, by name', async () => {
+  const { p, inst, page } = app('ready:compare-image');
+  p.assets = [{ name: 'old', data: PNG }];
+  Object.assign(page.settings, { before: 'old', after: 'star' });
+  assert.equal(canShareByLink(p), false);
+  const text = await html(await embedSource(p, inst.page).later);
+  assert.ok(text.includes(`"before":"${PNG}"`)); assert.match(text, /"after":"data:image\/svg\+xml;base64,/);
+  assert.deepEqual([settingsUsing(p, 'picture', 'old'), settingsUsing(p, 'picture', 'heart'), settingsUsing(p, 'model', 'old')], [['compare1'], [], []]);
+  page.settings.before = 'gone';
+  assert.match(embedSource(p, inst.page).why, /no picture called “gone”/);
+  const v = app('ready:viewer-3d');
+  v.page.settings.model = 'chair';
+  assert.match(embedSource(v.p, v.inst.page).why, /no 3D file called “chair”/);
+  v.p.pages.push({ name: 'chair', kind: 'model', data: GLB });
+  assert.ok((await html(await embedSource(v.p, v.inst.page).later)).includes(`"model":"${GLB}"`));
+  assert.deepEqual(checkProject(structuredClone(v.p)).pages, v.p.pages);
+  assert.equal(embedSource(v.p, 'chair').kind, 'none'); assert.equal(canShareByLink(v.p), false);
+  const words = eventText(v.p);
+  assert.match(words, /- uploaded 3D file chair\n/); assert.match(buildAppSpec(v.p), /3D file \(\.glb\):\*\* `chair`/);
+  const back = readEventText(words);
+  assert.deepEqual([back.errors, back.uploads], [[], [{ kind: '3D file', name: 'chair' }]]);
+  assert.equal(back.project.pages[0].settings.model, 'chair');
+});
+test('every one’s settings come back the same from the app’s text', () => {
+  const p = newProject('All'); p.device = 'web';
+  for (const c of READY_MADE) addPicked(p, p.screens[0], 'ready:' + c.id);
+  const { project, errors, notes } = readEventText(eventText(p));
+  assert.deepEqual([errors, notes], [[], []]);
+  assert.deepEqual(project.pages, p.pages);
+});
+test('a 3D model can be written by hand, with only what matters', () => {
+  const { project, errors } = read('- Cart: 3D viewer; title: "A cart"\n  - part "Tray"; colour: Red; width: 4; up: 1\n  - part "Wheel"; shape: cylinder; tilt: 90\n\n## Cart sends param part\n- Send to Cart: param colour_part = "Tray = green"');
+  assert.deepEqual(errors, []);
+  const { parts } = project.pages[0].settings;
+  assert.deepEqual([parts[0].colour, parts[0].shape, parts[0].width, parts[1].shape, parts[1].tilt], ['#dc2626', 'box', 4, 'cylinder', 90]);
+  assert.match(eventText(project), /- part "Tray"; shape: "box"; width: 4; height: 1; depth: 1; across: 0; up: 1; forward: 0; colour: "#dc2626"\n/);
+  const said = (body) => read(body).errors.map((e) => `${e.line} ${e.message}`);
+  assert.deepEqual(said('- A: 3D viewer\n  - part "B"; shape: "blob"'), ['8 Shape can be box, ball, cylinder or cone']);
+  assert.deepEqual(said('- A: reading evidence\n  - sentence "One."\n  - sentence "Two."'), ['7 Sentences: tick Best evidence for one sentence']);
+});
+test('the native Linear graph keeps its own name', () => {
+  const { project, errors } = read('- Line: linear graph');
+  assert.deepEqual([errors.length, project.screens[0].objects[0]?.kind], [0, 'lineargraph']);
 });

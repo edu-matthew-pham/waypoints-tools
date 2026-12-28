@@ -1,11 +1,12 @@
-// Ready-made components (Add an object › Ready-made): a Number line, a Timeline and Probability trials, from
+// Ready-made components (Add an object › Ready-made), such as a Number line, a Spreadsheet or a 3D viewer, from
 // https://github.com/edu-matthew-pham/waypoints-components. Each is an ordinary Embed whose page is App Builder's own:
 //   project.pages: { name: 'line', component: 'number-line', version: '0.10.0', settings: { min: -6, … } }
 // There's no HTML in the app, so it can be shared by link. The version stays as it was made: every version App Builder
-// has offered is kept (components/). What the settings can be is in the component's `face` (component-contract.js).
+// has offered is kept (components/). A big one's page is fetched when it's used, and an exported app carries it. What the settings can be is in the component's `face` (component-contract.js).
 import { READY_MADE_FILES } from './ready-made-files.js';
-import { checkSettings, startingSettings, componentPage } from './component-contract.js';
+import { checkSettings, startingSettings, componentPage, filesIn, withFiles } from './component-contract.js';
 import { addObject, sizeOf } from './project.js';
+import { isDataUrl, dataUrlToBytes, bytesToDataUrl } from './media.js';
 
 export const READY = 'ready:'; // before a component's id, where the object picker's other tiles give a kind
 const own = (o, k) => (Object.hasOwn(o, k) ? o[k] : null);
@@ -19,6 +20,22 @@ export function partOf(page) {
   const versions = own(READY_MADE_FILES, page.component);
   return versions && own(versions, page.version);
 }
+// Where the big ones are fetched from: beside App Builder, or its own site for a player on another page (app-player.js)
+export const partFiles = { base: '' };
+const fetched = new Map();
+function pageOf(part) {
+  if (part.html) return part.html;
+  if (!fetched.has(part.file)) {
+    const asked = fetch(partFiles.base + part.file).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
+    asked.catch(() => fetched.delete(part.file)); // so running the app again tries again
+    fetched.set(part.file, asked);
+  }
+  return fetched.get(part.file);
+}
+// Before filesUsed: fetch the big pages this app uses, so an exported copy works offline
+export async function loadFilesUsed(project) {
+  for (const page of (project?.pages || []).filter(isReadyMade)) { const part = partOf(page); if (part?.file && !part.html) part.html = await pageOf(part); }
+}
 // the files an app needs, for an exported app to carry with it; null if it uses none
 export function filesUsed(project) {
   const out = {};
@@ -27,18 +44,42 @@ export function filesUsed(project) {
 }
 export const titleOf = (page) => partOf(page)?.title ?? page.component;
 
+// The names of an app's 3D files, and which ready-made components use a picture or 3D file (so it isn't deleted under them)
+export const modelNames = (project) => (project.pages || []).filter((p) => p.kind === 'model').map((p) => p.name);
+export const settingsUsing = (project, type, name) => (project.pages || []).filter((p) => isReadyMade(p) && partOf(p) && filesIn(partOf(p).face, p.settings ?? {}).some((f) => f.type === type && f.file === name)).map((p) => p.name);
+
+// A component's page can't reach App Builder's files, so its pictures go in as base64 text
+async function asData(url, type) {
+  let bytes, kind;
+  if (isDataUrl(url)) ({ bytes, type: kind } = dataUrlToBytes(url));
+  else { const blob = await (await fetch(url)).blob(); bytes = new Uint8Array(await blob.arrayBuffer()); kind = blob.type; }
+  return bytesToDataUrl(bytes, type === 'model' ? 'model/gltf-binary' : kind);
+}
+
 // What an Embed shows for it (core/assets.js embedSource). The address is kept, so drawing again doesn't load it again.
+// find(type, name): the address of one of the app's pictures or 3D files, or ''.
+// `src` is its address, or for one with something to fetch first, `later` is a promise of it (`key` tells two apart).
 const made = new Map();
-export function readyMadeSource(page) {
+export function readyMadeSource(page, find = () => '') {
   const part = partOf(page);
   if (!part) return { kind: 'none', why: `This app uses ${page.component} ${page.version}, which this App Builder doesn’t have. Open it in the newest one` };
-  const key = JSON.stringify([page.component, page.version, page.settings]);
-  if (!made.has(key)) {
-    const { settings, problems } = checkSettings(part.face, page.settings ?? {});
-    if (problems.length) return { kind: 'none', why: `${part.title}: ${problems[0].message}` };
-    made.set(key, URL.createObjectURL(new Blob([componentPage(part.face, part.html, settings)], { type: 'text/html;charset=utf-8' })));
+  const { settings, problems } = checkSettings(part.face, page.settings ?? {});
+  if (problems.length) return { kind: 'none', why: `${part.title}: ${problems[0].message}` };
+  const files = filesIn(part.face, settings).map((f) => ({ ...f, url: find(f.type, f.file) })), lost = files.find((f) => !f.url);
+  if (lost) return { kind: 'none', why: `${part.title}: there’s no ${lost.type === 'model' ? '3D file' : 'picture'} called “${lost.file}”. Upload it, or choose another` };
+  const key = JSON.stringify([page.component, page.version, settings, files.map(({ url }) => (url.length > 200 ? `${url.length} ${url.slice(-60)}` : url))]);
+  const about = { kind: 'page', name: page.name, title: part.title };
+  const address = (html, data) => URL.createObjectURL(new Blob([componentPage(part.face, html, withFiles(part.face, settings, data))], { type: 'text/html;charset=utf-8' }));
+  if (!part.file && !files.length) {
+    if (!made.has(key)) made.set(key, address(part.html, {}));
+    return { ...about, src: made.get(key) };
   }
-  return { kind: 'page', src: made.get(key), name: page.name, title: part.title };
+  if (!made.has(key)) {
+    const later = (async () => address(await pageOf(part), Object.fromEntries(await Promise.all(files.map(async (f) => [f.name, await asData(f.url, f.type)])))))();
+    later.catch(() => made.delete(key));
+    made.set(key, later);
+  }
+  return { ...about, key, later: made.get(key) };
 }
 
 function pageName(project, base) {

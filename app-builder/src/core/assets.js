@@ -1,7 +1,7 @@
 // Pictures. A project keeps its uploads in project.assets = [{ name, data, size? }]: data is a media reference
 // (media:7f3a09c2, the file is in the browser's media store, see core/media.js) or, in older projects and saved
 // files, a data: URL. Built-in pictures are always available and need no upload.
-import { isReadyMade, readyMadeSource } from './ready-made.js';
+import { isReadyMade, modelNames, readyMadeSource } from './ready-made.js';
 import { isRef, isDataUrl, mediaSrc, refRange } from './media.js';
 const svgUrl = (body, fill) => 'data:image/svg+xml,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="${fill}" stroke="none">${body}</g></svg>`);
@@ -129,13 +129,16 @@ export function pageAssetName(project, fileName) {
   return name;
 }
 //   { kind: 'page', src, name, title? } one of the app's own pages (src: its object URL, or data: URL); title: a ready-made component's
+//                                      (a ready-made one can have `later`, a promise of its address, in place of src)
+// A page with kind: 'model' is a .glb file for the 3D viewer, not something an Embed can show.
 //   { kind: 'link', src, from }        a website
 //   { kind: 'blocked' | 'none', why }
 export function embedSource(project, value, { allowAnyLink = false } = {}) {
   const raw = String(value ?? '').trim();
   if (!raw) return { kind: 'none', why: 'Nothing to show yet: paste HTML, upload a page or give a link' };
   const page = (project.pages || []).find((a) => a.name === raw);
-  if (page && isReadyMade(page)) return readyMadeSource(page);
+  if (page && isReadyMade(page)) return readyMadeSource(page, (type, name) => (type === 'picture' ? imageData(project, name) : modelNames(project).includes(name) ? mediaSrc(project.pages.find((p) => p.name === name).data) : '') || '');
+  if (page?.kind === 'model') return { kind: 'none', why: 'This is a 3D file. Add a 3D viewer from Ready-made to show it' };
   if (page) {
     const src = mediaSrc(page.data);
     return src ? { kind: 'page', src, name: raw } : { kind: 'none', why: `The page "${raw}" isn’t in this browser (open a saved file of the app to bring it back)` };
