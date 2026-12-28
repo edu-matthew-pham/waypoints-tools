@@ -115,3 +115,18 @@ test('when Python can’t load, it says so', async () => {
   const r = await p.evaluate(() => new Code.CodeRunner({ base: 'nowhere/' }).run({ lang: 'python', name: 'Go', code: 'def Go():\n    return 1' }));
   assert.equal(r.ok, false); assert.match(r.problem, /couldn’t load/);
 });
+
+test('a Code box: what someone wrote is run, then each check tries it', async () => {
+  const check = (lang, code, checks) => p.evaluate(async (a) => { window.boxes ||= new Code.CodeRunner({ limit: 1 }); const r = await boxes.check(a); return { ...r, marks: r.ok ? r.value.map((v) => v.ok) : null }; }, { lang, code, checks: checks.map(([t, e]) => ({ try: t, expect: e })) });
+  const each = [['python', 'def double(n):\n    print("in")\n    return n * 2\nprint("Hi")', 'def double(n):\n    return n +', 'None', "'10'"], ['javascript', 'const double = (n) => { console.log("in"); return n * 2; };\nconsole.log("Hi");', 'const double = (n) => {\n  return n', 'null', '"10"']];
+  for (const [lang, good, bad, none, words] of each) {
+    let r = await check(lang, good, [['double(3)', '6'], ['double(0.1) + 0.1', '0.3'], ['double(5)', words], ['printed', '"Hi"'], ['doubel(1)', '2'], ['[double(1), [2]]', '[2, [2]]'], ['double(2) > 3', '']]);
+    assert.deepEqual(r.marks, [true, true, false, true, false, true, true], lang + JSON.stringify(r));
+    assert.equal(r.value[2].got, '10'); assert.match(r.value[4].slip, /doubel/); assert.equal(r.printed, 'Hi\n', 'checks don’t print');
+    r = await check(lang, good, []); assert.deepEqual([r.ok, r.value], [true, []]);
+    r = await check(lang, bad, [['double(3)', '6']]); assert.equal(r.ok, false); assert.doesNotMatch(r.problem, /checks/); assert.equal(r.line, 2, r.problem);
+    r = await check(lang, good, [['double(3)', '6)(']]); assert.equal(r.ok, false); assert.match(r.problem, /One of the checks/);
+    r = await check(lang, good, [['double(3)', 'nothing_here']]); assert.match(r.problem, /One of the checks/);
+    r = await check(lang, lang === 'python' ? 'while True: pass' : 'while (true) {}', [['1', '1']]); assert.match(r.problem, /Stopped after/);
+  }
+});

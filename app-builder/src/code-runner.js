@@ -14,7 +14,7 @@ const LOADING = 90, MOST = 20000, BIGGEST = 5_000_000;
 
 // Python's side: runs the code fresh each time, and says what went wrong and on which line
 const HELPER = `
-import builtins, json, sys, traceback
+import builtins, contextlib, io, json, math, sys, traceback
 def _wp_plain(v, deep=0):
     if deep > 20: raise TypeError("it's too many layers deep")
     if v is None or isinstance(v, (bool, str)): return v
@@ -26,23 +26,53 @@ def _wp_plain(v, deep=0):
     raise TypeError("an app can't use a " + type(v).__name__)
 def _wp_input(*a): raise RuntimeError("input() can't ask anyone here. Give the function the value instead")
 builtins.input = _wp_input
+def _wp_wrong(e):
+    line = e.lineno if isinstance(e, SyntaxError) and e.filename == "<your code>" else None
+    for f in traceback.extract_tb(e.__traceback__):
+        if f.filename == "<your code>": line = f.lineno
+    said = e.msg if isinstance(e, SyntaxError) else str(e)
+    return json.dumps({"problem": type(e).__name__ + (": " + said if said else ""), "line": line})
 def _wp_run(code, name, args):
     space = {"__name__": "__main__", "__builtins__": builtins}
     sys.setrecursionlimit(400)
     try:
         exec(compile(code, "<your code>", "exec"), space)
         out = space[name](**json.loads(args))
-    except BaseException as e:
-        line = e.lineno if isinstance(e, SyntaxError) and e.filename == "<your code>" else None
-        for f in traceback.extract_tb(e.__traceback__):
-            if f.filename == "<your code>": line = f.lineno
-        said = e.msg if isinstance(e, SyntaxError) else str(e)
-        return json.dumps({"problem": type(e).__name__ + (": " + said if said else ""), "line": line})
+    except BaseException as e: return _wp_wrong(e)
     try:
         return json.dumps({"value": _wp_plain(out)})
     except TypeError as e:
         return json.dumps({"problem": name + " gave back something the app can't use: " + str(e) + ". Give back a number, text, True or False, a list, or a list of rows"})
-_wp_run
+# A Code box: runs what someone wrote, then each check: does \`try\` give what \`expect\` gives?
+class _wp_Tee(io.StringIO):
+    def write(self, t):
+        sys.__stdout__.write(t)
+        return super().write(t)
+def _wp_same(a, b):
+    if isinstance(a, bool) or isinstance(b, bool): return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)): return a == b or math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+    if isinstance(a, (list, tuple)) and type(a) is type(b): return len(a) == len(b) and all(map(_wp_same, a, b))
+    return a == b
+def _wp_said(e): return type(e).__name__ + (": " + str(e) if str(e) else "")
+def _wp_check(code, checks):
+    space = {"__name__": "__main__", "__builtins__": builtins}
+    sys.setrecursionlimit(400)
+    out = _wp_Tee()
+    try:
+        with contextlib.redirect_stdout(out): exec(compile(code, "<your code>", "exec"), space)
+    except BaseException as e: return _wp_wrong(e)
+    space["printed"] = out.getvalue().strip()
+    found = []
+    for c in json.loads(checks):
+        with contextlib.redirect_stdout(io.StringIO()):
+            try: want = eval(c["expect"], space) if c["expect"].strip() else True
+            except BaseException as e: return json.dumps({"problem": "One of the checks can't be read: " + c["expect"] + " (" + _wp_said(e) + ")"})
+            try:
+                got = eval(c["try"], space)
+                found.append({"ok": bool(_wp_same(got, want)), "got": repr(got)[:300]})
+            except BaseException as e: found.append({"ok": False, "got": "", "slip": _wp_said(e)[:300]})
+    return json.dumps({"value": found})
+(_wp_run, _wp_check)
 `;
 // say() is taken before any of the app's code runs, and the usual ways to it are closed, so a run's only messages are ours
 const SAY = 'const say=self.postMessage.bind(self);let left=' + MOST + ';const print=(t)=>{if(left>0){t=String(t).slice(0,left);left-=t.length;say({out:t})}};delete self.postMessage;delete DedicatedWorkerGlobalScope.prototype.postMessage;';
@@ -50,14 +80,18 @@ const pythonWorker = (from) => `(async()=>{${SAY}
 try{const {loadPyodide}=await import(${JSON.stringify(from + 'pyodide.mjs')});
 const py=await loadPyodide({indexURL:${JSON.stringify(from)},jsglobals:Object.create(null)});
 py.setStdout({batched:(t)=>print(t+"\\n")});py.setStderr({batched:(t)=>print(t+"\\n")});
-const run=py.runPython(${JSON.stringify(HELPER)});
-self.onmessage=({data:m})=>{left=${MOST};say({started:m.id});try{say({done:m.id,json:run(m.code,m.name,m.args)})}catch(e){say({done:m.id,json:JSON.stringify({problem:"Python stopped: "+String(e&&e.message).split("\\n").filter(Boolean).pop()}),broken:true})}};
+const [run,check]=py.runPython(${JSON.stringify(HELPER)});
+self.onmessage=({data:m})=>{left=${MOST};say({started:m.id});try{say({done:m.id,json:m.checks?check(m.code,m.checks):run(m.code,m.name,m.args)})}catch(e){say({done:m.id,json:JSON.stringify({problem:"Python stopped: "+String(e&&e.message).split("\\n").filter(Boolean).pop()}),broken:true})}};
 say({ready:true})}catch(e){say({cannot:String(e&&e.message||e)})}})()`;
+const SAME = `check(list){quiet=true;const same=(a,b)=>{if(typeof a==="number"&&typeof b==="number")return Object.is(a,b)||a===b||Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));if(!a||!b||typeof a!=="object"||typeof b!=="object")return a===b;const x=Object.keys(a),y=Object.keys(b);return Array.isArray(a)===Array.isArray(b)&&x.length===y.length&&x.every((k)=>k in b&&same(a[k],b[k]))};
+const said=(e)=>e&&e.name?e.name+": "+e.message:String(e),shown=(v)=>String(typeof v==="string"?J(v):typeof v==="function"?"a function":v&&typeof v==="object"?J(v):v).slice(0,300),printed=all.trim(),value=[];
+for(const [run,want,text] of list){let w;try{w=want(printed)}catch(e){return say({done:ID,json:J({problem:"One of the checks can't be read: "+text+" ("+said(e)+")"})})}try{const got=run(printed);value.push({ok:same(got,w),got:shown(got)})}catch(e){value.push({ok:false,got:"",slip:said(e).slice(0,300)})}}
+say({done:ID,json:J({value})})}`.replace(/\n/g, '');
 // JavaScript's side: the code is the worker, so the browser's own messages have the right line numbers. Everything of ours
 // is on its first line, or after its last.
-const jsWorker = ({ id, code, name, args }) => `const __wp=(()=>{${SAY}
-`.replace(/\n/g, '') + `const show=(v)=>{if(typeof v==="string")return v;try{return JSON.stringify(v)??String(v)}catch{return String(v)}};for(const k of ["log","info","warn","error","debug"])console[k]=(...a)=>print(a.map(show).join(" ")+"\\n");say({started:${id}});const J=JSON.stringify,P=JSON.parse;return{args:P(${JSON.stringify(args)}),done(v){let bad="";const t=J({value:v===undefined?null:v},(k,x)=>{if(typeof x==="function"||typeof x==="symbol")bad=typeof x;if(x instanceof Map)return Object.fromEntries(x);if(x instanceof Set)return[...x];return typeof x==="bigint"?String(x):x});say({done:${id},json:bad?J({problem:${JSON.stringify(name)}+" gave back something the app can't use: a "+bad}):t})},failed(e){const s=e&&e.stack||"",m=/blob:[^\\s)]*?:(\\d+):\\d+/.exec(s);say({done:${id},json:J({problem:e&&e.name?e.name+": "+e.message:String(e),line:m?+m[1]:null})})}}})();${code}
-;try{Promise.resolve(${name}(...__wp.args)).then(__wp.done).catch(__wp.failed)}catch(e){__wp.failed(e)}`;
+const jsWorker = ({ id, code, name, args, checks }) => `const __wp=(()=>{${SAY}
+`.replace(/\n/g, '') + `const show=(v)=>{if(typeof v==="string")return v;try{return JSON.stringify(v)??String(v)}catch{return String(v)}};for(const k of ["log","info","warn","error","debug"])console[k]=(...a)=>{const t=a.map(show).join(" ")+"\\n";if(!quiet){all+=t.slice(0,99999);print(t)}};let quiet=false,all="";say({started:${id}});const J=JSON.stringify,P=JSON.parse;return{args:P(${JSON.stringify(args)}),done(v){let bad="";const t=J({value:v===undefined?null:v},(k,x)=>{if(typeof x==="function"||typeof x==="symbol")bad=typeof x;if(x instanceof Map)return Object.fromEntries(x);if(x instanceof Set)return[...x];return typeof x==="bigint"?String(x):x});say({done:${id},json:bad?J({problem:${JSON.stringify(name)}+" gave back something the app can't use: a "+bad}):t})},failed(e){const s=e&&e.stack||"",m=/blob:[^\\s)]*?:(\\d+):\\d+/.exec(s);say({done:${id},json:J({problem:e&&e.name?e.name+": "+e.message:String(e),line:m?+m[1]:null})})},${checks ? SAME.replace(/ID/g, id) : ''}}})();${code}
+${checks ? `;__wp.check([${checks.map((c) => `[(printed)=>(${c.try}\n),(printed)=>(${c.expect.trim() || 'true'}\n),${JSON.stringify(c.expect)}]`).join(',')}])` : `;try{Promise.resolve(${name}(...__wp.args)).then(__wp.done).catch(__wp.failed)}catch(e){__wp.failed(e)}`}`;
 
 const inScript = (text) => JSON.stringify(text).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
 const frameHtml = (worker, from) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:${from ? ` 'wasm-unsafe-eval' ${from}` : ''}; worker-src blob:; connect-src ${from || "'none'"}"><script>
@@ -115,12 +149,21 @@ export class CodeRunner {
   }
   #dropPython() { this.python?.frame?.close(); this.python = null; }
 
+  // A Code box: runs what someone wrote, then tries each check. The same answer as run(), with value: [{ ok, got, slip? }],
+  // one for each of checks: [{ try, expect }], both written in the same language
+  async check({ lang, code, checks = [] }) {
+    const r = await this.run({ lang, name: '', code, checks });
+    if (r.ok || !r.past || !checks.length) return r;
+    // it stopped after the code's own last line: is that a bracket left open, or a check that can't be read?
+    const alone = await this.run({ lang, name: '', code, checks: [] });
+    return alone.ok ? { ...r, problem: `One of the checks can’t be read: ${r.problem}`, line: null } : alone;
+  }
   run(ask) {
     const mine = this.epoch, next = this.queue.then(() => (mine === this.epoch ? this.#one(ask) : { ok: false, stopped: true, problem: 'The app stopped.', printed: '' }));
     this.queue = next.catch(() => {});
     return next;
   }
-  async #one({ lang, name, code, args = {}, params = Object.keys(args) }) {
+  async #one({ lang, name, code, args = {}, params = Object.keys(args), checks }) {
     const id = ++this.count, epoch = this.epoch; let json;
     try { json = JSON.stringify(lang === 'python' ? args : params.map((p) => args[p])); } catch { return { ok: false, problem: 'Those values can’t be given to code.', printed: '' }; }
     if (lang === 'python') {
@@ -140,12 +183,12 @@ export class CodeRunner {
         if (m.started === id) wait();
         else if (typeof m.out === 'string') printed = (printed + m.out).slice(0, MOST);
         else if (m.done === id) end(answer(m.json), m.broken);
-        else if (m.crashed) end({ ok: false, problem: plainProblem(m.crashed), line: m.line ? Math.min(m.line, last) : null }, true);
+        else if (m.crashed) end({ ok: false, problem: plainProblem(m.crashed), line: m.line ? Math.min(m.line, last) : null, past: m.line > last }, true);
       };
       this.stopping = () => end({ ok: false, stopped: true, problem: 'The app stopped.', line: null }, true);
       wait();
-      if (lang === 'python') { this.python.hear = hear; this.python.frame.send({ id, code, name, args: json }); }
-      else frame = new Sealed(jsWorker({ id, code, name, args: json }), '', hear);
+      if (lang === 'python') { this.python.hear = hear; this.python.frame.send({ id, code, name, args: json, checks: checks && JSON.stringify(checks) }); }
+      else frame = new Sealed(jsWorker({ id, code, name, args: json, checks }), '', hear);
     });
   }
 
