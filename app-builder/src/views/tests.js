@@ -6,7 +6,7 @@
 import { h } from '../ui/dom.js';
 import { S, hooks } from '../state.js';
 import { appTests, testNames, stepFor, starterTest, SKETCH } from '../edu/app-tests.js';
-import { stepFor as recordedStep, addStep, expectChoices, recordedTest, refineSketch } from '../edu/test-recorder.js';
+import { listenForSteps, addStep, expectChoices, recordedTest, refineSketch } from '../edu/test-recorder.js';
 import { Player } from '../player.js';
 import { createTestsEditor } from '../ui/tests-editor.js';
 import { testLayers } from '../edu/data-flow.js';
@@ -108,14 +108,10 @@ export function initTests(root) {
       player.stage.fitTo(recorder, () => Math.max(260, Math.min(innerHeight - 300, 520)), () => 1);
     }
     player.start(S.project, S.project.screens[0]?.id);
-    const rt = player.rt, down = new Set();
-    const note = (line) => { if (!line) return; if (typeof line === 'object') skipped.push(line.skip); else addStep(steps, line); showSteps(); };
-    const wrap = (name, before) => { const orig = rt[name].bind(rt); rt[name] = (...a) => { try { before(...a); } catch { /* recording never breaks the app */ } return orig(...a); }; };
-    wrap('click', (id) => note(recordedStep(rt, 'click', rt.byId.get(id))));
-    wrap('itemClick', (id, i) => note(recordedStep(rt, 'row', rt.byId.get(id), i)));
-    wrap('userChange', (id, v) => note(recordedStep(rt, 'change', rt.byId.get(id), v)));
-    wrap('gridClick', (id) => skipped.push(`a grid click on ${rt.byId.get(id)?.object}`));
-    wrap('key', (k, isDown) => { if (!isDown) { down.delete(k); return; } if (down.has(k)) return; down.add(k); note(recordedStep(rt, 'key', { object: '' }, k)); });
+    listenForSteps(player.rt, {
+      onStep: (line) => { addStep(steps, line); showSteps(); },
+      onSkip: (what) => { skipped.push(what); showSteps(); },
+    });
     player.focus();
   }
   function recordEnd() {
