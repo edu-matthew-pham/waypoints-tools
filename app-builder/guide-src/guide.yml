@@ -43,7 +43,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events, or add a Code box where people write their own), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), QR codes & barcodes (show and scan them), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events, or add a Code box where people write their own), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -116,6 +116,12 @@ sections:
         what: Runs when someone picks a different option in a Dropdown.
       - type: onTabChanged
         what: Runs when someone clicks a different tab in a Tabs bar.
+      - type: onDayClicked
+        what: Runs when someone taps a day in a Calendar. Tapping something on the day runs the item's event instead.
+        watch: Bookings.clickedDate is the day, ready for a date box or a table. In a week with a row for each person, Bookings.clickedRow is whose row it was.
+      - type: onScanned
+        what: Runs when a Scanner reads a QR code or barcode, or someone types one in (QR codes & barcodes extension). CodeScanner.code is what it says.
+        watch: A barcode is only a number. Look it up in your own table to find out what it's on.
       - type: onItemClicked
         what: Runs when an item in a List or a row in a Table is clicked.
         watch: Results.clickedItem is what was clicked, and Results.clickedIndex is its position, from 0.
@@ -197,6 +203,11 @@ sections:
         what: Gives a Grid its own rows while the app runs. Each row is a list of cells.
       - type: setChoice
         what: Picks an option in a Dropdown for the user.
+      - type: setCalendarDate
+        what: Moves a Calendar to the month or week that has this day in it.
+        watch: Write the day like 2027-02-13. today() and a date box already do.
+      - type: setCalendarView
+        what: Shows a Calendar as a "month", a "week" or a "list".
       - type: setTab
         what: Switches a Tabs bar to the named tab.
 

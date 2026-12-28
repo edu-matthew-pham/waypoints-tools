@@ -14,6 +14,7 @@ import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
 import { CLOSEST, placeOf } from './geo.js';
+import { VIEWS, dayNow, whenOf } from './calendar.js';
 import { webProblem } from './web-data.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
@@ -242,6 +243,8 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
     if (od.kind === 'piano') Object.assign(props, { note: '', noteName: '', keysDown: [], marked: [] });
     if (od.kind === 'codebox') Object.assign(props, BOX_START, { starter: props.text, shown: props.text });
+    if (od.kind === 'calendar') Object.assign(props, { clickedDate: '', clickedRow: '' });
+    if (od.kind === 'scanner') Object.assign(props, { code: '', ready: false });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;
@@ -286,7 +289,7 @@ export class Runtime extends EventRuntime {
     return NOT_SYSTEM;
   }
   readObject(o, p, inst, kind, ctx) {
-    if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'gallery' || kind === 'map' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
+    if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'gallery' || kind === 'map' || kind === 'calendar' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || (p === 'clickedRow' && kind !== 'calendar') || p === 'clickedCol')) {
       // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
       const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
       if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o}.item clicked" event`);
@@ -304,6 +307,7 @@ export class Runtime extends EventRuntime {
       throw new ExprError(`${o} only has a value when it takes numbers. Use ${o}.text`);
     }
     if (p === 'value' && inst.kind === 'dropdown' && !(p in inst.vars)) return this.choiceOf(inst);
+    if (p === 'date' && inst.kind === 'calendar' && !(p in inst.vars)) return inst.props.date || dayNow();
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
     if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
@@ -810,6 +814,22 @@ export class Runtime extends EventRuntime {
       inst.props.file = value.ref;
       inst.props.length = Math.round((Number(value.length) || 0) * 10) / 10;
       inst.props.start = 0; inst.props.end = inst.props.length;
+    } else if (inst.kind === 'calendar') { // { show: { date, view } }: moved by its own buttons. { day, row }: a day tapped
+      if (value?.show) { Object.assign(inst.props, value.show); this.changed(); } else if (value?.day) {
+        Object.assign(inst.props, { clickedDate: value.day, clickedRow: String(value.row ?? '') });
+        this.changed();
+        this.fire('dayClicked', { object: inst.object, instance: inst });
+      }
+      return;
+    } else if (inst.kind === 'scanner') { // { code }: read by the camera, from a picture, or typed. { ready }: is the camera on
+      if (typeof value?.ready === 'boolean') { inst.props.ready = value.ready; this.changed(); }
+      const code = typeof value?.code === 'string' ? value.code.trim() : '';
+      if (code) { inst.props.code = code; this.changed(); this.fire('scanned', { object: inst.object, instance: inst }); }
+      return;
+    } else if (inst.kind === 'formatted') { // a link to one of the app's screens
+      const to = this.project.screens.find((s) => s.name === value?.go);
+      if (to && to.id !== this.screen.id) this.goTo(to.id);
+      return;
     } else if (inst.kind === 'map') { // { at }: where it was tapped, just before its click. { view }: what it shows now
       const { at, view } = value || {};
       if (at) Object.assign(inst.props, { clickedLat: at.lat, clickedLon: at.lon });
@@ -1121,6 +1141,18 @@ export class Runtime extends EventRuntime {
     else inst.props.zoom = close;
     inst.props.viewSeq = (inst.props.viewSeq || 0) + 1; // tells the picture to go there
     this.changed();
+  }
+
+  // ---------- calendars (calendar.js) ----------
+  showDay(inst, value) {
+    const at = whenOf(fmt(value));
+    if (!at) throw new ExprError(`${inst.object}.date needs a date like today() or "2027-02-13", not "${fmt(value)}"`);
+    this.setProp(inst, 'date', at.day);
+  }
+  showAs(inst, view) {
+    const v = view.trim().toLowerCase();
+    if (!VIEWS.includes(v)) throw new ExprError(`${inst.object}.view is "month", "week" or "list", not "${view}"`);
+    this.setProp(inst, 'view', v);
   }
 
   // ---------- speech ----------

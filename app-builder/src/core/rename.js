@@ -85,6 +85,8 @@ export function renameScreen(project, screen, to) {
   const from = screen.name;
   screen.name = to;
   for (const s of project.screens) for (const o of s.objects) if (o.kind === 'menu') for (const i of o.instances) if (i.screens) i.screens = i.screens.split(',').map((n) => (n.trim() === from ? to : n.trim())).join(', ');
+  // and so does a link in Formatted text
+  for (const s of project.screens) for (const o of s.objects) if (o.kind === 'formatted') for (const i of o.instances) i.text = String(i.text ?? '').split(`](${from})`).join(`](${to})`);
 }
 export function renameObject(screen, from, to, project) {
   const o = screen.objects.find((x) => x.name === from);

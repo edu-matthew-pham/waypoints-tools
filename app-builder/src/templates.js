@@ -28,6 +28,7 @@ import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
 import receipts from './templates/receipts.js';
 import fieldworkLog from './templates/fieldwork-log.js';
+import hireDesk from './templates/hire-desk.js';
 import { codePractice, pagePractice } from './templates/code-practice.js';
 import cafeStocktake from './templates/cafe-stocktake.js';
 import loanTracker from './templates/loan-tracker.js';
@@ -76,6 +77,7 @@ export const TEMPLATES = [
   linkedTables,
   pretendUsers,
   fieldworkLog,
+  hireDesk,
   cafeStocktake,
   codePractice,
   pagePractice,

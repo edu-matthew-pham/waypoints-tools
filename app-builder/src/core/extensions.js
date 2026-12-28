@@ -65,6 +65,15 @@ export const EXTENSIONS = {
     act: ['findLocation', 'centreMap'],
     globals: ['Location'],
   },
+  codes: {
+    id: 'codes',
+    name: 'QR codes & barcodes',
+    summary: 'Show a QR code for a link or any words, and scan QR codes and the barcodes on packets with the camera.',
+    kinds: ['qrcode', 'scanner'],
+    cond: ['onScanned'],
+    act: [],
+    globals: [],
+  },
   speech: {
     id: 'speech',
     name: 'Speech',

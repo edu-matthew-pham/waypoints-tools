@@ -36,6 +36,7 @@ export const READABLE_PROPS = {
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   gallery: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   map: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
+  calendar: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   codebox: { ...PLACE, starter: 'starter', shows: 'source' },
   progress: { ...PLACE, colour: 'color' },
   grid: { ...PLACE, clickedItem: 'clickedItem', clickedRow: 'clickedRow', clickedCol: 'clickedCol', shows: 'source', colour: 'color' },
@@ -93,6 +94,8 @@ export function progressOf(p) {
 export const COMPONENTS = {
   button: { id: 'button', label: 'Button',     category: 'Basics', hint: 'Something to tap or click.',            base: 'Button', props: { text: 'Button', w: 150, h: 46 } , extra: { color: '' }, exposes: ['enabled'] },
   text:   { id: 'text',   label: 'Text',       category: 'Basics', hint: 'Words on the screen. Events can change them.', base: 'Text',   props: { text: 'Text',   w: 220, h: 32 } , extra: { color: '' } },
+  // text: words with Markdown's marks (core/formatted.js)
+  formatted: { id: 'formatted', label: 'Formatted text', category: 'Basics', hint: 'A page of words with headings, bold, lists and links.', base: 'Words', props: { text: '# A heading\nSome words, with **bold** ones.\n\n- One thing\n- Another', w: 342, h: 220 } },
   input:  { id: 'input',  label: 'Text input', category: 'Basics', hint: 'A box where the user types: words, a long answer, a number, a date or a time.',           base: 'Input',  props: { text: '',       w: 220, h: 42 }, exposes: ['enabled'] },
   shape:  { id: 'shape',  label: 'Box',        category: 'Basics', hint: 'A coloured rectangle: bars, backgrounds, dividers.', base: 'Box', props: { text: '', w: 200, h: 24 }, extra: { color: '#2f6fdd' } },
   image:  { id: 'image',  label: 'Image',      category: 'Media', hint: 'A picture: upload one or pick a built-in.', base: 'Image', props: { text: '', w: 120, h: 120 }, extra: { image: 'star' } },
@@ -114,6 +117,12 @@ export const COMPONENTS = {
   // latField, lonField: the columns that say where, or '' for ones called lat and lon. zoom 0: wide enough for every pin
   map:    { id: 'map',    label: 'Map',        category: 'Data', hint: 'A street map with a pin for each row of a table (Maps & location extension).', base: 'Map', props: { text: '', w: 460, h: 320 }, extra: { source: '', titleField: '', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 }, exposes: ['lat', 'lon', 'zoom', 'clickedLat', 'clickedLon'] },
   // text: the code in it. source: the table of checks (core/code-box.js). look: 'full' (with Run and what happened) or 'plain'
+  // dateField, titleField: '' for a column with a usual name (core/calendar.js). date: the day it opens at, '' for today.
+  // rowField: a week has a row for each thing in that column. rows: the ones to show even when they have nothing on
+  calendar: { id: 'calendar', label: 'Calendar', category: 'Data', hint: 'A table\u2019s rows on a month, a week, or a roster with a row for each person.', base: 'Calendar', props: { text: '', w: 460, h: 380 }, extra: { source: '', dateField: '', endField: '', timeField: '', titleField: '', colourField: '', rowField: '', rows: '', view: 'month', date: '', weekStarts: 'Monday', viewButtons: true }, exposes: ['date', 'view', 'clickedDate', 'clickedRow'] },
+  qrcode: { id: 'qrcode', label: 'QR code', category: 'Media', hint: 'A square code a phone can scan: a link, or any words (QR codes & barcodes extension).', base: 'QrCode', props: { text: 'https://example.com', w: 160, h: 160 } },
+  // code: the last one scanned or typed
+  scanner: { id: 'scanner', label: 'Scanner', category: 'Media', hint: 'Reads QR codes and barcodes with the camera (QR codes & barcodes extension).', base: 'Scanner', props: { text: '', w: 342, h: 300 }, exposes: ['code', 'ready'] },
   codebox: { id: 'codebox', label: 'Code box', category: 'Data', hint: 'People write and run Python, JavaScript or a web page in it, and it can be checked (Code extension).', base: 'CodeBox', props: { text: 'print("Hello!")', w: 460, h: 340 }, extra: { language: 'python', source: '', look: 'full' }, exposes: ['enabled', 'printed', 'passed', 'total', 'wrong', 'problem', 'running', 'results'] },
   chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
   // note, noteName: the last key played. runtime.js also keeps keysDown and marked (the highlighted keys), for drawing it
