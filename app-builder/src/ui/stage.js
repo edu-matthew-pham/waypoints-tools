@@ -283,7 +283,7 @@ export class Stage {
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
-      const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select, :scope > textarea'));
+      const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select, :scope > textarea, .cbx-text'));
       if (it.kind === 'ticklist' && it.name && !p.label) n.inner.setAttribute('aria-label', spoken(it.name));
       if (field && !field.closest('label')) field.setAttribute('aria-label', (it.kind === 'input' && p.label) || spoken(it.name));
     }

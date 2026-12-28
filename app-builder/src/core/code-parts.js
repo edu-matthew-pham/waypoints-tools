@@ -109,36 +109,51 @@ export function cleanCodes(p) {
 //       …
 //   ~~~
 // ~~~ and not ```, because an answer from an AI chat often has the whole app inside ```. (``` is read here too.)
-export function codeLines({ name, lang, code }) {
+function fenced(code, lang) {
   const longest = Math.max(2, ...(code.match(/^~+/gm) || []).map((x) => x.length)), fence = '~'.repeat(longest + 1);
-  return [`# Code ${name}`, '', fence + lang, ...code.replace(/\n+$/, '').split('\n'), fence];
+  return [fence + lang, ...code.replace(/\n+$/, '').split('\n'), fence];
 }
+export const codeLines = ({ name, lang, code }) => [`# Code ${name}`, '', ...fenced(code, lang)];
+// a Code box's code, under its own line:  - AnswerBox: code box; x: 20; ...; checks: tests
+export const codeBoxLines = (code, lang) => ['', ...fenced(code, lang).map((l) => l && '  ' + l), ''];
+const FENCE = /^(\s*)(~{3,}|`{3,})\s*([\w+-]*)\s*$/, BOX = /^(\s*-\s*\w+\s*:\s*code box)(?!\s*["“])(\s*(?:;.*)?)$/i;
 const HEAD = /^#\s+Code\s+(.+?)\s*$/i, SECTION = /^#\s+(?:App|Screen|Function|Code|All screens)\b/i;
 // Takes the code out of the app's lines first, as code has lines of its own that start with # or -.
 // -> { lines: the rest, parts: [{ name, lang, code, n, text, problem? }] }. lines: [{ n, text }]
 export function takeCodes(lines) {
-  const rest = [], parts = [];
+  const rest = [], parts = [], slips = [];
+  const fenceAt = (i) => { while (i < lines.length && !lines[i].text.trim()) i++; const m = lines[i]?.text.match(FENCE); return m && { at: i, lead: m[1], mark: m[2], lang: m[3] }; };
+  const inFence = (open) => {
+    const end = lines.findIndex((l, j) => j > open.at && new RegExp(`^\\s*${open.mark[0]}{${open.mark.length},}\\s*$`).test(l.text));
+    return { end, code: lines.slice(open.at + 1, end < 0 ? lines.length : end).map((l) => (l.text.startsWith(open.lead) ? l.text.slice(open.lead.length) : l.text)).join('\n').replace(/\s+$/, '') };
+  };
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].text.match(HEAD);
+    const m = lines[i].text.match(HEAD), box = !m && lines[i].text.match(BOX), under = box && fenceAt(i + 1);
+    if (under) { // a Code box's code: put in its own line, as the text it starts with
+      const { end, code } = inFence(under);
+      const { lang } = under, said = lang ? langCalled(lang) : null;
+      rest.push({ ...lines[i], text: `${box[1]} ${JSON.stringify(code)}${said && !/;\s*language\s*:/i.test(box[2]) ? `; language: ${said}` : ''}${box[2]}` });
+      if (end < 0) slips.push({ n: lines[i].n, text: lines[i].text, problem: `The code in this Code box never ends. Put ${under.mark} on a line of its own after it` });
+      else if (lang && !said) slips.push({ n: lines[under.at].n, text: lines[under.at].text, problem: `Code can be python or javascript, not ${lang}` });
+      i = end < 0 ? lines.length : end;
+      continue;
+    }
     if (!m) { rest.push(lines[i]); continue; }
     const part = { name: m[1], lang: null, code: '', n: lines[i].n, text: lines[i].text };
     parts.push(part);
-    let at = i + 1;
-    while (at < lines.length && !lines[at].text.trim()) at++;
-    const open = lines[at]?.text.match(/^(\s*)(~{3,}|`{3,})\s*([\w+-]*)\s*$/);
+    const open = fenceAt(i + 1);
     if (!open) { // skipped to the next section, so one slip is one message
       part.problem = 'Put the code between ~~~python and ~~~, on lines of their own';
       while (i + 1 < lines.length && !SECTION.test(lines[i + 1].text)) i++;
       continue;
     }
-    const end = lines.findIndex((l, j) => j > at && new RegExp(`^\\s*${open[2][0]}{${open[2].length},}\\s*$`).test(l.text));
-    const inside = lines.slice(at + 1, end < 0 ? lines.length : end).map((l) => (l.text.startsWith(open[1]) ? l.text.slice(open[1].length) : l.text));
-    part.lang = open[3] ? langCalled(open[3]) : /^\s*(?:async\s+)?def\s/m.test(inside.join('\n')) ? 'python' : 'javascript';
-    part.code = inside.join('\n').replace(/\s+$/, '') + '\n';
-    part.from = lines[at].n; // the line before the code's first
-    if (end < 0) part.problem = `The code for ${part.name} never ends. Put ${open[2]} on a line of its own after it`;
-    else if (!part.lang) part.problem = `Code can be python or javascript, not ${open[3]}`;
+    const { end, code } = inFence(open);
+    part.lang = open.lang ? langCalled(open.lang) : /^\s*(?:async\s+)?def\s/m.test(code) ? 'python' : 'javascript';
+    part.code = code + '\n';
+    part.from = lines[open.at].n; // the line before the code's first
+    if (end < 0) part.problem = `The code for ${part.name} never ends. Put ${open.mark} on a line of its own after it`;
+    else if (!part.lang) part.problem = `Code can be python or javascript, not ${open.lang}`;
     i = end < 0 ? lines.length : end;
   }
-  return { lines: rest, parts };
+  return { lines: rest, parts, slips };
 }

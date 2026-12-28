@@ -70,7 +70,7 @@ def _wp_check(code, checks):
             try:
                 got = eval(c["try"], space)
                 found.append({"ok": bool(_wp_same(got, want)), "got": repr(got)[:300]})
-            except BaseException as e: found.append({"ok": False, "got": "", "slip": _wp_said(e)[:300]})
+            except BaseException as e: found.append({"ok": False, "got": "", "slip": _wp_said(e)[:300], "line": json.loads(_wp_wrong(e)).get("line")})
     return json.dumps({"value": found})
 (_wp_run, _wp_check)
 `;
@@ -85,7 +85,7 @@ self.onmessage=({data:m})=>{left=${MOST};say({started:m.id});try{say({done:m.id,
 say({ready:true})}catch(e){say({cannot:String(e&&e.message||e)})}})()`;
 const SAME = `check(list){quiet=true;const same=(a,b)=>{if(typeof a==="number"&&typeof b==="number")return Object.is(a,b)||a===b||Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));if(!a||!b||typeof a!=="object"||typeof b!=="object")return a===b;const x=Object.keys(a),y=Object.keys(b);return Array.isArray(a)===Array.isArray(b)&&x.length===y.length&&x.every((k)=>k in b&&same(a[k],b[k]))};
 const said=(e)=>e&&e.name?e.name+": "+e.message:String(e),shown=(v)=>String(typeof v==="string"?J(v):typeof v==="function"?"a function":v&&typeof v==="object"?J(v):v).slice(0,300),printed=all.trim(),value=[];
-for(const [run,want,text] of list){let w;try{w=want(printed)}catch(e){return say({done:ID,json:J({problem:"One of the checks can't be read: "+text+" ("+said(e)+")"})})}try{const got=run(printed);value.push({ok:same(got,w),got:shown(got)})}catch(e){value.push({ok:false,got:"",slip:said(e).slice(0,300)})}}
+for(const [run,want,text] of list){let w;try{w=want(printed)}catch(e){return say({done:ID,json:J({problem:"One of the checks can't be read: "+text+" ("+said(e)+")"})})}try{const got=run(printed);value.push({ok:same(got,w),got:shown(got)})}catch(e){const m=/blob:[^\\s)]*?:(\\d+):\\d+/.exec(e&&e.stack||"");value.push({ok:false,got:"",slip:said(e).slice(0,300),line:m?+m[1]:null})}}
 say({done:ID,json:J({value})})}`.replace(/\n/g, '');
 // JavaScript's side: the code is the worker, so the browser's own messages have the right line numbers. Everything of ours
 // is on its first line, or after its last.

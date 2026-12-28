@@ -25,6 +25,7 @@ import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, isSheet, readFormLink } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
+import { BOX_START, boxAfter, checksFrom } from './code-box.js';
 import { CODE_VALUES, findCode, signature } from './code-parts.js';
 
 const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
@@ -101,6 +102,24 @@ export class Runtime extends EventRuntime {
     if (!ok) this.reportError(null, `${name}, ${said.replace(/^Line/, 'line')}`);
     this.changed();
     this.fire(ok ? 'codeFinished' : 'codeFailed', { message: name });
+  }
+  // ---------- a Code box (code-box.js) ----------
+  runBox(inst) {
+    if (inst.kind !== 'codebox' || inst.props.disabled) return;
+    if (inst.props.running) { inst.again = true; return; }
+    const checks = checksFrom(inst.props.source ? this.viewItems(inst) : []);
+    Object.assign(inst.props, BOX_START, { running: true });
+    this.changed();
+    this.hooks.runCode?.({ box: inst.id, name: inst.object, lang: inst.props.language, code: String(inst.props.text), checks });
+  }
+  clearBox(inst) { const { running } = inst.props; Object.assign(inst.props, BOX_START, { running }); this.changed(); }
+  boxDone(id, checks, r) {
+    const inst = this.byId.get(id);
+    if (!inst?.props.running) return; // its screen has gone
+    Object.assign(inst.props, boxAfter(checks, r)); // someone's own slip, so it isn't a problem with the app
+    this.changed();
+    if (inst.again) { inst.again = false; this.runBox(inst); return; }
+    this.fire(r.ok ? 'boxFinished' : 'boxFailed', { object: inst.object, instance: inst });
   }
   codeRows(name) {
     const v = this.codes.get(name)?.result;
@@ -222,6 +241,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
     if (od.kind === 'piano') Object.assign(props, { note: '', noteName: '', keysDown: [], marked: [] });
+    if (od.kind === 'codebox') Object.assign(props, BOX_START, { starter: props.text });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;
@@ -741,7 +761,10 @@ export class Runtime extends EventRuntime {
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
     if (!inst || inst.props.disabled) return;
-    if (inst.kind === 'input') inst.props.text = heldText(inst.props.takes, value);
+    if (inst.kind === 'codebox') {
+      if (value?.run) { this.runBox(inst); return; }
+      if (value?.again) { inst.props.text = inst.props.starter; this.clearBox(inst); } else if (typeof value === 'string') { inst.props.text = value; inst.props.problemLine = null; } else return;
+    } else if (inst.kind === 'input') inst.props.text = heldText(inst.props.takes, value);
     else if (inst.kind === 'toggle') inst.props.on = !!value;
     else if (inst.kind === 'slider' || inst.kind === 'lineargraph') {
       const n = Number(value);

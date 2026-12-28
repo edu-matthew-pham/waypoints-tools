@@ -384,7 +384,7 @@ export function buildCreatePrompt({
 // returning the cleaned Event Text plus any extracted Embed pages.
 export function extractEmbedBlocks(raw) {
   // a code part's own ``` becomes ~~~, so it isn't taken for the end of the app or for a page
-  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^(#[ \t]+Code[ \t]+\S+[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
+  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^((?:#[ \t]+Code[ \t]+\S+|-[ \t]*\w+[ \t]*:[ \t]*code box\b.*)[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
   const embeds = [];
   const fenceRe = /^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
   const matches = [...src.matchAll(fenceRe)];

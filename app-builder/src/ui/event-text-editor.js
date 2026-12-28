@@ -46,8 +46,8 @@ function buildDecorations(view) {
   for (let i = 1; i <= doc.lines; i++) {
     const line = doc.line(i);
     const t = line.text;
-    const f = /^~{3,}/.exec(t)?.[0];
-    if (fence || f) { fence = fence ? (f && f.length >= fence.length && !t.slice(f.length).trim() ? '' : fence) : f; add(line.from, line.from, decoCode); continue; }
+    const f = /^\s*(~{3,})/.exec(t)?.[1];
+    if (fence || f) { fence = fence ? (f && f.length >= fence.length && t.trim() === f ? '' : fence) : f; add(line.from, line.from, decoCode); continue; }
     const head = /^(#+) (.*)$/.exec(t);
     if (head) {
       const n = head[1].length;

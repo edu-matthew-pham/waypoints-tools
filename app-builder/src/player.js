@@ -18,6 +18,7 @@ import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { getWebData } from './web-data-loader.js';
 import { CodeRunner } from './code-runner.js';
 import { codesOf } from './core/code-parts.js';
+import { boxInPlainWords } from './core/python-errors-plain.js';
 import { partFiles } from './core/ready-made.js';
 import { Speech, findDevice } from './ui/speech.js';
 import { openCsv, openText } from './ui/open-file.js';
@@ -174,7 +175,10 @@ export class Player {
         savePictures: (batch) => savePictures(this, batch),
         pickCsv: (ask) => openCsv(this, ask),
         pickText: (id) => openText(this, id),
-        runCode: (ask) => this.code.run(ask).then((r) => { if (this.rt === rt && !r.stopped) rt.codeDone(ask.name, r); }),
+        runCode: (ask) => (ask.box ? this.code.check(ask) : this.code.run(ask)).then((r) => {
+          if (this.rt !== rt || r.stopped) return;
+          if (!ask.box) rt.codeDone(ask.name, r); else rt.boxDone(ask.box, ask.checks, ask.lang === 'python' ? boxInPlainWords(r, ask.code) : r);
+        }),
         webData: (ask) => this.#webData(ask),
         locate: () => findDevice(this),
         say: (what) => this.speech.say(what),
@@ -183,9 +187,10 @@ export class Player {
       },
     });
     this.rt = rt;
-    if (codesOf(project).length) { // code parts run beside the app, sealed off from it
+    const boxes = project.screens.flatMap((s) => s.objects).filter((o) => o.kind === 'codebox').flatMap((o) => o.instances);
+    if (codesOf(project).length || boxes.length) { // code parts run beside the app, sealed off from it
       this.code ??= new CodeRunner({ base: partFiles.base });
-      if (codesOf(project).some((c) => c.lang === 'python')) this.code.warm().catch(() => {}); // it says so if it's used
+      if (codesOf(project).some((c) => c.lang === 'python') || boxes.some((i) => (i.language || 'python') === 'python')) this.code.warm().catch(() => {}); // it says so if it's used
     }
     if (listensToMidi(project)) this.midi = connectMidi((ev) => this.rt?.midiEvent(ev));
     this.#credits(project);
