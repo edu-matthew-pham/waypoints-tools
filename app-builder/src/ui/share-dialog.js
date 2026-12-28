@@ -11,6 +11,7 @@ import { sizeOf } from '../core/project.js';
 import { LEVELS } from '../edu/features.js';
 import { buildAppSpec, buildHandoffPrompt, HANDOFF_STACKS } from '../core/spec-export.js';
 import { loadFilesUsed } from '../core/ready-made.js';
+import { loadScanFile } from './scan-file.js';
 import { testSpecLines } from '../edu/data-flow.js'; // use cases and data flow from the app's own tests (2.8.0)
 import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '../standalone-export.js';
 import { copyText } from './event-text-view.js';
@@ -87,7 +88,8 @@ const sheetNote = (what) => h('p', { class: 'online-warn', 'data-ab': 'share-she
 // People can sign in on a page of the maker's own, not on a link to App Builder's address
 const signInNote = () => h('p', { class: 'online-warn', 'data-ab': 'share-signin' }, 'This link shows the example rows, and nobody can sign in. To use your Supabase project, export the Web app (.html).');
 
-export async function openShareDialog({ project, locked, level, onSaveFile, notify }) {
+// linked: the project as a play link carries it, with the app's name (records.js), so a later link finds its records
+export async function openShareDialog({ project, linked = project, locked, level, onSaveFile, notify }) {
   const online = project.variables.some((v) => isSheet(v) && isConnected(v)), signIn = !!signsIn(project);
   const full = !locked && (level ?? 4) >= 4;
 
@@ -101,7 +103,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
       return;
     }
     let url;
-    try { url = location.origin + location.pathname + '#play=' + await encodePlay(project); }
+    try { url = location.origin + location.pathname + '#play=' + await encodePlay(linked); }
     catch (e) { notify('Could not make a link: ' + (e?.message || 'unknown problem')); return; }
     const box = h('input', { class: 'ctl share-link', readonly: '', value: url, 'aria-label': 'Link to your app', 'data-ab': 'share-link', onfocus: (e) => e.target.select() });
     const copy = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'share-copy', onclick: async () => {
@@ -124,7 +126,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
   let encoded = null, encodedPlay = null;
   const canLink = canShareByLink(project);
   if (canLink) {
-    try { encoded = await encodeApp(project); encodedPlay = online ? await encodePlay(project) : encoded; } catch { encoded = null; }
+    try { encoded = await encodeApp(linked); encodedPlay = online ? await encodePlay(linked) : encoded; } catch { encoded = null; }
   }
   const baseUrl = location.origin + location.pathname;
 
@@ -198,7 +200,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
     dlHtmlBtn.disabled = true;
     htmlStatus.textContent = 'Packaging standalone web app…';
     try {
-      const [shell, inlined] = await Promise.all([fetchPlayerShell(project), inlineProjectMedia(project, getFile), loadFilesUsed(project)]);
+      const [shell, inlined] = await Promise.all([fetchPlayerShell(project), inlineProjectMedia(linked, getFile), loadFilesUsed(project), loadScanFile(project)]);
       const html = buildStandaloneHtml(inlined.project, shell);
       const fname = fileSlug(project.name, '.html');
       triggerDownload(fname, html, 'text/html;charset=utf-8');

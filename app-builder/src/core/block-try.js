@@ -50,6 +50,8 @@ const WORLD = {
   Results: () => O('Results', 'list', I('o_res', 24, 150, 342, 220, '', { source: 'journal' })),
   SongTable: () => O('SongTable', 'table', I('o_songs', 24, 150, 342, 220, '', { source: 'songs', columns: '' })),
   TownMap: () => O('TownMap', 'map', I('o_map', 24, 150, 342, 300, '', { source: 'towns', titleField: 'town', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 })),
+  Bookings: () => O('Bookings', 'calendar', I('o_cal', 24, 150, 342, 370, '', { source: 'bookings', dateField: '', endField: '', timeField: '', titleField: '', colourField: '', rowField: '', rows: '', view: 'month', date: '2027-02-10', weekStarts: 'Monday', viewButtons: true })),
+  CodeScanner: () => O('CodeScanner', 'scanner', I('o_scan', 24, 150, 342, 330, '')),
   Forecast: () => O('Forecast', 'table', I('o_fc', 24, 150, 342, 300, '', { source: 'forecast', columns: '' })),
   AnswerBox: () => O('AnswerBox', 'codebox', I('o_answer', 24, 150, 342, 340, 'const total = 3 + 4;\nconsole.log(total);', { language: 'javascript', source: '', look: 'full' })),
   Photos: () => O('Photos', 'gallery', I('o_photos', 24, 150, 342, 220, '', { source: 'album', pictureField: 'photo', titleField: 'code', cols: 3, opens: true })),
@@ -57,6 +59,7 @@ const WORLD = {
 };
 const VARS = {
   towns: { name: 'towns', table: { fields: [{ name: 'town', type: 'text' }, { name: 'lat', type: 'number' }, { name: 'lon', type: 'number' }] }, value: [{ town: 'Ballarat', lat: -37.56, lon: 143.86 }, { town: 'Bendigo', lat: -36.76, lon: 144.28 }, { town: 'Geelong', lat: -38.15, lon: 144.36 }] },
+  bookings: { name: 'bookings', table: { fields: [{ name: 'date', type: 'text' }, { name: 'time', type: 'text' }, { name: 'what', type: 'text' }] }, value: [{ date: '2027-02-09', time: '09:30', what: 'Haircut' }, { date: '2027-02-11', time: '14:00', what: 'Colour' }, { date: '2027-02-16', time: '', what: 'Stocktake' }] },
   forecast: { name: 'forecast', table: { fields: [{ name: 'date', type: 'text' }, { name: 'high', type: 'number' }, { name: 'sky', type: 'text' }] }, value: [] },
   album: { name: 'album', table: { fields: [{ name: 'code', type: 'text' }, { name: 'photo', type: 'picture' }] }, value: [{ code: 'P1', photo: 'star' }, { code: 'P2', photo: 'heart' }] },
   dark: { name: 'dark', value: false }, minutes: { name: 'minutes', value: 0 }, goal: { name: 'goal', value: 30 },
@@ -116,6 +119,8 @@ const RECIPES = {
   onEnded: { objs: ['Cheer'], hint: 'Run it and play the sound to the end.' },
   onEvery: { hint: 'Run it and wait.' },
   onAfter: { hint: 'Run it and wait 2 seconds.' },
+  onDayClicked: { objs: ['Bookings'], vars: ['bookings'], hint: 'Run it and tap a day.', events: [E('t1', [CHECK], [text('Show', '"You tapped {Bookings.clickedDate}"')])] },
+  onScanned: { objs: ['CodeScanner'], hint: 'Run it, type a code and press OK, or choose a picture of one.', events: [E('t1', [CHECK], [text('Show', '"It says {CodeScanner.code}"')])] },
   onItemClicked: { objs: ['Results'], vars: ['journal'], hint: 'Run it and click an item.',
     events: [E('t1', [CHECK], [text('Show', '"You clicked {Results.clickedItem} (position {Results.clickedIndex})"')])] },
   everyTick: { hint: 'Run it: every tick is many times a second.', events: [E('t1', [CHECK], happened('Ticks so far:'))] },
@@ -171,6 +176,9 @@ const RECIPES = {
   setVideo: null,
   sendToEmbed: null,
   openLink: { use: (i) => ({ ...i, link: '"https://tutorials.learningwaypoints.com/"' }), hint: 'Run it and press Try it: the page opens in a new tab.' },
+  openEmail: { hint: 'Run it and press Try it. Your email app opens with it filled in. Nothing is sent.' },
+  openCall: { hint: 'Run it on a phone and press Try it. The phone app opens with the number in it.' },
+  openText: { hint: 'Run it on a phone and press Try it. The messages app opens with it filled in.' },
   classifyPicture: null,
   setSize: { objs: ['Card'] },
   setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
@@ -193,6 +201,8 @@ const RECIPES = {
   highlightGridCell: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
   setChoice: { objs: ['Mood'], watch: '"Mood: {Mood.value}"' },
+  setCalendarDate: { objs: ['Bookings'], vars: ['bookings'], watch: '"It shows {Bookings.date}"' },
+  setCalendarView: { objs: ['Bookings'], vars: ['bookings'], watch: '"It shows a {Bookings.view}"' },
   setTab: { objs: ['Pages'], watch: '"Tab: {Pages.value}"' },
   setVisible: { objs: ['CardPicture'] },
   createCopy: { objs: ['Chore'], hint: 'Run it and press Try it to spawn a new copy of Chore.' },
@@ -258,6 +268,7 @@ const RECIPES = {
   exportXlsx: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to download songs as an Excel (.xlsx) file.' },
   exportBackup: { vars: ['songs'], hint: 'Run it and press Try it to download a JSON backup.' },
   importBackup: null,
+  printShown: { objs: ['SongTable'], vars: ['songs'], use: (i) => ({ ...i, target: 'SongTable' }), hint: 'Run it and press Try it to open the rows ready to print.' },
   printTable: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to open a printable table.' },
 };
 
@@ -303,7 +314,7 @@ export function tryApp(kind, example) {
 
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
   if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
-  for (const id of ['maps', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
+  for (const id of ['maps', 'codes', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
   if (r.objs?.includes('AnswerBox')) project.extensions = ['code'];
   if (r.code) { project.extensions = ['code']; project.codes = [{ id: 'c1', name: 'LongSongs', lang: 'javascript', code: r.code }]; }
   if (r.screens) {

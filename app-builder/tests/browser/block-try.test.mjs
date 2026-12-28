@@ -13,7 +13,7 @@ test('every Try it app runs, and Try it does something without a problem', async
   for (const kind of ['cond', 'act']) {
     for (const [item] of EXAMPLES[kind]) {
       const app = tryApp(kind, item);
-      if (!app || item.type === 'openLink' || item.type === 'takePhoto') continue; // a new tab; the camera
+      if (!app || ['openLink', 'openEmail', 'openCall', 'openText'].includes(item.type) || item.type === 'takePhoto') continue; // a new tab; the camera
       await loadProject(p, app);
       await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
       const run = (sel) => p.$(`.view-run [data-ab='widget:${sel}']`);

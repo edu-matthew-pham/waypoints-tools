@@ -69,6 +69,8 @@ export const BLOCK_PURPOSE = {
   "onSlid": "happen",
   "onChosen": "happen",
   "onTabChanged": "happen",
+  "onDayClicked": "happen",
+  "onScanned": "happen",
   "onItemClicked": "happen",
   "onKey": "happen",
   "onKeyUp": "happen",
@@ -104,6 +106,8 @@ export const BLOCK_PURPOSE = {
   "highlightGridCell": "screen",
   "setGridRows": "screen",
   "setChoice": "screen",
+  "setCalendarDate": "screen",
+  "setCalendarView": "screen",
   "setTab": "screen",
   "setVar": "remember",
   "addTo": "remember",
@@ -205,6 +209,9 @@ export const BLOCK_PURPOSE = {
   "goToScreen": "screens",
   "goBack": "screens",
   "openLink": "screens",
+  "openEmail": "screens",
+  "openCall": "screens",
+  "openText": "screens",
   "sendToEmbed": "screens",
   "onEmbedSends": "screens",
   "runBox": "screens",
@@ -224,5 +231,6 @@ export const BLOCK_PURPOSE = {
   "exportBackup": "screens",
   "importBackup": "screens",
   "onBackupRestored": "screens",
-  "printTable": "screens"
+  "printTable": "screens",
+  "printShown": "screens"
 };

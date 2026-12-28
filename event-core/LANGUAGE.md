@@ -117,7 +117,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Type | Order of the pieces | Examples |
 |---|---|---|
-| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
+| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` · `- Open call to "0400 000 000"` |
 | **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to songs` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` · `Go back` | `- Go to Quiz` |
@@ -126,7 +126,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
 - **The verbs are a closed list of 39:** Add, Centre, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Find, Go, Hide, Highlight, Import, Listen, Match, Open, Paste, Pause, Play, Print, Prompt, Refresh, Remove, Reset, Resume, Return, Run, Say, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
-- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures, data, text, speech, location.
+- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures, data, text, speech, location, email, call.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
@@ -135,7 +135,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `played` `dragged` `dropped` `taken` `finished` `loaded` `failed` `sends` `starts` `confirmed` `restored` `pasted` `imported` `found` `scanned` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -148,8 +148,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no condition of its own |
 | | `and` `or` | All the conditions, or any one of them |
-| **Command** | [The 37 verbs](#the-five-types-of-command) | What to do |
-| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` `data` `text` `speech` `location` | Tells two commands with one verb apart, or says what's made |
+| **Command** | [The 39 verbs](#the-five-types-of-command) | What to do |
+| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` `data` `text` `speech` `location` `email` `call` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |
 | | `item` | One thing in a list |
@@ -385,6 +385,35 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 
 `Run` is only for a Code box: it runs what a person wrote. A function is run by its name.
 
+## Email, phone calls and text messages (App Builder, from 2.56.0)
+```text
+## EmailButton clicked
+- Open email to EmailInput.text: subject = "Your quote", message = "Hi {NameInput.text},\n\nThe total is {asMoney(total)}."
+
+## CallButton clicked
+- Open call to jobs[0].phone
+
+## LateButton clicked
+- Open text to jobs[0].phone: message = "Running 10 minutes late"
+```
+
+- **`Open`, not `Send`:** the person's own email, phone or messages app opens with everything filled in, and nothing goes until they press send or call. It's `Open` with a noun, as in `Open form for songs`, and `to` is where it goes.
+- **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
+- **`\n` starts a new line** in a message.
+
+## Printing a page (App Builder, from 2.57.0)
+```text
+## PrintButton clicked
+- Print LinesTable: title = "Tax invoice {number}", from = businessDetails, to = "{customer}\n{address}", date = asDate(today()), money = "each, cost", totals = "GST: {asMoney(gst)}\nTotal: {asMoney(total)}", note = "Please pay within 14 days"
+```
+
+- **`Print songs` is every row of the table, and `Print SongTable` is the rows that object is showing,** after its filters. With nothing after it, either is a plain table.
+- **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
+- **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
+
+## Money and dates in words (from App Builder 2.56.0)
+**`asMoney(total)` is `$739.20` and `asDate(today())` is `5 January 2027`.** They make text to show, so the table keeps the plain number and the `2027-01-05` date, which still add up and sort. Another money sign goes second, `asMoney(total, "€")`, and `asDate(date, "short")` is `5 Jan`. The names start with `as` because apps often have a variable called `money` or `date`. Our own.
+
 ## The outside world (App Builder, from 2.48.0)
 ```text
 - FindsMap: map; shows: finds; titleField: "what"
@@ -424,6 +453,44 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **Tapping a map is `clicked`, as on anything else,** and `clickedLat` and `clickedLon` say where. There's no word of its own for it.
 - **What's said goes in a box,** as if it had been typed, so `NotesInput.text changed` runs and nothing new is needed to read it.
 - **When something can't be done** (no permission, no internet, a browser that can't), the app says so itself.
+
+## Calendar, formatted text and codes (App Builder, from 2.58.0)
+`````text
+- BookingsCalendar: calendar; shows: bookings; dateField: "start"; endField: "end"; timeField: "time"; titleField: "what"; colourField: "status"; view: "week"; rowField: "person"
+
+## BookingsCalendar.item clicked
+- Note.text = BookingsCalendar.clickedItem.what
+
+## BookingsCalendar.day clicked
+- DateInput.text = BookingsCalendar.clickedDate
+
+## TodayButton clicked
+- BookingsCalendar.date = today()
+- BookingsCalendar.view = "month"
+
+- HelpText: formatted text; x: 24; y: 80; width: 342; height: 300
+
+  ~~~
+  # Opening hours
+  - **Monday** to Friday, 9 to 5
+  - [Book a visit](Bookings)
+  ~~~
+
+- ItemCode: QR code "{row.code}"
+- StockScanner: scanner
+
+## StockScanner scanned
+- code = StockScanner.code
+`````
+
+- **A calendar is another way to show a table,** so it has `shows`, `titleField` and `colourField`, and `Filter`, as Cards and a chart do. There's nothing to say about months, weeks or how long a month is.
+- **`day clicked` is a tap on a day, `item clicked` is a tap on something in it.** They're apart because they nearly always do different things: add one, and open one. `clickedDate` is written as `today()` is, so it goes straight in a date box or a table.
+- **`rowField` makes a week into a roster:** a row for each person, room or van, and a column for each day. `clickedRow` is whose row was tapped.
+- **`colourField` can be any column.** Colours are used as they are. Other words, such as a status or a name, get a colour each and a key.
+- **Formatted text is written on lines of its own,** between `~~~` and `~~~`, as code is, so it can be read. Its marks are Markdown's, which people and AIs know already. `HelpText.text = article.words` changes it, as with any words.
+- **A link is a web address, an email address, or one of the app's screens by name.** So a page of help can lead into the app with no event.
+- **`scanned` is one trigger for every kind of code,** a QR code or the barcode on a packet. `StockScanner.code` is what it said. Which kind it was isn't something an app needs to decide on.
+- **Turned down:** HTML in formatted text, as it could put anything on the page, and `Start scanning` as a command, as the person has to tap to allow the camera anyway.
 
 ## Ready-made parts (App Builder, from 2.41.0)
 A ready-made part, such as a number line, a spreadsheet or a 3D viewer, is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.

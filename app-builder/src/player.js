@@ -50,6 +50,7 @@ export const projectMedia = (getProject, { soundBase } = {}) => ({
   embed: (page) => embedSource(getProject(), page, { allowAnyLink: !!getProject().allowAnyEmbed }),
   camera: () => !!getProject().allowCamera,
   mic: () => !!getProject().allowMic,
+  screens: () => getProject().screens.map((s) => s.name),
 });
 
 // Point the stage at these lookups ({ picture, sound, video, camera }; any left out are kept).
@@ -60,6 +61,7 @@ export function useMedia(m) {
   if (m.embed) mediaLookups.embed = m.embed;
   if (m.camera) mediaLookups.camera = m.camera;
   if (m.mic) mediaLookups.mic = m.mic;
+  if (m.screens) mediaLookups.screens = m.screens;
 }
 
 import { messageFacts, pageId, readPageMessage } from "./core/web-page.js";
@@ -113,7 +115,15 @@ export class Player {
     this.signInEl = null;
     this.store = store;
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
-    this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
+    this.openLink = openLink || ((link) => {
+      try {
+        if (/^https?:/i.test(link)) { window.open(link, '_blank', 'noopener'); return; }
+        // An email, call or text message. A link that's clicked leaves no blank tab behind, and "_blank" keeps the app
+        // open when someone's email is a website
+        h('a', { href: link, target: '_blank', rel: 'noopener' }).click();
+        this.#showToast({ 'mailto:': 'Opening your email app', 'tel:': 'Opening your phone app', 'sms:': 'Opening your messages app' }[new URL(link).protocol]);
+      } catch { /* blocked */ }
+    });
     this.online = new OnlineData({ store, examples, signIn, checkRules, onState: () => { this.dirty = true; }, onSignedOut: () => this.#signedOut() }); // rows from a Google Sheet or Supabase
     // changes to someone's own rows that haven't been sent yet: send them, and ask before the page closes
     addEventListener('pagehide', () => this.online.save());
@@ -169,6 +179,7 @@ export class Player {
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
+        pictureUrl: (v) => pictures.lookup(v) || v,
         copyPrompt: (prompt) => sayCopied(this, prompt),
         pasteAnswer: (ask) => chooseAnswer(this, ask),
         pickPictures: () => choosePictures(this),
@@ -308,7 +319,7 @@ export class Player {
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
-        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
+        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
@@ -406,9 +417,12 @@ export class Player {
   #printHtml(html) {
     try {
       const w = window.open('', '_blank');
-      if (!w) { this.#showToast('Allow pop-ups to print this table.'); return; }
+      if (!w) { this.#showToast('Allow pop-ups to print this.'); return; }
       w.document.open(); w.document.write(html); w.document.close();
-      w.focus(); w.print();
+      const print = () => { w.focus(); w.print(); }, waiting = [...w.document.images].filter((i) => !i.complete);
+      if (!waiting.length) { print(); return; }
+      // a logo has to arrive before it can be printed, but one that never does shouldn't stop the rest
+      Promise.race([Promise.all(waiting.map((i) => new Promise((done) => { i.onload = i.onerror = done; }))), new Promise((done) => setTimeout(done, 5000))]).then(print);
     } catch { this.#showToast('Could not open print window.'); }
   }
 }

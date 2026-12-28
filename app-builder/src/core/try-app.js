@@ -20,8 +20,8 @@ import { menuScreens } from './every-screen.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
 
 const TYPED = ['', '3', 'Sam'];
-const LISTS = new Set(['list', 'table', 'repeater', 'gallery', 'map']);
-const DEVICES = { embed: 'the web page', photo: 'the camera', recorder: 'the microphone', video: 'the video', sound: 'the sound' };
+const LISTS = new Set(['list', 'table', 'repeater', 'gallery', 'map', 'calendar']);
+const DEVICES = { embed: 'the web page', photo: 'the camera', recorder: 'the microphone', scanner: 'the camera', video: 'the video', sound: 'the sound' };
 const AFTER_CODE = new Set(['onCodeFinished', 'onCodeFailed', 'forEachResult']);
 const LONGEST = 1500, MOST = 6000; // milliseconds and actions, so a big app can't hold the window up
 // What the engine says when a device or page isn't there: that's this try, not the app
@@ -161,7 +161,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       const nth = rt.instancesOf(inst.object).indexOf(inst); if (nth > 5) continue; // a few copies stand for the rest
       const put = (op, value, words, order = 1) => things.push({ op, value, object: inst.object, nth, kind: inst.kind, typed, order, did: words, key: [op, inst.object, nth, value].join('\0') });
       const { object, kind, props } = inst;
-      if (kind === 'input') { const says = typed && whatFits(props, typed); if (says && !String(props.text ?? '')) return { ...typing(object, nth, says), key: `type\0${object}\0${nth}\0${did.size}` }; put('submit', '', `I pressed Enter in ${object}`); }
+      if (kind === 'input') { const says = typed && whatFits(props, typed, object); if (says && !String(props.text ?? '')) return { ...typing(object, nth, says), key: `type\0${object}\0${nth}\0${did.size}` }; put('submit', '', `I pressed Enter in ${object}`); }
       else if (kind === 'button') put('click', '', `I pressed ${object}`);
       else if (LISTS.has(kind)) { if (rt.viewItems(inst)?.length) put('choose', 0, `I chose the first item in ${object}`); }
       else if (kind === 'grid') put('cell', 0, `I pressed the first square in ${object}`);
@@ -191,17 +191,20 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     return things.sort((a, b) => a.order - b.order).find((t) => !did.has(t.key));
   }
   // a box for a number, date or time gets one it can hold (and the limits it asks for)
-  function whatFits({ takes, from, to }, typed) {
+  function whatFits({ takes, from, to, label = '' }, typed, name = '') {
     if (takes === 'number') { const n = Number(typed); return String(Math.min(to ?? Infinity, Math.max(from ?? -Infinity, Number.isFinite(n) ? n : 3))); }
     if (takes === 'date') return from ?? to ?? '2027-02-13';
     if (takes === 'time') return from ?? to ?? '09:30';
+    // a box for an email or a phone number gets one, so a button that opens an email isn't called broken
+    if (/e-?mail/i.test(`${name} ${label}`)) return 'sam@example.com';
+    if (/phone|mobile/i.test(`${name} ${label}`)) return '0400 000 000';
     return typed;
   }
   function typing(object, nth, value) { return { op: 'type', value, object, nth, kind: 'input', typed: value, did: `I typed ${value} in ${object}` }; }
 
   function report() {
     const buttons = project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'button' && o.instances?.length).map((o) => [s.name, o.name]));
-    const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder'].includes(k)));
+    const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder', 'scanner'].includes(k)));
     return {
       // cards look like something to press: worth a word if nothing listens, though they may only be there to read
       quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name)).map((o) => o.name)),

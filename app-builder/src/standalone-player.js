@@ -2,8 +2,7 @@
 // window.__AB_PROJECT__, played by app-player.js under a bar with Restart and "Made with App Builder".
 // Uses ONLY the player (event-core/, core/ and the stage), never the editor, CodeMirror, or templates.
 import { h } from './ui/dom.js';
-import { playApp, slugOf, HOME_URL } from './app-player.js';
-import { localStore } from './player.js';
+import { playApp, HOME_URL } from './app-player.js';
 
 function boot() {
   const root = document.getElementById('app');
@@ -26,7 +25,7 @@ function boot() {
       h('button', { class: 'btn', type: 'button', 'data-ab': 'play-restart', onclick: () => app?.restart() }, '↻ Restart'),
       h('a', { class: 'play-made play-made-link', href: HOME_URL, target: '_blank', rel: 'noopener' }, 'Made with App Builder')),
     area);
-  app = playApp(area, raw, { store: localStore('appbuilder.standalone.' + slugOf(title)), maxHeight: () => innerHeight - 88 });
+  app = playApp(area, raw, { maxHeight: () => innerHeight - 88 });
 }
 
 boot();

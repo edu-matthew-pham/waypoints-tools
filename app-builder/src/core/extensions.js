@@ -44,7 +44,7 @@ export const EXTENSIONS = {
     summary: 'Download tables as CSV or Excel (.xlsx), print them, open CSV and text files, add or download many pictures at once, and save or restore JSON backups.',
     kinds: [],
     cond: ['onBackupRestored', 'onImported'],
-    act: ['importCsv', 'importText', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'importPictures', 'exportPictures'],
+    act: ['importCsv', 'importText', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'printShown', 'importPictures', 'exportPictures'],
     globals: [],
   },
   aichat: {
@@ -64,6 +64,15 @@ export const EXTENSIONS = {
     cond: ['onLocationFound'],
     act: ['findLocation', 'centreMap'],
     globals: ['Location'],
+  },
+  codes: {
+    id: 'codes',
+    name: 'QR codes & barcodes',
+    summary: 'Show a QR code for a link or any words, and scan QR codes and the barcodes on packets with the camera.',
+    kinds: ['qrcode', 'scanner'],
+    cond: ['onScanned'],
+    act: [],
+    globals: [],
   },
   speech: {
     id: 'speech',

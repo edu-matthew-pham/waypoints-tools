@@ -1,0 +1,56 @@
+// The page Print makes when it's given settings: an invoice, a quote, a receipt or a report (LANGUAGE.md, Printing a
+// page). With no settings, Print still gives export.js's plain table. No DOM in here.
+import { asDate, asMoney, ExprError } from '../../../event-core/expr.js';
+
+const esc = (v) => String(v ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// \n in a setting starts a new line, as it does in an email's message
+export const linesOf = (text) => String(text ?? '').replace(/\\n/g, '\n').split(/\r?\n/).map((l) => l.trim());
+const lines = (text) => { const all = linesOf(text); while (all.length && !all.at(-1)) all.pop(); return all; };
+// howMany and how_many are both How many
+const heading = (name) => { const words = name.replace(/_/g, ' ').replace(/([a-z\d])([A-Z])/g, (m, a, b) => `${a} ${b.toLowerCase()}`).trim(); return words.charAt(0).toUpperCase() + words.slice(1); };
+const PICTURE = /^(?:data:image\/|blob:|https?:|\.{0,2}\/|[\w-]+\/)/i;
+
+export const PRINT_SETTINGS = {
+  title: 'The big words, like "Tax invoice 1042". Empty: the app\u2019s name.',
+  from: 'Who it\u2019s from. The first line is bold. \\n starts a new line.',
+  to: 'Who it\u2019s for: a name, then an address. \\n starts a new line.',
+  date: 'What goes under the title, like "{asDate(today())}".',
+  logo: 'A picture for the top, like Pictures.logo.',
+  columns: 'The columns to print, in order, like "what, cost". Empty: all of them.',
+  money: 'The columns that are money, like "each, cost".',
+  totals: 'Lines under the table, like "GST: {asMoney(gst)}\\nTotal: {asMoney(total)}". The last is big.',
+  note: 'Words at the end, such as how to pay. \\n starts a new line.',
+};
+
+function cell(value, field, money, pictureUrl) {
+  if (value == null || value === '') return '';
+  if (field.type === 'picture') { const src = pictureUrl(value); return PICTURE.test(src) ? `<img src="${esc(src)}" alt="">` : ''; }
+  if (money && Number.isFinite(Number(value))) return esc(asMoney(Number(value)));
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) { try { return esc(asDate(value)); } catch { return esc(value); } }
+  return esc(Array.isArray(value) ? value.join(', ') : value);
+}
+
+// fields: the columns to print, in order, as { name, type }. money: names. The rest are words already worked out
+export function printPage({ app, fields, rows, money = [], title, from, to, date, logo, totals, note, pictureUrl = (v) => String(v) }) {
+  const isMoney = (f) => money.includes(f.name), right = (f) => (isMoney(f) || f.type === 'number' ? ' class="n"' : '');
+  const block = (text, first) => lines(text).map((l, i) => (i === 0 && first ? `<${first}>${esc(l)}</${first}>` : `<div>${esc(l) || '&nbsp;'}</div>`)).join('');
+  const name = String(title || app || 'App'), src = logo ? pictureUrl(logo) : '';
+  const sums = lines(totals).filter(Boolean).map((l) => { const at = l.indexOf(':'); return at < 0 ? `<div><span>${esc(l)}</span></div>` : `<div><span>${esc(l.slice(0, at))}</span><span>${esc(l.slice(at + 1).trim())}</span></div>`; }).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(name)}</title><style>
+@page{margin:16mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,sans-serif;color:#14171a;background:#fff;max-width:180mm;margin:24px auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;margin-bottom:28px}.from h2,h1{font-size:21px;line-height:1.2;margin:0 0 4px}.about{margin-left:auto;text-align:right}
+.logo{display:block;max-width:60mm;max-height:24mm;margin-bottom:10px}.to{margin-bottom:22px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #d9dee2;overflow-wrap:anywhere}th{border-bottom:2px solid #14171a;overflow-wrap:normal}
+th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}.n{text-align:right;white-space:nowrap}td img{max-width:30mm;max-height:30mm}thead{display:table-header-group}tr{break-inside:avoid}.empty{text-align:center}
+.totals{width:min(100%,80mm);margin:14px 0 0 auto;break-inside:avoid}.totals div{display:flex;gap:16px;justify-content:space-between;padding:3px 0}.totals div:last-child{font-size:20px;font-weight:700;border-top:2px solid #14171a;margin-top:6px;padding-top:8px}
+.note{margin-top:28px;break-inside:avoid}@media print{body{margin:0;padding:0;max-width:none}}
+</style></head><body><header><div class="from">${PICTURE.test(src) ? `<img class="logo" src="${esc(src)}" alt="">` : ''}${block(from, 'h2')}</div><div class="about"><h1>${esc(name)}</h1>${block(date)}</div></header>${lines(to).length ? `<div class="to"><b>For</b>${block(to)}</div>` : ''}<table><thead><tr>${fields.map((f) => `<th${right(f)}>${esc(heading(f.name))}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((r) => `<tr>${fields.map((f) => `<td${right(f)}>${cell(r?.[f.name], f, isMoney(f), pictureUrl)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${Math.max(1, fields.length)}" class="empty">No rows</td></tr>`}</tbody></table>${sums ? `<div class="totals">${sums}</div>` : ''}${lines(note).length ? `<div class="note">${block(note)}</div>` : ''}</body></html>`;
+}
+
+// "what, cost" -> those columns, in that order
+export function columnsFor(fields, words, setting) {
+  const names = [...new Set(String(words ?? '').split(',').map((s) => s.trim()).filter(Boolean))];
+  const wrong = names.find((n) => !fields.some((f) => f.name === n));
+  if (wrong) throw new ExprError(`Print can't find a column called "${wrong}" for ${setting}. There ${fields.length === 1 ? 'is' : 'are'}: ${fields.map((f) => f.name).join(', ')}`);
+  return names.map((n) => fields.find((f) => f.name === n));
+}

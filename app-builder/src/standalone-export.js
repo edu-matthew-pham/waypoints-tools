@@ -1,6 +1,7 @@
 // Standalone .html export & re-open helpers (ROADMAP §17).
 // buildStandaloneHtml and extractProjectFromHtml are pure (no DOM) so unit tests run them directly in Node.
 import { filesUsed } from './core/ready-made.js';
+import { scanFileFor } from './ui/scan-file.js';
 import { collectRefs, bytesToDataUrl } from './core/media.js';
 import { VERSION } from './version.js';
 
@@ -66,8 +67,8 @@ export function buildStandaloneHtml(project, shellHtml) {
     throw new Error('Standalone player shell is missing its project placeholder.');
   }
   const tagged = { appBuilder: VERSION, ...project };
-  const parts = filesUsed(project);
-  const payload = `${START_MARK}${safeScriptJson(tagged)}${END_MARK}${parts ? `;window.__AB_READY_MADE__=${safeScriptJson(parts)}` : ''}`;
+  const parts = filesUsed(project), reader = scanFileFor(project);
+  const payload = `${START_MARK}${safeScriptJson(tagged)}${END_MARK}${parts ? `;window.__AB_READY_MADE__=${safeScriptJson(parts)}` : ''}${reader ? `;window.__AB_SCANNER__=${safeScriptJson(reader)}` : ''}`;
   const title = escHtml(project?.name || 'App');
   return shellHtml
     .replace(TITLE_PLACEHOLDER, () => title)
