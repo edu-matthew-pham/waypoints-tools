@@ -21,7 +21,7 @@ import { fmt, isRecord } from '../../../event-core/expr.js';
 
 const TYPED = ['', '3', 'Sam'];
 const LISTS = new Set(['list', 'table', 'repeater', 'gallery', 'map', 'calendar']);
-const DEVICES = { embed: 'the web page', photo: 'the camera', recorder: 'the microphone', scanner: 'the camera', video: 'the video', sound: 'the sound' };
+const DEVICES = { embed: 'the web page', photo: 'the camera', recorder: 'the microphone', scanner: 'the camera', microbit: 'the micro:bit', phonesensors: 'the phone\u2019s sensors', video: 'the video', sound: 'the sound' };
 const AFTER_CODE = new Set(['onCodeFinished', 'onCodeFailed', 'forEachResult']);
 const LONGEST = 1500, MOST = 6000; // milliseconds and actions, so a big app can't hold the window up
 // What the engine says when a device or page isn't there: that's this try, not the app
@@ -204,7 +204,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
 
   function report() {
     const buttons = project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'button' && o.instances?.length).map((o) => [s.name, o.name]));
-    const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder', 'scanner'].includes(k)));
+    const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder', 'scanner', 'microbit', 'phonesensors'].includes(k)));
     return {
       // cards look like something to press: worth a word if nothing listens, though they may only be there to read
       quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name)).map((o) => o.name)),

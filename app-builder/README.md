@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.59.0 (29 Dec 2026):** sensors (the new Sensors & micro:bit extension). A **micro:bit** object gives an app the temperature, light, sound, tilt, buttons and shaking of a micro:bit V2 on a USB cable, and can show words or an icon on its lights. **Phone sensors** gives the tilt, compass, shaking and sound of the phone the app is on, with the same names. Each has a pretend one for trying an app. App Builder has the micro:bit's program ready to drag on (`microbit/1/`, made from `src/microbit-program.py` by `tools/microbit-program.mjs`). Example: the **Cool Room Log** template.
+
 **2.58.0 (29 Dec 2026):** three new parts. A **Calendar** shows a table's rows on their days, as a month, a week, a list, or a week with a row for each person or thing (Tables). **Formatted text** has headings, bold, lists, tables and links, which can go to a screen (Basic). **QR code** shows its text as a code, and **Scanner** reads QR codes and the barcodes on packets with the camera, a picture or typing (the new QR codes & barcodes extension). Example: the **Hire Desk** template.
 
 **2.57.0 (29 Dec 2026):** `Print` can make an invoice, a quote, a receipt or a report (the Export extension).

@@ -1,3 +1,4 @@
+import { ICONS } from './sensors.js';
 import { COMPONENTS, tabNames } from './components.js';
 import { SERVICE_NAMES, WEB_OPTIONS } from './web-data.js';
 import { emailLink, callLink, textLink } from './contact-links.js';
@@ -289,6 +290,16 @@ export const CONDITIONS = {
     params: [obj({ kinds: ['scanner'] })],
     help: 'Runs when the camera reads a QR code or barcode, or someone types one in. Scanner.code is what it says. The same code runs it again once it has been taken away and shown again.',
   },
+  onShaken: {
+    category: 'Object', label: '{target} is shaken', text: '{target} shaken', trigger: 'shaken', object: 'target',
+    params: [obj({ kinds: ['microbit', 'phonesensors'] })],
+    help: 'Runs when the micro:bit, or the phone the app is on, is shaken.',
+  },
+  onSent: {
+    category: 'Object', label: '{target} sends something', text: '{target} sent', trigger: 'sent', object: 'target',
+    params: [obj({ kinds: ['microbit'] })],
+    help: 'For a micro:bit with a program of your own. In MakeCode, serial write value "moisture" = 512 runs this, with sentName "moisture" and sentValue 512.',
+  },
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each', gives: 'row',
     params: [{ name: 'table', type: 'table' }],
@@ -409,7 +420,7 @@ export const ACTIONS = {
   setText: {
     category: 'Object', label: 'Set {target} text to {value}', text: '{target}.text = {value}',
     params: [obj(), expr()],
-    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c))); if (inst.kind === 'codebox') { inst.props.starter = inst.props.text; rt.clearBox(inst); } }),
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c))); if (inst.kind === 'microbit') inst.props.icon = ''; if (inst.kind === 'codebox') { inst.props.starter = inst.props.text; rt.clearBox(inst); } }),
   },
   setImage: {
     category: 'Object', label: 'Set {target} picture to {image}', text: '{target}.picture = {image}',
@@ -672,6 +683,12 @@ export const ACTIONS = {
     params: [obj({ kinds: ['ticklist'] }), expr('value', '[]')],
     help: 'Ticks these, and clears the rest. [] clears them all, such as after a form is sent. Words with commas between them work too, such as a cell that kept the last answer.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setTicked(inst, rt.evalExpr(p.value, c))),
+  },
+  setIcon: {
+    category: 'Object', label: 'Show {value} on {target}\u2019s lights', text: '{target}.icon = {value}',
+    params: [expr('value', '"heart"'), obj({ kinds: ['microbit'] })],
+    help: `Shows a picture on the micro:bit: ${ICONS.join(', ')}. "" clears it. For words or a number, set its text.`,
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.showIcon(inst, fmt(rt.evalExpr(p.value, c)))),
   },
   setCalendarDate: {
     category: 'Object', label: 'Show {value} in {target}', text: '{target}.date = {value}',

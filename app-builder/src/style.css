@@ -1976,13 +1976,13 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tab{white-space:nowrap}
 
 /* Calendar, Formatted text, QR code and Scanner (2.58.0) */
-:is(.cal, .fmt, .scn) { --kbg: #fff; --kink: #1c2333; --kline: #dfe3ec; --ksoft: #f5f7fb; --kdim: #5b6476; --kmark: #1f5fd6; --kon: #e3edfd; box-sizing: border-box; width: 100%; height: 100%; color: var(--kink); background: var(--kbg); border: 1px solid var(--kline); border-radius: 12px; font-size: 14px; line-height: 1.35; overflow: hidden; }
-.stage[data-theme="dark"] :is(.cal, .fmt, .scn) { --kbg: #222636; --kink: #f1f5f9; --kline: #3a415a; --ksoft: #1b1f2d; --kdim: #aab4c6; --kmark: #a5b4fc; --kon: #2f3365; }
-.stage[data-theme="warm"] :is(.cal, .fmt, .scn) { --kbg: #fffcf7; --kink: #2b2118; --kline: #e2d4c0; --ksoft: #f8efe2; --kdim: #6f5a46; --kmark: #a84a1c; --kon: #fbe7d9; }
-.stage[data-theme="contrast"] :is(.cal, .fmt, .scn) { --kbg: #000; --kink: #fff; --kline: #fff; --ksoft: #1a1a1a; --kdim: #fff; --kmark: #ffeb3b; --kon: #333000; }
-.design :is(.cal, .fmt, .scn, .qrc) > * { pointer-events: none; }
-.w :is(.cal, .scn) button { font: inherit; color: inherit; cursor: pointer; }
-:is(.cal, .fmt, .scn) :is(button, a, input):focus-visible, .fmt:focus-visible { outline: 3px solid var(--kmark); outline-offset: -2px; }
+:is(.cal, .fmt, .scn, .sns) { --kbg: #fff; --kink: #1c2333; --kline: #dfe3ec; --ksoft: #f5f7fb; --kdim: #5b6476; --kmark: #1f5fd6; --kon: #e3edfd; box-sizing: border-box; width: 100%; height: 100%; color: var(--kink); background: var(--kbg); border: 1px solid var(--kline); border-radius: 12px; font-size: 14px; line-height: 1.35; overflow: hidden; }
+.stage[data-theme="dark"] :is(.cal, .fmt, .scn, .sns) { --kbg: #222636; --kink: #f1f5f9; --kline: #3a415a; --ksoft: #1b1f2d; --kdim: #aab4c6; --kmark: #a5b4fc; --kon: #2f3365; }
+.stage[data-theme="warm"] :is(.cal, .fmt, .scn, .sns) { --kbg: #fffcf7; --kink: #2b2118; --kline: #e2d4c0; --ksoft: #f8efe2; --kdim: #6f5a46; --kmark: #a84a1c; --kon: #fbe7d9; }
+.stage[data-theme="contrast"] :is(.cal, .fmt, .scn, .sns) { --kbg: #000; --kink: #fff; --kline: #fff; --ksoft: #1a1a1a; --kdim: #fff; --kmark: #ffeb3b; --kon: #333000; }
+.design :is(.cal, .fmt, .scn, .sns, .qrc) > * { pointer-events: none; }
+.w :is(.cal, .scn, .sns) button { font: inherit; color: inherit; cursor: pointer; }
+:is(.cal, .fmt, .scn, .sns) :is(button, a, input):focus-visible, .fmt:focus-visible { outline: 3px solid var(--kmark); outline-offset: -2px; }
 
 .cal { display: flex; flex-direction: column; }
 .cal-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; }
@@ -2074,3 +2074,17 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .scn-type { flex: none; display: flex; gap: 6px; padding: 6px; }
 .w .scn .scn-type input { flex: 1; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--kline); border-radius: 8px; background: var(--kbg); color: inherit; font: inherit; font-size: 16px; }
 .w .scn .scn-type button { min-width: 42px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--kline); border-radius: 8px; background: var(--ksoft); }
+
+/* micro:bit and Phone sensors (2.59.0) */
+.sns { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.sns [hidden] { display: none; }
+.sns-top { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sns-state { flex: 1; } .sns-state::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #1f9d55; }
+.w .sns .sns-go { flex: 1; min-height: 40px; padding: 6px 14px; border: 0; border-radius: 10px; background: var(--kmark); color: var(--kbg); font-weight: 700; }
+.w .sns .sns-small { min-height: 36px; padding: 4px 12px; border: 1px solid var(--kline); border-radius: 10px; background: var(--ksoft); }
+.sns-msg { flex: none; margin: 0; padding: 6px 8px; border-radius: 8px; background: var(--kon); font-size: 13.5px; } .sns-msg:empty { display: none; }
+.sns-link { color: var(--kmark); font-weight: 600; }
+.sns-body { flex: 1 1 0; min-height: 0; overflow: auto; }
+.sns-row { display: flex; align-items: center; gap: 8px; min-height: 30px; border-bottom: 1px solid var(--kline); } .sns-row > span { flex: 1 1 42%; } .sns-row input { flex: 1 1 40%; min-width: 60px; accent-color: var(--kmark); }
+.sns-val { min-width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sns-press { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; } .sns-lights { color: var(--kdim); }

@@ -290,7 +290,7 @@ function openExtensions() {
   const body = h('div', {},
     h('p', { class: 'muted small' }, 'Turn on optional packs for this app. They stay off for beginners and only add blocks when switched on.'),
     list,
-    h('p', { class: 'muted small' }, 'Planned next: Pattern Trainer (image/pose/sound AI models), Web Serial (micro:bit/Pico sensors), Maps and Web Data.'),
+    h('p', { class: 'muted small' }, 'Planned next: Pattern Trainer (image/pose/sound AI models), Pico sensors.'),
     suggestIdea && !S.locked ? h('p', { class: 'ext-idea' }, 'Can’t find what you need? ', ideaBtn) : null);
   const doneBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'ext-done' }, 'Done');
   const { close } = modal('Extensions', body, doneBtn);

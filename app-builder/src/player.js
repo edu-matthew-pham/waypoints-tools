@@ -19,6 +19,7 @@ import { getWebData } from './web-data-loader.js';
 import { CodeRunner } from './code-runner.js';
 import { codesOf } from './core/code-parts.js';
 import { boxInPlainWords } from './core/python-errors-plain.js';
+import { closeSensors } from './ui/sensor-view.js';
 import { partFiles } from './core/ready-made.js';
 import { Speech, findDevice } from './ui/speech.js';
 import { openCsv, openText } from './ui/open-file.js';
@@ -297,6 +298,7 @@ export class Player {
     this.speech.stop();
     this.midi?.stop(); this.midi = null;
     this.stage.clear(); // also turns a camera off
+    closeSensors();
     clearTimeout(this.toastTimer);
     this.toastEl.hidden = true;
     this.dlgEl.hidden = true;

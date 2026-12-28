@@ -52,6 +52,7 @@ const WORLD = {
   TownMap: () => O('TownMap', 'map', I('o_map', 24, 150, 342, 300, '', { source: 'towns', titleField: 'town', latField: '', lonField: '', lat: 0, lon: 0, zoom: 0 })),
   Bookings: () => O('Bookings', 'calendar', I('o_cal', 24, 150, 342, 370, '', { source: 'bookings', dateField: '', endField: '', timeField: '', titleField: '', colourField: '', rowField: '', rows: '', view: 'month', date: '2027-02-10', weekStarts: 'Monday', viewButtons: true })),
   CodeScanner: () => O('CodeScanner', 'scanner', I('o_scan', 24, 150, 342, 330, '')),
+  RoomBit: () => O('RoomBit', 'microbit', I('o_bit', 24, 150, 342, 270, '', { pretend: true })),
   Forecast: () => O('Forecast', 'table', I('o_fc', 24, 150, 342, 300, '', { source: 'forecast', columns: '' })),
   AnswerBox: () => O('AnswerBox', 'codebox', I('o_answer', 24, 150, 342, 340, 'const total = 3 + 4;\nconsole.log(total);', { language: 'javascript', source: '', look: 'full' })),
   Photos: () => O('Photos', 'gallery', I('o_photos', 24, 150, 342, 220, '', { source: 'album', pictureField: 'photo', titleField: 'code', cols: 3, opens: true })),
@@ -121,6 +122,8 @@ const RECIPES = {
   onAfter: { hint: 'Run it and wait 2 seconds.' },
   onDayClicked: { objs: ['Bookings'], vars: ['bookings'], hint: 'Run it and tap a day.', events: [E('t1', [CHECK], [text('Show', '"You tapped {Bookings.clickedDate}"')])] },
   onScanned: { objs: ['CodeScanner'], hint: 'Run it, type a code and press OK, or choose a picture of one.', events: [E('t1', [CHECK], [text('Show', '"It says {CodeScanner.code}"')])] },
+  onShaken: { objs: ['RoomBit'], hint: 'Run it, press Pretend micro:bit, then Shake.', events: [E('t1', [CHECK], happened('Shakes:'))] },
+  onSent: { objs: ['RoomBit'], hint: 'This one needs a micro:bit with a program of your own, such as one from MakeCode.', events: [E('t1', [CHECK], [text('Show', '"{RoomBit.sentName} is {RoomBit.sentValue}"')])] },
   onItemClicked: { objs: ['Results'], vars: ['journal'], hint: 'Run it and click an item.',
     events: [E('t1', [CHECK], [text('Show', '"You clicked {Results.clickedItem} (position {Results.clickedIndex})"')])] },
   everyTick: { hint: 'Run it: every tick is many times a second.', events: [E('t1', [CHECK], happened('Ticks so far:'))] },
@@ -201,6 +204,7 @@ const RECIPES = {
   highlightGridCell: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
   setChoice: { objs: ['Mood'], watch: '"Mood: {Mood.value}"' },
+  setIcon: { objs: ['RoomBit'], hint: 'Run it, press Pretend micro:bit, then Try it.' },
   setCalendarDate: { objs: ['Bookings'], vars: ['bookings'], watch: '"It shows {Bookings.date}"' },
   setCalendarView: { objs: ['Bookings'], vars: ['bookings'], watch: '"It shows a {Bookings.view}"' },
   setTab: { objs: ['Pages'], watch: '"Tab: {Pages.value}"' },
@@ -314,7 +318,7 @@ export function tryApp(kind, example) {
 
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
   if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
-  for (const id of ['maps', 'codes', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
+  for (const id of ['maps', 'codes', 'sensors', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
   if (r.objs?.includes('AnswerBox')) project.extensions = ['code'];
   if (r.code) { project.extensions = ['code']; project.codes = [{ id: 'c1', name: 'LongSongs', lang: 'javascript', code: r.code }]; }
   if (r.screens) {
