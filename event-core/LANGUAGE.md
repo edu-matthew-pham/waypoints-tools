@@ -117,7 +117,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Type | Order of the pieces | Examples |
 |---|---|---|
-| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
+| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` · `- Open call to "0400 000 000"` |
 | **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to songs` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` · `Go back` | `- Go to Quiz` |
@@ -126,7 +126,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
 - **The verbs are a closed list of 39:** Add, Centre, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Find, Go, Hide, Highlight, Import, Listen, Match, Open, Paste, Pause, Play, Print, Prompt, Refresh, Remove, Reset, Resume, Return, Run, Say, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
-- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures, data, text, speech, location.
+- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures, data, text, speech, location, email, call.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
@@ -148,8 +148,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no condition of its own |
 | | `and` `or` | All the conditions, or any one of them |
-| **Command** | [The 37 verbs](#the-five-types-of-command) | What to do |
-| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` `data` `text` `speech` `location` | Tells two commands with one verb apart, or says what's made |
+| **Command** | [The 39 verbs](#the-five-types-of-command) | What to do |
+| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` `data` `text` `speech` `location` `email` `call` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |
 | | `item` | One thing in a list |
@@ -384,6 +384,25 @@ A **Code box** is an object people write code in. Its starting code goes under i
 The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 
 `Run` is only for a Code box: it runs what a person wrote. A function is run by its name.
+
+## Email, phone calls and text messages (App Builder, from 2.56.0)
+```text
+## EmailButton clicked
+- Open email to EmailInput.text: subject = "Your quote", message = "Hi {NameInput.text},\n\nThe total is {asMoney(total)}."
+
+## CallButton clicked
+- Open call to jobs[0].phone
+
+## LateButton clicked
+- Open text to jobs[0].phone: message = "Running 10 minutes late"
+```
+
+- **`Open`, not `Send`:** the person's own email, phone or messages app opens with everything filled in, and nothing goes until they press send or call. It's `Open` with a noun, as in `Open form for songs`, and `to` is where it goes.
+- **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
+- **`\n` starts a new line** in a message.
+
+## Money and dates in words (from App Builder 2.56.0)
+**`asMoney(total)` is `$739.20` and `asDate(today())` is `5 January 2027`.** They make text to show, so the table keeps the plain number and the `2027-01-05` date, which still add up and sort. Another money sign goes second, `asMoney(total, "€")`, and `asDate(date, "short")` is `5 Jan`. The names start with `as` because apps often have a variable called `money` or `date`. Our own.
 
 ## The outside world (App Builder, from 2.48.0)
 ```text

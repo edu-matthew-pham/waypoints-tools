@@ -113,7 +113,15 @@ export class Player {
     this.signInEl = null;
     this.store = store;
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
-    this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
+    this.openLink = openLink || ((link) => {
+      try {
+        if (/^https?:/i.test(link)) { window.open(link, '_blank', 'noopener'); return; }
+        // An email, call or text message. A link that's clicked leaves no blank tab behind, and "_blank" keeps the app
+        // open when someone's email is a website
+        h('a', { href: link, target: '_blank', rel: 'noopener' }).click();
+        this.#showToast({ 'mailto:': 'Opening your email app', 'tel:': 'Opening your phone app', 'sms:': 'Opening your messages app' }[new URL(link).protocol]);
+      } catch { /* blocked */ }
+    });
     this.online = new OnlineData({ store, examples, signIn, checkRules, onState: () => { this.dirty = true; }, onSignedOut: () => this.#signedOut() }); // rows from a Google Sheet or Supabase
     // changes to someone's own rows that haven't been sent yet: send them, and ask before the page closes
     addEventListener('pagehide', () => this.online.save());

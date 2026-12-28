@@ -1,5 +1,6 @@
 import { COMPONENTS, tabNames } from './components.js';
 import { SERVICE_NAMES, WEB_OPTIONS } from './web-data.js';
+import { emailLink, callLink, textLink } from './contact-links.js';
 import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
@@ -565,9 +566,28 @@ export const ACTIONS = {
     help: 'Opens a web page in a new browser tab (the app keeps running). Only http and https links open.',
     run: (rt, ctx, p) => {
       const link = fmt(rt.evalExpr(p.link, ctx)).trim();
+      if (/^(mailto|tel|sms):/i.test(link)) throw new ExprError('For this, use Open email to, Open call to or Open text to, with just the address or number');
       if (!/^https?:\/\//i.test(link)) throw new ExprError(`"${link}" isn't a web link (it should start with https://)`);
       rt.openLink(link);
     },
+  },
+  openEmail: {
+    category: 'System', label: 'Open an email to {to} {options}', text: 'Open email to {to}: {options}',
+    params: [expr('to', '"hello@example.com"'), options({ subject: 'The email\u2019s subject.', message: 'What it says. \\n starts a new line.' })],
+    help: 'Opens a new email in the person\u2019s own email app, filled in and ready. Nothing is sent until they press send.',
+    run: (rt, ctx, p) => { const of = (n) => (given(p.options?.[n]) ? fmt(rt.evalExpr(p.options[n], ctx)) : ''); rt.openLink(emailLink(fmt(rt.evalExpr(p.to, ctx)), { subject: of('subject'), message: of('message') })); },
+  },
+  openCall: {
+    category: 'System', label: 'Open a phone call to {to}', text: 'Open call to {to}',
+    params: [expr('to', '"0400 000 000"')],
+    help: 'Opens the phone app with the number in it, on a device that can make calls. The person presses call.',
+    run: (rt, ctx, p) => rt.openLink(callLink(fmt(rt.evalExpr(p.to, ctx)))),
+  },
+  openText: {
+    category: 'System', label: 'Open a text message to {to} {options}', text: 'Open text to {to}: {options}',
+    params: [expr('to', '"0400 000 000"'), options({ message: 'What it says. \\n starts a new line.' })],
+    help: 'Opens the messages app with the number and the words in it. Nothing is sent until the person presses send.',
+    run: (rt, ctx, p) => rt.openLink(textLink(fmt(rt.evalExpr(p.to, ctx)), given(p.options?.message) ? fmt(rt.evalExpr(p.options.message, ctx)) : '')),
   },
   classifyPicture: {
     category: 'System', label: 'Classify picture {picture} with model', text: 'Classify {picture}',
