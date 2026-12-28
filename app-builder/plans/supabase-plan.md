@@ -14,8 +14,17 @@
 - **The setup text isn't a black box.** Matthew: "too much black box, not all users will understand SQL but they should some way in". Each part sits beside a sentence that says what it does (`setupParts`). The text itself hasn't changed, so tables already made still pass Check it.
 - **Try to break the rules.** After Check it, the maker signs in as two made-up people, and App Builder has one try to read, change, delete and forge the other's row, straight to Supabase (`rules-trial.js`). It uses one blank row, deletes it, and keeps no password.
 - **What could go wrong,** in the window and in Properties. Checked on 28 Dec 2026: [secret keys skip the rules](https://supabase.com/docs/guides/getting-started/api-keys), [a site read by strangers because its tables had no rules](https://www.wiz.io/blog/exposed-moltbook-database-reveals-millions-of-api-keys), and [AI tools and real data](https://supabase.com/blog/defense-in-depth-mcp). Supabase's [newer page on AI tools](https://supabase.com/docs/guides/ai-tools/mcp) allows real data "only when the task requires" it. Check these again before wording changes.
+- **Own rows worked with Matthew's real project** (28 Dec 2026): one made-up person's rows saved, and the other couldn't see them.
 - **Why it isn't an object on a screen.** An object belongs to one screen, has a place and a size, and can be copied or deleted with its screen. An app signs in to one project, whichever screen is open. So it looks and selects like an object, but sits beside All screens and Functions. This replaces the four-step window in the mock-up.
 - **For the Music extension's pattern:** an extension may also bring one item for the whole app (`item` in `core/extensions.js`). Pattern Trainer's model is the same kind of thing.
+
+**Layers.** Matthew sees more advanced setups as layers that could come later. Suggested order: 1. private rows (stage 1); 2. shared rows, with a choice of who can edit; 3. an organiser; 4. several groups people join.
+
+**Layer 2, sketched and not agreed: a book club's shared list.** The maker chooses for each table: Private; Shared, edit your own; or Shared, edit each other's (Matthew's idea of a toggle). Tried on Postgres:
+- Shared, edit your own changes one rule: anyone signed in can read.
+- Edit each other's also opens change and delete. Its `grant update` must name the app's own fields, or a member can make someone else's row theirs. Check it has to look at that grant too.
+- A private table is never switched to shared, as it would show what people saved privately. A shared list is a new table.
+- Names beside rows are typed, so they can be faked until there's a list of members (layer 3).
 
 **Built differently from the plan below**
 - A change that can't be sent stays on the screen as "Not saved yet" and goes later. Only one that Supabase refuses is undone.
