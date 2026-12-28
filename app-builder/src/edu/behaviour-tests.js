@@ -186,7 +186,10 @@ function changes(before, after) {
   return out;
 }
 const texts = (rt) => Object.fromEntries(rt.allInstances.filter((i) => typeof i.props?.text === 'string' && i.kind !== 'input').map((i) => [`${i.object}${rt.instancesOf(i.object).length > 1 ? '#' + i.id : ''} text`, i.props.text]));
-const visibleTexts = (rt) => rt.allInstances.filter((i) => i.kind !== 'input' && rt.isEffectivelyVisible(i) && typeof i.props?.text === 'string').map((i) => i.props.text); // not what was typed
+const visibleTexts = (rt) => { // not what was typed, but what a form says to fix under it is
+  const seen = rt.allInstances.filter((i) => rt.isEffectivelyVisible(i));
+  return [...seen.filter((i) => i.kind !== 'input' && typeof i.props?.text === 'string').map((i) => i.props.text), ...seen.map((i) => i.problem).filter(Boolean)];
+};
 
 // Seeded random (mulberry32), so a test that rolls dice gets the same rolls every run.
 function seeded(seed = 1) {
@@ -359,7 +362,7 @@ function check(rt, e, plays) {
     if (e.kind === 'objshows' || e.kind === 'objhides') {
       const insts = rt.instancesOf(e.target);
       if (!insts.length) return { text: e.text, pass: false, actual: null, message: `There's no ${e.target} on this screen` };
-      const seen = insts.filter((i) => rt.isEffectivelyVisible(i) && typeof i.props?.text === 'string').map((i) => i.props.text);
+      const seen = insts.filter((i) => rt.isEffectivelyVisible(i) && typeof i.props?.text === 'string').flatMap((i) => (i.problem ? [i.props.text, i.problem] : [i.props.text]));
       const found = seen.some((t) => t.includes(e.value));
       const pass = e.kind === 'objshows' ? found : !found;
       const now = seen.length ? seen.map((t) => JSON.stringify(t)).join(', ') : 'nothing (hidden)';

@@ -700,6 +700,11 @@ function readObjects(project, screen, lines, res) {
   }
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
   for (const { name, setting: { takes, missing }, l } of aimed) {
+    if (takes === 'container') {
+      const boxes = screen.objects.filter((ob) => isContainerKind(ob.kind)).map((ob) => ob.name);
+      if (!boxes.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `${objectNames.includes(name) ? `${name} isn't a container` : `There's no container called "${name}" on this screen`} ${missing}.${meant(name, boxes)}` });
+      continue;
+    }
     const places = [...(takes === 'group' ? [] : objectNames), ...(takes === 'object' ? [] : groupNames)];
     if (!places.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `There's no ${takes === 'group' ? 'group' : 'object'} called "${name}"${takes === 'group' ? '' : ' on this screen'} ${missing}.${meant(name, places)}` });
   }

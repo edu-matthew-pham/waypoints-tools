@@ -630,7 +630,7 @@ export function initDesign(root) {
       h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
       ...behaviourProps(obj, {
         inst, turned: { is: turned.has(inst.id), flip: () => { if (!turned.delete(inst.id)) turned.add(inst.id); hooks.refresh(); } },
-        places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object']), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],
+        places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object', o.kind]), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],
         project: S.project, screen: sc,
         can: !S.rf || S.rf.behaviours,
         changed: () => hooks.commit(),

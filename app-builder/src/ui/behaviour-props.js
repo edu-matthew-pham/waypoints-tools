@@ -3,10 +3,11 @@
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { drawEventText, copyText } from './event-text-view.js';
+import { isContainerKind } from '../core/components.js';
 import { eventsFor } from '../core/behaviour-events.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
 
-// obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group']] a setting could name; can: may more be added at this level?
+// obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group', kind]] a setting could name; can: may more be added at this level?
 // turned: { is, flip() } for a card that shows one side at a time in Design. changed(): save it; project, screen: for Show the events
 export function behaviourProps(obj, { inst, turned, places, can, changed, project, screen }) {
   const suits = behavioursFor(obj.kind), have = obj.behaviours || [];
@@ -70,7 +71,10 @@ export function behaviourProps(obj, { inst, turned, places, can, changed, projec
       const keep = (e) => { const n = Math.round(Number(e.target.value)); set(e.target.value.trim() && Number.isFinite(n) ? Math.max(s.min, Math.min(s.max, n)) : s.default); };
       return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'number', min: s.min, max: s.max, step: 1, value: b[s.name], 'data-ab': ab, onchange: keep }));
     }
-    const options = s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is]) => !s.takes || is === s.takes)];
+    if (s.type === 'words') {
+      return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'text', value: b[s.name], placeholder: s.empty, 'data-ab': ab, onchange: (e) => set(e.target.value.trim()) }));
+    }
+    const options = s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is, kind]) => !s.takes || is === s.takes || (s.takes === 'container' && isContainerKind(kind)))];
     if (!options.some(([v]) => v === b[s.name])) options.push([b[s.name], `${b[s.name]} (not on this screen)`]);
     return h('label', { class: 'f wide' }, h('span', {}, s.label),
       h('select', { class: 'ctl', 'data-ab': ab, 'aria-label': s.label, onchange: (e) => set(e.target.value) },

@@ -63,6 +63,7 @@ const switchFor = (id, label, off) => ({
 });
 
 const FLIPPED = { name: 'state', type: 'onoff', words: { on: 'flipped', off: 'not flipped' } };
+const PASSED = { name: 'state', type: 'onoff', words: { on: 'passed', off: 'didn’t pass' } };
 const CHOSEN = { name: 'state', type: 'onoff', words: { on: 'chosen', off: 'not chosen' } };
 
 export const CONDITIONS = {
@@ -120,6 +121,16 @@ export const CONDITIONS = {
     help: 'Picks the ones showing the back, or the ones showing the front.',
     test: (rt, ctx, p) => {
       const keep = rt.pickList(ctx, p.target).filter((inst) => rt.behaviourValue(inst, 'flips', 'flipped') === (p.state !== 'off'));
+      ctx.picked.set(p.target, keep);
+      return keep.length > 0;
+    },
+  },
+  formPassed: {
+    category: 'Object', label: '{target}’s form {state}', text: '{target}.ChecksForm.passed == {state}',
+    params: [obj({ kinds: BEHAVIOURS.checksForm.suits, behaviour: 'checksForm' }), PASSED],
+    help: 'After its Checks form behaviour has looked at the boxes: was everything filled in, and within its limits? Put it under the button’s clicked event, with what to do next, such as saving, under it.',
+    test: (rt, ctx, p) => {
+      const keep = rt.pickList(ctx, p.target).filter((inst) => rt.behaviourValue(inst, 'checksForm', 'passed') === (p.state !== 'off'));
       ctx.picked.set(p.target, keep);
       return keep.length > 0;
     },
@@ -616,6 +627,8 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setBack(inst, fmt(rt.evalExpr(p.value, c)))),
   },
   setFlips: switchFor('flips', 'flipping {target}', 'it stays on the side it’s showing.'),
+  setMustBeFilledIn: switchFor('mustBeFilledIn', 'needing {target}', 'it can be left empty.'),
+  setChecksForm: switchFor('checksForm', 'checking {target}’s form', 'the boxes aren’t checked, and its form always passes.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],

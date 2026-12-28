@@ -453,13 +453,13 @@ export const RENDER = {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
     write: (inner, p) => {
       const opts = dropdownOptions(p, p.items, p.fields);
-      const key = JSON.stringify(opts);
+      const key = JSON.stringify([p._ask, opts]); // _ask: it must be filled in, so it starts on “Choose one”
       if (inner._key !== key) {
         inner._key = key;
-        inner.replaceChildren(...(opts.length ? opts.map((o) => h('option', { value: o }, o)) : [h('option', { value: '' }, 'No options')]));
+        inner.replaceChildren(...(opts.length ? [p._ask ? h('option', { value: '' }, 'Choose one') : null, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
       }
       const want = p.value != null ? String(p.value) : (opts[0] ?? '');
-      if (inner.value !== want && opts.includes(want)) inner.value = want;
+      if (inner.value !== want && (opts.includes(want) || (p._ask && want === ''))) inner.value = want;
     },
     read: (el) => el.value,
   },

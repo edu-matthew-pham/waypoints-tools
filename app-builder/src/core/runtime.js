@@ -16,6 +16,7 @@ import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { isContainerKind, storedProp, tabNames } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
+import { inForm, optionalIds, problemWith } from './form-check.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, isSheet, readFormLink } from './online-source.js';
@@ -248,6 +249,7 @@ export class Runtime extends EventRuntime {
   #begin(props, b, od, d) {
     for (const { key } of copyValues({ kind: od.kind, behaviours: [b] })) if (key in d) props[key] = d[key];
     if (b.id === 'countsDown' && b.show) props.text = String(b.from);
+    if (b.id === 'mustBeFilledIn' && od.kind === 'dropdown') props.value = ''; // on “Choose one”
     if (b.id === 'oneChosen' && b.firstChosen && od.instances[0] === d) {
       const objects = this.screen.objects, mates = objects.filter((o) => behaviourOf(o, 'oneChosen')?.among === b.among);
       if (!b.among || mates[0] === od) props['OneChosen.chosen'] = true;
@@ -265,6 +267,7 @@ export class Runtime extends EventRuntime {
   }
   setProp(inst, name, value) {
     super.setProp(inst, name, name === 'text' && inst.props.takes ? heldText(inst.props.takes, value) : value);
+    this.#lookAgain(inst);
     if (name !== 'x' && name !== 'y' && name !== 'w' && name !== 'h') return;
     this.#keepInside(inst);
     for (const i of this.having('staysInside')) if (i !== inst && this.ruleOf(i, 'staysInside').within === inst.object) this.#keepInside(i);
@@ -310,6 +313,25 @@ export class Runtime extends EventRuntime {
     if (on) for (const i of others) if (this.behaviourValue(i, 'oneChosen', 'chosen')) this.setProp(i, 'OneChosen.chosen', false);
     this.setProp(inst, 'OneChosen.chosen', on);
   }
+
+  // Checks form: what's wrong with each box that's showing, kept on it as inst.problem for the stage to draw, and the first
+  // one to go to (formFocus). A message goes as soon as its box is right, and none is shown before the button is pressed.
+  #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, inst: i })); }
+  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.props, this.working(inst, 'mustBeFilledIn')); }
+  checkForm(button) {
+    const rule = this.working(button, 'checksForm');
+    let first = null;
+    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent }, rule.within)) {
+      const was = inst.problem || '';
+      inst.problem = this.#problemOf(inst);
+      if (inst.problem !== was) this.changed();
+      if (inst.problem) first ||= inst;
+    }
+    this.formFocus = first?.id ?? null;
+    this.setProp(button, 'ChecksForm.passed', !first);
+  }
+  #lookAgain(inst) { if (inst.problem) { inst.problem = this.#problemOf(inst); this.changed(); } }
+  optionalBoxes() { return this.having('checksForm').length ? optionalIds([...this.objects.values()].map((o) => o.def), this.#things()) : new Set(); }
 
   // Flips: its text is always the front, and what's drawn is sideShown. On a Container it's the things inside that change
   isCard(inst) { return inst.kind === 'container' && !!this.ruleOf(inst, 'flips'); }
@@ -551,6 +573,7 @@ export class Runtime extends EventRuntime {
     if (this.isOff(id)) return;
     const inst = this.byId.get(id);
     if (inst && this.working(inst, 'oneChosen')) this.choose(inst); // first, so its clicked event sees the new choice
+    if (inst && this.ruleOf(inst, 'checksForm')) this.checkForm(inst);
     if (inst && this.turnsOnTap(inst)) this.flip(inst);
     const card = inst && this.#cardUnder(inst);
     super.click(id);
@@ -558,7 +581,11 @@ export class Runtime extends EventRuntime {
   }
   press(id) { if (!this.isOff(id)) super.press(id); }
   submit(id) { if (!this.isOff(id)) super.submit(id); }
-  typeInto(id, text) { if (!this.isOff(id)) super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text)); }
+  typeInto(id, text) {
+    if (this.isOff(id)) return;
+    super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text));
+    if (this.byId.has(id)) this.#lookAgain(this.byId.get(id));
+  }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
@@ -611,6 +638,7 @@ export class Runtime extends EventRuntime {
         return;
       }
     } else return;
+    this.#lookAgain(inst);
     this.fire('changed', { object: inst.object, instance: inst });
   }
   itemClick(instanceId, index) {
