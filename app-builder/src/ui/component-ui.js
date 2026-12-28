@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
-import { dropdownOptions, tabNames, tickedFrom } from '../core/components.js';
+import { dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
 import { heldText } from '../core/input-kinds.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
@@ -63,6 +63,8 @@ export const ICONS = {
   dropdown: svg('<rect x="6" y="13" width="36" height="22" rx="5"/><path d="M14 24h10M31 22l4 4 4-4"/>'),
   ticklist: svg('<rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 14l2 2 4-5"/><rect x="6" y="28" width="12" height="12" rx="3"/><path d="M25 14h17M25 34h17"/>'),
   container: svg('<rect x="6" y="7" width="36" height="34" rx="5"/><rect x="12" y="13" width="24" height="8" rx="2"/><rect x="12" y="25" width="24" height="8" rx="2"/>'),
+  gallery:  svg('<rect x="5" y="8" width="17" height="14" rx="3"/><rect x="26" y="8" width="17" height="14" rx="3"/><rect x="5" y="26" width="17" height="14" rx="3"/><path d="M26 40l6-8 4 4 3-3 4 7z"/>'),
+  progress: svg('<rect x="5" y="18" width="38" height="12" rx="6"/><path d="M11 24h14" stroke-width="6"/>'),
   menu:     svg('<rect x="5" y="10" width="38" height="28" rx="5"/><path d="M11 18h10M11 24h14M11 30h8"/>'),
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
@@ -497,6 +499,81 @@ export const RENDER = {
       el.classList.toggle('cnt-border', p.border !== false);
       el.style.background = p.color || '';
       applyBoxLayout(el._body, p, 'column');
+    },
+  },
+  // Photos from a table or list (p.items). A tap opens one big in a <dialog>, which keeps the keyboard inside it and closes with Escape.
+  gallery: {
+    make: (design) => {
+      // the thumbnails have a box of their own, so drawing them again leaves an open photo open
+      const all = h('div', { class: 'gal-all' }), el = h('div', { class: 'gal' }, all);
+      el._all = all;
+      if (design) return el;
+      const big = h('img', { alt: '' }), words = h('p', { class: 'gal-words' }), place = h('span', { class: 'gal-place', 'aria-live': 'polite' });
+      const button = (label, sign, fn) => h('button', { type: 'button', class: 'gal-btn', 'aria-label': label, onclick: fn }, sign);
+      const show = (i) => {
+        const all = el._photos;
+        el._at = (i + all.length) % all.length;
+        const { src, title } = all[el._at];
+        big.src = src; big.alt = title || `Photo ${el._at + 1}`; words.textContent = title; place.textContent = `${el._at + 1} of ${all.length}`;
+        back.hidden = next.hidden = all.length < 2;
+      };
+      const back = button('The photo before', '‹', () => show(el._at - 1)), next = button('The next photo', '›', () => show(el._at + 1));
+      const box = h('dialog', { class: 'gal-big', 'aria-label': 'Photo' }, h('div', { class: 'gal-top' }, place, button('Close', '×', () => box.close())), h('div', { class: 'gal-mid' }, back, big, next), words);
+      // what's pressed in here isn't pressed in the app behind it
+      for (const type of ['click', 'pointerdown', 'pointerup', 'keydown', 'keyup', 'input']) box.addEventListener(type, (e) => {
+        e.stopPropagation();
+        if (type === 'click' && e.target === box) box.close();
+        if (type === 'keydown' && e.key === 'ArrowLeft') show(el._at - 1);
+        if (type === 'keydown' && e.key === 'ArrowRight') show(el._at + 1);
+      });
+      box.addEventListener('close', () => el.querySelector(`[data-index="${el._photos[el._at]?.index}"]`)?.focus());
+      el.addEventListener('click', (e) => {
+        const one = e.target.closest('.gal-one');
+        if (!one || !el._opens || el.closest('.picking')) return;
+        const at = el._photos.findIndex((p) => String(p.index) === one.dataset.index);
+        if (at >= 0) { show(at); box.showModal(); }
+      });
+      el.append(box);
+      return el;
+    },
+    write: (el, p) => {
+      const rows = Array.isArray(p.items) ? p.items : [], field = p.pictureField || p.pictureFields?.[0] || '';
+      const key = JSON.stringify([rows, field, p.titleField, p.cols, p.online?.settled]);
+      el._opens = p.opens !== false;
+      if (el._key === key) return;
+      el._key = key;
+      const photos = rows.map((r, index) => {
+        const rec = r && typeof r === 'object' && !Array.isArray(r), at = rec ? (field ? r[field] : Object.values(r).find(isPicValue)) : r;
+        return { index, src: at ? pictures.lookup(at) || (isPicValue(at) ? at : '') : '', title: rec && p.titleField ? fmt(r[p.titleField] ?? '') : '' };
+      });
+      const had = el._all.contains(document.activeElement) && document.activeElement.dataset.index;
+      el._photos = photos.filter((x) => x.src);
+      el.style.setProperty('--cols', String(Math.max(1, Math.min(6, Number(p.cols) || 3))));
+      const empty = !p.source ? 'Choose a table or list in Properties' : rows.length ? '' : emptyWords(p, 'No photos yet');
+      el._all.replaceChildren(...(!p.source || !rows.length ? [h('div', { class: 'lst-empty' }, empty)] : photos.map((x) => h('button', { type: 'button', class: 'lst-row gal-one', 'data-index': String(x.index), 'aria-label': x.title || `Photo ${x.index + 1}` },
+        x.src ? h('img', { src: x.src, alt: '', loading: 'lazy' }) : h('span', { class: 'gal-none' }, 'No photo'), x.title ? h('span', { class: 'gal-title' }, x.title) : null))));
+      if (had) el.querySelector(`[data-index="${had}"]`)?.focus();
+    },
+  },
+  progress: {
+    make: () => h('div', { class: 'prog' }),
+    write: (el, p) => {
+      const now = progressOf(p), key = JSON.stringify([now, p.color]);
+      if (el._key === key) return;
+      el._key = key;
+      el.style.setProperty('--prog', p.color || '');
+      if (!p.color) el.style.removeProperty('--prog');
+      el.classList.toggle('steps', !!now.steps);
+      if (now.steps) {
+        el.removeAttribute('role');
+        for (const a of ['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext']) el.removeAttribute(a);
+        el.replaceChildren(h('ol', {}, now.steps.map((s, i) => h('li', { class: `step-${s.is}`, 'aria-current': s.is === 'now' ? 'step' : null }, h('b', {}, s.is === 'done' ? '✓' : String(i + 1)), h('span', {}, s.name, s.is === 'done' ? h('i', { class: 'said-only' }, ', done') : null)))));
+        return;
+      }
+      for (const [a, v] of Object.entries({ role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': Number(p.max) || 1, 'aria-valuenow': Math.min(Number(p.value) || 0, Number(p.max) || 1), 'aria-valuetext': now.words || `${Math.floor(now.part * 100)}%` })) el.setAttribute(a, String(v));
+      if (!el.querySelector('.prog-bar')) el.replaceChildren(h('div', { class: 'prog-bar' }, h('div', {})), h('span', { class: 'prog-words', 'aria-hidden': 'true' }));
+      el.querySelector('.prog-bar > div').style.width = `${now.part * 100}%`;
+      el.querySelector('.prog-words').textContent = now.words;
     },
   },
   // The screens it goes to, as a row, or as one ☰ button that opens them (p.links: [{ name, here }], from core/every-screen.js)

@@ -209,7 +209,7 @@ export class Runtime extends EventRuntime {
     return NOT_SYSTEM;
   }
   readObject(o, p, inst, kind, ctx) {
-    if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
+    if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'gallery' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
       // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
       const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
       if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o}.item clicked" event`);
