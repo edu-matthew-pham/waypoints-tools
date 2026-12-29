@@ -997,6 +997,20 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.69.0 (29 Dec 2026):** **faults found by using it.** Every template was opened at phone and laptop sizes, and every browser test was run in Safari's and Firefox's engines (`.github/workflows/other-browsers.yml`, weekly and by hand).
+- **Safari:** the ready-made quizzes froze when Check was pressed. They read their own address, which was over a million letters long, so an Embed's page now gets a short one. Scanning a QR code or barcode works. Email, call and text buttons leave no blank tab.
+- **Safari and Firefox:** keys reach the app again after a button that takes itself away, such as Start in a game.
+- **Phones and iPads:** App Builder's own menus open in front of the page and stay on the screen. Rows of settings wrap.
+- **`Remove jobs[index]` inside For each** takes out the right rows. It used to skip one after each it removed.
+- **Filter** with `<=` or `>=` leaves out rows with nothing in that column, and `== ""` clears those filters too.
+- **`\n` in quotes** is a new line, so `split(PasteInput.text, "\n")` splits a pasted list. The AI prompt says so.
+- **The Map** counts a Menu and links in Formatted text, so it no longer says those screens can't be reached.
+- **Templates:** older ones say what each box is for, write money and dates as people do, and fit a phone (*Rearrange on phones*).
+- **Sound recorder:** its Choose button can be read in a dark app.
+- **Downloaded apps** keep accents and symbols in an Embed's page whole.
+- **Guided tutorials, in every browser:** the highlight moved on as soon as the mouse went down, and scrolled the page, so a click of normal length could miss. "Open this screen" didn't open it, and the step went on the wrong screen. "Click a field to rename it" could never move on. The highlight now waits until the button is let go, and the tests press as long as a person does.
+- **Turning a flashcard back** with another button could crash the page in Safari's engine.
+
 **2.68.0 (29 Dec 2026):** **Plan it first, after 32 trial plans and six finished apps** (Claude Haiku and Sonnet).
 - **Screens and columns called Item, Time or Today keep their names.** Starter screens called them Item2, and then the check said Item was missing. Starters made before this are matched too.
 - **A blank example is blank**, however the AI writes it: `(empty)` stayed as words and broke dates.

@@ -124,7 +124,8 @@ async function ready(el) {
   if (el._worker) return;
   const url = URL.createObjectURL(new Blob([await scanFile()], { type: 'text/javascript' }));
   el._worker = new Worker(url);
-  URL.revokeObjectURL(url);
+  // not straight away: Safari fetches it a moment later, and found nothing there, so no code was ever read (29 Dec 2026)
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 function read(el, { width, height, data }) {
   return new Promise((ok) => {

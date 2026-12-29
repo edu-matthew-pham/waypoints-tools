@@ -6,7 +6,7 @@ import { practiceTracker } from '../../src/samples.js';
 
 after(close);
 const ab = (name) => `[data-ab="${name}"]`;
-const host = 'https://host.test/';
+const host = process.env.BROWSER === 'webkit' ? 'http://host.test/' : 'https://host.test/' /* WebKit won't show the test's plain http app in a secure page */;
 const project = () => ({ ...practiceTracker(), device: 'wide' });
 
 test('Share offers editable dimensions and both kinds of embed copy at Level 4 and on locked student links', async () => {
@@ -101,5 +101,6 @@ test('ordinary play URL in a restricted iframe still works with Open app and edi
   const [copy] = await Promise.all([p.waitForEvent('popup'), f.locator(ab('open-copy')).click()]);
   await copy.locator(ab('tab:design')).waitFor();
   assert.equal(await copy.inputValue(ab('project-name')), 'Practice tracker');
-  assert.deepEqual(p.errors, []);
+  // WebKit reports the app trying to look at the page around it, though the app expects a no
+  assert.deepEqual(p.errors.filter((e) => !(process.env.BROWSER === 'webkit' && /^\/127\.0\.0\.1:\d+'\.$/.test(e))), []);
 });

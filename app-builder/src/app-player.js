@@ -22,21 +22,6 @@ export const HOME_URL = 'https://tools.learningwaypoints.com/app-builder/';
 // a name safe for a storage key or a file: "My Plant App" → "my-plant-app"
 export const slugOf = (title) => String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app';
 
-// Convert inlined data:text/html pages to Blob URLs so sandboxed Embed iframes load reliably.
-export function preparePages(project) {
-  for (const pg of project.pages || []) {
-    if (typeof pg.data === 'string' && pg.data.startsWith('data:text/html')) {
-      try {
-        const comma = pg.data.indexOf(',');
-        const meta = pg.data.slice(0, comma);
-        const body = pg.data.slice(comma + 1);
-        const html = /;base64/i.test(meta) ? atob(body) : decodeURIComponent(body);
-        pg.data = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      } catch { /* keep data URL fallback */ }
-    }
-  }
-}
-
 // Play an app in `area` (an element; it gets the class play-stage). raw: the project JSON (an object).
 //   store       where "Remember between visits" keeps values (default: this browser, under the app's name)
 //   maxHeight   () => the most height the app may use (default: the area's own height, or the window's)
@@ -46,7 +31,6 @@ export function preparePages(project) {
 export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE, partBase = PART_BASE, grow = false, google = null } = {}) {
   const project = checkProject(raw);
   partFiles.base = partBase; // big ready-made components, unless the app carries them
-  preparePages(project);
   area.classList.add('play-stage');
   const host = h('div', { class: 'stage-host' });
   area.replaceChildren(host);

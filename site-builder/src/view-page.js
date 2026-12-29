@@ -1,6 +1,7 @@
 // The read-only view for a shared link (index.html#view=…): shows the finished site full size in a sandboxed iframe
 // with no scripts, no forms sent, and no external fetches. A slim bar at the top always shows the site's name,
 // "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
+import { pageSandbox } from './page-sandbox.js';
 import { runPageBehaviour } from './behaviour-runtime.js';
 import { bindFullScreen } from './full-screen.js';
 import { bindOneChosen } from './one-chosen.js';
@@ -88,9 +89,9 @@ export async function startView(code, { root = document.getElementById('app'), b
       frame.srcdoc = frameSrcdoc(true);
     } }, 'Show web pictures'));
   const note = h('div', { class: 'sb-view-note', role: 'status', 'data-sb': 'view-note', hidden: true });
-  // allow-same-origin lets the viewer switch pages and intercept clicks; without allow-scripts, allow-forms,
-  // allow-popups or allow-top-navigation, nothing in the shared page can run scripts, submit forms or navigate away.
-  const frame = h('iframe', { class: 'sb-view-frame', 'data-sb': 'view-frame', title: `${project.name || 'Shared site'} preview`, sandbox: 'allow-same-origin', srcdoc: frameSrcdoc(false) });
+  // The viewer can switch pages and intercept clicks; nothing in the shared page can run scripts (page-sandbox.js), submit
+  // forms, open windows or take you away.
+  const frame = h('iframe', { class: 'sb-view-frame', 'data-sb': 'view-frame', title: `${project.name || 'Shared site'} preview`, sandbox: pageSandbox(), srcdoc: frameSrcdoc(false) });
   const cssIssue = blockedCss(project);
   const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, cssIssue && h('p', {class:'sb-view-web-bar'}, 'Your CSS is not shown: it tries to load a resource on line ' + cssIssue.line + '.'), frame, note);
   root.replaceChildren(wrap);

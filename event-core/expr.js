@@ -83,6 +83,7 @@ function tokenize(src) {
           parts.push({ src: inner });
           buf = ''; j = k; continue;
         }
+        if (ch === '\\' && src[j + 1] === 'n') { buf += '\n'; j += 2; continue; } // \n starts a new line, as in an object's own text
         buf += ch; j++;
       }
       if (j >= src.length) throw new ExprError('Text needs a closing quote (") at the end');

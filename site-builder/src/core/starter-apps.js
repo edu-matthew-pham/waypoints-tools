@@ -347,6 +347,7 @@ export const STARTER_APPS = {
   "functions": [],
   "assets": [],
   "sounds": [],
+  "phones": true,
   "extensions": [
    "graphs"
   ],
@@ -2546,6 +2547,7 @@ export const STARTER_APPS = {
   ],
   "assets": [],
   "sounds": [],
+  "phones": true,
   "webPage": {
    "sends": "topic, livingDone, spaceDone, geographyDone",
    "listens": "chooseTopic",

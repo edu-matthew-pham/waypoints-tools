@@ -389,7 +389,7 @@ button.item.guided .val.bad { color: #b3261e; }
 /* ---- polish pass ---- */
 :root { --line: #dfe3ec; --line-strong: #cdd3e0; --shadow-sm: 0 1px 2px rgba(20, 30, 60, .06); --ok: #eaf8ef; }
 body { -webkit-font-smoothing: antialiased; }
-.top { box-shadow: var(--shadow-sm); position: relative; z-index: 2; }
+.top { box-shadow: var(--shadow-sm); position: relative; z-index: 42; } /* its menus open over everything on the page, an app's own menu (30) included */
 .brand { letter-spacing: -.01em; }
 .tab { transition: color .15s, border-color .15s; border-radius: 6px 6px 0 0; }
 .tab:hover:not(.on) { color: var(--ink); background: #f4f6fb; }
@@ -412,6 +412,7 @@ select.ctl { padding-right: 6px; }
 .w-input .inp > :is(input, textarea) { border: 1px solid #d3d9e6; background: #fff; box-shadow: inset 0 1px 2px rgba(20, 30, 60, .06); border-radius: 10px; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
 .w-input .inp > :is(input, textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .w-button > button { box-shadow: 0 1px 2px rgba(20, 30, 60, .18); transition: filter .12s, transform .06s; }
+.w-button.flips > button { transition: transform .06s; } /* a card that turns while its filter is still fading crashes the page in Safari's engine */
 .w-button > button:hover { filter: brightness(1.06); }
 .w-button > button:active { transform: translateY(1px); filter: brightness(.92); }
 .w-text > .t { padding: 0 2px; line-height: 1.25; }
@@ -859,11 +860,11 @@ p.small, .muted.small { font-size: 12px; }
 .cell-pic-pick { display: inline-flex; align-items: center; gap: 4px; }
 .cell-pic-pick .cell-pic { width: 26px; height: 26px; }
 /* Recorder (ROADMAP §10 step 3) */
-.rec { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; justify-content: center; padding: 8px 10px; background: #f8f9fb; border: 1px solid #d0d5dd; border-radius: 10px; box-sizing: border-box; }
+.rec { color: #344054; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; justify-content: center; padding: 8px 10px; background: #f8f9fb; border: 1px solid #d0d5dd; border-radius: 10px; box-sizing: border-box; }
 .rec-row { display: flex; align-items: center; gap: 8px; }
-.rec-btn, .rec-play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #d0d5dd; background: #fff; font-size: 16px; cursor: pointer; flex: none; }
+.rec-btn, .rec-play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #d0d5dd; background: #fff; color: #344054; font-size: 16px; cursor: pointer; flex: none; }
 .rec-btn { color: #d92d20; }
-.rec-choose { flex: none; border: 1px solid #d0d5dd; background: #fff; border-radius: 99px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+.rec-choose { flex: none; border: 1px solid #d0d5dd; background: #fff; color: #344054; border-radius: 99px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
 .rec-choose:disabled { opacity: .5; cursor: default; }
 .rec.on .rec-btn { background: #d92d20; color: #fff; }
 .rec-msg { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: #344054; }
@@ -982,6 +983,7 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
   .top { margin: 0 -4px; }
   .top .btn .lbl-wide { display: none; }
 }
+@media (max-width: 560px) { .tabs { overflow-x: auto; scrollbar-width: none; } .tab { flex: none; padding: 6px 11px; } } /* a phone: the row of tabs scrolls, not the whole page */
 .top .brand { white-space: nowrap; }
 /* read-only sheets (Run tab) and quick edit: the same amber/blue blocks, and text wraps instead of being cut */
 .es .ev-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; }
@@ -1007,6 +1009,11 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .it-ic svg { width: 22px; height: 22px; stroke-width: 3.2; }
 .cond > .it-on .it-ic { color: #8a5200; }
 .it-do .field-name { overflow-wrap: normal; }
+.es:is(.guided, .ro) .field-box { flex-wrap: wrap; } /* a long value goes under its field's name, not one letter to a line beside it */
+/* the Run tab's sheet is narrow: an event inside others puts what it does under its conditions */
+.ro .ev { container-type: inline-size; }
+@container (max-width: 280px) { .ro .ev-main { grid-template-columns: minmax(0, 1fr); gap: 6px; } .ro .ev-conds { border-right: 0; padding-right: 0; } }
+@container (max-width: 110px) { .it-on:has(.it-ic) { flex-direction: column; gap: 2px; } .it-on, .it-do { padding: 5px 6px; } }
 /* quick edit: boxes in both cells, and × in a third */
 .es:not(.guided, .ro) .item.item.cells { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; }
 .es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }

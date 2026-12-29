@@ -46,7 +46,7 @@ export function createVoice() {
       if (!worker) {
         const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
         worker = new Worker(url);
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 60000); // not straight away: Safari fetches it a moment later
         onNews('Getting the voice ready…');
       }
       worker.onerror = () => fail(false);

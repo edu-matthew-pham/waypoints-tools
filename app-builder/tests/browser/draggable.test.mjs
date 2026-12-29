@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { page, openApp, loadProject, close } from './helpers.mjs';
+import { page, openApp, loadProject, close, touchHere } from './helpers.mjs';
 import { readEventText } from '../../src/core/event-text-read.js';
 
 test.after(close);
@@ -111,7 +111,7 @@ test('keyboard: arrow keys move something that can go anywhere', async () => {
   await r.done();
 });
 
-test('a finger drags a card and the page stays still', async () => {
+test('a finger drags a card and the page stays still', touchHere, async () => {
   const r = await running(made(SORT), { view: [390, 780], touch: true });
   await r.card('Frog').scrollIntoViewIfNeeded();
   const cdp = await r.p.context().newCDPSession(r.p), scroll = () => r.p.evaluate(() => scrollY), was = await scroll();

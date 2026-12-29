@@ -70,6 +70,7 @@ test('Paste HTML on an Embed: a new page, shown while running, listed in the sid
   assert.equal(await p.locator(".view-design [data-ab='widget:Sim'] iframe").count(), 0, 'nothing runs while editing');
   await runTab(p);
   assert.equal(await p.frameLocator(".view-run [data-ab='widget:Sim'] iframe").locator('#t').innerText(), 'Hello from the sim');
+  if (process.env.BROWSER === 'webkit') { assert.deepEqual(p.errors, []); return p.context().close(); } // the test WebKit can't store files, so its page is saved inside the app instead
   await p.click("[data-ab='tab:design']");
   const download = p.waitForEvent('download', { timeout: 5000 });
   await p.click("[data-ab='save']");

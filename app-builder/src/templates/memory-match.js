@@ -7,6 +7,7 @@ export default {
   text: `# App Memory Match
 
 - event text: 3
+- rearrange on phones: on
 - theme: dark
 - variable moves = 0
 - variable pairs = 0

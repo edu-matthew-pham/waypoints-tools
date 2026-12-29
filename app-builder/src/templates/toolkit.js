@@ -41,7 +41,7 @@ export default {
 # Function UpdateBill()
 - TipLabel.text = "Tip: {TipSlider.value}%"
 - PeopleLabel.text = "People: {PeopleSlider.value}"
-- BillResult.text = "Each person pays: \${PerPerson(float(BillInput.text), TipSlider.value, PeopleSlider.value)}"
+- BillResult.text = "Each person pays: {asMoney(PerPerson(float(BillInput.text), TipSlider.value, PeopleSlider.value))}"
 
 # Function UpdateUnit()
 - UnitResult.text = "{float(UnitInput.text)} ({ModePicker.value}) = {ConvertUnit(float(UnitInput.text), ModePicker.value)}"

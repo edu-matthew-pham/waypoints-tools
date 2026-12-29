@@ -1,3 +1,4 @@
+import { pageSandbox } from '../../src/page-sandbox.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
@@ -71,7 +72,7 @@ test('Behaviour runtime agrees in Preview, both link modes and local exported fi
       }
       const frame = p.frameLocator(viewer?'[data-sb=view-frame]':'.sheet iframe');
       await exercise(frame);
-      assert.equal(await p.locator(viewer?'[data-sb=view-frame]':'.sheet iframe').getAttribute('sandbox'),'allow-same-origin');
+      assert.equal(await p.locator(viewer?'[data-sb=view-frame]':'.sheet iframe').getAttribute('sandbox'),pageSandbox(await p.evaluate(()=>navigator.vendor)));
       if(!viewer) {
         // Resize does not restart the current run.
         await frame.locator('#highlight').click();

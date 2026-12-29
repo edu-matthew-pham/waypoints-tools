@@ -25,6 +25,7 @@ export function dragFrom(el, getWhat) {
     let timer = touch ? setTimeout(() => begin(what, x0, y0, false, tile), 350) : 0; // a finger that moves first is scrolling
     const move = (m) => {
       if (m.pointerId !== e.pointerId) return;
+      if (e.pointerType === 'mouse' && !m.buttons) return done(); // let go outside the window, and nobody said (Firefox)
       const far = Math.hypot(m.clientX - x0, m.clientY - y0);
       if (!now) {
         if (touch) { if (far > 8) done(); return; }

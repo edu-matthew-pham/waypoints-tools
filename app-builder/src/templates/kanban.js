@@ -7,6 +7,7 @@ export default {
   text: `# App Kanban Task Board
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - variable selectedIdx = -1
 - table tasks: title, status, priority, updated (remembered)
@@ -40,13 +41,13 @@ export default {
 - DoneHeading.text = "DONE ({count(filter(tasks, "status", "Done"))})"
 
 # Screen Board
-- TopBar: container; x: 24; y: 14; width: 1152; height: 42; layout: "row"; gap: 12; padding: 0; align: center; border: no
+- TopBar: container; x: 24; y: 10; width: 1152; height: 62; layout: "row"; gap: 12; padding: 0; align: end; border: no
 - Title: text "Kanban Board"; width: 220; height: 36; in: TopBar
-- TaskInput: text input ""; width: 380; height: 42; in: TopBar; fill: yes
+- TaskInput: text input; label: "New task"; width: 380; height: 62; in: TopBar; fill: yes
 - PriorityPicker: dropdown; width: 150; height: 42; options: "High, Medium, Low"; value: "Medium"; in: TopBar
 - AddButton: button "+ Add task"; width: 148; height: 42; colour: "#2f6fdd"; in: TopBar
 - DeleteButton: button "Delete last clicked"; width: 162; height: 42; colour: "#e5484d"; in: TopBar
-- ColumnsRow: container; x: 24; y: 72; width: 1152; height: 576; layout: "row"; gap: 16; padding: 0; border: no
+- ColumnsRow: container; x: 24; y: 84; width: 1152; height: 564; layout: "row"; gap: 16; padding: 0; border: no
 - TodoColumn: container; width: 368; height: 576; layout: "column"; gap: 10; padding: 12; in: ColumnsRow; fill: yes
 - TodoHeading: text "TO DO"; width: 344; height: 28; colour: "#2f6fdd"; in: TodoColumn
 - TodoCards: cards; width: 344; height: 510; shows: tasks; titleField: "title"; bodyField: "priority"; layout: "stack"; in: TodoColumn; fill: yes

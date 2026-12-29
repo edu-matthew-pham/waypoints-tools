@@ -828,7 +828,7 @@ export const ACTIONS = {
   listRemoveAt: {
     category: 'Lists', label: 'Remove item {index} from list {list}', text: 'Remove {list}[{index}]',
     params: [expr('index', '0'), { name: 'list', type: 'list' }],
-    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l.splice(i, 1); }); },
+    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l.splice(i, 1); }); rt.removedHere(ctx, p.list, p.index, i); },
   },
   listRemoveValue: {
     category: 'Lists', label: 'Remove {value} from list {list}', text: 'Remove {value} from {list}',
@@ -920,7 +920,7 @@ export const ACTIONS = {
   tableRemove: {
     category: 'Tables', label: 'Remove row {index} from table {table}', text: 'Remove {table}[{index}]',
     params: [expr('index', '0'), { name: 'table', type: 'table' }],
-    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t.splice(i, 1); }); },
+    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t.splice(i, 1); }); rt.removedHere(ctx, p.table, p.index, i); },
   },
   tableClear: {
     category: 'Tables', label: 'Clear table {table}', text: 'Clear {table}',

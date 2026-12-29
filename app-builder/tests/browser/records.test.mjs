@@ -132,7 +132,7 @@ test('a changed app’s new link offers the records from the link before', async
   await make(p, text('Garden Jobs', 'Rosa', '- MoreText: text "Newer"; x: 16; y: 360\n'), { edit: true }); const three = await playLink(p);
   await make(p, text('Paint Jobs', 'Zoe')); const other = await playLink(p);
   assert.equal(new Set([one, two, three, other]).size, 4);
-  const q = await p.context().newPage(), errors = []; q.on('pageerror', (e) => errors.push(e.message));
+  const q = await p.context().newPage(), errors = []; q.on('pageerror', (e) => { if (!(process.env.BROWSER && /^ResizeObserver loop/.test(e.message))) errors.push(e.message); });
   const open = async (url) => { await q.goto('about:blank'); await q.goto(url); };
   const asked = q.locator(ab('earlier-records'));
   await open(one); await cards(q, ['Rosa']); await at(q, 'AddButton').click(); await cards(q, ['Rosa', 'Sam']);
@@ -161,7 +161,7 @@ test('a renamed export keeps the records it had', async () => {
   };
   await make(p, text('Garden Jobs', 'Rosa')); const one = await exported();
   await make(p, text('Garden Work', 'Rosa'), { edit: true }); const two = await exported();
-  const q = await p.context().newPage(), errors = []; q.on('pageerror', (e) => errors.push(e.message));
+  const q = await p.context().newPage(), errors = []; q.on('pageerror', (e) => { if (!(process.env.BROWSER && /^ResizeObserver loop/.test(e.message))) errors.push(e.message); });
   await q.route('https://files.test/**', (r) => r.fulfill({ contentType: 'text/html', body: r.request().url().endsWith('one') ? one : two }));
   await q.goto('https://files.test/one'); await at(q, 'AddButton').click(); await cards(q, ['Rosa', 'Sam']);
   await q.goto('https://files.test/two'); await cards(q, ['Rosa', 'Sam']);

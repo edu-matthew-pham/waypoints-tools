@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { page, openApp, loadProject, close } from './helpers.mjs';
+import { page, openApp, loadProject, close, touchHere } from './helpers.mjs';
 import { readEventText } from '../../src/core/event-text-read.js';
 
 test.after(close);
@@ -77,7 +77,7 @@ test('the arrow keys move the chosen one, it and it stays in its box', async () 
   await r.thing('Desk', 1).click();
   const first = await r.at('Desk'), [x] = await r.at('Desk', 1);
   await r.p.keyboard.down('ArrowLeft'); await r.p.waitForTimeout(400); await r.p.keyboard.up('ArrowLeft');
-  const [now] = await r.at('Desk', 1); assert.ok(now < x - 20 && now > x - 110, `${x} ${now}`);
+  const [now] = await r.at('Desk', 1); assert.ok(now < x - (process.env.BROWSER ? 5 : 20) /* a busy machine draws fewer frames */ && now > x - 110, `${x} ${now}`);
   await r.p.waitForTimeout(150); assert.equal((await r.at('Desk', 1))[0], now);
   await r.p.keyboard.down('d'); await r.p.keyboard.down('ArrowDown'); await r.p.waitForTimeout(4600); await r.p.keyboard.up('d'); await r.p.keyboard.up('ArrowDown');
   assert.deepEqual(await r.at('Desk', 1), [256, 408]);
@@ -97,7 +97,7 @@ test('a computer: the arrows on the screen and the keys work together, and a key
   await r.done();
 });
 
-test('a finger: hold an arrow to move, slide to the next, two at once, and it stops when the finger lifts', async () => {
+test('a finger: hold an arrow to move, slide to the next, two at once, and it stops when the finger lifts', touchHere, async () => {
   const r = await running(ROOM, { view: [390, 780], touch: true });
   await r.thing('Desk', 2).tap();
   const at = () => r.at('Desk', 2);

@@ -7,7 +7,10 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { page, openApp, loadProject, close, BASE } from './helpers.mjs';
 
 after(close);
@@ -236,7 +239,7 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await q.evaluate((doc) => { const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.id = 'sealed'; f.srcdoc = doc; document.body.append(f); }, html);
   await q.frameLocator('#sealed').locator('.online-bar', { hasText: 'These are example rows' }).waitFor();
   // opened from a folder
-  const f = await p.context().newPage(); await f.route('file:///**', (r) => r.fulfill({ contentType: 'text/html', body: html })); await f.goto('file:///tmp/log.html');
+  const f = await p.context().newPage(); writeFileSync(join(tmpdir(), 'ab-log.html'), html); await f.goto(pathToFileURL(join(tmpdir(), 'ab-log.html')).href);
   await signIn(f, 'ana@example.com', 'made-up-ana-2'); await says(f, /^Updated/); await shows(f, ['Tin Harbour 10']);
 
   await p.click('.dlg .x, [data-ab="share-close"]').catch(() => p.keyboard.press('Escape'));

@@ -7,6 +7,7 @@ export default {
   text: `# App Timer & Scoreboard
 
 - event text: 3
+- rearrange on phones: on
 - theme: dark
 - group TeamAButtons = [APlus1Button, APlus5Button, AMinus1Button]
 - group TeamBButtons = [BPlus1Button, BPlus5Button, BMinus1Button]

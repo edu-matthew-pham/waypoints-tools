@@ -63,7 +63,7 @@ test('the exported folder does the same, and the navbar joins its pages, on a co
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('a find with a recorded sound is still there, and still plays, after you leave and come back', async () => {
+test('a find with a recorded sound is still there, and still plays, after you leave and come back', { skip: process.env.BROWSER ? 'only Chromium has a pretend microphone' : false }, async () => {
   const site = fromStarter('nature-trail'), [app] = site.apps, dir = mkdtempSync(join(tmpdir(), 'trail-kept-'));
   const files = [...siteFiles(site), { name: 'apps/app-player.js', text: PLAYER }, { name: appPath(app.slug), text: appFrameHtml(app, Buffer.from(app.data.split(',')[1], 'base64').toString()) }];
   for (const f of files) { mkdirSync(dirname(join(dir, f.name)), { recursive: true }); writeFileSync(join(dir, f.name), f.text); }

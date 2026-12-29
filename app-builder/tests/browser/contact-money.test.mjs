@@ -14,13 +14,13 @@ test('each button opens the person’s own app, says so, and leaves this one ope
     '## Message clicked', '- Open text to "0400 000 000": message = "On my way"', '## Wrong clicked', '- Open email to "sam"'].join('\n'));
   assert.deepEqual(r.errors, []);
   const p = await page(); await openApp(p); await loadProject(p, checkProject(r.project));
-  await p.evaluate(() => {
+  await p.evaluate((firefox) => {
     window.__links = [];
     // the link is never added to the page, so listen on the link itself
     const click = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () { window.__links.push([this.href, this.target]); return click.call(this); };
+    HTMLAnchorElement.prototype.click = function () { window.__links.push([this.href, this.target]); if (!firefox) click.call(this); }; // Firefox asks which app to use, and waits
     window.__app.setTab('run');
-  });
+  }, process.env.BROWSER === 'firefox');
   const at = (n) => p.locator(`.stage:not(.design) [data-ab="widget:${n}"]`);
   await at('Out').getByText('$739.20 due 5 January 2027', { exact: true }).waitFor({ timeout: 5000 });
   const tabs = p.context().pages().length, address = p.url();
@@ -30,7 +30,8 @@ test('each button opens the person’s own app, says so, and leaves this one ope
   }
   await at('Wrong').click();
   await p.getByText(/"sam" isn't an email address/).first().waitFor({ timeout: 5000 });
-  assert.deepEqual(await p.evaluate(() => window.__links), [['mailto:sam@example.com?subject=Quote%20%26%20price&body=Hi%2C%0D%0AIt%20is%20ready.', '_blank'], ['tel:0400000000', '_blank'], ['sms:0400000000?body=On%20my%20way', '_blank']]);
+  const where = process.env.BROWSER === 'webkit' ? '_self' : '_blank'; // Safari would leave a blank tab
+  assert.deepEqual(await p.evaluate(() => window.__links), [['mailto:sam@example.com?subject=Quote%20%26%20price&body=Hi%2C%0D%0AIt%20is%20ready.', where], ['tel:0400000000', where], ['sms:0400000000?body=On%20my%20way', where]]);
   assert.deepEqual([p.context().pages().length, p.url()], [tabs, address]);
   assert.deepEqual(p.errors, []);
 });

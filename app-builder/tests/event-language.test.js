@@ -72,7 +72,7 @@ test('every block’s older line still reads as that block', () => {
   }
   assert.ok(seen >= 24, `${seen} older lines`);
 });
-const lineOf = (entry, was, it) => was.replace(/\{(\w+)\}/g, (m, name) => (name === 'dir' ? (it.dir === 'down' ? ', biggest first' : '') : name === 'op' ? { '=': '==', contains: 'contains', containsAll: 'contains all' }[it.op] : it[name]));
+const lineOf = (entry, was, it) => was.replace(/\{(\w+)\}/g, (m, name) => (name === 'dir' ? (it.dir === 'down' ? ', biggest first' : '') : name === 'op' ? { '=': '==', '≤': '<=', contains: 'contains', containsAll: 'contains all' }[it.op] : it[name]));
 
 test('the version line: written first, read, and a newer one says what to do', () => {
   assert.match(eventText(readEventText('# App A\n\n# Screen Home\n').project), /^# App A\n\n- event text: 3\n/);

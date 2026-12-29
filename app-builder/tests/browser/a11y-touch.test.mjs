@@ -1,7 +1,7 @@
 // Screen readers, reading contrast and touch (2.8.7): the things a check with axe and an iPad-sized screen found.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { page, openApp, close, lessonFiles, region, loadProject } from './helpers.mjs';
+import { page, openApp, close, lessonFiles, region, loadProject, touchHere } from './helpers.mjs';
 
 after(close);
 const project = () => region(lessonFiles('practice-tracker'), 'done');
@@ -42,7 +42,7 @@ test('the words in the top bar are at least 4.5 to 1', async () => {
   for (const r of ratios) assert.ok(r >= 4.5, String(ratios));
 });
 
-test('on a tablet, an object is resized with a finger that lands just outside its corner', async () => {
+test('on a tablet, an object is resized with a finger that lands just outside its corner', touchHere, async () => {
   const p = await page({ view: [1080, 810], touch: true });
   await openApp(p); await loadProject(p, project());
   const size = () => p.evaluate(() => { const o = window.__app.S.project.screens[0].objects.find((x) => x.name === 'SaveButton'); return [o.instances?.[0]?.w ?? o.w, o.instances?.[0]?.h ?? o.h]; });

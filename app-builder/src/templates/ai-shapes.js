@@ -9,6 +9,7 @@ export default {
   text: `# App AI Shape Classifier
 
 - event text: 3
+- rearrange on phones: on
 - extension charts
 - extension model
 - table scoreRows: label, score (number)

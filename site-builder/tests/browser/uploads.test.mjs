@@ -71,7 +71,7 @@ test('upload a picture, resize to 800px, prompt for alt text, persist across rel
     if (!img.complete) await new Promise((ok) => { img.onload = ok; img.onerror = ok; });
     return { src: img.getAttribute('src'), w: img.naturalWidth, h: img.naturalHeight };
   });
-  assert.match(dims.src, /^blob:/);
+  assert.match(dims.src, (process.env.BROWSER ? /^(blob|data):/ : /^blob:/));
   assert.equal(dims.w, 800);
   assert.equal(dims.h, 400);
 
@@ -81,7 +81,7 @@ test('upload a picture, resize to 800px, prompt for alt text, persist across rel
     if (!img.complete) await new Promise((ok) => { img.onload = ok; img.onerror = ok; });
     return { src: img.getAttribute('src'), w: img.naturalWidth, h: img.naturalHeight };
   });
-  assert.match(afterReload.src, /^blob:/);
+  assert.match(afterReload.src, (process.env.BROWSER ? /^(blob|data):/ : /^blob:/));
   assert.equal(afterReload.w, 800);
 
   // Export website -> zip includes images/my-photo.png

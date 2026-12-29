@@ -7,6 +7,7 @@ export default {
   text: `# App Trailhead Adventure
 
 - event text: 3
+- rearrange on phones: on
 - theme: dark
 - variable ending = ""
 - list inventory = []
