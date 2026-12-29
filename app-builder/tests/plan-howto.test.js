@@ -101,7 +101,7 @@ test('a date kept the way a date box keeps it is still found by its words', () =
 
 test('the example in the planning prompt follows its own steps', () => {
   const p = readPlan(planIn(buildPlanPrompt({ goal: 'x' })));
-  assert.equal(p.uses.length, 2); assert.deepEqual(planGaps(p), []);
+  assert.equal(p.uses.length, 3); assert.deepEqual(planGaps(p), []);
 });
 
 test('the logic can come one job at a time: what is done, what is next, and what a new part broke', () => {
@@ -138,11 +138,35 @@ test('what the app does for you comes first: a plan that only keeps a list says 
 test('an answer in the plan is looked for in the app, so a wrong sum shows', () => {
   const p = readPlan(planIn(buildPlanPrompt({ goal: 'x' }))), starter = starterText(p), first = planHowto(p, app(starter));
   assert.deepEqual(first.works, []); assert.match(first.script, /Say: Press Save\./); // a missing answer doesn't end the walk
-  assert.match(stopWords(first.stops[0]), /The plan says “See \$100 in Cost of this hire”, but it isn’t on New hire yet/);
+  assert.match(stopWords(first.stops[0]), /The plan says “See \$100 in Cost of this hire”, but it isn’t on Hire yet/);
   const right = planHowto(p, hires(starter, 'total + row.price * row.days'));
-  assert.deepEqual(right.stops.map((s) => s.name), ['Get a tool back']); // Returned isn't there yet
+  assert.deepEqual(right.stops.map((s) => s.name), ['Get a tool back', ...Array(3).fill('Keep a tool for longer')]); // neither is there yet
   assert.deepEqual(right.works, ['Hire out a tool']); assert.match(right.script, /- Point to TotalToCollectText/);
   const wrong = planHowto(p, hires(starter, 'total + row.price'));
   assert.match(stopWords(wrong.stops[0]), /“See \$260 in Total to collect”, but it says “\$95/);
   assert.ok(planJobs(p, hires(starter, 'total + row.price')).jobs.every((j) => !j.done));
+});
+
+test('the example in the planning prompt can be made, and every answer in it is right', () => {
+  const p = readPlan(planIn(buildPlanPrompt({ goal: 'x' }))), starter = starterText(p);
+  const whole = app(starter.replace('- size:', '- variable total = 0\n- variable at = -1\n- size:')
+    .replace('## HiresCards.item clicked\n', '## Screen starts\n- at = -1\n- total = 0\n### For each row in hires\n- total = total + row.price * row.days\n- TotalToCollectText.text = "{asMoney(total)}"\n## HiresCards.item clicked\n- at = HiresCards.clickedIndex\n')
+    .replace('## SaveButton clicked\n', `## Screen starts
+### at >= 0
+- ToolInput.text = hires[at].tool
+- WhoInput.text = hires[at].who
+- PriceADayInput.text = hires[at].price
+- DaysInput.text = hires[at].days
+## DaysInput.text changed
+- CostOfThisHireText.text = "{asMoney(PriceADayInput.value * DaysInput.value)}"
+- LongHireText.text = ""
+### DaysInput.value > 7
+- LongHireText.text = "Over 7 days"
+## SaveButton clicked
+### at >= 0
+- Remove hires[at]
+### Always
+- Add row to hires: tool = ToolInput.text, who = WhoInput.text, price = PriceADayInput.value, days = DaysInput.value
+`).replace('## ReturnedButton clicked\n', '## ReturnedButton clicked\n- Remove hires[at]\n'));
+  assert.deepEqual(planHowto(p, whole).stops.map(stopWords), []); assert.ok(planJobs(p, whole).jobs.every((j) => j.done));
 });

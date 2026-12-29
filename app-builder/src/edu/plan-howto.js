@@ -20,7 +20,7 @@ const called = (inst, words, kind) => [inst.props.label, inst.props.placeholder,
 const best = (list, words, kind) => list.find((i) => called(i, words, kind).some((n) => same(n, words))) || list.find((i) => called(i, words, kind).some((n) => near(n, words)));
 
 // Is this answer in these words? $60 is in "$60.00 to collect" and 1200 is "1,200", but 6 isn't in 60
-const tidy = (t) => String(t ?? '').toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d)\.0+(?!\d)/g, '$1').replace(/\s+/g, ' ').trim();
+const tidy = (t) => String(t ?? '').toLowerCase().replace(/[$£€](?=\d)|(?<=\d)\s?%/g, '').replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d)\.0+(?!\d)/g, '$1').replace(/\s+/g, ' ').trim();
 function has(text, answer) {
   const t = tidy(text), a = tidy(answer), part = (c) => !!c && /[\p{L}\p{N}]/u.test(c);
   for (let i = a ? t.indexOf(a) : -1; i >= 0; i = t.indexOf(a, i + 1)) {
@@ -29,6 +29,10 @@ function has(text, answer) {
   }
   return false;
 }
+// Numbers as a table keeps them, 0.7200000001, are also what people see: 0.72. A sign for money or a percentage may only be in the words round it
+const seenAs = (v) => (typeof v === 'number' && !Number.isInteger(v) ? [v, v.toFixed(2), v.toFixed(1)] : [v]);
+// "Espresso change from $0.54 to $0.72" is three answers, and "40% and a warning" is one that can be looked for
+const answersIn = (value) => value.split(/,\s+|\s+(?:and|then)\s+|\s+(?:chang|go|ris|fall|drop|mov|increas)\w*\s+from\s+|\s+to\s+(?=\D?\d)|\s*→\s*/i).map((x) => x.trim()).filter((x) => /[\d\p{Lu}]/u.test(x));
 // The how-to line for one step of the plan, on the screen the app is on now, or why there isn't one
 function lineFor(rt, project, s) {
   const seen = rt.allInstances.filter((i) => rt.isEffectivelyVisible(i)), of = (...kinds) => seen.filter((i) => kinds.includes(i.kind));
@@ -45,8 +49,12 @@ function lineFor(rt, project, s) {
   }
   if (s.op === 'see') {
     const words = seen.filter((i) => i.kind !== 'input' && typeof i.props.text === 'string'), named = s.name ? best(words, s.name, 'Text|Label|Message') || words.find((i) => near(i.props.text, s.name)) : null;
-    const it = [named, ...words].find((i) => i && has(i.props.text, s.value)) || seen.find((l) => ROWS.has(l.kind) && (rt.viewItems(l) || []).some((r) => cells(r).some((v) => has(v, s.value))));
+    const it = [named, ...words].find((i) => i && has(i.props.text, s.value)) || seen.find((l) => ROWS.has(l.kind) && (rt.viewItems(l) || []).some((r) => cells(r).some((v) => seenAs(v).some((x) => has(x, s.value)))));
     if (it) return { line: `Point to ${it.object}${copy(it)}` };
+    const parts = answersIn(s.value), all = [...words.map((i) => i.props.text), ...seen.filter((l) => ROWS.has(l.kind)).flatMap((l) => (rt.viewItems(l) || []).flatMap(cells).flatMap(seenAs))], lost = parts.filter((a) => !all.some((x) => has(x, a)));
+    const place = named || seen.find((i) => ROWS.has(i.kind)) || words[0];
+    if (place && parts.length && !lost.length) return { line: `Point to ${place.object}${copy(place)}` };
+    if (parts.length > 1 && lost.length < parts.length) return { line: place ? `Point to ${place.object}${copy(place)}` : '', why: `${lost.join(' and ')} ${lost.length > 1 ? 'aren’t' : 'isn’t'} ${on}` };
     const says = named && !same(named.props.text, s.name) ? named.props.text.trim() : '';
     return { line: named ? `Point to ${named.object}${copy(named)}` : '', why: says ? `it says “${says}”` : `it isn’t ${on} yet` };
   }
@@ -67,27 +75,33 @@ function lineFor(rt, project, s) {
 // { script, works: ['Add a song'], stops: [{ name, step, why }] }. A walk that stops part way plays as far as it goes
 export function planHowto(plan, project) {
   const { howto, tests, plan: _, ...app } = project, videos = [], works = [], stops = [];
-  for (const use of plan.uses || []) {
-    const lines = [], steps = [], unseen = []; let stop = null;
-    const run = () => { let rt = null; const r = runTest(app, { name: use.name, steps, expect: [] }, { inspect: (x) => { rt = x; } }); return { rt, error: r.steps.at(-1)?.error || r.error }; };
+  const follow = (use, before = []) => {
+    const lines = [], steps = [], stopped = []; let end = false;
+    const run = () => { let rt = null; const r = runTest(app, { name: use.name, steps: [...before, ...steps], expect: [] }, { inspect: (x) => { rt = x; } }); return { rt, error: r.steps.at(-1)?.error || r.error }; };
     let now = run();
     for (const s of use.steps) {
-      if (now.rt && s.op) {
-        const found = lineFor(now.rt, project, s);
-        if (s.op === 'see') { // an answer that isn't there is a fault, and the rest can still be tried
-          if (found.why) unseen.push({ name: use.name, step: s.text, why: found.why });
-          if (found.line) lines.push(`Say: ${plain(s.text).replace(/[.;]*$/, '.')}`, `- ${found.line}`);
-          continue;
-        }
-        if (found.line) { steps.push({ ...readStep(found.line), strict: true }); now = run(); }
-        const why = found.why || now.error || (!now.rt && 'it took too long');
-        if (why) { stop = { name: use.name, step: s.text, why }; break; }
-        lines.push(`Say: ${plain(s.text).replace(/[.;]*$/, '.')}`, `- ${found.line}`);
-      } else lines.push(`Say: ${plain(s.text)}`);
+      if (!s.op) { lines.push(`Say: ${plain(s.text)}`); continue; }
+      const found = now.rt ? lineFor(now.rt, project, s) : { why: 'it took too long' }, no = (why) => stopped.push({ name: use.name, step: s.text, why });
+      if (s.op === 'see') { // an answer that isn't there is a fault, and the rest can still be tried
+        if (found.why) no(found.why);
+        if (found.line) lines.push(`Say: ${plain(s.text).replace(/[.;]*$/, '.')}`, `- ${found.line}`);
+        continue;
+      }
+      if (found.line) { steps.push({ ...readStep(found.line), strict: true }); now = run(); }
+      if (found.why || now.error) { no(found.why || now.error); end = true; if (found.line) steps.pop(); break; }
+      lines.push(`Say: ${plain(s.text).replace(/[.;]*$/, '.')}`, `- ${found.line}`);
     }
-    stops.push(...unseen);
-    if (stop) { stops.push(stop); if (steps.length) lines.push('Say: That’s as far as it goes for now.'); } else if (use.steps.length && !unseen.length) works.push(use.name);
-    if (steps.length && lines.length) videos.push([`Video: ${plain(use.name)}`, '', ...lines].join('\n'));
+    if (end && steps.length) lines.push('Say: That’s as far as it goes for now.');
+    return { lines, steps, stopped };
+  };
+  const earlier = [];
+  for (const use of (plan.uses || []).filter((u) => u.steps.length)) {
+    let went = follow(use); const { lines, steps } = went; // a how-to always plays in a fresh copy of the app
+    // a job can lean on the ones before it, such as finding the drink that was just added, so then it's tried after them
+    if (went.stopped.length && earlier.length) { const after = follow(use, earlier); if (after.stopped.length < went.stopped.length) went = after; }
+    if (went.stopped.length) stops.push(...went.stopped); else works.push(use.name);
+    if (went.steps.length) earlier.push(...went.steps, { ...readStep('Close and reopen the app') });
+    if (steps.length) videos.push([`Video: ${plain(use.name)}`, '', ...lines].join('\n'));
   }
   return { script: videos.join('\n\n'), works, stops };
 }

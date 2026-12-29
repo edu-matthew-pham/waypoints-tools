@@ -1,6 +1,6 @@
 # Plan an app with your AI before it's built
 
-**Where it's up to (29 Dec 2026):** he chose "Yes, build it in that order". Steps 1 and 2 of the build order are App Builder 2.65.0; how it works is in the README, *Plan it first*. He also said yes to how-to steps in the plan: App Builder 2.65.0. The logic can come one job at a time: 2.65.0. A plan starts with what the app works out or does for the person: 2.65.0, after he asked whether these apps have enough substance. It's for adults making prototypes for now; a student version may come later. Next is Site Builder. **Not done:** trying it in a real AI chat.
+**Where it's up to (29 Dec 2026):** he chose "Yes, build it in that order". Steps 1 and 2 of the build order are App Builder 2.65.0; how it works is in the README, *Plan it first*. He also said yes to how-to steps in the plan: App Builder 2.65.0. The logic can come one job at a time: 2.65.0. A plan starts with what the app works out or does for the person: 2.65.0, after he asked whether these apps have enough substance. It's for adults making prototypes for now; a student version may come later. Next is Site Builder. **Tried with two real AI chats** (29 Dec, a café working out what to charge, plans in `tests/plans`): 2.67.0 fixes what they showed. **Not done:** a finished app built by a real AI from a plan.
 
 **His idea:** the AI "jumps straight to a product". Like normal design, it should show mock-ups first, so people can see what's being made and change it before the app is written.
 
