@@ -23,7 +23,7 @@ Every AI asked first when an idea was vague, and said what couldn't be done.
 | Sonnet, late hires | Example rows had `(empty)` for a blank date. App Builder kept it as words, and the dates broke. With blanks, everything passes |
 | Sonnet, café | One stray Else. With it fixed, every answer is right |
 | Sonnet, bakery | Single quotes inside `{if(...)}`. With it fixed, one job still stops, because the Time screen can't be found |
-| Haiku, café | Reads, but some answers aren't found. Not traced |
+| Haiku, café | Tapping an item does nothing: its event says `ShareCheckTable clicked`, not `ShareCheckTable.item clicked` |
 | Haiku, bakery | `if(ownerOk, ...)` with a true or false variable isn't accepted |
 
 What App Builder could do about it:
