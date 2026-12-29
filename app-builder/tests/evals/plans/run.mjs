@@ -16,6 +16,7 @@ import { buildPlanPrompt, planIn, readPlan, planGaps, planUses, starterText, che
 import { planNotes, MISSING } from '../../../src/core/idea-check.js';
 import { buildCreatePrompt, extractEmbedBlocks } from '../../../src/core/ai-prompt.js';
 import { readEventText } from '../../../src/core/event-text-read.js';
+import { readAndMend } from '../../../src/core/mend.js';
 import { EXTENSIONS } from '../../../src/core/extensions.js';
 import { planHowto, stopWords } from '../../../src/edu/plan-howto.js';
 import { gradeReply } from '../run.mjs';
@@ -76,7 +77,7 @@ export function gradeApp(planText, reply) {
   say('reads', !r.errors.length, r.errors.slice(0, 5).map((e) => `L${e.line} ${e.message}`).join(' | '));
   if (r.errors.length) return { checks, notes: [] };
   say('runs', !r.runtimeErrors.length, r.runtimeErrors.slice(0, 5).join(' | '));
-  const { project } = readEventText(extractEmbedBlocks(reply).text), plan = readPlan(planText), { missing } = checkPlan(plan, project), { stops } = planHowto(plan, project);
+  const { project } = readAndMend(extractEmbedBlocks(reply).text), plan = readPlan(planText), { missing } = checkPlan(plan, project), { stops } = planHowto(plan, project);
   say('all of the plan', !missing.length, missing.join(' | '));
   say('steps give the answers', !stops.length, stops.map(stopWords).join(' | '));
   return { checks, notes: [] };

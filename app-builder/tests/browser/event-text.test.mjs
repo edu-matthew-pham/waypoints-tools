@@ -63,19 +63,22 @@ test('New app from text: errors stop it, Fix these rewrites old lines, Make the 
   await p.click("[data-ab='tab:events']");
   await p.click("[data-ab='view:text']");
   await p.click("[data-ab='text-paste']");
-  const text = '# App Pasted\n\n- variable Count = 0\n\n# Screen Home\n\n- AddButton: button "Add"\n- Msg: text\n\n## AddButton clicked\n- Count += 1\n- Show Addbutton\n';
+  const text = '# App Pasted\n\n- variable Count = 0\n\n# Screen Home\n\n- AddButton: button "Add"\n- Msg: text\n\n## AddButton clicked\n- Count += 1\n- Show AddButon\n';
   await p.fill("[data-ab='paste-text']", text);
   await p.click("[data-ab='paste-read']");
   assert.match(await p.textContent("[data-ab='paste-out']"), /Line 12[\s\S]*Did you mean AddButton\?/);
   assert.equal(await p.isDisabled("[data-ab='paste-make']"), true);
-  await p.screenshot({ path: '/tmp/paste-error.png' });
+  // another spelling is a guess, so it's offered: one press changes it
+  await p.click("[data-ab='paste-maybe']");
+  assert.match(await p.inputValue("[data-ab='paste-text']"), /- Show AddButton\n/);
+  assert.equal(await p.isDisabled("[data-ab='paste-make']"), false);
 
   const reply = [
     '**Logic overview**',
     '- The button adds one to the count and updates the display.',
     '```markdown',
     text.replace('## AddButton clicked', '// Update the count and its label.\n## AddButton clicked')
-      .replace('Show Addbutton', 'Set Msg text to "{Count}"').trimEnd(),
+      .replace('Show AddButon', 'Set Msg text to "{Count}"').trimEnd(),
     '```',
   ].join('\n');
   await p.fill("[data-ab='paste-text']", reply);
@@ -91,5 +94,34 @@ test('New app from text: errors stop it, Fix these rewrites old lines, Make the 
   await p.click("[data-ab='tab:events']");
   if (!(await p.isVisible("[data-ab='event-text']"))) await p.click("[data-ab='view:text']");
   assert.match(await p.textContent("[data-ab='event-text']"), /## AddButton clicked- Count \+= 1- Msg\.text = "\{Count\}"/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('New app from text: small slips are put right in the box, shown, and can be put back', async () => {
+  const p = await page(); await openApp(p);
+  await loadProject(p, app({ level: 4 }));
+  await p.click("[data-ab='tab:events']");
+  await p.click("[data-ab='view:text']");
+  await p.click("[data-ab='text-paste']");
+  const text = '# App Pasted\n\n- variable Count = 0\n\n# Screen Home\n\n- AddButton: button "Add"\n- Msg: text\n\n## AddButton clicked\n- If Count > 3\n  - Count = 0\n- Count += 1\n- Msg.text = "Total: " + Count';
+  await p.fill("[data-ab='paste-text']", text);
+  await p.click("[data-ab='paste-read']");
+  assert.match(await p.textContent("[data-ab='paste-out']"), /Ready: “Pasted”[\s\S]*I put right 2 small slips/);
+  assert.equal(await p.locator('.paste-list li.mended').count(), 2);
+  assert.match(await p.inputValue("[data-ab='paste-text']"), /### Count > 3\n {2}- Count = 0\n### Always\n- Count \+= 1\n- Msg\.text = "Total: " & Count$/);
+  await p.click("[data-ab='paste-read']"); // read again: still says what was changed
+  assert.equal(await p.locator('.paste-list li.mended').count(), 2);
+  await p.setViewportSize({ width: 390, height: 800 });
+  assert.equal(await p.evaluate(() => document.querySelector("[data-ab='paste-mended']").scrollWidth <= document.querySelector("[data-ab='paste-mended']").clientWidth), true);
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.screenshot({ path: '/tmp/paste-mended.png' });
+  await p.click("[data-ab='paste-put-back']");
+  assert.equal(await p.inputValue("[data-ab='paste-text']"), text);
+  assert.match(await p.textContent("[data-ab='paste-out']"), /1 line can’t be read yet/);
+  await p.fill("[data-ab='paste-text']", text + '\n'); // changed by hand: slips are put right again
+  await p.click("[data-ab='paste-read']");
+  await p.click("[data-ab='paste-make']");
+  await p.click("[data-ab='tab:run']").catch(() => {});
+  assert.equal(await p.inputValue("[data-ab='project-name']"), 'Pasted');
   assert.deepEqual(p.errors, []);
 });

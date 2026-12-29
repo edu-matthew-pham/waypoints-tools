@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCreatePrompt, extractEmbedBlocks, attachEmbedPages } from '../../src/core/ai-prompt.js';
 import { readEventText } from '../../src/core/event-text-read.js';
+import { readAndMend } from '../../src/core/mend.js';
 import { Runtime } from '../../src/core/runtime.js';
 import { tryApp } from '../../src/core/try-app.js';
 import { EXTENSIONS, usedExtensions } from '../../src/core/extensions.js';
@@ -24,9 +25,10 @@ export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), '
 // As the AI window makes it: every extension on offer, and testing instructions. A case's own extensions are the ones its app should use
 export const promptFor = (c, { agentTesting = true } = {}) => buildCreatePrompt({ version: VERSION, agentTesting, goal: c.goal, device: c.device, theme: c.theme, extensions: Object.keys(EXTENSIONS), allowEmbed: c.allowEmbed });
 
-export function gradeReply(reply) {
+// strict: as it was written, with no small slips put right (core/mend.js)
+export function gradeReply(reply, { strict = false } = {}) {
   const { text, embeds } = extractEmbedBlocks(reply);
-  const read = readEventText(text);
+  const read = strict ? readEventText(text) : readAndMend(text);
   const runtimeErrors = [];
   if (!read.errors.length) {
     attachEmbedPages(read.project, embeds);
@@ -46,17 +48,17 @@ export function gradeReply(reply) {
   const missingOpeningComments = sheets
     .filter(({ sheet }) => !sheet.events[0].comment?.trim())
     .map(({ sheet, kind }) => `${kind} ${sheet.name}`);
-  return { extensions: usedExtensions(read.project), named: read.project.extensions || [], ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length,
+  return { extensions: usedExtensions(read.project), named: read.project.extensions || [], ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, mended: read.mended || [], notes: read.notes, runtimeErrors, embeds: embeds.length,
     hasComments: allSheets(read.project).some(({ events }) => events.some((ev) => ev.comment != null)),
     sheetsWithEvents: sheets.length, missingOpeningComments };
 }
 
 // A folder of <id>.md replies -> one result per case that has a reply
-export function gradeFolder(dir) {
+export function gradeFolder(dir, how) {
   const out = [];
   for (const c of CASES) {
     const file = path.join(dir, c.id + '.md');
-    if (fs.existsSync(file)) out.push({ id: c.id, ...gradeReply(fs.readFileSync(file, 'utf8')) });
+    if (fs.existsSync(file)) out.push({ id: c.id, ...gradeReply(fs.readFileSync(file, 'utf8'), how) });
   }
   return out;
 }

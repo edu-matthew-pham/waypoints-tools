@@ -69,7 +69,7 @@ test('the saved Codex trial includes openings for both screens and functions', (
 });
 
 test('saved replies: slips are reported with line numbers, not passed over', () => {
-  const lite = byId(gradeFolder(path.join(REPLIES, 'run1-flash_lite')));
+  const lite = byId(gradeFolder(path.join(REPLIES, 'run1-flash_lite'), { strict: true }));
   assert.equal(lite['flashcards'].ok, false);
   assert.ok(lite['flashcards'].errors.some((e) => /DeckTable\.shows/.test(e.text) && e.line > 0));
   assert.equal(lite['water-tracker'].ok, false);
@@ -95,12 +95,12 @@ test('fresh agent-testing trial replies parse and run without errors', () => {
 // Two apps from ChatGPT's quick model (23 Dec 2026, a prompt that asked for a site and its app together). Reading them isn't
 // enough: the repaired tool finder reads with no mistakes, but adds a whole row to a list of names.
 test('saved replies: ChatGPT, with the app picked out of a reply that also has a site, and the error saying what to do', () => {
-  const first = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt')));
+  const first = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt'), { strict: true }));
   assert.deepEqual(first['tool-finder'].errors.map((e) => e.line), [29, 36, 38, 40]);
   for (const e of first['tool-finder'].errors) assert.match(e.message, /can't change while the app runs.*use Filter ToolCards by "column" == value/);
   assert.deepEqual(first.sponsorship.errors.map((e) => e.line), [56]);
   assert.match(first.sponsorship.errors[0].message, /Write this as #### For each row in Sponsors, without the -/);
-  const repair = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt-repair')))['tool-finder'];
+  const repair = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt-repair'), { strict: true }))['tool-finder'];
   assert.deepEqual(repair.errors, []); assert.equal(repair.ok, false); assert.match(repair.runtimeErrors[0], /BorrowItems shows a whole row, "Hammer, Home repairs"/);
 });
 
@@ -125,7 +125,7 @@ test('saved replies: ChatGPT’s book swap stops before its last function, and p
 });
 
 test('saved replies: an If or a loop written as an action, and a note written as a heading, say what to write', () => {
-  const again = byId(gradeFolder(path.join(REPLIES, 'run8-chatgpt-again')))['book-swap'].errors, next = byId(gradeFolder(path.join(REPLIES, 'run9-chatgpt')))['book-swap'].errors;
+  const again = byId(gradeFolder(path.join(REPLIES, 'run8-chatgpt-again'), { strict: true }))['book-swap'].errors, next = byId(gradeFolder(path.join(REPLIES, 'run9-chatgpt'), { strict: true }))['book-swap'].errors;
   assert.deepEqual(again.map((e) => e.line), [97, 142]); assert.match(again[0].message, /^Write this as ##### Books\[SelectedBook\]\.available == true, with no If/);
   assert.deepEqual(next.map((e) => e.line), [57, 101, 103]); assert.match(next[0].message, /start it with \/\/ in place of ##/);
 });

@@ -1,15 +1,18 @@
 // Mistakes that show without running an app: found for the AI window by core/try-app.js, before the app is used.
-// All are ones ChatGPT made and running it didn't explain (23 Dec 2026).
-//   lookOver(project) -> [{ eventId | objectId, message }]
+// All are ones ChatGPT made and running it didn't explain (23 Dec 2026), or ones that made no sound at all (29 Dec 2026).
+//   lookOver(project) -> [{ eventId | objectId, message, mend? }]
+//   mend: [from, to, why] when the line can only have meant one thing: core/mend.js puts it right in pasted text
 import { CONDITIONS } from './catalog.js';
 import { tooSmall } from './layout.js';
 import { cardProblems, onCard, wordsFrom } from './cards.js';
-import { check } from '../../../event-core/expr.js';
+import { check, parse } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
 import { isOnline } from './online-source.js';
-import { exprScopeFor } from './project.js';
+import { exprScopeFor, tableFields } from './project.js';
+import { allEvents } from '../../../event-core/events.js';
+import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -91,4 +94,77 @@ function wrongRow(project) {
     });
   }
   return found;
+}
+
+const sheetsOf = (project) => [project.allScreens || {}, ...project.screens, ...(project.functions || [])];
+const objectsOf = (project) => project.screens.flatMap((s) => (s.objects || []).map((o) => ({ s, o })));
+// a name that's only a slip in its capitals can mean one thing
+const mendName = (name, names, line = (n) => `"${n}"`) => { const near = closest(name, names); return near.toLowerCase() === String(name).toLowerCase() ? { mend: [line(name), line(near), `It\u2019s called ${near}`] } : {}; };
+
+// "Jobs clicked" that uses Jobs.clickedItem: it runs before the row is chosen, so it has the row from last time, or none
+function wrongTap(project) {
+  const rows = new Map(objectsOf(project).filter(({ o }) => ['list', 'table', 'repeater', 'gallery', 'grid', 'calendar'].includes(o.kind)).map(({ o }) => [o.name, o]));
+  return sheetsOf(project).flatMap((s) => (s.events || []).flatMap((ev) => {
+    const c = (ev.conds || []).find((x) => x.type === 'onClicked' && rows.has(x.target));
+    if (!c || !new RegExp(`\\b${c.target}\\.clicked(Item|Index|Row|Col)\\b`).test(JSON.stringify([ev.conds, ev.actions, ev.children]))) return [];
+    return [{ eventId: ev.id, message: `This runs before a row in ${c.target} is chosen, so it gets the wrong one, or none. Write ${c.target}.item clicked.`, mend: [`${c.target} clicked`, `${c.target}.item clicked`, 'Tapping a row is written with .item'] }];
+  }));
+}
+
+// A list, table or column that isn't there: the words are left blank, or nothing is found, and nothing says why
+const COLUMNS = ['titleField', 'bodyField', 'pictureField', 'colourField', 'latField', 'lonField', 'dateField', 'endField', 'timeField', 'rowField', 'xField', 'yField', 'field'];
+const SHOWS = ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'chart', 'dropdown', 'ticklist'];
+const BY_COLUMN = { filter: 3, find: 3, sum: 2, average: 2, min: 2, max: 2 };
+function wrongColumns(project) {
+  const found = [], tables = new Map(project.variables.filter((v) => v.table && !isOnline(v)).map((v) => [v.name, tableFields(v)]));
+  const missing = (table, col) => `${table} has no column called "${col}".${meant(col, tables.get(table)) || ` It has: ${tables.get(table).join(', ')}`}`;
+  for (const { s, o } of objectsOf(project)) {
+    if (!SHOWS.includes(o.kind)) continue;
+    const say = (message, more) => { if (!found.some((f) => f.objectId === `${s.id}\0${o.name}` && f.message === message)) found.push({ objectId: `${s.id}\0${o.name}`, message, ...more }); };
+    for (const i of o.instances) {
+      if (!i.source) continue;
+      const names = project.variables.map((v) => v.name);
+      if (!names.includes(i.source)) { say(`${o.name} shows "${i.source}", but there's no list or table called that.${meant(i.source, names)}`, mendName(i.source, names, (n) => `shows: ${n}`)); continue; }
+      const cols = tables.get(i.source);
+      if (!cols) continue;
+      for (const col of [...COLUMNS.map((k) => i[k]), ...String(i.columns ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
+    }
+  }
+  // the same in a formula: filter(jobs, "naem", "Saw"), or Filter JobTable by "naem"
+  for (const sheet of sheetsOf(project)) for (const ev of allEvents(sheet.events || [])) {
+    const say = (table, col) => { const message = missing(table, col); if (!found.some((f) => f.eventId === ev.id && f.message === message)) found.push({ eventId: ev.id, message, ...mendName(col, tables.get(table)) }); };
+    const walk = (n) => {
+      if (Array.isArray(n)) { n.forEach(walk); return; }
+      if (!n || typeof n !== 'object') return;
+      if (n.k === 'call' && n.args?.length === BY_COLUMN[n.name] && !(project.functions || []).some((f) => f.name === n.name)) {
+        let from = n.args[0]; while (from?.k === 'call' && from.name === 'filter') from = from.args[0];
+        const col = n.args[1];
+        if (from?.k === 'var' && tables.has(from.name) && !sheet.params?.includes(from.name) && col?.k === 'str' && col.v !== 'any' && !tables.get(from.name).includes(col.v)) say(from.name, col.v);
+      }
+      Object.values(n).forEach(walk);
+    };
+    for (const it of [...(ev.conds || []), ...(ev.actions || [])]) {
+      if (it.type === 'filterView') {
+        const source = objectsOf(project).find(({ o }) => o.name === it.target)?.o.instances[0]?.source, col = /^"([^"{}]*)"$/.exec(String(it.field ?? '').trim())?.[1];
+        if (tables.has(source) && col && col !== 'any' && !tables.get(source).includes(col)) say(source, col);
+      }
+      for (const v of Object.values(it).flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : [x]))) if (typeof v === 'string' && /\b(filter|find|sum|average|min|max)\s*\(/.test(v)) { try { walk(parse(v)); } catch { /* the reader says so */ } }
+    }
+  }
+  return found;
+}
+
+// Dialog "remove" confirmed, when nothing asks "remove": it never runs. And a Prompt nobody listens to: what's typed goes nowhere
+function unasked(project) {
+  const asks = [], hears = [], tag = (v) => /^"([^"{}]*)"$/.exec(String(v ?? '').trim())?.[1];
+  for (const s of sheetsOf(project)) for (const ev of allEvents(s.events || [])) {
+    for (const a of ev.actions || []) if (['askConfirm', 'askInput'].includes(a.type)) asks.push({ ev, tag: tag(a.tag), typed: a.type === 'askInput' });
+    for (const c of ev.conds || []) if (c.type === 'onConfirmed') hears.push({ ev, tag: tag(c.tag) });
+  }
+  if ([...asks, ...hears].some((x) => x.tag === undefined)) return []; // a name that's worked out could be any of them
+  const asked = new Set(asks.map((a) => a.tag)), heard = new Set(hears.map((h) => h.tag));
+  return [
+    ...hears.filter((h) => !asked.has(h.tag)).map((h) => { const left = [...asked].filter((t) => !heard.has(t)); return { eventId: h.ev.id, message: `This never runs, as nothing asks "${h.tag}".${left.length === 1 ? ` There's a question called "${left[0]}" that nothing answers: use the same name for both.` : ` Add Confirm "${h.tag}": message = "Are you sure?", or take this event out.`}` }; }),
+    ...asks.filter((a) => a.typed && !heard.has(a.tag)).map((a) => ({ eventId: a.ev.id, message: `Prompt "${a.tag}" asks for something, but nothing uses the answer. Add an event: Dialog "${a.tag}" confirmed. What was typed is Dialog.value.` })),
+  ];
 }

@@ -4,6 +4,7 @@ import { SPACE } from '../../shared/app-size.js';
 import { buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../../app-builder/src/core/ai-prompt.js';
 import { withoutMissing } from '../../app-builder/src/core/idea-check.js';
 import { readEventText } from '../../app-builder/src/core/event-text-read.js';
+import { readAndMend, saysMended } from '../../app-builder/src/core/mend.js';
 import { tryApp, problemsIn, saysTried } from '../../app-builder/src/core/try-app.js';
 import { AI_EXTENSIONS, useExtensions } from '../../app-builder/src/core/extensions.js';
 import { DEVICES, checkProject } from '../../app-builder/src/core/project.js';
@@ -56,7 +57,8 @@ function extractAppSection(raw) {
   return { found: false, text: '', lineOffset: 0 };
 }
 
-export function readApp(rawText) {
+// asWritten: read it exactly as it is, with no slips put right
+export function readApp(rawText, { asWritten = false } = {}) {
   const extracted = extractAppSection(rawText);
   if (!extracted.found) {
     return {
@@ -74,15 +76,18 @@ export function readApp(rawText) {
   }
 
   const { embeds } = extractEmbedBlocks(rawText);
-  const read = readEventText(extracted.text);
+  const read = asWritten ? { ...readEventText(extracted.text), text: extracted.text, mended: [] } : readAndMend(extracted.text); // small slips put right: the window shows them, and puts read.text in the box
   const offset = extracted.lineOffset;
   const errors = read.errors.map((e) => ({ ...e, pasteLine: e.line + offset }));
   const notes = read.notes.map((n) => ({ ...n, pasteLine: n.line + offset }));
+  const mended = read.mended.map((m) => ({ ...m, pasteLine: m.line + offset }));
+  const changed = { mended, from: extracted.text, text: read.text };
 
   if (errors.length) {
     return {
       found: true,
       project: null,
+      ...changed,
       errors,
       notes,
       problems: [],
@@ -109,6 +114,7 @@ export function readApp(rawText) {
   return {
     found: true,
     project,
+    ...changed,
     errors: [],
     notes,
     problems,
@@ -148,6 +154,7 @@ export const appAi = {
   allExtensions: AI_EXTENSIONS.map((e) => e.id),
   buildCreatePrompt,
   formatErrorsForAi,
+  saysMended,
   formatProblemsForAi,
   readApp,
   writeApp,

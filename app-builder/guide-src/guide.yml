@@ -61,7 +61,7 @@ ai:
     - title: Copy the prompt
       text: The prompt gives the AI the exact blocks, objects, and layout rules App Builder understands, along with a short example. Copy it and paste it into your AI chat.
     - title: Paste the reply and check it
-      text: Open tab 2, Paste & build, paste the AI's reply, and click Read it. App Builder checks every line and flags anything it can't understand with a line number and a hint.
+      text: Open tab 2, Paste & build, paste the AI's reply, and click Read it. App Builder checks every line. It puts small slips right and shows you each one, then flags anything it can't understand with a line number and a hint.
     - title: Fix any errors
       text: Click Copy errors for AI and paste that list back into your chat. One quick follow-up usually fixes everything.
     - title: Build it and test it yourself

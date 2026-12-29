@@ -7,6 +7,7 @@
 //     others    how many boxes, lists and other things were used
 //     untried   what this can't stand in for: a camera, a microphone, a web page…
 //     quiet     cards that do nothing when one is chosen
+//     idle      functions nothing uses
 //     early     true when it ran out of time (a very big app)
 //
 // It uses each screen three times, with the text boxes empty, then with 3 in them, then with Sam. It gets to a screen the way a
@@ -17,6 +18,7 @@ import { lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
 import { menuScreens } from './every-screen.js';
+import { functionUsers } from './functions.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
 
 const TYPED = ['', '3', 'Sam'];
@@ -208,6 +210,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     return {
       // cards look like something to press: worth a word if nothing listens, though they may only be there to read
       quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name)).map((o) => o.name)),
+      idle: (project.functions || []).filter((f) => (f.events || []).some((ev) => ev.actions?.length || ev.children?.length) && !functionUsers(project, f.name).some((where) => where !== f.name) && !project.screens.some((s) => JSON.stringify(s.objects).includes(`${f.name}(`))).map((f) => f.name),
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
       screens: { all: project.screens.length, missed: project.screens.filter((s) => !reached.has(s.id)).map((s) => s.name) },
@@ -237,8 +240,8 @@ const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0,
 const some = (names) => (names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listed(names));
 
 // What the try did, and what it couldn't: never that the app is right
-export function saysTried({ buttons, screens, others, untried, early, quiet = [] }) {
+export function saysTried({ buttons, screens, others, untried, early, quiet = [], idle = [] }) {
   const did = [buttons.pressed && (buttons.pressed === buttons.all ? (buttons.all === 1 ? 'pressed the button' : `pressed all ${buttons.all} buttons`) : `pressed ${buttons.pressed} of the ${buttons.all} buttons`), others && 'used the boxes, lists and other controls'].filter(Boolean);
   const not = [buttons.missed.length && `didn’t find a way to press ${some(buttons.missed)}`, screens.missed.length && `didn’t find a way to get to ${some(screens.missed)}`, untried.length && `couldn’t try ${listed(untried)}`].filter(Boolean);
-  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${quiet.length ? ` Nothing happens when you choose something in ${some(quiet)}, in case it should.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
+  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${quiet.length ? ` Nothing happens when you choose something in ${some(quiet)}, in case it should.` : ''}${idle.length ? ` Nothing uses ${some(idle.map((n) => `${n}()`))}, in case it should.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
 }

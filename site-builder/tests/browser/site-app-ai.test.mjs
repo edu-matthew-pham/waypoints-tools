@@ -241,6 +241,34 @@ test('full trip: auto-tick on # App paste, try app live in window, Make the site
   }
 });
 
+test('small slips in the app are put right in the box, shown, and can be put back; a guess is only offered', async () => {
+  const p = await open();
+  try {
+    await fromCreate(p, 'ai');
+    await p.click('[data-do=ai-tab-2]');
+    const slip = combinedReply(GOOD_SITE, GOOD_APP.replace('"Borrowed: {loans}"', '"Borrowed: " + loans'));
+    await p.fill('[name=ai-reply]', slip);
+    await p.click('[data-do=ai-read]');
+    await p.locator('[data-part=app] .ai-ok').waitFor({ state: 'visible' });
+    assert.match(await p.locator('[data-do=ai-mended]').textContent(), /I put right 1 small slip/);
+    assert.match(await p.inputValue('[name=ai-reply]'), /"Borrowed: " & loans/);
+    assert.equal(await p.locator('[data-do=ai-make]').textContent(), 'Make the site');
+    await p.screenshot({ path: '/tmp/site-mended.png' });
+    await p.click('[data-do=ai-put-back]');
+    await p.locator('[data-part=app] .ai-bad').waitFor({ state: 'visible' });
+    assert.equal(await p.inputValue('[name=ai-reply]'), slip);
+
+    await p.fill('[name=ai-reply]', combinedReply(GOOD_SITE, GOOD_APP.replace('CountText.text =', 'CountTxt.text =')));
+    await p.click('[data-do=ai-read]');
+    await p.locator('[data-do=ai-maybe]').click();
+    await p.locator('[data-part=app] .ai-ok').waitFor({ state: 'visible' });
+    assert.match(await p.inputValue('[name=ai-reply]'), /- CountText\.text =/);
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.context().close();
+  }
+});
+
 test('broken app -> repair one half keeps site; Make the site without the app strips App; mismatched names & no App line', async () => {
   const p = await open();
   try {

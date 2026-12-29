@@ -35,6 +35,7 @@ function build() {
   let keptApp = null;
   let appAiRef = null;
   let readToken = 0;
+  let putRight = { list: [], before: '', asWritten: false }; // small slips in the app's text that were put right, and what the box said before
   let tickedForThem = false; // Include an app, by a pasted reply that has one
   let taughtApps = false; // the prompt with App Builder's instructions was copied, so the AI chat knows how to write an app
 
@@ -131,7 +132,7 @@ function build() {
     h('div', { class: 'ai-foot' }, h('span', { class: 'gap' }), h('button', { type: 'button', 'data-do': 'ai-next', onclick: () => tab(1) }, 'Next: Paste reply →'), copyB));
 
   // 2. Paste & build
-  const reply = h('textarea', { rows: 10, spellcheck: 'false', name: 'ai-reply', 'aria-label': 'The reply from your AI chat', placeholder: '# Site My site\n\n# Page Home\n- Hero\n  - Heading 1: Hello', oninput: clear });
+  const reply = h('textarea', { rows: 10, spellcheck: 'false', name: 'ai-reply', 'aria-label': 'The reply from your AI chat', placeholder: '# Site My site\n\n# Page Home\n- Hero\n  - Heading 1: Hello', oninput: () => { forget(); clear(); } });
   const found = h('div', { class: 'ai-found', role: 'status' });
   const readB = h('button', { type: 'button', 'data-do': 'ai-read', onclick: read }, 'Read it');
   const errorsB = h('button', { type: 'button', 'data-do': 'ai-errors', hidden: true, title: 'To paste back into your AI chat', onclick: () => {
@@ -151,6 +152,7 @@ function build() {
     errorsB.classList.remove('main-button');
     errorsB.hidden = true;
   }
+  function forget() { putRight = { list: [], before: '', asWritten: false }; }
   function clear() {
     site = null;
     combined = null;
@@ -161,6 +163,7 @@ function build() {
   function resetAll() {
     keptSite = null;
     keptApp = null;
+    forget();
     reply.value = '';
     clear();
   }
@@ -217,6 +220,19 @@ function build() {
     return wrap;
   }
 
+  // The app's text in the box, changed to what's going to be made
+  function changeApp(from, to) {
+    if (!from || !reply.value.includes(from)) return false;
+    putRight.before ||= reply.value;
+    reply.value = reply.value.replace(from, () => to);
+    return true;
+  }
+  const mendedView = (ai) => h('div', { 'data-do': 'ai-mended' },
+    h('p', { class: 'hint' }, ai.saysMended(putRight.list), ' ', putRight.before ? h('button', { type: 'button', class: 'quiet', 'data-do': 'ai-put-back', onclick: () => { reply.value = putRight.before; putRight = { list: [], before: '', asWritten: true }; read(); } }, `Put ${putRight.list.length === 1 ? 'it' : 'them'} back`) : ''),
+    h('ul', {}, putRight.list.map((m) => line('mended', { ...m, text: '', message: [h('del', {}, h('code', {}, m.was.trim())), h('br'), m.now.trim() ? ['→ ', h('code', {}, m.now.trim()), h('br')] : '', `${m.message}.`] }))));
+  // A likely change to a line that can't be read: only made if it's pressed
+  const maybe = (e, app) => (e.maybe && reply.value.includes(app.text) ? [e.message, h('br'), `${e.maybe.message}${/[.?]$/.test(e.maybe.message) ? '' : '.'} `, h('button', { type: 'button', 'data-do': 'ai-maybe', onclick: () => { if (changeApp(app.text, e.maybe.text)) read(); } }, 'Change it to ', h('code', {}, e.maybe.now.trim()))] : e.message);
+
   async function read() {
     const token = ++readToken;
     clear();
@@ -259,7 +275,15 @@ function build() {
       if (token !== readToken) return;
     }
 
-    const res = readCombinedReply(reply.value, { keptSite, keptApp }, ai);
+    const res = readCombinedReply(reply.value, { keptSite, keptApp }, putRight.asWritten ? { ...ai, readApp: (text) => ai.readApp(text, { asWritten: true }) } : ai);
+    if (!res.app.kept && res.app.mended) {
+      const { mended, from, text } = res.app;
+      if (mended.length) {
+        putRight.list = [...putRight.list.filter((m) => !mended.some((x) => x.pasteLine === m.pasteLine)), ...mended].sort((a, b) => a.pasteLine - b.pasteLine);
+        changeApp(from, text);
+      }
+      res.app.mended = putRight.list; // for Copy errors for AI
+    }
     combined = res;
 
     // Remember whichever half read cleanly so a single-half repair keeps the other
@@ -316,7 +340,7 @@ function build() {
         res.app.errors.some((e) => /^There's no (function|screen) called/.test(e.message))
           ? h('p', { class: 'hint' }, 'Part of the app is missing. If the reply stopped early, or was copied before it finished, copy it again first.')
           : '',
-        h('ul', {}, res.app.errors.map((e) => line('bad', e))),
+        h('ul', {}, res.app.errors.map((e) => line('bad', { ...e, message: maybe(e, res.app) }))),
       );
     } else if (res.app.project) {
       const c = res.app.counts;
@@ -341,6 +365,8 @@ function build() {
       }
       appItems.push(renderTryApp(res.app.project, res.appSlug || 'my-app'));
     }
+
+    if (!res.app.kept && !res.app.missing && putRight.list.length) appItems.push(mendedView(ai));
 
     note.hidden = res.makeMode === 'both';
     found.replaceChildren(
