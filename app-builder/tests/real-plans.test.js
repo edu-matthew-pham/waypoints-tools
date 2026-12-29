@@ -90,3 +90,72 @@ test('a job that isn’t finished is one line in what’s left, by name', () => 
   const p = plan('cafe-sol'), { jobs } = planJobs(p, starter(p));
   assert.equal(jobs.length, 3); assert.ok(jobs.every((j) => !j.done && j.name));
 });
+
+// What 32 trial plans and six finished apps showed (29 Dec 2026)
+const WASH = `# Plan Wash
+## What it does for you
+- Share check: says how much of the price each item costs. 1 of 4 is 25%
+## Screen Today
+- List Share check: item, share
+- List Running low: item, left
+- Tap an item: goes to Item
+- Button Order: goes to Order
+## Screen Item
+- Box Item
+- Box Time: time
+- List lines: item, part, amount
+- Tap a line: removes from recipe
+- Button Save: saves to stock, goes to Today
+- Button Delete: removes from stock and recipe, goes to Today
+- Button Add: saves to recipe
+## Screen Order
+- Choice Supplier: from stock
+- Choice Who
+- Button Back: goes to Today
+## Saved
+- recipe: item, part, amount
+  - Soap, Oil, 2
+  - Soap, Salt, 1
+- stock: item, time, supplier
+  - Soap, (empty), Glow Co
+  - Mug, 09:00, Glow Co
+- staff: name
+  - Mia
+## How people use it
+- Open one
+  - Tap Mug
+  - Type 10:00 in Time
+- Order
+  - Press Order
+  - Choose Glow Co in Supplier
+  - Choose Mia in Who
+`;
+
+test('Item and Time keep their names, and a starter from before 2.68.0 still counts', () => {
+  const p = readPlan(WASH), text = starterText(p), project = starter(p);
+  assert.deepEqual(project.screens.map((s) => s.name), ['Today', 'Item', 'Order']); assert.match(text, /- table stock: item, time, supplier/);
+  const old = app(text.replace('# Screen Item\n', '# Screen Item2\n').replace(/Go to Item\n/g, 'Go to Item2\n').replace('stock: item, time', 'stock: item2, time2').replace('| item | time | supplier', '| item2 | time2 | supplier'));
+  for (const x of [project, old]) assert.deepEqual(checkPlan(p, x).missing.filter((m) => !/saves to|removes from/.test(m)), []);
+  assert.equal(checkPlan(p, app(text.replace('# Screen Order\n', '# Screen Order2\n').replace('Go to Order\n', 'Go to Order2\n'))).missing[0], 'The Order screen');
+});
+
+test('a blank example is blank, and a formula can use a column called item', () => {
+  const p = readPlan(WASH); assert.deepEqual(p.saved[1].rows[0], ['Soap', '', 'Glow Co']);
+  const r = readEventText(starterText(p).replace('## OrderButton clicked\n', '## OrderButton clicked\n### For each row in stock\n- TodayHeading.text = "{row.item} {row.time}"\n### Always\n'));
+  assert.deepEqual(r.errors, []);
+});
+
+test('lists and choices find what they show, and one tap line is for both lists before it', () => {
+  const p = readPlan(WASH), [today, item, order] = p.screens, text = starterText(p);
+  assert.deepEqual(today.items.filter((i) => i.kind === 'list').map((i) => listTable(p, i).name), ['stock', 'stock']);
+  assert.equal(listTable(p, item.items[2]).name, 'recipe'); assert.deepEqual(item.items.find((i) => i.name === 'Delete').remove, ['stock', 'recipe']);
+  assert.match(text, /## ShareCheckCards\.item clicked\n- Go to Item\n## RunningLowCards\.item clicked\n- Go to Item\n/);
+  assert.match(text, /dropdown; options: "Glow Co"/); assert.deepEqual([order.items[1].from, order.items[1].column], ['staff', 0]);
+  assert.deepEqual(planGaps(p).filter((g) => !/staff/.test(g)), []); assert.deepEqual(planHowto(p, starter(p)).stops, []);
+});
+
+test('a tap finds the row that fits best, and tomorrow is a date', () => {
+  const p = readPlan('# Plan X\n## Screen Pay\n- List staff: name, rate\n- Tap a person: goes to Person\n- List shifts: name, date\n- Tap a shift: goes to Shift\n## Screen Person\n- Words Name\n- Button Back: goes to Pay\n## Screen Shift\n- Box Finish: date\n- Button Back: goes to Pay\n## Saved\n- staff: name, rate\n  - Mia, 28\n- shifts: name, date\n  - Ben, 2026-12-21\n  - Mia, 2026-12-22\n## How people use it\n- Fix a time\n  - Tap Mia 2026-12-22\n  - Type tomorrow in Finish\n');
+  assert.deepEqual(planGaps(p).filter((g) => /stuck/.test(g)), []); const { script, stops } = planHowto(p, starter(p));
+  assert.deepEqual(stops, []); assert.match(script, /Click ShiftsCards row 1/);
+});
