@@ -7,6 +7,7 @@ export default {
   text: `# App Soundboard & Sampler
 
 - event text: 3
+- rearrange on phones: on
 - theme: dark
 - mic: on
 - extension music
@@ -25,13 +26,13 @@ export default {
 - StatusText: text "Click a pad, press keys 1–8, or hit a USB MIDI pad."; x: 24; y: 54; width: 752; height: 28; colour: "#3ddc97"
 - PadGrid: grid; x: 24; y: 92; width: 752; height: 220; shows: padLabels; style: text; colour: "#8b6cff"
 - RecordingHeading: text "Record your own sample & assign it to a pad"; x: 24; y: 332; width: 752; height: 28; colour: "#94a3b8"
-- SamplerRow: container; x: 24; y: 366; width: 752; height: 104; layout: "row"; gap: 18; padding: 0; border: no
-- Mic: recorder; width: 360; height: 104; in: SamplerRow
-- AssignColumn: container; width: 374; height: 104; layout: "column"; gap: 12; padding: 0; border: no; in: SamplerRow; fill: yes
-- AssignInputs: container; width: 374; height: 42; layout: "row"; gap: 12; padding: 0; border: no; in: AssignColumn
+- SamplerRow: container; x: 24; y: 366; width: 752; height: 112; layout: "row"; gap: 18; padding: 0; border: no
+- Mic: recorder; width: 360; height: 112; in: SamplerRow
+- AssignColumn: container; width: 374; height: 112; layout: "column"; gap: 8; padding: 0; border: no; in: SamplerRow; fill: yes
+- AssignInputs: container; width: 374; height: 62; layout: "row"; align: end; gap: 12; padding: 0; border: no; in: AssignColumn
 - SlotPicker: dropdown; width: 160; height: 42; options: "1, 2, 3, 4, 5, 6, 7, 8"; value: "1"; in: AssignInputs
-- LabelInput: text input ""; width: 200; height: 42; in: AssignInputs; fill: yes
-- AssignButton: button "Assign recording to pad"; width: 374; height: 46; colour: "#2fa36b"; in: AssignColumn
+- LabelInput: text input; label: "Words on the pad"; width: 200; height: 62; in: AssignInputs; fill: yes
+- AssignButton: button "Assign recording to pad"; width: 374; height: 42; colour: "#2fa36b"; in: AssignColumn
 - FooterRow: container; x: 24; y: 488; width: 752; height: 52; layout: "row"; gap: 18; padding: 0; align: center; border: no
 - StopButton: button "■ Stop sound"; width: 180; height: 44; colour: "#e5484d"; in: FooterRow
 - DeckSound: sound; width: 552; height: 52; sound: Sounds.chime; in: FooterRow; fill: yes

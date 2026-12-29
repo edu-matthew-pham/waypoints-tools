@@ -7,6 +7,7 @@ export default {
   text: `# App Gear Loan Tracker
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - extension export
 - variable sessionLabel = "STEM Lab" (remembered)

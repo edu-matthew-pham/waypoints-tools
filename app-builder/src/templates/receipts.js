@@ -19,6 +19,7 @@ export default {
   text: `# App Receipts to Expenses
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - extension charts
 - extension export

@@ -7,6 +7,7 @@ export default {
   text: `# App Instrument Sound Lab
 
 - event text: 3
+- rearrange on phones: on
 - size: web
 - extension music
 

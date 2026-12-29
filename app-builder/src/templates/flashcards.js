@@ -33,6 +33,7 @@ const PAGE_EVENT = `## WebPage sends param chooseTopic
 const deckText = (inSite) => `# App Flashcards & Quiz Trainer
 
 - event text: 3
+- rearrange on phones: on
 ${inSite ? PAGE_PARAMS : ''}- variable index = 0
 - variable flipped = 0
 - variable score = 0

@@ -7,6 +7,7 @@ export default {
   text: `# App Budget & Expense Tracker
 
 - event text: 3
+- rearrange on phones: on
 - theme: warm
 - extension charts
 - variable budget = 100 (remembered)
@@ -36,7 +37,7 @@ export default {
 ## For each row in categoryTotals
 - categoryTotals[index].total = sum(filter(expenses, "category", row.category), "amount")
 ## Always
-- SummaryText.text = "Spent \${round(spent * 100) / 100} of \${budget}  ·  Left: \${round((budget - spent) * 100) / 100}"
+- SummaryText.text = "Spent {asMoney(spent)} of {asMoney(budget)}  ·  Left: {asMoney(budget - spent)}"
 - ProgressFill.width = min(352, max(0, round((spent / max(budget, 1)) * 352)))
 - ProgressFill.colour = if(spent > budget, "#e5484d", "#2fa36b")
 
@@ -48,10 +49,10 @@ export default {
 - ProgressWrap: container; width: 352; height: 14; layout: "free"; padding: 0; border: no; in: LeftColumn
 - ProgressBackground: box; x: 0; y: 0; width: 352; height: 14; colour: "#e2ddd5"; in: ProgressWrap
 - ProgressFill: box; x: 0; y: 0; width: 0; height: 14; colour: "#2fa36b"; in: ProgressWrap
-- InputRow: container; width: 352; height: 42; layout: "row"; gap: 8; padding: 0; border: no; in: LeftColumn
-- ItemInput: text input ""; width: 170; height: 42; in: InputRow; fill: yes
+- InputRow: container; width: 352; height: 62; layout: "row"; align: end; gap: 8; padding: 0; border: no; in: LeftColumn
+- ItemInput: text input; label: "Item"; width: 170; height: 62; in: InputRow; fill: yes
 - CategoryPicker: dropdown; width: 100; height: 42; shows: categoryTotals; field: "category"; in: InputRow
-- AmountInput: text input ""; width: 66; height: 42; in: InputRow
+- AmountInput: text input; label: "Cost ($)"; width: 78; height: 62; in: InputRow
 - AddButton: button "Add expense"; width: 352; height: 42; colour: "#2f6fdd"; in: LeftColumn
 - FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftColumn
 - FilterLabel: text "Filter:"; width: 56; height: 30; in: FilterRow
@@ -61,7 +62,7 @@ export default {
 - ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightColumn
 - SpendChart: chart; width: 376; height: 310; shows: categoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightColumn
 - StatusMessage: text "Type an item and amount (e.g. 12.50), then press Add expense."; width: 376; height: 64; in: RightColumn
-- TipText: text "Click a row on the left to delete it. Edit budget in the sidebar."; width: 376; height: 64; in: RightColumn
+- TipText: text "Click a row to delete it. To change your $100 budget, change the budget variable."; width: 376; height: 64; in: RightColumn
 
 // The categories come from the categoryTotals table, so change their names there
 ## Screen starts

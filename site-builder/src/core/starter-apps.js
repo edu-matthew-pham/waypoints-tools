@@ -347,6 +347,7 @@ export const STARTER_APPS = {
   "functions": [],
   "assets": [],
   "sounds": [],
+  "phones": true,
   "extensions": [
    "graphs"
   ],

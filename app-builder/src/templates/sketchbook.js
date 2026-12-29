@@ -7,6 +7,7 @@ export default {
   text: `# App Sketchbook
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - list palette = [["#1e293b", "#e5484d", "#2f6fdd", "#2fa36b", "#f59e0b", "#7c3aed"]]
 - table sketches: title, savedAt, pic (picture) (remembered)
@@ -27,10 +28,10 @@ export default {
 - PaletteGrid: grid; width: 316; height: 44; shows: palette; style: toggle; in: ToolsRow; fill: yes
 - SizeLabel: text "Pen: 6 px"; width: 84; height: 28; in: ToolsRow
 - SizeSlider: slider; width: 120; height: 32; min: 2; max: 24; value: 6; in: ToolsRow
-- ActionRow: container; width: 540; height: 42; layout: "row"; gap: 10; padding: 0; border: no; in: LeftColumn
+- ActionRow: container; width: 540; height: 62; layout: "row"; align: end; gap: 10; padding: 0; border: no; in: LeftColumn
 - UndoButton: button "Undo"; width: 100; height: 42; in: ActionRow
 - ClearButton: button "Clear"; width: 100; height: 42; in: ActionRow
-- TitleInput: text input ""; width: 180; height: 42; in: ActionRow; fill: yes
+- TitleInput: text input; label: "Name it"; width: 180; height: 62; in: ActionRow; fill: yes
 - SaveButton: button "Save sketch"; width: 120; height: 42; colour: "#2fa36b"; in: ActionRow
 - RightColumn: container; width: 588; height: 540; layout: "column"; gap: 10; padding: 0; border: no; in: MainRow; fill: yes
 - GalleryHeading: text "Saved gallery (click a card to paint over it)"; width: 588; height: 28; in: RightColumn

@@ -7,6 +7,7 @@ export default {
   text: `# App Linear Graph Explorer
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - extension graphs
 - sends to the page: param direction ("up", "flat", "down")

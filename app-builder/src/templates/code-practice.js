@@ -30,6 +30,7 @@ const PAGE_CHECKS = [
 const practice = (name, lang, tasks, tests) => `# App ${name}
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - extension code
 - variable n = 0
