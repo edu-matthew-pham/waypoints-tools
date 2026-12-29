@@ -90,7 +90,9 @@ export async function watchFlips(p) {
 }
 
 // The element the ring points at (marked data-ringed), and what its bubble says; null when there's no ring.
-export const ring = (p) => p.evaluate(() => {
+export const ring = (p) => p.evaluate(async () => {
+  // it glides to its next place: look once it's there (a busy machine draws the glide late)
+  await Promise.race([Promise.allSettled((document.querySelector('.tut-ring')?.getAnimations() || []).filter((a) => a instanceof CSSTransition).map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))]);
   document.querySelectorAll('[data-ringed]').forEach((e) => e.removeAttribute('data-ringed'));
   const r = document.querySelector('.tut-ring');
   if (!r?.isConnected) return null;
