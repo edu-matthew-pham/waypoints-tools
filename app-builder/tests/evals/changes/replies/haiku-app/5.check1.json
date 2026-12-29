@@ -1,0 +1,18 @@
+{
+ "n": 5,
+ "go": 1,
+ "unread": "",
+ "wrong": [
+  {
+   "about": "With the things I had already typed in",
+   "did": [
+    "Press Suppliers",
+    "Choose Dairy Direct in Supplier",
+    "See Butter"
+   ],
+   "step": "See 20 in Butter",
+   "why": "I saw “butter”"
+  }
+ ],
+ "passed": 8
+}

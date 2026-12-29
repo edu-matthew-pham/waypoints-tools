@@ -1075,7 +1075,8 @@ export class Runtime extends EventRuntime {
   restoreBackup(text) {
     const res = parseBackup(text, this.project);
     if (!res.ok) { this.toast(res.error); return res; }
-    for (const [k, val] of Object.entries(res.data)) {
+    for (const [k, was] of Object.entries(res.data)) {
+      const val = this.wholeRows(k, was);
       this.globals.set(k, val);
       if (this.remembered?.has(k)) { try { this.store?.save(k, val); } catch { /* storage blocked */ } }
     }
