@@ -36,6 +36,7 @@ import { SAMPLES, sampleById } from './samples.js';
 import { TEMPLATE_TIERS, TEMPLATES, templateById, loadTemplate } from './templates.js';
 import * as mediaStore from './media-store.js';
 import { buildSave, readProjectFile, savesAsZip, saveName } from './project-file.js';
+import { isTicket } from '../../shared/app-handoff.js';
 import { modal } from './ui/sheet-dialogs.js';
 import { openMenu } from './ui/menu.js';
 import { menuButton, item as menuItem, linkItem as menuLink } from './ui/top-menu.js';
@@ -53,6 +54,7 @@ import { createGoogleDrive } from './drive/gdrive.js';
 import { driveDialog } from './ui/drive-dialog.js';
 import { createAutosave, createNudge, ago as savedAgo } from './autosave.js';
 import { createAgentApi } from './agent-api.js';
+import { createSiteReturn } from './site-return.js';
 
 // ?sample=water opens that lesson project. Each lesson link keeps its own saved work, so a student who
 // comes back (or refreshes) carries on where they were; "Start again" reloads the original.
@@ -256,6 +258,7 @@ function renderTop() {
     fileMenu,
     h('button', { class: 'btn', 'data-ab': 'save', title: saveTo?.drive ? `Save to ${drives[saveTo.drive].name}: ${saveTo.name} (Ctrl+S)` : saveTo ? `Save to ${saveTo.handle.name} (Ctrl+S)` : hasDrives ? 'Save this app: to this computer or your drive (Ctrl+S)' : 'Save this app as a file (Ctrl+S)', onclick: () => saveFile() }, 'Save'),
     statusEl,
+    toSite.showing() ? h('button', { class: 'btn', 'data-ab': 'update-site', disabled: toSite.sending(), title: 'Put this version in your website, in place of the one that’s there. Undo in Site Builder brings the old one back.', onclick: () => toSite.send() }, toSite.sending() ? 'Updating…' : 'Update my site') : '',
     h('button', { class: 'btn', 'data-ab': 'undo', disabled: !history.canUndo, title: 'Undo (Ctrl+Z)', onclick: () => undo(-1) }, 'Undo'),
     h('button', { class: 'btn', 'data-ab': 'redo', disabled: !history.canRedo, title: 'Redo (Ctrl+Shift+Z)', onclick: () => undo(1) }, 'Redo'),
     level,
@@ -780,6 +783,9 @@ document.addEventListener('keydown', (e) => {
 let downloaded = null; // when Save last downloaded a copy (browsers that can't write a file again)
 const auto = createAutosave({ save: () => saveQuietly(), onState: (st) => { paintStatus(); keepTarget(st.savedAt); } });
 const nudge = createNudge();
+// An app opened from a website in Site Builder goes straight back to it: Update my site (site-return.js)
+const toSite = createSiteReturn({ getProject: () => S.project, notify, redraw: () => { if (S.project && !S.playing) renderTop(); }, onTaken: () => nudge.reset(),
+  hasKept: () => Object.keys(rememberedNow()).length > 0 });
 function edited() { auto.changed(); if (!saveTo) nudge.changed(); }
 // saveTo changes only here: a new place to save to (or none). fresh: a save just happened.
 function setTarget(t, { fresh = true } = {}) {
@@ -931,12 +937,31 @@ await prepareMedia(initial);
 setProject(initial);
 if (hadSaved && JSON.stringify(S.project) !== before) store((ls) => ls.setItem(STORE_KEY, history.current)); // uploads moved out
 mediaStore.tidy(S.project).catch(() => {});
+// ?site=<ticket>: it came from a website in Site Builder, so it can go back there
+const siteTicket = !S.locked && isTicket(QS.get('site')) ? QS.get('site') : null;
+const searchWithoutSite = () => { const q = new URLSearchParams(location.search); q.delete('site'); const t = q.toString(); return t ? '?' + t : ''; };
+const FROM_SITE = 'This is a copy of the app in your site. When you\u2019ve changed it, press Update my site at the top. The app you had here before is in File › Recent.';
 // #open=…: "Open a copy in App Builder" from a shared app. Your current app goes to Recent (loadProject).
 if (location.hash.startsWith('#open=')) {
   const code = location.hash.slice(6);
-  window.history.replaceState(null, '', location.pathname + location.search);
-  try { await loadProject(await decodeApp(code), { records: 'new' }); notify('This is your own copy of the shared app. The app you had before is in File › Recent.'); }
-  catch { notify('That link couldn\u2019t be opened: it may have been cut short.'); }
+  window.history.replaceState(null, '', location.pathname + searchWithoutSite());
+  try {
+    const p = await decodeApp(code), was = appIdOf(p);
+    await loadProject(p, { records: 'new' });
+    if (siteTicket) { toSite.start(siteTicket, was); notify(FROM_SITE); }
+    else notify('This is your own copy of the shared app. The app you had before is in File › Recent.');
+  } catch { notify('That link couldn\u2019t be opened: it may have been cut short.'); }
+}
+// ?site=<ticket>#from-site: the same, for an app too big for a link. Site Builder left it in this browser for us
+if (siteTicket && location.hash === '#from-site') {
+  window.history.replaceState(null, '', location.pathname + searchWithoutSite());
+  try {
+    const bytes = await toSite.collect(siteTicket);
+    if (!bytes) throw new Error('Go back to your site and press Edit in App Builder again.');
+    const { project } = await readProjectFile(bytes), was = appIdOf(project);
+    await loadProject(project, { records: 'new' });
+    toSite.start(siteTicket, was); notify(FROM_SITE);
+  } catch (e) { notify('Your app couldn\u2019t be brought over. ' + (e?.message || '')); }
 }
 // #template=<id> (21 Dec 2026): "Open it" on the For teachers page (teachers.html). Opens a fresh copy of that template,
 // as picking it in Templates does; your current app goes to Recent.

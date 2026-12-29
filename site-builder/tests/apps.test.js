@@ -193,4 +193,11 @@ test('canEditAppByLink and encodeAppForLink match App Builder’s own share-link
   const dlPlan = await appEditPlan(withPic, 'https://tools.learningwaypoints.com/app-builder/');
   assert.equal(dlPlan.mode, 'download');
   assert.equal(JSON.parse(dlPlan.jsonText).assets[0].name, 'cat');
+
+  // With a ticket it can come straight back, and nothing has to be downloaded
+  const base = 'https://tools.learningwaypoints.com/app-builder/', ticket = 'abcdef0123456789abcd';
+  assert.ok((await appEditPlan(plain, base, ticket)).url.startsWith(`${base}?site=${ticket}#open=z.`));
+  assert.deepEqual(await appEditPlan(withPic, base, ticket), { mode: 'pass', url: `${base}?site=${ticket}#from-site` });
+  // A link would lose the maker's own Supabase project
+  assert.equal((await appEditPlan({ ...plain, supabase: { url: 'https://x.supabase.co', key: 'k' } }, base, ticket)).mode, 'pass');
 });

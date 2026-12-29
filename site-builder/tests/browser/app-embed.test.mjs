@@ -15,12 +15,14 @@ const URL_ = BASE + 'site-builder/';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 after(() => browser.close());
 
-async function open(view = [1366, 650]) {
+async function open(view = [1366, 650], { passes = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: view[0], height: view[1] }, acceptDownloads: true });
   await ctx.addInitScript(() => { window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined; });
   await ctx.route(BASE + 'site-builder/**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
-  await ctx.route(BASE + 'app-builder/', (r) => r.fulfill({ contentType: 'text/html', body: AB_HTML }));
+  await ctx.route(BASE + 'app-builder/{,?*}', (r) => r.fulfill({ contentType: 'text/html', body: AB_HTML }));
   await ctx.route(BASE + 'app-builder/app-player.js', (r) => r.fulfill({ contentType: 'application/javascript', body: PLAYER_JS }));
+  // A browser that can't pass an app between the two tools: then it's a file each way
+  if (!passes) await ctx.addInitScript(() => { delete window.BroadcastChannel; });
   const p = await ctx.newPage();
   p.errors = [];
   p.on('pageerror', (e) => p.errors.push(e.message));
@@ -257,9 +259,9 @@ test('Edit in App Builder round-trip via #open= link: edit, save, Replace, Previ
     const editLink = p.locator('[data-do=edit-app]');
     await editLink.waitFor({ state: 'visible' });
     const href = await editLink.getAttribute('href');
-    assert.ok(href.startsWith(BASE + 'app-builder/#open=z.'), 'builds #open= link to App Builder');
+    assert.match(href, /\/app-builder\/\?site=[a-z0-9]+#open=z\./, 'builds #open= link to App Builder');
     assert.equal(await editLink.getAttribute('target'), '_blank');
-    assert.match(await p.locator('.app-edit-hint').textContent(), /save it there, then press Replace/);
+    assert.match(await p.locator('.app-edit-hint').textContent(), /press Update my site there/);
 
     // Open that exact link in real App Builder
     const [ab] = await Promise.all([p.context().waitForEvent('page'), editLink.click()]);
@@ -295,7 +297,7 @@ test('Edit in App Builder round-trip via #open= link: edit, save, Replace, Previ
 });
 
 test('Download to edit round-trip for an app with a picture, sound and web page: download, open in App Builder, save, Replace, export', async () => {
-  const p = await open([1366, 650]);
+  const p = await open([1366, 650], { passes: false });
   try {
     const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8b8AAAAASUVORK5CYII=', 'base64');
     const soundBytes = Buffer.from('ID3-TINY-MP3');
@@ -328,7 +330,7 @@ test('Download to edit round-trip for an app with a picture, sound and web page:
     let [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=upload-app]').click()]);
     await chooser.setFiles({ name: 'media-kit.app.zip', mimeType: 'application/zip', buffer: Buffer.from(appZip) });
 
-    // Because it has a picture, sound and web page, it offers Download to edit instead of a link
+    // It has a picture, sound and web page, and this browser can't pass it over, so it offers Download to edit
     const dlBtn = p.locator('[data-do=download-app]');
     await dlBtn.waitFor({ state: 'visible' });
     assert.equal(await p.locator('[data-do=edit-app]').count(), 0);

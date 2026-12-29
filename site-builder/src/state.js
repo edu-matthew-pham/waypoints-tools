@@ -197,7 +197,7 @@ export function load() {
   try {
     const text = localStorage.getItem(KEY);
     if (!text) return;
-    last = text;
+    last = text; state.loadedAs = state.key; state.keyBefore = localStorage.getItem(KEY + '.key'); // what this site was called last visit (core/app-tickets.js)
     try { state.project = readProject(JSON.parse(text)); state.pageId = localStorage.getItem(KEY + '.page'); } catch (e) {
       localStorage.setItem(KEY + '.unreadable', text); // kept, in case it can be rescued
       state.message = 'Your last site couldn’t be opened, so this is a new one. ' + e.message;
