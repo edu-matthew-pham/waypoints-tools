@@ -1,7 +1,7 @@
 // A plan drawn before anything is built (core/app-plan.js): rough screens side by side, an arrow over the top for going on and one
 // underneath for going back, and what's saved. Rough on purpose, so people talk about what's there and not how it looks.
 import { h } from './dom.js';
-import { planLinks, planUses } from '../core/app-plan.js';
+import { planLinks, planUses, listTable } from '../core/app-plan.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs, ...kids) => { const el = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); el.append(...kids); return el; };
@@ -15,7 +15,7 @@ function rough(i, plan, go) {
     return i.go ? h('button', { class: 'plan-item plan-go', type: 'button', onclick: () => go(i.go) }, `${words} →`) : h('div', { class: 'plan-item plan-go' }, words);
   }
   if (i.kind === 'list') {
-    const t = plan.saved.find((x) => same(x.name, i.name)), at = listed(i.note).map((c) => t?.columns.findIndex((x) => same(x, c))).filter((n) => n >= 0);
+    const t = listTable(plan, i), at = listed(i.note).map((c) => t?.columns.findIndex((x) => same(x, c))).filter((n) => n >= 0);
     const rows = (t?.rows || []).slice(0, 2).map((r) => (at.length ? at.map((n) => r[n]) : r).filter(Boolean));
     return (rows.length ? rows : [[i.name, i.note || t?.columns.join(', ')]]).map((r) => h('div', { class: 'plan-item' }, r[0], h('small', {}, r.slice(1).join(', '))));
   }
