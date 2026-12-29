@@ -851,6 +851,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   };
   let down = null; // one press and its click are one move
   document.addEventListener('pointerdown', () => { heldAt = Date.now(); }, true);
+  addEventListener('click', () => { heldAt = 0; }, true); // it landed: what it does (such as closing the card) can move the ring at once
   for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => setTimeout(() => { heldAt = 0; place(); }, 30), true); // after its click
   document.addEventListener('pointerdown', (e) => { down = { el: e.target, at: Date.now() }; if (cur?.el?.contains(e.target) && cur.el.tagName !== 'SELECT' && !isBox(cur.el)) guideMove(); advance(e, 'click'); }, true);
   document.addEventListener('change', (e) => { if (cur?.el === e.target) guideMove(); }, true);
