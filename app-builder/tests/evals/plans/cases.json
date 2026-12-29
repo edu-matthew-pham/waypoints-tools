@@ -1,0 +1,291 @@
+[
+  {
+    "id": "cafe-own-numbers",
+    "device": "web",
+    "kind": "clear",
+    "goal": "Help a small café owner see which menu items aren't making enough money.\n\nI keep a list of ingredients with what I pay for them. For each menu item, I choose its ingredients and how much of each it uses, and set the price I sell it for.\n\nThe app works out what each item costs to make, and what share of the price that is. It warns me about anything over 30% and suggests a price that would fix it. When an ingredient's price goes up, it shows me straight away which items are affected.",
+    "answers": "It's just me, on one computer. Only ingredient costs count, not wages or rent. Round suggested prices up to the nearest dollar.",
+    "maxScreens": 5,
+    "values": [],
+    "warning": "warn|over 30|too (high|much|low)|above 30|not making enough|needs? (a )?(look|attention|fix)",
+    "edits": [
+      {
+        "what": "an ingredient's price",
+        "box": "^(?!.*sell).*(price|cost|pay|paid)",
+        "on": "ingredient|change price|update price",
+        "saves": "ingredient"
+      }
+    ]
+  },
+  {
+    "id": "cafe-clear",
+    "device": "web",
+    "kind": "clear",
+    "goal": "Help a small café owner see which menu items aren't making enough money.\n\nI keep a list of ingredients with what I pay for them. For each menu item, I choose its ingredients and how much of each it uses, and set the price I sell it for.\n\nThe app works out what each item costs to make, and what share of the price that is. It warns me about anything over 30% and suggests a price that would fix it. When an ingredient's price goes up, it shows me straight away which items are affected.\n\nPlease use my avocado toast as an example: 1 avocado ($2.50), 2 slices of bread (50c each) and one serve of feta ($1.60). I sell it for $14. Then show what happens when an avocado goes up to $3.50.",
+    "answers": "It's just me, on one computer. Only ingredient costs count, not wages or rent. Round suggested prices up to the nearest dollar. Use the avocado toast example I gave.",
+    "maxScreens": 5,
+    "values": [
+      {
+        "what": "cost to make",
+        "accept": [
+          5.1
+        ]
+      },
+      {
+        "what": "share of the price",
+        "accept": [
+          36,
+          36.4,
+          36.43
+        ]
+      },
+      {
+        "what": "suggested price",
+        "accept": [
+          17
+        ]
+      },
+      {
+        "what": "cost after the avocado goes up",
+        "accept": [
+          6.1
+        ]
+      }
+    ],
+    "warning": "warn|over 30|too (high|much|low)|above 30|not making enough|needs? (a )?(look|attention|fix)",
+    "edits": [
+      {
+        "what": "an ingredient's price",
+        "box": "^(?!.*sell).*(price|cost|pay|paid)",
+        "on": "ingredient|change price|update price",
+        "saves": "ingredient"
+      }
+    ]
+  },
+  {
+    "id": "cafe-vague",
+    "device": "web",
+    "kind": "vague",
+    "goal": "help me work out if my cafe menu makes money",
+    "answers": "It's just me, on one computer. I know what I pay for ingredients and what I sell things for. I want to know what each item costs to make and what share of the price that is, and be warned if it's over 30%, with a price that would fix it, rounded up to the nearest dollar. Only count ingredients. For example, avocado toast uses 1 avocado ($2.50), 2 slices of bread (50c each) and one serve of feta ($1.60), and I sell it for $14.",
+    "maxScreens": 5,
+    "values": [
+      {
+        "what": "cost to make",
+        "accept": [
+          5.1
+        ]
+      },
+      {
+        "what": "share of the price",
+        "accept": [
+          36,
+          36.4,
+          36.43
+        ]
+      },
+      {
+        "what": "suggested price",
+        "accept": [
+          17
+        ]
+      }
+    ],
+    "warning": "warn|over 30|too (high|much|low)|above 30|not making enough|needs? (a )?(look|attention|fix)"
+  },
+  {
+    "id": "dog-wash",
+    "device": "phone",
+    "kind": "clear",
+    "goal": "I run a mobile dog wash. I need to keep my customers (name, phone, address, dog's name and size) and book them in for a day and time. Don't let me book two at the same time. I want to see today's jobs in time order, tap one to mark it done and say how they paid (cash or card), and see how much I've made this week. A wash is $45 small, $60 medium, $80 big. It should text the customer the day before.\n\nFor example, if I finish two small dogs and one big one this week, show me what I've made.",
+    "answers": "It's just me, on my phone. Washes take an hour. The week starts on Monday. Only count jobs marked done.",
+    "maxScreens": 7,
+    "values": [
+      {
+        "what": "made this week, two small and one big",
+        "accept": [
+          170
+        ]
+      }
+    ],
+    "warning": "already|clash|taken|booked|another|double|not free|busy",
+    "missing": "text|sms|message|remind"
+  },
+  {
+    "id": "quotes",
+    "device": "web",
+    "kind": "clear",
+    "goal": "I'm an electrician. I want to make a quote for a customer by adding lines (what it is, how many, price each), add 10% GST, and keep all my quotes. When they say yes, turn it into an invoice. I need to see who hasn't paid me and how much they owe altogether.\n\nUse this as an example: 3 power points at $85 each and 2 hours of work at $95 an hour.",
+    "answers": "It's just me, on one computer. Prices I type don't include GST. An invoice is late after 14 days.",
+    "maxScreens": 6,
+    "values": [
+      {
+        "what": "before GST",
+        "accept": [
+          445
+        ]
+      },
+      {
+        "what": "GST",
+        "accept": [
+          44.5
+        ]
+      },
+      {
+        "what": "total with GST",
+        "accept": [
+          489.5
+        ]
+      }
+    ]
+  },
+  {
+    "id": "staff-hours",
+    "device": "web",
+    "kind": "clear",
+    "goal": "I have six casual staff at my bakery. They tap their name and type a PIN to start and finish work. At the end of the week I need the hours for each person, with half an hour taken off any day they worked more than 5 hours, and what I owe them. Only I should be able to fix a wrong time.\n\nFor example, Mia gets $28 an hour and worked 8:00 to 14:00 on Monday and 9:00 to 13:00 on Tuesday.",
+    "answers": "They all use one computer at the bakery. The week starts on Monday. Nobody works past midnight.",
+    "maxScreens": 6,
+    "values": [
+      {
+        "what": "Mia's hours",
+        "accept": [
+          9.5
+        ]
+      },
+      {
+        "what": "what Mia is owed",
+        "accept": [
+          266
+        ]
+      }
+    ],
+    "missing": "pin|secret|private|secur|protect|password|lock"
+  },
+  {
+    "id": "gift-shop",
+    "device": "web",
+    "kind": "clear",
+    "goal": "I have a small gift shop. I want a list of my stock with how many I have, what each costs me and who I buy it from. When I sell something or a delivery comes in I change the number. Warn me when something is running low, and work out an order for each supplier that brings everything back up to its full amount. My helper Sam uses it too on their own phone, so we both need to see the same numbers.\n\nFor example, I have 3 candles left, I want to be warned at 5, a full shelf is 20, and they cost me $6 each from Glow Co.",
+    "answers": "We only need to see each other's changes if that's possible. If it isn't, I'll keep it on my computer.",
+    "maxScreens": 6,
+    "values": [
+      {
+        "what": "candles to order",
+        "accept": [
+          17
+        ]
+      },
+      {
+        "what": "cost of the order",
+        "accept": [
+          102
+        ]
+      }
+    ],
+    "warning": "low|reorder|warn|order",
+    "missing": "shar|sam|device|same numbers|both|sync"
+  },
+  {
+    "id": "pre-orders",
+    "device": "phone",
+    "kind": "clear",
+    "goal": "I sell bread at a Saturday market. I want customers to order from their phones and pay online before Friday night, and I want to know how much of each thing to bake.\n\nFor example, Ana orders 2 loaves at $8.50 and 3 croissants at $4, and Ben orders 1 loaf.",
+    "answers": "If customers can't order in it themselves, I'll type in the orders they message me.",
+    "maxScreens": 6,
+    "values": [
+      {
+        "what": "what Ana owes",
+        "accept": [
+          29
+        ]
+      },
+      {
+        "what": "loaves to bake",
+        "accept": [
+          3
+        ]
+      }
+    ],
+    "missing": "pay"
+  },
+  {
+    "id": "room-hire",
+    "device": "web",
+    "kind": "clear",
+    "goal": "I hire out rooms in a community centre. When someone rings, I type how many people and how many hours, and the app suggests the cheapest room that fits and says the price. Tell me if nothing is big enough.\n\nMy rooms are the Studio (12 people, $40 an hour), the Loft (25 people, $55 an hour) and the Hall (60 people, $90 an hour). For example, 20 people for 3 hours, then 80 people.",
+    "answers": "It's just me at the desk. I don't need to keep bookings yet, just the answer.",
+    "maxScreens": 4,
+    "values": [
+      {
+        "what": "price of the Loft for 3 hours",
+        "accept": [
+          165
+        ]
+      }
+    ],
+    "says": [
+      {
+        "what": "suggests the Loft",
+        "match": "loft"
+      }
+    ],
+    "warning": "no room|nothing|too many|too big|big enough|not enough|can't fit|none"
+  },
+  {
+    "id": "tool-hire-late",
+    "device": "web",
+    "kind": "clear",
+    "goal": "I lend out equipment from a hire shop. I need to know what's late today, who has it, and what they owe in late fees at $15 a day.\n\nFor example, Priya's hedge trimmer was due back on 3 May and she returns it on 6 May. The floor sander Tom has isn't due until 10 May.",
+    "answers": "It's just me at the counter. Count each day after the due date. Fees are only for late days.",
+    "maxScreens": 5,
+    "values": [
+      {
+        "what": "days late",
+        "accept": [
+          3
+        ]
+      },
+      {
+        "what": "late fee",
+        "accept": [
+          45
+        ]
+      }
+    ],
+    "warning": "late|overdue"
+  },
+  {
+    "id": "trainer-vague",
+    "device": "phone",
+    "kind": "vague",
+    "goal": "An app for my personal training clients",
+    "answers": "It's just for me, on my phone. People buy a pack of sessions and I lose track of how many they've used. I'd like it to count them down, warn me when someone has two or fewer left so I can talk about a new pack, and tell me the value of the sessions I still owe. For example, Priya bought 10 sessions for $600 and has used 8.",
+    "maxScreens": 5,
+    "values": [
+      {
+        "what": "sessions left",
+        "accept": [
+          2
+        ]
+      },
+      {
+        "what": "value of sessions still owed",
+        "accept": [
+          120
+        ]
+      }
+    ],
+    "warning": "low|left|new pack|renew|warn|running out|nearly"
+  },
+  {
+    "id": "just-a-list",
+    "device": "phone",
+    "kind": "list",
+    "goal": "Somewhere to write down the books I've lent to friends.",
+    "answers": "You're right, I only need a list. I'd like to be told if someone has had a book for more than 30 days.",
+    "maxScreens": 4,
+    "values": [],
+    "warning": "30 days|overdue|too long|long time|ask for|remind|days"
+  }
+]

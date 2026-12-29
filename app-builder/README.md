@@ -93,6 +93,12 @@ roadmap are in `tests/evals/replies/`, and `tests/evals.test.js` checks the grad
 changing `src/core/ai-prompt.js` or adding blocks. The grader checks that an app reads and runs, not that it does what was
 asked.
 
+**Testing Plan it first.** `tests/evals/plans/`: twelve business ideas, some vague, with answers worked out by hand. Its runner
+(`node tests/evals/plans/run.mjs prompts|next|grade <folder>`) writes each message, then checks whether the plan asks first when it should,
+stays small, gives the right answers, tries its own warnings and says what can't be done, and whether the finished app gives the same
+answers. Keep each model's replies in their own folder in `replies/`. It doesn't call an AI, and can't check sums in numbers the AI
+made up until there's an app to run them in.
+
 Code: `core/ai-prompt.js` (prompt, Embed fences, error text), `ui/ai-create-dialog.js`, `ui/paste-text.js` (the paste and
 check panel, also behind **New app from text…**), `core/spec-export.js`, `standalone-export.js`, `standalone-player.js`,
 `ui/share-dialog.js`.
