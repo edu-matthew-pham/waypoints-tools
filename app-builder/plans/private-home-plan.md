@@ -46,4 +46,4 @@ A page beside App Builder. The owner signs in with Google or Microsoft, sees the
 1. **My apps:** list, open, save, clash, sign in again. Built, with a link in App Builder's drive box. Any app saved to a drive is in it, and a new version keeps the records.
 2. What trying it with real drives shows.
 3. A dated copy each day, and **Go back to an earlier day**.
-4. Then, if wanted: **Get new messages** from the website's form (`experiments/form-messages/`), which uses the same Google sign-in.
+4. ~~**Get new messages** from the website's form.~~ Built as Google Form answers (2.62.0), and it works in My apps.

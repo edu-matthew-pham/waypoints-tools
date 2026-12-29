@@ -1,6 +1,6 @@
 # How-to videos of an app
 
-**Where it's up to (29 Dec 2026, Sydney time):** all three steps are built: 1 (2.49.0) and 2 (2.52.0) are live, 3 is 2.55.0. For Matthew to try.
+**Where it's up to (29 Dec 2026, Sydney time):** **finished.** All three steps are live: 1 (2.49.0), 2 (2.52.0) and 3 (2.55.0). Matthew hasn't tried them on a real laptop yet.
 
 ## What it's for
 People who make an app can show others how to use it, the way the tutorials' clips do. They, or an AI chat, write a short text script. App Builder plays it in the app, and later records it as a video.
