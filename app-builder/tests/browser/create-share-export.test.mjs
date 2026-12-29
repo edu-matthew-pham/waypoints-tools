@@ -235,7 +235,7 @@ test('Create with AI links to the guide, and the guide names what is really in t
   const html = readFileSync(join(ROOT, 'make-with-ai.html'), 'utf8'), app = readFileSync(join(ROOT, 'index.html'), 'utf8').replace(/\\u2019/g, '\u2019');
   assert.ok(html.includes('L4: Everything')); assert.match(await p.textContent('body'), /L4: Everything/);
   assert.ok(existsSync(join(ROOT, html.match(/<img src="([^"]+)"/)[1])));
-  for (const said of ['Create with text / AI', 'Copy prompt', '2. Paste & build', 'Read it', 'Make the app', 'Copy errors for AI', 'Plan it first', 'Make these screens', 'Add the logic with my AI', 'Copy what’s missing for AI', 'Just build it', 'Forget saved data', 'Edit this app', 'Keep the records you\u2019ve added', 'Use my records', 'Spec (.md)']) {
+  for (const said of ['Create with text / AI', 'Copy prompt', '2. Paste & build', 'Read it', 'Make the app', 'Copy errors for AI', 'Plan it first', 'Make these screens', 'Watch it being used', 'Everything left', 'Record a video', 'Copy what’s missing for AI', 'Just build it', 'Forget saved data', 'Edit this app', 'Keep the records you\u2019ve added', 'Use my records', 'Spec (.md)']) {
     assert.ok(html.includes(said.replace('&', '&amp;')), `guide: ${said}`); assert.ok(app.includes(said), `App Builder: ${said}`);
   }
   await p.close();

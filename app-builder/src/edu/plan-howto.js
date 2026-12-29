@@ -2,7 +2,7 @@
 // The plan says "Press Save song" or "Type River Road in Song", so each step is looked for on the screen the app is really on by then,
 // by the words people see. The same steps play on the starter screens and in the finished app, whatever its objects are called.
 import { runTest, readStep } from './behaviour-tests.js';
-import { samePlanName as same, planKey as key } from '../core/app-plan.js';
+import { checkPlan, walkPlan, samePlanName as same, planKey as key } from '../core/app-plan.js';
 import { menuScreens } from '../core/every-screen.js';
 
 const ROWS = new Set(['repeater', 'table', 'list', 'gallery', 'calendar', 'map']);
@@ -69,3 +69,24 @@ export function planHowto(plan, project) {
   return { script: videos.join('\n\n'), works, stops };
 }
 export const stopWords = (s) => `“${s.name}” stops at “${s.step}”: ${s.why}`;
+
+// The plan a job at a time, for adding the logic in pieces the person can try: { jobs: [{ name, done, left: [...] }], next, rest: [...] }.
+// A job is done when it can be followed in the app and what it saves or removes is there. rest: what's missing and in no job
+export function planJobs(plan, project, { missing } = checkPlan(plan, project), { stops } = planHowto(plan, project)) {
+  const asked = new Set(), jobs = (plan.uses || []).filter((u) => u.steps.length).map((u) => {
+    const { needs } = walkPlan(plan, u), stop = stops.find((s) => s.name === u.name);
+    needs.forEach((n) => asked.add(n));
+    const left = [...new Set(needs)].filter((n) => missing.includes(n)).concat(stop ? [stopWords(stop)] : []);
+    return { name: u.name, done: !left.length, left };
+  });
+  return { jobs, next: jobs.find((j) => !j.done)?.name || '', rest: missing.filter((m) => !asked.has(m)) };
+}
+
+// An app that came back with one job added: what's wrong with that job, or was there before and isn't now, and what's still to come
+export function checkPiece(plan, project, before, piece) {
+  const now = checkPlan(plan, project), was = checkPlan(plan, before), walks = planHowto(plan, project), used = planHowto(plan, before);
+  const { jobs, rest } = planJobs(plan, project, now, walks), job = jobs.find((j) => j.name === piece);
+  const gone = [...now.missing.filter((m) => was.found.includes(m)), ...walks.stops.filter((s) => used.works.includes(s.name)).map(stopWords)];
+  const missing = [...new Set([...(job?.left || []), ...gone])];
+  return { missing, later: [...jobs.filter((j) => !j.done && j.name !== piece).map((j) => j.name), ...(rest.some((r) => !missing.includes(r)) ? ['the rest of the plan'] : [])] };
+}

@@ -7,7 +7,8 @@ import { DEVICES, THEMES } from '../core/project.js';
 import { AI_EXTENSIONS, enabledExtensions } from '../core/extensions.js';
 import { buildCreatePrompt } from '../core/ai-prompt.js';
 import { IDEA_QUESTIONS, planNotes } from '../core/idea-check.js';
-import { buildPlanPrompt, logicGoal, readPlan, checkPlan } from '../core/app-plan.js';
+import { buildPlanPrompt, logicGoal, readPlan } from '../core/app-plan.js';
+import { planJobs } from '../edu/plan-howto.js';
 import { VERSION } from '../version.js';
 import { buildPastePanel } from './paste-text.js';
 import { copyText } from './event-text-view.js';
@@ -19,7 +20,11 @@ const whose = (p) => (p ? `${p.appId || ''} ${p.name}` : null);
 export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   let activeTab = 'prompt';
   // 'logic': the open app was made from a plan, and the AI is asked for what the plan says and the app doesn't do yet
-  const planLeft = project?.plan ? checkPlan(readPlan(project.plan), project).missing.length : 0;
+  const { jobs, next, rest } = project?.plan ? planJobs(readPlan(project.plan), project) : { jobs: [], next: '', rest: [] };
+  const planLeft = !!next || rest.length > 0;
+  // one job at a time, so the person can try each part before the next. '' is everything that's left
+  const toDo = jobs.filter((j) => !j.done).map((j) => j.name);
+  let piece = jobs.length > 1 ? next : '';
   let currentMode = project?.plan && (mode === 'logic' || (mode === 'new' && planLeft)) ? 'logic' : mode === 'edit' && project ? 'edit' : 'new';
   let closeFn = null;
 
@@ -28,8 +33,8 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
 
   // --- learning note banner ---
   const banner = h('div', { class: 'ai-note', role: 'note' },
-    h('strong', {}, 'Made for quick prototyping and classroom tools. '),
-    'If you’re trying to learn app building, ask the AI to ',
+    h('strong', {}, 'For adults trying out an idea for an app. '),
+    'If you’re learning to build apps, ask the AI to ',
     h('em', {}, 'guide you step by step'),
     ' rather than building the app for you — or try Create › Tutorials. Use an AI tool your school allows, if your teacher says you can.');
 
@@ -47,8 +52,13 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     title: 'Ask the AI to make everything in your plan work' }, 'Add the logic');
   const logicNote = h('p', { class: 'small', 'data-ab': 'ai-logic-note', hidden: currentMode !== 'logic' },
     'These screens came from your plan. Your AI gets both, fills in what the buttons do, and sends the app back. Use the chat you planned in, if you still have it.');
+  const pieceBtns = [...toDo, ''].map((name) => h('button', { class: 'btn small', type: 'button', 'data-ab': `ai-piece:${name || 'all'}`, onclick: () => { piece = name; showPiece(); updatePreview(); } }, name || 'Everything left'));
+  const showPiece = () => pieceBtns.forEach((b, i) => { const on = piece === [...toDo, ''][i]; b.classList.toggle('primary', on); b.setAttribute('aria-pressed', String(on)); });
+  const pieceBox = h('fieldset', { class: 'ai-idea', 'data-ab': 'ai-piece', hidden: currentMode !== 'logic' || jobs.length < 2 || !toDo.length },
+    h('legend', {}, 'What should it add now?'), h('div', { class: 'idea-answers' }, ...pieceBtns),
+    h('p', { class: 'muted small' }, 'One part at a time is easier to follow: try each part before you add the next. Everything at once means less copying and pasting.'));
   const PLACEHOLDER = {
-    new: 'e.g. A classroom exit-ticket app with 3 quick questions, a table of responses, and a summary chart.',
+    new: 'e.g. Bookings for my dog-walking round: who’s next, where they live, and who still owes me.',
     edit: 'e.g. Add a Reset button, a dark theme, and a summary screen showing totals.',
     logic: 'e.g. Put the newest ones at the top.',
   };
@@ -108,7 +118,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   const previewDetails = h('details', { class: 'ai-preview-wrap' }, h('summary', {}, 'Preview prompt'), previewText);
 
   const currentPrompt = () => buildCreatePrompt({
-    goal: currentMode === 'logic' ? logicGoal(project.plan, goalBox.value) : goalBox.value,
+    goal: currentMode === 'logic' ? logicGoal(project.plan, goalBox.value, { piece, later: toDo.filter((n) => n !== piece) }) : goalBox.value,
     device: devSel.value,
     theme: themeSel.value,
     extensions: [...selectedExts],
@@ -134,7 +144,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     modeNew.classList.toggle('primary', m === 'new');
     modeEdit.classList.toggle('primary', m === 'edit');
     modeLogic.classList.toggle('primary', m === 'logic');
-    ideaBox.hidden = m !== 'new'; logicNote.hidden = m !== 'logic';
+    ideaBox.hidden = m !== 'new'; logicNote.hidden = m !== 'logic'; pieceBox.hidden = m !== 'logic' || jobs.length < 2 || !toDo.length;
     goalAsk.textContent = ASK[m]; footWords();
     goalBox.placeholder = PLACEHOLDER[m];
     if (m !== 'new' && project) {
@@ -154,7 +164,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   const promptPanel = h('div', { class: 'ai-panel' },
     h('p', { class: 'small' }, 'First time? ', h('a', { href: GUIDE_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'ai-guide' }, 'See how it goes, start to finish'), '.'),
     h('div', { class: 'ai-mode-row' }, modeLogic, modeNew, modeEdit),
-    logicNote,
+    logicNote, pieceBox,
     h('label', { class: 'ai-lbl' }, goalAsk, goalBox),
     ideaBox,
     h('details', { class: 'ai-preview-wrap ai-more', 'data-ab': 'ai-more' }, h('summary', {}, 'More options'),
@@ -182,6 +192,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
 
   // --- paste tab ---
   const paste = buildPastePanel({ onMake, onDone: () => closeFn?.(), keepExtensions: enabledExtensions(project), open: project,
+    piece: () => (currentMode === 'logic' ? piece : ''),
     look: () => ({ device: devSel.value, theme: themeSel.value }),
     sameApp: () => currentMode !== 'new' || (editing != null && editing === whose(project)) });
   const pastePanel = h('div', { class: 'ai-panel', hidden: true },
@@ -240,6 +251,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   tabPasteBtn.addEventListener('click', () => setTab('paste'));
   goPasteBtn.addEventListener('click', () => setTab('paste'));
 
+  showPiece();
   const { close } = modal('Create with text / AI', [banner, tabBar, promptPanel, pastePanel], [footPrompt, footPaste]);
   closeFn = close;
   footWords();

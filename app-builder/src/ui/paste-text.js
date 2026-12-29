@@ -14,8 +14,8 @@ import { useExtensions } from '../core/extensions.js';
 import { keepSources } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
 import { planIn, readPlan, planGaps, gapsForAi, starterText, checkPlan, missingForAi } from '../core/app-plan.js';
-import { planView, planCheckView } from './plan-view.js';
-import { planHowto, stopWords } from '../edu/plan-howto.js';
+import { planView, planCheckView, planPieceView } from './plan-view.js';
+import { planHowto, stopWords, checkPiece } from '../edu/plan-howto.js';
 import { rememberStore } from '../run-engine.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -35,8 +35,8 @@ function events(list) { let n = 0; for (const e of list || []) if (e.comment == 
 // app with its name is taken to be one too. When there are records, a tick box shows which, to change
 // open: the open app. A table "(from a Google Sheet)" with the same name as one of its tables keeps that sheet
 // A plan (core/app-plan.js) instead of an app: it's drawn, and Make these screens makes its starter app. look(): the size and theme for it.
-// An app made from a plan is checked against it when a new version of it comes back
-export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open, project: current = open, sameApp = () => false, look = () => ({}) }) {
+// An app made from a plan is checked against it when a new version of it comes back. piece(): the one job that was asked for, or '' for all of it
+export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open, project: current = open, sameApp = () => false, look = () => ({}), piece = () => '' }) {
   let plan = null, gaps = [], lost = []; // the plan pasted and what's worth sorting out in it, or what an app has left out of its plan
   let read = null, problems = [];
   let extractedEmbeds = [];
@@ -100,9 +100,12 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
         // the steps from the plan, now in this app. A how-to someone has changed is theirs, so it stays
         const howto = open.howto && open.howto !== planHowto(agreed, open).script ? open.howto : used.script;
         if (howto) project.howto = howto;
-        check.found.push(...used.works.map((w) => `“${w}”, step by step`)); check.missing.push(...used.stops.map(stopWords));
-        lost = check.missing;
-        parts.push(planCheckView(check));
+        if (piece()) { const part = checkPiece(agreed, project, open, piece()); lost = part.missing; parts.push(planPieceView(piece(), part)); }
+        else {
+          check.found.push(...used.works.map((w) => `“${w}”, step by step`)); check.missing.push(...used.stops.map(stopWords));
+          lost = check.missing;
+          parts.push(planCheckView(check));
+        }
       }
       if (sheets.kept.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.kept)} still read${sheets.kept.length === 1 ? 's' : ''} the Google Sheet you connected.`));
       if (sheets.missing.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.missing)} read${sheets.missing.length === 1 ? 's' : ''} a Google Sheet, but none is connected yet. Make the app, then choose Set up beside the table.`));
@@ -157,7 +160,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     if (!read || read.errors.length) return;
     attachEmbedPages(read.project, extractedEmbeds);
     onDone?.();
-    onMake(read.project, { records: !plan && keep ? 'same' : 'new' }, { fromPlan: !!plan });
+    onMake(read.project, { records: !plan && keep ? 'same' : 'new' }, { fromPlan: !!plan, piece: !plan && open?.plan ? piece() : '' });
   });
 
   return {

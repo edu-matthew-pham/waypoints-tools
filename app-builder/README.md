@@ -108,6 +108,9 @@ Plan and reasons: `plans/design-first-plan.md`. The rules are in `src/core/app-p
 3. **Make these screens** (`starterText`) makes a real app with no AI: the screens, the example rows and the ways between screens. It opens on the
    Map. The plan is kept in the saved file as `project.plan`, and left out of links and event text.
 4. **Add the logic with my AI**, on the Map and in the AI window, is **Edit this app** with the plan and what to do in it (`logicGoal`).
+   **One job at a time (2.66.0):** each job under How people use it can be asked for by itself, so the person tries it and understands it before the next. That's
+   the suggestion when a plan has two or more; **Everything left** is there too. `planJobs` (`src/edu/plan-howto.js`) says which jobs are done: it can be followed in the
+   app, and what it saves or removes is there. `checkPiece` checks the reply: only that job, and anything that worked before and doesn't now, count as wrong.
 5. When the app comes back, `checkPlan` lists what's in the plan and not in the app: screens, ways between them, what's kept, and whether a screen can
    add or remove rows. It can't tell whether a sum is right, or whether a button does the right thing. **Forget the plan** on the Map stops the check.
 6. **How people use it (2.65.0).** The plan ends with `## How people use it`: one to three jobs, each with steps such as `Tap Tue 9 Feb`, `Press Add a song`,
@@ -989,6 +992,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.66.0 (29 Dec 2026):** the logic can be added one job at a time (*Plan it first*, step 4). Matthew wanted an AI that "co constructs with you" at each step "rather than just provide the final product". Planning with AI is for adults making prototypes for now (his decision, the same day), so the window and its example say so.
 
 **2.65.0 (29 Dec 2026):** a plan also says how people will use the app, step by step. App Builder follows the steps to test the plan, plays them on the starter screens and tries them again in the finished app (*Plan it first*, step 6). The AI also lists what it wanted and App Builder doesn't have, with the plan and after the app (step 7). Both were Matthew's ideas. Tests: `tests/plan-howto.test.js`, `tests/browser/plan-first.test.mjs`.
 

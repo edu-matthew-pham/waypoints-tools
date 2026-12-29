@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { planIn, readPlan, planGaps, starterText, buildPlanPrompt } from '../src/core/app-plan.js';
-import { planHowto, stopWords } from '../src/edu/plan-howto.js';
+import { planIn, readPlan, planGaps, starterText, buildPlanPrompt, logicGoal } from '../src/core/app-plan.js';
+import { planHowto, stopWords, planJobs, checkPiece } from '../src/edu/plan-howto.js';
 import { checkHowto, writtenSteps, parseHowto } from '../src/edu/howto.js';
 import { readEventText } from '../src/core/event-text-read.js';
 
@@ -100,4 +100,24 @@ test('the example in the planning prompt follows its own steps', () => {
   const p = readPlan(planIn(buildPlanPrompt({ goal: 'x' })));
   assert.equal(p.uses.length, 2); assert.deepEqual(planGaps(p), []);
   assert.deepEqual(planHowto(p, app(starterText(p))).stops, []);
+});
+
+test('the logic can come one job at a time: what is done, what is next, and what a new part broke', () => {
+  const p = readPlan(BAND + USES), starter = app(starterText(p)), first = planJobs(p, starter);
+  assert.deepEqual(first.jobs.map((j) => j.done), [false, false, false]); assert.equal(first.next, 'Add a song'); assert.deepEqual(first.rest, []);
+  assert.deepEqual(first.jobs[0].left, ['Save song, on Add a song: saves to songs']);
+
+  const text = starterText(p), saves = (t) => t.replace('## SaveSongButton clicked\n', '## SaveSongButton clicked\n- Add row to songs: title = SongInput.text, key = KeyPicker.value, minutes = MinutesInput.value\n');
+  const one = app(saves(text)); assert.notEqual(saves(text), text);
+  assert.deepEqual(planJobs(p, one).jobs.map((j) => j.done), [true, false, false]); assert.equal(planJobs(p, one).next, 'Take a song out');
+  assert.deepEqual(checkPiece(p, one, starter, 'Add a song'), { missing: [], later: ['Take a song out', 'Plan a rehearsal'] }); // what's to come isn't a fault
+  assert.deepEqual(checkPiece(p, starter, starter, 'Add a song').missing, ['Save song, on Add a song: saves to songs']);
+  const broke = checkPiece(p, app(text.replace('button "Remove"', 'button "Bin"')), one, 'Take a song out').missing;
+  assert.ok(broke.includes('Save song, on Add a song: saves to songs')); assert.ok(broke.some((m) => /“Take a song out” stops at/.test(m)));
+  const whole = app(reply('second-reply.md')); assert.equal(planJobs(p, whole).next, '');
+  assert.equal(planJobs(readPlan(BAND), starter).next, ''); assert.equal(planJobs(readPlan(BAND), starter).rest.length, 3);
+
+  const said = logicGoal(BAND, '', { piece: 'Add a song', later: ['Take a song out'] });
+  assert.match(said, /one part of the plan: Add a song\./); assert.match(said, /next: Take a song out\./); assert.match(said, /ask me first/); assert.doesNotMatch(said, /Make everything in the plan work/);
+  assert.match(logicGoal(BAND), /Make everything in the plan work/);
 });

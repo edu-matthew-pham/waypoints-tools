@@ -163,10 +163,10 @@ const tests = initTests(els.tests);
 const howto = initHowto(els.howto);
 const tabViews = { design: null, events, run, map, tests, howto };
 // A new app from the AI window. Starter screens made from a plan open on the Map, which has the button for the next step
-const madeApp = async (p, opts, { fromPlan } = {}, said = 'Made a new app from text. The app you had is in File › Recent.') => {
+const madeApp = async (p, opts, { fromPlan, piece } = {}, said = 'Made a new app from text. The app you had is in File › Recent.') => {
   await loadProject(p, opts);
-  if (fromPlan) setTab('map');
-  notify(fromPlan ? 'Your screens are ready to try. The app you had is in File › Recent.' : said);
+  if (fromPlan || piece) setTab('map');
+  notify(piece ? `“${piece}” is in. Press Run to try it.` : fromPlan ? 'Your screens are ready to try. The app you had is in File › Recent.' : said);
 };
 Object.assign(hooks, { commit, refresh, select, notify, setTab, madeApp, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
 

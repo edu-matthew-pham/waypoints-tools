@@ -85,3 +85,21 @@ test('the plan says how people will use it: seen in the sketch, played on the st
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
+
+test('the logic, one job at a time: ask for a part, see that it is in, then the next', async () => {
+  const p = await page({ view: [1300, 860] });
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const clip = () => p.evaluate(() => navigator.clipboard.readText()), read = async (text) => { await p.fill(ab('paste-text'), text); await p.click(ab('paste-read')); };
+  await openApp(p); await clickTop(p, 'ai-create'); await p.click(ab('ai-tab-paste'));
+  await read(WHOLE + '\n## How people use it\n- Add a song\n  - Tap Tue 9 Feb\n  - Press Add a song\n  - Type Night Owl in Song\n  - Press Save song\n- Take a song out\n  - Tap Tue 9 Feb\n  - Press Remove on River Road\n');
+  await p.click(ab('paste-make')); assert.equal(await p.innerText(ab('map-plan-logic')), 'Next: Add a song'); await p.click(ab('map-plan-logic'));
+  await p.click(ab('ai-copy-prompt')); const said = await clip(); assert.match(said, /one part of the plan: Add a song/); assert.match(said, /next: Take a song out/);
+  const text = said.slice(said.indexOf('# App Set lists')).split('```')[0], added = text.replace('## SaveSongButton clicked\n', '## SaveSongButton clicked\n- Add row to songs: title = SongInput.text\n');
+  await p.click(ab('ai-tab-paste')); await read(text); assert.match(await p.innerText(ab('plan-check')), /“Add a song” isn’t right yet/); assert.equal(await p.innerText(ab('paste-make')), 'Make it anyway');
+  await read(added); assert.match(await p.innerText(ab('plan-check')), /can be done from start to finish/); assert.match(await p.innerText(ab('plan-later')), /Take a song out/);
+  await p.click(ab('paste-make')); assert.equal(await p.innerText(ab('map-plan-logic')), 'Next: Take a song out');
+  await p.click(ab('map-plan-logic')); assert.equal(await p.locator(ab('ai-piece:Add a song')).count(), 0); assert.equal(await p.getAttribute(ab('ai-piece:Take a song out'), 'aria-pressed'), 'true');
+  await p.click(ab('ai-piece:all')); await p.click(ab('ai-copy-prompt')); assert.match(await clip(), /Make everything in the plan work/);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});

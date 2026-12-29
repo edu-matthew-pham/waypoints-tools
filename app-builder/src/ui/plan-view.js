@@ -66,6 +66,14 @@ export function planView(plan, gaps) {
       : h('p', { class: 'paste-ok', 'data-ab': 'plan-ok' }, 'Every screen joins up, and everything saved has a way in. Is it what you had in mind?'));
 }
 
+// One job was asked for: whether it's in, and what comes after it
+export function planPieceView(piece, { missing, later }) {
+  return h('div', { class: missing.length ? 'plan-gaps' : 'plan-view', 'data-ab': 'plan-check' },
+    missing.length ? [h('strong', {}, `“${piece}” isn’t right yet`), h('ul', {}, missing.map((m) => h('li', {}, m)))]
+      : h('p', { class: 'paste-ok' }, `“${piece}” can be done from start to finish. Make the app, then try it yourself.`),
+    later.length ? h('p', { class: 'muted', 'data-ab': 'plan-later' }, `Still to come: ${later.join(', ')}.`) : null);
+}
+
 export function planCheckView({ found, missing }) {
   const all = found.length + missing.length;
   return h('div', { class: missing.length ? 'plan-gaps' : 'plan-view', 'data-ab': 'plan-check' },

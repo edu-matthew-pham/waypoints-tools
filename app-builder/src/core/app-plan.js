@@ -100,8 +100,9 @@ function stepOf(words) {
   return { op: '', name: '', value: '', on: '', text };
 }
 
-// Someone following a plan's steps on paper: what stops them, or ''
-function walk(plan, use) {
+// Someone following a plan's steps on paper: { stuck: what stops them, or '', needs: what has to be saved or removed on the way, as checkPlan says it }
+export function walkPlan(plan, use) { const needs = []; return { stuck: plan.screens.length ? walk(plan, use, needs) : '', needs }; }
+function walk(plan, use, needs) {
   let on = plan.screens[0]; const typed = [];
   for (const s of use.steps) {
     const here = on.items, no = (why) => `“${use.name}” gets stuck at “${s.text}”: ${why}.`;
@@ -123,10 +124,13 @@ function walk(plan, use) {
       if (!shown(s.name) || !here.some((x) => x.kind === 'list')) return no(`there’s no ${s.name} on ${on.name}`);
       if (!(i = taps.find((x) => x.go) || taps[0])) return no(`nothing happens when it’s tapped on ${on.name}`);
     }
+    needs.push(...keeps(i, on).map((k) => k.words));
     if (i.go) { const to = plan.screens.find((x) => same(x.name, i.go)); if (!to) return ''; on = to; } // a missing screen has its own line
   }
   return '';
 }
+// "Save song, on Add a song: saves to songs"
+const keeps = (i, s) => [...i.save.map((t) => ({ t, adds: true, words: `${doing(i)}, on ${s.name}: saves to ${t}` })), ...i.remove.map((t) => ({ t, adds: false, words: `${doing(i)}, on ${s.name}: removes from ${t}` }))];
 const alike = (a, b) => { const x = key(a), y = key(b); return x === y || (x.length > 2 && y.length > 2 && (x.includes(y) || y.includes(x))); };
 
 function itemOf(before, after) {
@@ -178,7 +182,7 @@ export function planGaps(plan) {
     if (n && !links.some((l) => same(l.to, s.name))) out.push(`Nothing goes to ${s.name}, so nobody could open it.`);
     if (plan.screens.length > 1 && !links.some((l) => same(l.from, s.name))) out.push(`There’s no way out of ${s.name}.`);
   });
-  for (const u of plan.uses) { const stuck = walk(plan, u); if (stuck) out.push(stuck); }
+  for (const u of plan.uses) { const { stuck } = walkPlan(plan, u); if (stuck) out.push(stuck); }
   return [...new Set(out)];
 }
 export const gapsForAi = (gaps) => ['I looked at the plan. Please sort these out, and send the whole plan again in one code block. If one of them is meant to be that way, say so.', '', ...gaps.map((g) => `- ${g}`)].join('\n');
@@ -289,10 +293,7 @@ export function checkPlan(plan, project) {
   }
   for (const s of plan.screens) {
     const a = at(s.name); if (!a) continue;
-    for (const i of s.items) {
-      for (const t of i.save) if (real(t)) say(does.get(a.id).some((x) => ADDS.has(x.type) && x.table === real(t).name), `${doing(i)}, on ${s.name}: saves to ${t}`);
-      for (const t of i.remove) if (real(t)) say(does.get(a.id).some((x) => REMOVES.has(x.type) && x.table === real(t).name), `${doing(i)}, on ${s.name}: removes from ${t}`);
-    }
+    for (const i of s.items) for (const k of keeps(i, s)) if (real(k.t)) say(does.get(a.id).some((x) => (k.adds ? ADDS : REMOVES).has(x.type) && x.table === real(k.t).name), k.words);
   }
   return { found, missing };
 }
@@ -323,35 +324,37 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '## How to write the plan',
     'Put it in one code block, laid out exactly like this example:',
     '```text',
-    '# Plan Borrowed books',
-    '- For: a teacher who lends books and wants to know who has what',
-    '## Screen Books',
-    '- List books: title, who',
-    '- Tap a book: goes to Book',
-    '- Button Lend a book: goes to Lend',
+    '# Plan Tools on loan',
+    '- For: a hire shop that wants to know who has which tool',
+    '## Screen Tools',
+    '- List loans: tool, who',
+    '- Tap a loan: goes to Loan',
+    '- Button Lend a tool: goes to Lend',
     '## Screen Lend',
-    '- Box Title',
-    '- Choice Who: Priya, Tom, Ana',
+    '- Box Tool',
+    '- Box Who',
+    '- Choice Deposit: None, $20, $50',
     '- Box Days: number',
-    '- Button Save: saves to books, goes to Books',
-    '- Button Back: goes to Books',
-    '## Screen Book',
-    '- Words How many days it has been out',
-    '- Button Returned: removes from books, goes to Books',
-    '- Button Back: goes to Books',
+    '- Button Save: saves to loans, goes to Tools',
+    '- Button Back: goes to Tools',
+    '## Screen Loan',
+    '- Words When it is due back',
+    '- Button Returned: removes from loans, goes to Tools',
+    '- Button Back: goes to Tools',
     '## Saved',
-    '- books: title, who, days',
-    '  - The Lost Kite, Priya, 7',
-    '  - Night Train, Tom, 14',
+    '- loans: tool, who, deposit, days',
+    '  - Hedge trimmer, Priya, $20, 3',
+    '  - Floor sander, Tom, $50, 2',
     '## How people use it',
-    '- Lend a book',
-    '  - Press Lend a book',
-    '  - Type Paper Moon in Title',
-    '  - Choose Ana in Who',
-    '  - Type 7 in Days',
+    '- Lend a tool',
+    '  - Press Lend a tool',
+    '  - Type Tile cutter in Tool',
+    '  - Type Ana in Who',
+    '  - Choose $20 in Deposit',
+    '  - Type 2 in Days',
     '  - Press Save',
-    '- Get a book back',
-    '  - Tap Night Train',
+    '- Get a tool back',
+    '  - Tap Floor sander',
     '  - Press Returned',
     '```',
     '- Use only these kinds of line on a screen: List, Tap, Button, Box, Choice and Words. A box can be `number`, `date`, `time` or `long`.',
@@ -365,12 +368,18 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
 }
 
 // The change to ask for once the starter screens are made. The prompt for changing an app (ai-prompt.js) carries it, with the app's text
-export const logicGoal = (planText, extra = '') => [
-  'Add the logic. This is a starter app: its screens, example rows and moves between screens were made from the plan below, which I\'ve agreed. Make everything in the plan work.',
+// piece: one job from How people use it, so the person can try it before the next (later: what comes after it)
+export const logicGoal = (planText, extra = '', { piece = '', later = [] } = {}) => [
+  ...(piece ? [
+    `Add the logic for one part of the plan: ${piece}. We're building this app together, a part at a time, so I can try each one and understand it. Its screens, example rows and moves between screens came from the plan below, which I've agreed.`,
+    `- Do only what this part needs, with any Words on the screens it uses.${later.length ? ` Leave the rest as it is, even where a button does nothing yet. We'll do it next: ${later.join('; ')}.` : ''}`,
+    '- If there\'s a choice about how this part should work, ask me first, with up to two short questions, and wait for my answers. Otherwise send the app.',
+    '- Keep the overview to this part: what happens, step by step, in everyday words. End it with one thing for me to try.',
+  ] : ['Add the logic. This is a starter app: its screens, example rows and moves between screens were made from the plan below, which I\'ve agreed. Make everything in the plan work.']),
   '- Keep the names of its screens, tables and columns, and keep every way between screens.',
   '- The plan leaves things out, so add whatever the logic needs, such as a column that says which row belongs to which, a variable, or a message. Say what you added in the overview.',
   '- Make each line of Words show what it says. Put sensible choices in a dropdown that has none. Check boxes before saving.',
-  '- Try the steps under How people use it in your head, and make every one work. Keep the words on the buttons and boxes they name.',
+  `- Try the steps ${piece ? 'of this part' : 'under How people use it'} in your head, and make every one work. Keep the words on the buttons and boxes they name.`,
   '- You can tidy the layout, but don\'t take anything out.',
   '- If part of the plan can\'t be done, say so in the overview\'s first bullet, and do the closest thing that works.',
   ...(String(extra).trim() ? ['', 'Also:', String(extra).trim()] : []),
