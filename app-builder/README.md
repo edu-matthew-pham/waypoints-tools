@@ -966,6 +966,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.63.1 (29 Dec 2026):** a phone app's Properties no longer show the word "null" under Page height when nothing is selected.
+
 **2.63.0 (29 Dec 2026):** **Rearrange on phones** (*Rearrange on phones*, below): an app made at Web page or Wide size can put its things one under another on a phone, at a size people can read. Off unless it's ticked, and an app without it looks as it always did.
 
 **2.62.0 (29 Dec 2026):** **Google Form answers**, an extension. `Import form answers to messages: extra = "notes"` goes under a button such as Get new messages. The person signs in to Google, picks the sheet their form fills in, and new answers become rows, once each. After the first time it's one press, plus signing in when that has run out. Matthew tried a test of it with a real form on 29 December and chose to build it in. Template: **Messages from Your Website**.
