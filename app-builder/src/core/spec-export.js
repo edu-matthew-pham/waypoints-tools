@@ -1,6 +1,8 @@
 // App Spec (.md) and Dev/AI Handoff prompt generator (ROADMAP §17).
 // Pure core module (no DOM): combines overview metadata, Mermaid screen flow (core/map.js),
 // data model summary, full Event Text (core/event-text.js), and optional resolved Embed HTML.
+import { computedIn, inSteps } from '../../../event-core/computed.js';
+import { stepLines } from '../../../event-core/computed-text.js';
 import { isReadyMade, titleOf } from './ready-made.js';
 import { DEVICES, THEMES } from './project.js';
 import { EXTENSIONS, enabledExtensions } from './extensions.js';
@@ -47,18 +49,22 @@ function dataModelLines(project) {
     const rem = v.remember ? ' _(remembered in localStorage)_' : '';
     if (v.table) {
       const fields = (v.table.fields || []).map((f) => {
+        if (f.computed) return `\`${f.name}\` (${f.type}, computed for each row${inSteps(f.computed) ? ' in steps, below' : `: \`${f.computed.f}\``})`;
         if (f.type === 'link') return `\`${f.name}\` (links to ${f.to})`;
         return `\`${f.name}\` (${f.type || 'text'})`;
       }).join(', ');
       const rows = (v.value || []).length;
       const online = !!v.source?.kind;
       out.push(`- **Table \`${v.name}\`**: ${fields || '(no fields)'} — ${isOwn(v) ? 'rows kept in Supabase, where people sign in and each reads and changes only their own; ' : online ? 'rows from a public Google Sheet, read only; ' : ''}${rows} ${online ? 'example' : 'initial'} row${rows === 1 ? '' : 's'}${rem}`);
+    } else if (v.computed) {
+      out.push(`- **Computed \`${v.name}\`**: ${inSteps(v.computed) ? 'in steps, below' : `\`${v.computed.f}\``}, always up to date`);
     } else if (Array.isArray(v.value)) {
       out.push(`- **List \`${v.name}\`**: ${v.value.length} initial item${v.value.length === 1 ? '' : 's'} (\`${JSON.stringify(v.value)}\`)${rem}`);
     } else {
       out.push(`- **Variable \`${v.name}\`**: starts at \`${JSON.stringify(v.value)}\`${rem}`);
     }
   }
+  for (const i of computedIn(project)) if (inSteps(i.computed)) out.push('', `**How \`${i.label}\` is computed:**`, '', '```', ...stepLines(i.computed.steps), '```');
   return out;
 }
 

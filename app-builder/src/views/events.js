@@ -1,6 +1,7 @@
 // Events tab: the editable event sheet beside a live preview of the app.
 // Edit a row and the preview restarts (unless switched off); rows flash as they fire;
 // the pick button on object dropdowns lets you click the object in the preview.
+import { computedNotes } from '../core/computed.js';
 import { h } from '../ui/dom.js';
 import { Runner } from '../run-engine.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
@@ -292,7 +293,7 @@ export function initEvents(root) {
         const features = S.rf && { ...S.rf, functions: showFunctions() };
         sheet.setData({ events: fn ? fn.events : all ? S.project.allScreens.events : screen().events, scope: scopeFor(S.project, scr), exprScope: exprScopeFor(S.project, scr, fn),
           mode: S.guided ? 'guided' : 'edit', canPick: true, features, where: fn ? 'function' : all ? 'all' : 'screen', sequence,
-          notes: fn ? missingObjectNotes(S.project, fn) : [] });
+          notes: [...(fn ? missingObjectNotes(S.project, fn) : []), ...computedNotes(S.project, fn ? fn.events : all ? S.project.allScreens.events : screen().events)] });
       }
       if (active) later();
     },

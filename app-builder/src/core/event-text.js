@@ -9,6 +9,9 @@
 //   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits; a table can be "(from a Google Sheet)")
 //   - table songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
 //   ---                                  printed between sections; optional when reading (the next # also ends one)
+//   - computed total = sum(songs, "length")   a variable that works itself out (event-core/computed.js). In steps: "- computed total"
+//     - computed late = length * 2       under a table: a column that does, "late (computed)" in the table's own line
+//   # Computed songs.late                one per computed value in steps: "- days = …", ## a condition, ## Else, - Return days
 //   # All screens                        a sheet (only when it has events)
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
@@ -45,6 +48,8 @@ import { COMPONENTS, insideLayout } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
+import { computedIn, inSteps, typedFields } from '../../../event-core/computed.js';
+import { stepLines } from '../../../event-core/computed-text.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
 
 // v1 (2.0.0): each line was the block's English label. v2 (2.1.0): the short, code-shaped lines. v3 (2.16.0): the standard
@@ -115,13 +120,16 @@ function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? ''
 const FROM_SHEET = ' (from a Google Sheet)', OWN_ROWS = ' (own rows, from Supabase)', SHARED_ROWS = ' (shared rows, from Supabase)';
 function variableLines(v) {
   const rem = v.remember ? ' (remembered)' : '';
+  if (v.computed) return [`- computed ${v.name}${inSteps(v.computed) ? '' : ` = ${v.computed.f}`}`]; // in steps: # Computed total, further down
   if (!v.table) return [`- ${Array.isArray(v.value) ? 'list' : 'variable'} ${v.name} = ${json(v.value)}${rem}`];
   const fields = v.table.fields || [];
-  const head = fields.map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.type && f.type !== 'text' ? `${f.name} (${f.type})` : f.name));
+  const typed = typedFields(fields);
+  const head = fields.map((f) => (f.computed ? `${f.name} (computed)` : f.type === 'link' ? `${f.name} (links to ${f.to})` : f.type && f.type !== 'text' ? `${f.name} (${f.type})` : f.name));
   const out = [`- table ${v.name}: ${head.join(', ')}${shareOf(v) ? SHARED_ROWS : isOwn(v) ? OWN_ROWS : isOnline(v) ? FROM_SHEET : ''}${rem}`]; // which sheet or project stays out: this text goes to AI chats
-  if (fields.length && (v.value || []).length) {
-    out.push('', `  | ${fields.map((f) => cell(f.name)).join(' | ')} |`, `  |${fields.map(() => '---|').join('')}`);
-    for (const row of v.value) out.push(`  | ${fields.map((f) => cell(row[f.name])).join(' | ')} |`);
+  for (const f of fields) if (f.computed && !inSteps(f.computed)) out.push(`  - computed ${f.name} = ${f.computed.f}`);
+  if (typed.length && (v.value || []).length) {
+    out.push('', `  | ${typed.map((f) => cell(f.name)).join(' | ')} |`, `  |${typed.map(() => '---|').join('')}`);
+    for (const row of v.value) out.push(`  | ${typed.map((f) => cell(row[f.name])).join(' | ')} |`);
     out.push('');
   }
   return out;
@@ -273,6 +281,7 @@ export function eventText(project) {
   const section = (lines) => { gap(); out.push(...lines); };
   const shared = allScreensEvents(project);
   if (shared.length) section(sectionLines('All screens', [], shared, screens));
+  for (const i of computedIn(project)) if (inSteps(i.computed)) section([`# Computed ${i.label}`, '', ...stepLines(i.computed.steps)]);
   for (const f of functionsOf(project)) section(functionLines(f, screens));
   for (const c of codesOf(project)) section(codeLines(c));
   for (const s of screens) {

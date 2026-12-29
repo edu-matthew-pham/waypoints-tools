@@ -889,6 +889,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => {
       const row = {};
       for (const f of rt.fieldsOf(p.table)) {
+        if (f.computed && !String(p.values?.[f.name] ?? '').trim()) { row[f.name] = null; continue; } // it works out its own
         const src = p.values?.[f.name]; // a number field left out starts at 0, as it always has. One given an empty box is a blank
         row[f.name] = rt.toField(p.table, f.name, src == null || String(src).trim() === '' ? (f.type === 'number' ? 0 : f.type === 'list' ? [] : '') : rt.evalExpr(src, ctx));
       }
@@ -1200,6 +1201,11 @@ export function tablesFor(entry, prm, scope) {
   return (scope.tables || []).filter((t) => !CHANGES_ROWS.has(entry) || !sheets.includes(t));
 }
 
+// The variables or columns a block can name: one that sets a value leaves out the computed ones, which set themselves
+const setsColumn = (entry) => ['tableSet', 'tableAddTo', 'tableAdd', 'importPictures'].some((id) => ACTIONS[id] === entry);
+export const variablesFor = (entry, scope) => (scope.variables || []).filter((v) => !entry.run || !scope.computed?.has(v));
+export const columnsFor = (entry, table, scope) => (scope.tableFields?.[table] || []).filter((f) => !setsColumn(entry) || !scope.computed?.has(`${table}.${f}`));
+
 // scope = { objects: [{name, kind, vars:[names]}], variables:[names], screens:[{id,name}] }
 // preset: params already chosen
 export function defaultParams(entry, scope, preset = {}) {
@@ -1215,7 +1221,7 @@ export function defaultParams(entry, scope, preset = {}) {
         out[prm.name] = (best || fit[0])?.name ?? '';
         break;
       }
-      case 'variable': out[prm.name] = scope.variables[0] ?? ''; break;
+      case 'variable': out[prm.name] = variablesFor(entry, scope)[0] ?? ''; break;
       case 'list': out[prm.name] = scope.lists?.[0] ?? ''; break;
       case 'table': out[prm.name] = tablesFor(entry, prm, scope)[0] ?? ''; break;
       case 'field': out[prm.name] = ''; break; // filled in below, once the table is known
@@ -1256,7 +1262,7 @@ export function defaultParams(entry, scope, preset = {}) {
     }
   }
   const t = entry.params.find((p) => p.type === 'table');
-  for (const prm of entry.params.filter((p) => p.type === 'field')) out[prm.name] = scope.tableFields?.[out[t?.name]]?.[0] ?? '';
+  for (const prm of entry.params.filter((p) => p.type === 'field')) out[prm.name] = columnsFor(entry, out[t?.name], scope)[0] ?? '';
   return out;
 }
 
