@@ -24,3 +24,9 @@ export function targetIcon(name, entry, item, scope) {
   el.innerHTML = drawing;
   return el;
 }
+// one of those drawings by its name, for a sheet that isn't made of blocks (the steps of a computed value)
+export function sheetIcon(kind) {
+  const el = h('span', { class: 'it-ic', 'aria-hidden': 'true' });
+  el.innerHTML = ICONS[kind];
+  return el;
+}

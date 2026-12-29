@@ -1,6 +1,7 @@
 // Made-up rows for a table, chosen from its fields' names and types, so nobody types real people's details into an app
 // they're only trying out. Emails use example.com and phone numbers are ones Australia keeps for films and books, so none
 // can reach anyone. No DOM in here.
+import { typedFields } from '../../../event-core/computed.js';
 import { linkKeys, parseCells, fieldValue } from './project.js';
 
 const NAMES = ['Alex Example', 'Sam Sample', 'Pat Pretend', 'Jo Madeup', 'Robin Notreal', 'Chris Fiction', 'Lee Placeholder', 'Kim Imaginary'];
@@ -43,7 +44,7 @@ const find = (list, name) => { for (const w of wordsOf(name).reverse()) { const 
 
 // project: only needed when a field links to another table
 export function madeUpRows(table, count = 6, { random = Math.random, today = new Date(), project = null } = {}) {
-  return Array.from({ length: count }, (_, i) => Object.fromEntries(table.table.fields.map((f, n) => {
+  return Array.from({ length: count }, (_, i) => Object.fromEntries(typedFields(table.table.fields).map((f, n) => {
     if (f.type === 'number') return [f.name, (find(NUMBER, f.name) || ((r) => 1 + Math.floor(r() * 20)))(random)];
     if (f.type === 'list') return [f.name, [pick(['one', 'two', 'three'], i), pick(['four', 'five', 'six'], i)]];
     if (f.type === 'picture' || f.type === 'sound') return [f.name, ''];
@@ -58,13 +59,13 @@ export function madeUpRows(table, count = 6, { random = Math.random, today = new
 export function rowsToPaste(table, rows) {
   const heading = (f) => table.source?.columns?.[f.name] ?? (() => { const w = f.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().trim(); return w[0].toUpperCase() + w.slice(1); })();
   const cell = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).replace(/[\t\r\n]+/g, ' ');
-  return [table.table.fields.map(heading), ...rows.map((r) => table.table.fields.map((f) => cell(r[f.name])))].map((r) => r.join('\t')).join('\n');
+  return [typedFields(table.table.fields).map(heading), ...rows.map((r) => typedFields(table.table.fields).map((f) => cell(r[f.name])))].map((r) => r.join('\t')).join('\n');
 }
 
 // ---------- with an AI, outside App Builder ----------
 // The prompt carries the fields' names and types and what the person typed: never the table's rows or a sheet's address.
 const KIND = { number: 'a number, digits only', list: 'a few items separated by semicolons', link: 'text', text: 'text' };
-const asked = (table) => table.table.fields.filter((f) => f.type !== 'picture' && f.type !== 'sound'); // an AI can't make those as text
+const asked = (table) => typedFields(table.table.fields).filter((f) => f.type !== 'picture' && f.type !== 'sound'); // an AI can't make those as text
 export function rowsPrompt(table, { count = 12, about = '' } = {}) {
   const fields = asked(table);
   return [
@@ -87,7 +88,7 @@ export function readRows(table, text) {
   if (/^\s*\|.*\|\s*$/m.test(body)) body = body.split('\n').filter((l) => /^\s*\|.*\|\s*$/.test(l) && !/^[\s|:-]+$/.test(l)).map((l) => l.trim().slice(1, -1).split('|').map((c) => c.trim()).join('\t')).join('\n');
   const cells = parseCells(body.trim()).filter((r) => r.some((c) => c !== ''));
   if (!cells.length) return { error: 'There are no rows there yet' };
-  const all = table.table.fields, plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const all = typedFields(table.table.fields), plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
   const head = cells[0].map((c) => all.find((f) => plain(f.name) === plain(c)));
   const named = head.some(Boolean);
   const order = named ? head : asked(table);

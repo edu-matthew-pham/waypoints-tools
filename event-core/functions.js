@@ -11,6 +11,7 @@
 // The calls are the engine's own blocks (events.js: CALL with fn and args, RETURN); the functions that need the tool's
 // other blocks take its catalog first. No DOM in here.
 import { newEvent, uid, allEvents, CALL, RETURN } from './events.js';
+import { computedIn, formulasOf } from './computed.js';
 import { sharedEventsFor, itemObjects, objectNames } from './shared.js';
 
 export const functionsOf = (project) => project?.functions || [];
@@ -69,6 +70,7 @@ export function functionUsers(project, name) {
       }
     }
   }
+  for (const i of computedIn(project)) if (formulasOf(i.computed).some((x) => callsInExpr(x.src, names).length)) out.add(i.label); // a computed value
   return [...out];
 }
 

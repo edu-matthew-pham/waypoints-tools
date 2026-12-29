@@ -1,5 +1,6 @@
 // "Keep readingLog in Supabase": the window that makes one table there, or changes it, and checks its rules. The project
 // itself is connected in Properties (supabase-props.js). Nothing in the app changes until Keep it there.
+import { typedFields } from '../../../event-core/computed.js';
 import { S, hooks } from '../state.js';
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
@@ -20,7 +21,7 @@ export function openTableSetup(tableName, { share } = {}) {
   const fresh = () => !there || !!chosen !== !!was;
   const suggested = () => tableNameFor(table.name).slice(0, 42) + (there ? (chosen ? '_shared' : '_private') : '');
   const name = () => (fresh() ? typed || suggested() : table.source.table);
-  const columns = () => (fresh() ? Object.fromEntries(table.table.fields.map((f) => [f.name, f.name])) : { ...table.source.columns, ...newColumns(table) });
+  const columns = () => (fresh() ? Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) : { ...table.source.columns, ...newColumns(table) });
   const b = (text) => h('strong', {}, text);
   const btn = (label, id, fn, cls = '') => h('button', { class: 'btn ' + cls, type: 'button', 'data-ab': 'supa-' + id, onclick: fn }, label);
   const say = h('p', { class: 'online-problem', role: 'alert', 'data-ab': 'supa-problem' }), good = h('p', { class: 'supa-good', role: 'status', 'data-ab': 'supa-good' });
@@ -50,7 +51,7 @@ export function openTableSetup(tableName, { share } = {}) {
       const problem = rulesProblem(await a.rules(asked.name), asked.name, Object.values(asked.columns), asked.chosen) || (await a.refusesStrangers(asked.name) ? '' : `People who haven’t signed in can read ${asked.name}.`);
       if (closed) return;
       checked = !problem; say.textContent = problem;
-      if (checked) attack.replaceChildren(breakRules(on, { table: asked.name, columns: asked.columns, share: asked.chosen }, table.table.fields[0]));
+      if (checked) attack.replaceChildren(breakRules(on, { table: asked.name, columns: asked.columns, share: asked.chosen }, typedFields(table.table.fields)[0]));
     } catch (e) {
       if (!(e instanceof SupabaseProblem)) throw e;
       if (!closed) { checked = false; say.textContent = e.message + (e.detail ? ` It said: “${e.detail}”` : ''); }

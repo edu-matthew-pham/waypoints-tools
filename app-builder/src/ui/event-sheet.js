@@ -17,7 +17,7 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { objectFits, OPERATORS, canBeNot, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
+import { objectFits, OPERATORS, canBeNot, defaultParams, tablesFor, variablesFor, columnsFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
 import { check } from '../../../event-core/expr.js';
 import { newEvent } from '../core/project.js';
 import { BEHAVIOURS } from '../core/behaviours.js';
@@ -45,6 +45,9 @@ const pathTo = (events, id) => {
   }
   return null;
 };
+
+// the choices, and the one it has now even if it couldn't be picked again (a variable that's now computed): it's marked as a problem
+const keep = (names, now, all) => (now && !names.includes(now) && all?.includes(now) ? [...names, now] : names);
 
 export class EventSheet extends HTMLElement {
   constructor() {
@@ -489,7 +492,7 @@ export class EventSheet extends HTMLElement {
     const sc = this._scope;
     switch (prm.type) {
       case 'object': return sc.objects.filter((o) => objectFits(o, prm)).map((o) => [o.name, o.kind === 'group' ? `${o.name} (group)` : o.name]);
-      case 'variable': return sc.variables.map((v) => [v, v]);
+      case 'variable': return keep(variablesFor(entry, sc), item[prm.name], sc.variables).map((v) => [v, v]);
       case 'instVar': {
         const t = entry.params.find((p) => p.type === 'object');
         const o = sc.objects.find((x) => x.name === item[t?.name]);
@@ -505,7 +508,7 @@ export class EventSheet extends HTMLElement {
       case 'table': return tablesFor(entry, prm, sc).map((n) => [n, n]);
       case 'field': {
         const t = entry.params.find((p) => p.type === 'table');
-        return (sc.tableFields?.[item[t?.name]] || []).map((f) => [f, f]);
+        return keep(columnsFor(entry, item[t?.name], sc), item[prm.name], sc.tableFields?.[item[t?.name]]).map((f) => [f, f]);
       }
       case 'sortdir': return SORT_DIRS;
       case 'filterOp': return FILTER_OPS;
@@ -575,7 +578,7 @@ export class EventSheet extends HTMLElement {
   _fieldsControl(prm, item, entry, interactive, ctx) {
     if (prm.names) return this._optionsControl(prm, item, interactive, ctx);
     const t = entry.params.find((p) => p.type === 'table');
-    const fields = this._scope.tableFields?.[item[t?.name]] || [];
+    const fields = columnsFor(entry, item[t?.name], this._scope);
     const vals = (item[prm.name] && typeof item[prm.name] === 'object') ? item[prm.name] : (item[prm.name] = {});
     if (!fields.length) return h('span', { class: 'val muted' }, item[t?.name] ? 'this table has no fields yet' : '…');
     return h('span', { class: 'fields' }, fields.map((f) => h('span', { class: 'field-box' },
@@ -641,7 +644,7 @@ export class EventSheet extends HTMLElement {
     const sc = this._scope;
     for (const prm of entry.params) {
       if (prm.type === 'object' && !sc.objects.some((o) => objectFits(o, prm))) return prm.behaviour ? `Give an object the ${BEHAVIOURS[prm.behaviour].title} behaviour first (Design tab)` : prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
-      if (prm.type === 'variable' && !sc.variables.length) return 'Add a variable first';
+      if (prm.type === 'variable' && !variablesFor(entry, sc).length) return 'Add a variable first';
       if (prm.type === 'list' && !(sc.lists || []).length) return 'Add a list first (left side, under Lists)';
       if (prm.type === 'table' && !tablesFor(entry, prm, sc).length) {
         if (prm.own) return 'Keep a table’s rows in Supabase first (left side, under Tables)';

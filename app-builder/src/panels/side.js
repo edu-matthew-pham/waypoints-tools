@@ -8,6 +8,10 @@ import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, 
 import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
 import { openMenu } from '../ui/menu.js';
+import { FX, colours, formulaWords, openComputed, openHow } from '../ui/computed-dialog.js';
+import { computedIn, describe, problemsIn, settleComputed, startAnswers } from '../core/computed.js';
+import { stepNames, typedFields } from '../../../event-core/computed.js';
+import { fmt } from '../../../event-core/expr.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { addPicked, isReadyMade, settingsUsing, titleOf } from '../core/ready-made.js';
 import { renameInput } from '../ui/rename-input.js';
@@ -235,7 +239,7 @@ export function renderSide(el) {
         }) }, '+ Add object')));
   });
 
-  const vars = S.project.variables.map((v, i) => Array.isArray(v.value) ? null : h('div', { class: 'var' },
+  const vars = S.project.variables.map((v, i) => Array.isArray(v.value) ? null : v.computed ? computedVar(v, i) : h('div', { class: 'var' },
     renamingVar === v.name
       ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: usedNames(),
         onDone: () => { renamingVar = null; hooks.refresh(); },
@@ -259,6 +263,7 @@ export function renderSide(el) {
       if (usedNames().includes(name)) { hooks.notify(`${name} is already the name of a function or a parameter; pick another name`); return false; }
       S.project.variables.push({ name, value }); hooks.commit();
     }, true),
+    ...(showComputed() ? [h('button', { class: 'btn add-screen', type: 'button', 'data-ab': 'add-computed', title: 'A value that works itself out from other values, such as a total', onclick: () => editComputed({ variable: '' }) }, '+ Computed value')] : []),
     ...(!S.rf || S.rf.lists ? listSection() : []),
     ...(!S.rf || S.rf.tables || S.project.variables.some(isTable) ? tableSection() : []),
     ...(!S.rf || S.rf.functions || S.project.groups?.length ? groupSection() : []),
@@ -326,7 +331,7 @@ function allScreensRow() {
 
 // Names a whole-app variable, list or table can't take: other variables, functions and parameters
 // (a parameter is a plain name inside its function, so the two would mean the same thing there)
-function usedNames() { return [...S.project.variables.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...codesOf(S.project).map((c) => c.name), ...paramNames(S.project)]; }
+function usedNames() { return [...S.project.variables.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...codesOf(S.project).map((c) => c.name), ...paramNames(S.project), ...computedIn(S.project).flatMap((i) => [...stepNames(i.computed)])]; }
 
 // Functions (Level 4): named pieces of event sheet any event can call. Each opens in the Events tab.
 let renamingFn = null; // id of the function being renamed
@@ -573,35 +578,85 @@ function formButton(table, label) {
   return label;
 }
 
+// ---------- computed values (ui/computed-dialog.js) ----------
+// offered with functions (Level 4), and always once a project has some
+const showComputed = () => !S.rf || S.rf.functions || computedIn(S.project).length > 0;
+let answersNow = null, answersFor = ''; // the starting answers, worked out again only when the project has changed
+function answers() {
+  const now = JSON.stringify([S.project.variables, S.project.functions]);
+  if (now !== answersFor || !answersNow) { answersFor = now; answersNow = startAnswers(S.project); }
+  return answersNow;
+}
+function editComputed(target) {
+  const v = S.project.variables.find((x) => x.name === (target.table ?? target.variable)), f = target.field && v.table.fields.find((x) => x.name === target.field);
+  openComputed({ project: S.project, target, nameProblem: (n) => nameProblem(n, usedNames()),
+    onSave: (name, computed) => {
+      if (target.variable === '') S.project.variables.push({ name, value: 0, computed }); else (f || v).computed = computed;
+      settleComputed(S.project); hooks.commit();
+    },
+    onTypeIn: (f || v)?.computed ? () => {
+      const item = computedIn(S.project).find((i) => (f ? i.field === f : i.variable === v)), now = answers();
+      const got = f ? v.value.map((r, i) => now.valueOf(item, i)) : now.valueOf(item);
+      delete (f || v).computed;
+      if (f) v.value.forEach((r, i) => { r[f.name] = fieldValue(f.type, got[i]).value ?? (f.type === 'number' ? null : ''); }); else v.value = got ?? 0;
+      hooks.commit();
+    } : null });
+}
+const problemOf = (label) => problemsIn(S.project).find((p) => p.item.label === label)?.message || '';
+// "fx daysLate * feePerDay": opens the editor
+function formulaBtn(item, problem) {
+  return h('button', { class: 'formula' + (problem ? ' bad' : ''), type: 'button', 'data-ab': `formula:${item.label}`, title: problem || 'Change how it\u2019s computed', 'aria-label': `How ${item.name} is computed: ${describe(item.computed)}`,
+    onclick: () => editComputed(item.table ? { table: item.table.name, field: item.name } : { variable: item.name }) }, problem ? '\u26a0 ' : FX(), ' ', item.computed.f ? formulaWords(item.computed.f, colours(S.project, item)) : describe(item.computed));
+}
+function howIsIt(item, row) { openHow({ project: S.project, item, row, answers: answers(), onEdit: () => editComputed(item.table ? { table: item.table.name, field: item.name } : { variable: item.name }) }); }
+function computedVar(v, i) {
+  const item = computedIn(S.project).find((x) => x.variable === v), problem = problemOf(v.name), start = problem ? null : answers().valueOf(item);
+  return h('div', { class: 'var computed-var' },
+    renamingVar === v.name
+      ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: usedNames(), onDone: () => { renamingVar = null; hooks.refresh(); }, onSave: (nv) => { renameVariable(S.project, v.name, nv); renamingVar = null; hooks.commit(); } })
+      : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingVar = v.name; hooks.refresh(); } }, v.name),
+    h('button', { class: 'answer', type: 'button', 'data-ab': `answer:${v.name}`, title: 'See how it got there', onclick: () => howIsIt(item) }, problem || start === null || start === '' ? '\u2014' : fmt(start)),
+    h('span', { class: 'now', 'data-now': v.name }, nowText(v.name)),
+    h('button', { class: 'icon danger', title: 'Delete variable', onclick: () => { S.project.variables.splice(i, 1); hooks.commit(); } }, '\u00d7'),
+    formulaBtn(item, problem), problem ? h('p', { class: 'computed-bad' }, problem) : null);
+}
+
 function tableSection() {
   const used = usedNames;
   const blocks = S.project.variables.filter(isTable).map((v) => {
-    const fields = v.table.fields;
+    const fields = v.table.fields, columns = computedIn(S.project).filter((i) => i.table === v);
     const fieldHead = (f, fi) => {
       if (renamingField === `${v.name}.${f.name}`) {
         return h('th', {}, renameInput({ value: f.name, label: 'Field name', notify: hooks.notify, taken: fields.map((x) => x.name),
           onDone: () => { renamingField = null; hooks.refresh(); },
           onSave: (nv) => { renameField(S.project, v.name, f.name, nv); renamingField = null; hooks.commit(); } }));
       }
-      return h('th', {}, h('button', { class: 'link-name fld', type: 'button', 'data-ab': `field-menu:${v.name}.${f.name}`, title: `${f.name}: ${f.type === 'number' ? 'numbers' : f.type === 'picture' ? 'pictures' : f.type === 'sound' ? 'sounds' : 'text'}. Click for options`, 'aria-haspopup': 'menu',
+      const item = f.computed && columns.find((i) => i.field === f);
+      return h('th', item ? { class: 'computed' } : {}, h('button', { class: 'link-name fld', type: 'button', 'data-ab': `field-menu:${v.name}.${f.name}`, title: `${f.name}: ${f.type === 'number' ? 'numbers' : f.type === 'picture' ? 'pictures' : f.type === 'sound' ? 'sounds' : 'text'}. Click for options`, 'aria-haspopup': 'menu',
         onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu({ x: r.left, y: r.bottom + 4, returnFocus: e.currentTarget, items: [
           { label: 'Rename', fn: () => { renamingField = `${v.name}.${f.name}`; hooks.refresh(); } },
-          ...FIELD_TYPES.map(([t, label]) => ({ label: (f.type === t ? '✓ ' : '') + label, disabled: f.type === t, fn: () => {
+          showComputed() ? { label: f.computed ? 'Change how it\u2019s computed' : 'Computed\u2026', title: 'Each row works out its own answer', fn: () => editComputed({ table: v.name, field: f.name }) } : null,
+          ...(f.computed ? [] : FIELD_TYPES).map(([t, label]) => ({ label: (f.type === t ? '✓ ' : '') + label, disabled: f.type === t, fn: () => {
             const bad = v.value.filter((r) => fieldValue(t, r[f.name]).error).length;
             if (bad) { hooks.notify(`${bad} row${bad === 1 ? ' has' : 's have'} text in ${f.name} that isn't a number. Change ${bad === 1 ? 'it' : 'them'} first.`); return; }
             f.type = t; delete f.to; for (const r of v.value) r[f.name] = fieldValue(t, r[f.name]).value; hooks.commit();
           } })),
           // advanced: link this field to another table's rows (by that table's first field)
-          ...(fi > 0 ? S.project.variables.filter((t) => isTable(t) && t !== v).map((t) => ({ label: (f.type === 'link' && f.to === t.name ? '✓ ' : '') + `Links to ${t.name}`, 'data-ab': `link-to:${t.name}`,
+          ...(fi > 0 && !f.computed ? S.project.variables.filter((t) => isTable(t) && t !== v).map((t) => ({ label: (f.type === 'link' && f.to === t.name ? '✓ ' : '') + `Links to ${t.name}`, 'data-ab': `link-to:${t.name}`,
             disabled: f.type === 'link' && f.to === t.name, fn: () => {
               f.type = 'link'; f.to = t.name; for (const r of v.value) r[f.name] = fieldValue('text', r[f.name]).value; hooks.commit();
               hooks.notify(`${f.name} now names a row of ${t.name} (by its ${t.table.fields[0]?.name ?? 'first field'}).`);
             } })) : []),
           fi > 0 ? { label: 'Move left', fn: () => { fields.splice(fi - 1, 0, fields.splice(fi, 1)[0]); hooks.commit(); } } : null,
           fields.length > 1 ? { label: 'Delete field', danger: true, fn: () => { fields.splice(fi, 1); for (const r of v.value) delete r[f.name]; if (v.source?.columns) delete v.source.columns[f.name]; hooks.commit(); } } : null,
-        ] }); } }, f.name, h('small', { class: 'ftype' }, f.type === 'number' ? ' 123' : f.type === 'list' ? ' [ ]' : f.type === 'link' ? ` → ${f.to}` : f.type === 'picture' ? ' 🖼' : f.type === 'sound' ? ' 🔊' : ' abc')));
+        ] }); } }, f.name, h('small', { class: 'ftype' }, f.type === 'number' ? ' 123' : f.type === 'list' ? ' [ ]' : f.type === 'link' ? ` → ${f.to}` : f.type === 'picture' ? ' 🖼' : f.type === 'sound' ? ' 🔊' : ' abc')), item ? formulaBtn(item, problemOf(item.label)) : null);
     };
-    const cellInput = (r, ri, f) => (f.type === 'link' ? linkCell(r, ri, f) : f.type === 'picture' ? pictureCell(r, ri, f) : f.type === 'sound' ? soundCell(r, ri, f) : textCell(r, ri, f));
+    // its answer, which can't be typed over
+    const answerCell = (r, ri, f) => {
+      const item = columns.find((i) => i.field === f), got = problemOf(item.label) ? null : answers().valueOf(item, ri);
+      return h('button', { class: 'cell answer' + (f.type === 'number' ? ' num' : ''), type: 'button', title: 'See how it got there', 'aria-label': `${v.name} row ${ri} ${f.name}: ${got === null || got === '' ? 'blank' : fmt(got)}. See how it got there`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`, onclick: () => howIsIt(item, ri) }, got === null || got === undefined || got === '' ? '\u2014' : fmt(got));
+    };
+    const cellInput = (r, ri, f) => (f.computed ? answerCell(r, ri, f) : f.type === 'link' ? linkCell(r, ri, f) : f.type === 'picture' ? pictureCell(r, ri, f) : f.type === 'sound' ? soundCell(r, ri, f) : textCell(r, ri, f));
     // a sound field: one of the app's sounds at the start (recordings made while the app runs fill it later)
     const soundCell = (r, ri, f) => {
       const cur = String(r[f.name] ?? ''), names = soundNames(S.project), made = isRef(cur) || cur.startsWith('data:');
@@ -664,12 +719,12 @@ function tableSection() {
           const name = 'field' + n; fields.push({ name, type: 'text' }); for (const r of v.value) r[name] = '';
           renamingField = `${v.name}.${name}`; hooks.commit();
         } }, '+')))),
-      h('tbody', {}, v.value.map((r, ri) => h('tr', {}, h('td', { class: 'rn', title: `Row ${ri}: ${v.name}[${ri}]` }, String(ri)), fields.map((f) => h('td', {}, cellInput(r, ri, f))),
+      h('tbody', {}, v.value.map((r, ri) => h('tr', {}, h('td', { class: 'rn', title: `Row ${ri}: ${v.name}[${ri}]` }, String(ri)), fields.map((f) => h('td', f.computed ? { class: 'computed' } : {}, cellInput(r, ri, f))),
         h('td', {}, h('button', { class: 'icon danger', type: 'button', title: `Delete row ${ri}`, onclick: () => { v.value.splice(ri, 1); hooks.commit(); } }, '×')))))));
     const addRowBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `add-row:${v.name}`, onclick: () => {
-      v.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])));
+      v.value.push(Object.fromEntries(typedFields(fields).map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])));
       hooks.commit();
-      queueMicrotask(() => document.querySelector(`[data-ab="cell:${v.name}:${v.value.length}:${fields[0]?.name}"]`)?.focus());
+      queueMicrotask(() => document.querySelector(`[data-ab="cell:${v.name}:${v.value.length}:${typedFields(fields)[0]?.name}"]`)?.focus());
     } }, '+ Row');
     const pasteBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `paste-rows:${v.name}`, title: 'Paste rows copied from a spreadsheet',
       onclick: () => pasteDialog(v) }, 'Paste rows');
@@ -700,6 +755,7 @@ function tableSection() {
       rowsFrom(v),
       h('div', { class: 'start-head' }, isOnline(v) ? 'Example rows (edit), for designing and tests' : 'Starting rows (edit)'),
       grid,
+      ...columns.map((i) => problemOf(i.label)).filter((p, i, all) => p && all.indexOf(p) === i).map((p) => h('p', { class: 'computed-bad', 'data-ab': 'computed-bad' }, p)),
       h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn),
       jsonOpen.has(v.name) ? jsonView(v) : null,
       h('div', { class: 'tbl-live', 'data-now-table': v.name }, liveTable(v.name)));
@@ -742,11 +798,11 @@ function jsonView(v) {
 // in field order; a first line with the field names is skipped.
 function pasteDialog(v) {
   const box = h('textarea', { class: 'ctl paste-box', rows: '8', spellcheck: 'false', 'aria-label': `Rows to add to ${v.name}`, 'data-ab': 'paste-text',
-    placeholder: v.table.fields.map((f) => f.name).join('\t') + '\n…' });
+    placeholder: typedFields(v.table.fields).map((f) => f.name).join('\t') + '\n…' });
   const dlg = h('dialog', { class: 'es-dlg', 'aria-label': `Paste rows into ${v.name}` },
     h('div', { class: 'dlg-head' }, h('strong', {}, `Paste rows into ${v.name}`)),
     h('div', { class: 'dlg-body' },
-      h('p', { class: 'muted' }, `Copy rows from a spreadsheet and paste them here, one row per line. Columns go into the fields in order (${v.table.fields.map((f) => f.name).join(', ')}) and are added after the last row.`),
+      h('p', { class: 'muted' }, `Copy rows from a spreadsheet and paste them here, one row per line. Columns go into the fields in order (${typedFields(v.table.fields).map((f) => f.name).join(', ')}) and are added after the last row.`),
       box),
     h('div', { class: 'dlg-foot' }, h('span', { class: 'spacer' }),
       h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Cancel'),

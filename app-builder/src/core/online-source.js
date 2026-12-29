@@ -8,6 +8,7 @@
 //     columns   the table's field -> the heading it's read from. Columns are matched by heading, never by position
 //     prototype the sheet is a form's own answers, shown with nobody checking them: made-up data only
 //   No source means the rows are the app's own, as they always were.
+import { typedFields } from '../../../event-core/computed.js';
 import { fieldValue } from '../../../event-core/values.js';
 import { nameProblem } from './rename.js';
 import { isOwn } from './supabase.js';
@@ -153,7 +154,7 @@ export function checkSheet(answer, { prototype = false } = {}) {
 // A field name for each heading: the one already matched to it, a field of the table with that name (or that is one of
 // its words, so "Playing against" finds against), or a new one made from the heading. -> [{ heading, name, type }]
 export function suggestFields(answer, table) {
-  const old = table.table.fields, used = new Set(), names = new Map();
+  const old = typedFields(table.table.fields), used = new Set(), names = new Map();
   const matched = Object.entries(table.source?.columns || {});
   const take = (c, name) => { if (name && !used.has(name) && !names.has(c)) { used.add(name); names.set(c, name); } };
   const words = (h) => h.toLowerCase().match(/[a-z0-9]+/g) || [];
@@ -182,12 +183,12 @@ export const unfilledFields = (table, chosen) => (table.value.length ? table.tab
 // the last copy (online-loader.js) does that job.
 export function useSource(table, { sheet, chosen, form = null, prototype = false }) {
   const extra = unfilledFields(table, chosen);
-  const before = new Map(table.table.fields.map((f) => [f.name, f]));
+  const before = new Map(typedFields(table.table.fields).map((f) => [f.name, f]));
   table.table.fields = [...chosen.map((c) => {
     const f = before.get(c.name);
     return f && c.type === 'text' && !['number', 'list'].includes(f.type) ? f : { name: c.name, type: c.type }; // a picture, sound or link field stays one
   }), ...extra];
-  for (const r of table.value) for (const f of table.table.fields) r[f.name] = fieldValue(f.type, r[f.name]).value ?? null;
+  for (const r of table.value) for (const f of typedFields(table.table.fields)) r[f.name] = fieldValue(f.type, r[f.name]).value ?? null;
   table.source = { kind: 'google-sheet', ...sheet, columns: Object.fromEntries(chosen.map((c) => [c.name, c.heading])), ...(form ? { form } : {}), ...(prototype ? { prototype: true } : {}) };
   delete table.remember;
 }

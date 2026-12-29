@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time, against `main`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.74.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
+**Live: App Builder 2.75.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -27,6 +27,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Faults found by using it,** at phone and laptop sizes and in Safari's and Firefox's engines (2.69.0). Real iPhones and iPads still need a try: quizzes, scanning, and email buttons.
 - **Small slips put right** when an AI's app is pasted, each one shown, and silent faults pointed out (2.72.0). `README.md` › Small slips put right
 - **Supabase** for private or shared rows (2.39.0). Off by default. `plans/supabase-plan.md`
+- **Computed values,** columns and variables that keep themselves up to date (2.75.0). `README.md` › Computed values
 
 ## Not tested yet
 
@@ -41,6 +42,7 @@ The automatic tests pass for all of these. What's missing is the real thing.
 **Needs a real AI chat**
 - A finished app built from a plan. Two real chats have made plans, but neither has built the app.
 - Reading receipts.
+- The AI instructions for computed values (2.75.0). Ask Matthew before running any.
 
 **Needs a real device**
 - A phone, an iPad and Safari: dragging to reorder, location, speech, Rearrange on phones, Update my site, and code (Python is about 10 MB the first time).

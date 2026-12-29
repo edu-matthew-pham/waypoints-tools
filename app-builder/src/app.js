@@ -1,5 +1,6 @@
 // App shell: top bar, tabs, undo history, save/open, and wiring between the views.
 // The real work lives in core/ (model + interpreter), ui/ (stage, event-sheet) and views/.
+import { settleComputed } from '../../event-core/computed.js';
 import './ui/event-sheet.js';
 import { h } from './ui/dom.js';
 import { History } from './history.js';
@@ -124,6 +125,7 @@ function setProject(p, { resetHistory = true } = {}) {
   if (resetHistory) history = new History(JSON.stringify(S.project));
 }
 function commit(source) {
+  settleComputed(S.project); // what kind each computed value gives may have changed with it
   if (history.push(JSON.stringify(S.project))) { store((ls) => ls.setItem(STORE_KEY, history.current)); edited(); tutorial?.committed(); }
   refresh(source);
   reportChange();

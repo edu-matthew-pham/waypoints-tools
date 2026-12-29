@@ -1,6 +1,7 @@
 // Handing work to the person's own AI chat, and reading what comes back: Copy prompt for a table, then Paste answer to it.
 // Nothing here connects to an AI. The maker says what to ask; the answer's format, and checking it, are done here.
 // No DOM.
+import { typedFields } from '../../../event-core/computed.js';
 import { parseCells, fieldValue } from './project.js';
 
 const KIND = { number: 'a number, digits only', list: 'a few items separated by semicolons', text: 'text' };
@@ -10,7 +11,7 @@ export const namesIn = (words) => String(words ?? '').split(',').map((s) => s.tr
 
 // 'code, mark' -> those fields, in that order. '' -> every field an AI can answer. { fields } or { error }
 export function fieldsNamed(fields, words) {
-  const names = namesIn(words), can = fields.filter((f) => !isFile(f));
+  const names = namesIn(words), can = typedFields(fields).filter((f) => !isFile(f));
   if (!names.length) return { fields: can };
   const wrong = names.filter((n) => !can.some((f) => f.name === n));
   if (wrong.length) return { error: `There's no column called ${said(wrong)} for an AI to fill in. There ${can.length === 1 ? 'is' : 'are'} ${said(can.map((f) => f.name))}.` };
@@ -99,7 +100,7 @@ function cellsIn(text, fields) {
 // fills in that row instead of adding another. -> { add: [row], change: [{ at, values }], fields, problems: [words], notes: [words] }
 // Nothing should be put in the table while there are problems.
 export function readAnswer({ text, fields, rows = [], match = [], linked = {} }) {
-  const can = fields.filter((f) => !isFile(f)), out = { add: [], change: [], fields: [], problems: [], notes: [] };
+  const can = typedFields(fields).filter((f) => !isFile(f)), out = { add: [], change: [], fields: [], problems: [], notes: [] };
   const found = cellsIn(text, can);
   if (found.error) { out.problems.push(found.error); return out; }
   const [headings, ...lines] = found.cells;
@@ -107,7 +108,7 @@ export function readAnswer({ text, fields, rows = [], match = [], linked = {} })
   out.fields = can.filter((f) => head.includes(f));
   const twice = out.fields.filter((f) => head.filter((x) => x === f).length > 1).map((f) => f.name);
   if (twice.length) out.problems.push(`The column ${said(twice)} is there more than once.`);
-  const left = headings.filter((c, i) => !head[i] && c);
+  const left = headings.filter((c, i) => !head[i] && c && !fields.some((f) => f.computed && plain(f.name) === plain(c)));
   if (left.length) out.notes.push(`Left out ${said(left)}: the table has no column for ${left.length === 1 ? 'it' : 'them'}.`);
   const needs = match.filter((f) => !head.includes(f)).map((f) => f.name);
   if (needs.length) out.problems.push(`The column ${said(needs)} is missing, so there’s no telling which row is which.`);

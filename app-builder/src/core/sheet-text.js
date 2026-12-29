@@ -13,6 +13,8 @@
 //   event: when SaveButton is clicked | do: Add 15 to variable minutes; Set TotalText text to "You've " & minutes
 //   event: when SaveButton is clicked > when TotalText text = "x" | do: ...      (a sub-event repeats its parents)
 //   event: else | do: ...
+import { computedIn, inSteps } from '../../../event-core/computed.js';
+import { stepLines } from '../../../event-core/computed-text.js';
 import { INPUT_SETTINGS } from './input-kinds.js';
 import { behaviourText } from './behaviours.js';
 import { messageNames } from './embed-bridge.js';
@@ -73,10 +75,12 @@ export function sheetText(project) {
   for (const ext of project.extensions || []) out.push(`extension ${ext}`);
   for (const g of project.groups || []) out.push(`group ${g.name} = [${(g.members || []).join(', ')}]`);
   for (const v of project.variables || []) {
-    const line = v.table ? `table ${v.name} = [${(v.table.fields || []).map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.name)).join(', ')}] ${v.value.length} row${v.value.length === 1 ? '' : 's'}`
+    if (!v.table && v.computed) continue;
+    const line = v.table ? `table ${v.name} = [${(v.table.fields || []).map((f) => (f.computed ? `${f.name} (computed)` : f.type === 'link' ? `${f.name} (links to ${f.to})` : f.name)).join(', ')}] ${v.value.length} row${v.value.length === 1 ? '' : 's'}`
       : Array.isArray(v.value) ? `list ${v.name} = ${val(v.value)}` : `variable ${v.name} = ${val(v.value)}`;
     out.push(line + (isOwn(v) ? ` (${shareOf(v) ? 'shared' : 'own'} rows, from Supabase)` : v.table && v.source?.kind ? ' (from a Google Sheet)' : '') + (v.remember ? ' (remembered)' : ''));
   }
+  for (const i of computedIn(project)) out.push(`computed ${i.label}${inSteps(i.computed) ? `: ${stepLines(i.computed.steps).filter(Boolean).join(' | ')}` : ` = ${i.computed.f}`}`);
   const walk = (events, path) => {
     for (const ev of events || []) {
       if (ev.comment != null) continue;

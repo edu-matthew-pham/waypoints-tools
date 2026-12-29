@@ -3,6 +3,7 @@
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
+import { computedIn, mapFormulas } from '../../../event-core/computed.js';
 import { isIdentifier } from './project.js';
 import { eachCardFormula } from './cards.js';
 import { allScreensEvents, objectNames } from './shared.js';
@@ -30,6 +31,9 @@ export function nameProblem(name, taken) {
   if (taken.includes(name)) return `There is already something called ${name}`;
   return '';
 }
+
+// the computed columns and variables: fix(formula, its table or undefined)
+const eachComputed = (project, fix) => { for (const i of computedIn(project)) (i.variable || i.field).computed = mapFormulas(i.computed, (src) => fix(src, i.table)); };
 
 function rewrite(src, fn) {
   return highlight(String(src ?? '')).map(([k, t]) => (k === 'name' ? fn(t) : t)).join('');
@@ -61,6 +65,8 @@ export function renameVariable(project, from, to) {
   if (!v) return;
   v.name = to;
   eachCard(project.screens, (src, objects) => rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') && !objects.has(from) ? to + t.slice(from.length) : t)));
+  eachComputed(project, (src, table) => (table?.table.fields.some((f) => f.name === from) ? src // there, the name is the column's
+    : rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') ? to + t.slice(from.length) : t))));
   for (const t of project.variables) for (const f of t.table?.fields || []) if (f.type === 'link' && f.to === from) f.to = to;
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === from) i.source = to; // List and Table components showing it
   for (const { events, objects } of sheets(project)) {
@@ -146,6 +152,12 @@ export function renameField(project, tableName, from, to) {
   if (!f) return;
   f.name = to;
   eachCard(project.screens, (src) => rewrite(src, (t) => (t === `row.${from}` ? `row.${to}` : t)), (cards) => cards.source === tableName);
+  // a computed value names a column by itself (in its own table), after a dot, or in quotes: sum(hires, "lateFee")
+  const quoted = new RegExp(`(\\b(?:sum|average|min|max|filter|find)\\(\\s*(?:filter\\(\\s*)?${tableName}\\s*,\\s*")${from}(")`, 'g');
+  eachComputed(project, (src, table) => {
+    const toks = highlight(String(src ?? ''));
+    return toks.map(([k, t], i) => (k !== 'name' ? t : t === from ? (table === v || toks[i - 1]?.[1] === '.' ? to : t) : t.endsWith('.' + from) && (table === v || !t.startsWith('row.')) ? t.slice(0, -from.length) + to : t)).join('').replace(quoted, (all, a, b) => a + to + b);
+  });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.columns) i.columns = i.columns.split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
@@ -177,6 +189,7 @@ export function renameFunction(project, from, to) {
   const f = findFunction(project, from);
   if (!f) return;
   f.name = to;
+  eachComputed(project, (src) => highlight(String(src ?? '')).map(([k, t]) => (k === 'fn' && t === from ? to : t)).join(''));
   for (const { events } of sheets(project)) {
     eachItem(events, (item, entry) => {
       for (const p of entry?.params || []) if (p.type === 'function' && item[p.name] === from) item[p.name] = to;
