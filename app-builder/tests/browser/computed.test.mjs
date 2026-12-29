@@ -53,6 +53,33 @@ for (const view of [[1300, 860], [390, 800]]) test(`computed columns and values 
   await ab(p, 'computed-split').click();
   assert.match(await ab(p, 'computed-look').innerText(), /Saw:\s*3.*Drill:\s*0/s);
   await shot('steps');
+  // the If is picked from lists, and only the value is typed
+  const first = 'computed-step-0';
+  assert.deepEqual([await ab(p, first).inputValue(), await ab(p, first + '-how').inputValue(), await ab(p, first + '-with').count()], ['returnedOn', 'empty', 0]);
+  await ab(p, first + '-how').selectOption({ label: 'is less than' });
+  assert.match(await ab(p, 'computed-problem').innerText(), /Type what the If compares with/);
+  assert.equal(await ab(p, 'computed-save').isDisabled(), true);
+  await ab(p, first + '-with').fill('"2027-01-01"');
+  assert.match(await ab(p, 'computed-look').innerText(), /Drill/);
+  await ab(p, first + '-add-check').click();
+  assert.match(await ab(p, 'computed-problem').innerText(), /Pick what the If checks/);
+  await ab(p, first + '-check-1').selectOption('countUpTo');
+  await ab(p, first + '-join').selectOption('or');
+  await shot('two');
+  await ab(p, first + '-check-1-remove').click(); // only that condition goes
+  assert.deepEqual([await ab(p, first).inputValue(), await ab(p, first + '-check-1').count()], ['returnedOn', 0]);
+  await ab(p, first + '-add-check').click();
+  await ab(p, first + '-check-1').selectOption('countUpTo');
+  await ab(p, first + '-join').selectOption('or');
+  await ab(p, first).selectOption({ label: 'Write my own\u2026' });
+  assert.equal(await ab(p, first + '-own').inputValue(), 'returnedOn < "2027-01-01" or countUpTo == ""');
+  await ab(p, first + '-own').fill('returnedOn == ""');
+  await ab(p, first + '-lists').click();
+  await ab(p, 'computed-step-add-if').click(); // one more, with a name the steps made
+  await ab(p, 'computed-step-2').or(ab(p, 'computed-step-1')).first().waitFor();
+  const added = p.locator('.step-cond select').filter({ hasText: 'Pick what to check' });
+  await added.selectOption('days');
+  await p.locator('.step-cond').last().locator('[data-ab$="-remove"]').click();
   await ab(p, 'computed-save').click();
   assert.match(await ab(p, 'formula:hires.daysLate').innerText(), /\d steps/);
   assert.equal((await ab(p, 'cell:hires:1:lateFee').innerText()).trim(), '45');
@@ -60,7 +87,7 @@ for (const view of [[1300, 860], [390, 800]]) test(`computed columns and values 
 
   await ab(p, 'cell:hires:1:daysLate').click();
   assert.equal(await ab(p, 'how-answer').innerText(), '3');
-  assert.match(await ab(p, 'how').innerText(), /returnedOn is empty/);
+  assert.match(await ab(p, 'how').innerText(), /returnedOn\s+is empty/);
   assert.ok(await p.locator('.steps-sheet .ev.skipped').count() > 0);
   await shot('how');
   await p.getByRole('button', { name: 'Close', exact: true }).click();
