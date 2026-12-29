@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Plan it first with AI</title>
+<meta name="claude:search" content="A click-through mock-up of planning an app with an AI chat before it is built. You start with an idea, agree a plan, see it as linked rough screens and a picture of what is saved, then compare the finished app with the plan. Blue and white, like a design tool or wireframe.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1523);--ink:light-dark(#1c2333,#e8ecf6);--soft:light-dark(#e4edff,#1a2742);--line:light-dark(#b9c4da,#3c4964);--mut:light-dark(#535d72,#a5b0c8);--blue:light-dark(#2059d6,#7fa8ff);--on:light-dark(#fff,#0b1222);--yel:light-dark(#ffe27a,#5a4708);--good:light-dark(#0c6b3f,#6ddba4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+header{background:var(--soft)}.in{max-width:1180px;margin:auto;padding:22px 18px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px}h2{font-size:25px;line-height:1.2;margin:0 0 6px}h3{font-size:18px;margin:26px 0 8px}
+p{max-width:68ch;margin:6px 0 14px}.m{color:var(--mut);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button{font:600 16px/1.25 system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],nav [aria-current],.go{background:var(--blue);border-color:var(--blue);color:var(--on)}
+button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+textarea{width:100%;font:16px/1.5 system-ui,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.code{font:14px/1.55 ui-monospace,Consolas,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+.say{max-width:640px;padding:12px 16px;border-radius:16px;background:var(--soft);margin:10px 0}.me{margin-left:auto;background:var(--blue);color:var(--on);width:fit-content}
+.say p{margin:0 0 8px}.scroll{overflow-x:auto;padding:4px 0 10px}
+.flow{position:relative}.flow>svg{position:absolute;inset:0}
+.scr{position:absolute;width:210px;height:330px;border:2px solid var(--ink);border-radius:20px;background:var(--bg);padding:12px;overflow:auto;transition:box-shadow .2s}
+.scr.lit{box-shadow:0 0 0 5px var(--yel);border-color:var(--blue)}.scr b{display:block;margin-bottom:8px}
+.w{border:1.5px dashed var(--line);border-radius:8px;padding:5px 9px;margin:6px 0;font-size:14px;line-height:1.35;width:100%;text-align:left;font-weight:400;min-height:0;background:none;display:block}
+button.w{border:1.5px solid var(--blue);font-weight:600;color:var(--blue);min-height:36px}.w small{display:block;color:var(--mut);font-size:13px}
+svg text{font:14px system-ui,sans-serif;fill:var(--ink);stroke:var(--halo,var(--bg));stroke-width:6px;paint-order:stroke;stroke-linejoin:round}.say{--halo:var(--soft)}
+.store{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.store>div{border:2px solid var(--ink);border-radius:14px;padding:14px 16px}
+.store h4{margin:0 0 4px;font-size:18px}.store dt{font-weight:600;margin-top:10px}.store dd{margin:0}
+.gap{background:var(--yel);border-radius:12px;padding:12px 16px;margin:14px 0}.gap p{margin:0 0 8px}
+ul.ck{list-style:none;padding:0;max-width:720px}.ck li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}.ck i{font-style:normal;font-weight:700;width:86px;flex:none;color:var(--good)}.ck .no{background:var(--yel);padding-inline:10px;border-radius:8px}.ck .no i{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="in"><h1>Plan it first, then build it</h1><p>A mock-up to click through. The app is a made-up one for a school band, and nothing here is connected to a real AI.</p><nav id="nav" aria-label="Steps"></nav></div></header>
+<main class="in" id="main"></main>
+<script>
+{
+const FACTS=/*FACTS*/;
+const START=`# Plan Set lists
+
+## Screen Rehearsals
+- List rehearsals: day, place
+- Tap a rehearsal: goes to Set list
+
+## Screen Set list
+- List songs: title, key, minutes
+- Words: Total minutes
+- Button Remove: removes from songs
+- Button Add a song: goes to Add a song
+- Button Back: goes to Rehearsals
+
+## Screen Add a song
+- Box: Song
+- Choice: Key
+- Box: Minutes
+- Button Save song: saves to songs, goes to Set list
+
+## Saved
+- rehearsals: day, place
+  - Tue 9 Feb, Music room
+  - Tue 16 Feb, School hall
+- songs: title, key, minutes
+  - River Road, G, 4
+  - Paper Boats, D, 3
+`;
+const withNew=t=>t.includes('## Screen New rehearsal')?t:t.replace('- Tap a rehearsal: goes to Set list\n','- Tap a rehearsal: goes to Set list\n- Button New rehearsal: goes to New rehearsal\n').replace('## Screen Set list',`## Screen New rehearsal
+- Box: Day
+- Box: Place
+- Button Save rehearsal: saves to rehearsals, goes to Rehearsals
+
+## Screen Set list`);
+const AGREED=withNew(START);
+// The whole reader: one line, one thing on a screen
+function readPlan(text){
+  const p={screens:[],saved:{},rows:{}};let at=null,last='';
+  for(const raw of text.split('\n')){const l=raw.trim();let m;
+    if(m=l.match(/^##\s*Screen\s+(.+)/i)){at={name:m[1].trim(),items:[]};p.screens.push(at)}
+    else if(/^##\s*Saved/i.test(l))at='saved';
+    else if(/^#/.test(l))at=null;
+    else if(at&&(m=l.match(/^-\s*(.+)/))){const [a,...r]=m[1].split(':'),b=r.join(':').trim();
+      if(at==='saved'&&/^\s/.test(raw)){if(last)p.rows[last].push(m[1].split(',').map(x=>x.trim()))}
+      else if(at==='saved'){p.rows[last=a.trim()]=[];p.saved[last]=b.split(',').map(x=>x.trim()).filter(Boolean)}
+      else{const k=a.trim().match(/^(List|Button|Tap|Box|Choice|Words)\b\s*(.*)/i),find=(re)=>[...b.matchAll(re)].map(x=>x[1].trim());
+        const kind=k?k[1].toLowerCase():'words';
+        at.items.push({kind,name:k?(k[2]||b):m[1],note:b,go:find(/goes to ([^,]+)/gi)[0],save:find(/saves to ([^,]+)/gi),remove:find(/removes from ([^,]+)/gi)})}}}
+  return p}
+const linksOf=p=>p.screens.flatMap(s=>s.items.filter(i=>i.go).map(i=>({from:s.name,to:i.go,by:i.kind==='tap'?'Tap '+i.name:i.name})));
+const usesOf=(p,t)=>({put:p.screens.flatMap(s=>s.items.filter(i=>i.save.includes(t)).map(i=>`${i.name}, on ${s.name}`)),out:p.screens.flatMap(s=>s.items.filter(i=>i.remove.includes(t)).map(i=>`${i.name}, on ${s.name}`)),show:p.screens.filter(s=>s.items.some(i=>i.kind==='list'&&i.name===t)).map(s=>s.name)});
+function gapsOf(p){const g=[],names=p.screens.map(s=>s.name),ls=linksOf(p);
+  for(const t in p.saved){const u=usesOf(p,t);if(!u.put.length)g.push(`There’s no way to add to ${t} yet.`);if(!u.show.length)g.push(`${t} gets saved, but no screen shows it.`)}
+  for(const l of ls)if(!names.includes(l.to))g.push(`${l.by} goes to ${l.to}, which isn’t in the plan yet.`);
+  names.forEach((n,i)=>{if(i&&!ls.some(l=>l.to===n))g.push(`Nothing goes to ${n}, so nobody could open it.`);if(names.length>1&&!ls.some(l=>l.from===n))g.push(`There’s no way out of ${n}.`)});
+  return g}
+function compare(p,f){const out=[],eq=(a,b)=>a.toLowerCase()===b.toLowerCase(),has=(a,x)=>a.some(y=>eq(x,y));
+  for(const s of p.screens)out.push([has(f.screens,s.name),`The ${s.name} screen`]);
+  const seen=new Set;for(const l of linksOf(p)){const k=l.from+'>'+l.to;if(seen.has(k))continue;seen.add(k);out.push([f.links.some(x=>eq(x[0],l.from)&&eq(x[1],l.to)),`A way from ${l.from} to ${l.to}`])}
+  for(const t in p.saved){const miss=p.saved[t].filter(c=>!has(f.saved[t]||[],c));out.push([!miss.length,miss.length?`Each of the ${t} should keep its ${miss.join(' and ')}`:`What it keeps about ${t}: ${p.saved[t].join(', ')}`])}
+  for(const s of p.screens)for(const i of s.items){for(const t of i.save)out.push([f.does.some(d=>eq(d.screen,s.name)&&d.table===t&&d.type==='tableAdd'),`${i.name}, on ${s.name}, adds to ${t}`]);for(const t of i.remove)out.push([f.does.some(d=>eq(d.screen,s.name)&&d.table===t&&d.type==='tableRemove'),`${i.name}, on ${s.name}, takes one out of ${t}`])}
+  return out}
+if(typeof document!=='undefined'){
+const $=(s,r=document)=>r.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const st={step:0,draws:true,view:'screens',plan:START,fixed:false,idea:'I run the school band. For each rehearsal I want a list of the songs we’ll play, with the key and how long each one goes, and a total so we don’t run over.'};
+// Screens in a row, with an arrow above for going on and below for going back
+function flow(p,small){
+  const W=small?132:210,G=small?70:74,H=small?54:330,n=p.screens.length,ix=Object.fromEntries(p.screens.map((s,i)=>[s.name,i]));
+  const pairs={};for(const l of linksOf(p)){if(ix[l.to]===undefined||l.to===l.from)continue;(pairs[l.from+'>'+l.to]??={a:ix[l.from],b:ix[l.to],by:[]}).by.push(l.by)}
+  const all=Object.values(pairs),far=d=>Math.max(1,...all.filter(q=>(q.b>q.a)===d).map(q=>Math.abs(q.b-q.a))),up=30+30*far(true),dn=30+30*far(false),X=i=>i*(W+G)+W/2+8;
+  const arcs=all.map(q=>{const f=q.b>q.a,y=f?up:up+H,h=(f?-1:1)*(12+28*Math.abs(q.b-q.a)),x1=X(q.a)+(f?24:-24),x2=X(q.b)+(f?-24:24);
+    return `<path d="M${x1} ${y}C${x1} ${y+h*1.1} ${x2} ${y+h*1.1} ${x2} ${y+(f?-4:4)}" fill="none" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#ah)"/>|<text x="${(x1+x2)/2}" y="${y+h*.83+(f?-6:17)}" text-anchor="middle">${E(q.by.join(' or ')).replace(/\|/g,'')}</text>`}).map(a=>a.split('/>|')).reduce((o,[l,t])=>[o[0]+l+'/>',o[1]+t],['','']).join('');
+  const w=n*(W+G)-G+16;
+  return `<div class="scroll"><div class="flow" style="width:${w}px;height:${up+H+dn}px"><svg width="${w}" height="${up+H+dn}" role="img" aria-label="How people move between the screens"><defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--blue)"/></marker></defs>${arcs}</svg>${p.screens.map((s,i)=>`<div class="scr" data-s="${E(s.name)}" style="left:${i*(W+G)+8}px;top:${up}px;width:${W}px;height:${H}px${small?';border-radius:10px;padding:6px;display:grid;place-items:center;text-align:center':''}"><b ${small?'style="margin:0;font-size:15px"':''}>${E(s.name)}</b>${small?'':s.items.map(i=>rough(i,p)).join('')}</div>`).join('')}</div></div>`}
+function rough(i,p){
+  if(i.kind==='button'||i.kind==='tap')return `<button class="w" data-go="${E(i.go||'')}">${E(i.kind==='tap'?'Tap '+i.name:i.name)}${i.go?' →':''}</button>`;
+  if(i.kind==='list'){const r=p.rows[i.name]||[];return (r.length?r.slice(0,2):[[i.name,i.note],['',i.note]]).map(x=>`<div class="w">${E(x[0])}<small>${E(x.slice(1).join(', '))}</small></div>`).join('')}
+  return `<div class="w">${E(i.name)}${i.kind==='choice'?' ▾':''}${i.kind==='box'?'<small>type here</small>':''}</div>`}
+const stores=p=>`<div class="store">${Object.entries(p.saved).map(([t,c])=>{const u=usesOf(p,t),dd=a=>a.length?a.map(E).join('<br>'):'Nothing yet';return `<div><h4>${E(t)}</h4>${c.map(E).join(', ')}<dl><dt>Goes in from</dt><dd>${dd(u.put)}</dd><dt>Shows on</dt><dd>${dd(u.show)}</dd><dt>Taken out by</dt><dd>${dd(u.out)}</dd></dl></div>`}).join('')}</div>`;
+const PROMPT=()=>`Help me plan an app before anyone builds it. Don't write any code or the app yet.
+
+My idea: ${st.idea}
+
+First, ask me up to three short questions, one message, only about things that would change the plan. Then show me the plan.
+
+Think about it in this order: what people do on each screen, how they move between screens, then what has to be saved for that to work. Start with the fewest screens that do the job.
+
+Write the plan in one code block, exactly like this example, using only these kinds of line. Under each saved thing, add two made-up examples:
+
+# Plan Borrowed books
+## Screen Books
+- List books: title, who
+- Tap a book: goes to Book
+- Button Add a book: goes to Book
+## Screen Book
+- Box: Title
+- Choice: Who has it
+- Words: How long it's been out
+- Button Save: saves to books, goes to Books
+- Button Remove: removes from books, goes to Books
+## Saved
+- books: title, who
+  - The Lost Kite, Priya
+  - Night Train, Tom
+
+If this chat can draw a flow chart or show a web page, also show me the screens and how they join up. Then ask what I'd change. Each time I change something, send the whole plan again. Don't build the app yet. I'll come back with the screens made, and ask you to add the logic.`;
+const T=['Your idea','Plan with your AI','See it','Get real screens','Add the logic'];
+const V=[
+()=>`<h2>Tell it what you want</h2><p>This is the Create with text / AI window. There’s one new choice at the bottom.</p>
+<label for="idea"><b>What should the app do?</b></label><textarea id="idea" rows="4">${E(st.idea)}</textarea>
+<p class="m">The quick questions (who’ll use it, phone or computer, and so on) stay here, just as they are now.</p>
+<div class="row"><button class="go" data-to="1">Plan it first</button><button data-just>Just build it</button></div><p id="just" class="m" aria-live="polite">Either button copies a prompt for your AI chat.</p>
+<details><summary>Read the planning prompt</summary><pre class="code" id="pr">${E(PROMPT())}</pre></details>`,
+()=>`<h2>Agree the plan in your AI chat</h2><p>The AI asks a couple of things, then shows you a plan. You say what to change, in your own words.</p>
+<div class="row" role="group" aria-label="Kind of AI chat"><button data-draw="1" aria-pressed="${st.draws}">My AI draws pictures</button><button data-draw="0" aria-pressed="${!st.draws}">Mine only writes</button></div>
+<div class="say me">(the planning prompt, with your idea in it)</div>
+<div class="say"><p>Two quick things. Does a song belong to one rehearsal, or do you reuse songs? And will you take songs off a list?</p></div>
+<div class="say me">Just the one rehearsal. And yes, I change my mind a lot!</div>
+<div class="say"><p>Here’s a plan with three screens. What would you change?</p>${st.draws?flow(readPlan(START),true)+`<details><summary>The plan in words</summary><pre class="code">${E(START)}</pre></details>`:`<pre class="code">${E(START)}</pre>`}</div>
+<p>${st.draws?'You can keep changing it here. App Builder can also show you rough screens to click, and point out anything missing.':'If your chat can’t draw, that’s fine. Copy its reply and App Builder draws it for you.'}</p>
+<div class="row"><button class="go" data-to="2">Paste the reply into App Builder</button></div>`,
+()=>{const p=readPlan(st.plan),g=gapsOf(p),asked=st.plan.includes('## Screen New rehearsal');return `<h2>See it before it’s built</h2><p>The screens are rough on purpose, so it’s easy to change your mind. Press the blue buttons to see where they go.</p>
+<div class="row" role="group" aria-label="Show"><button data-view="screens" aria-pressed="${st.view==='screens'}">Screens</button><button data-view="saved" aria-pressed="${st.view==='saved'}">What’s saved</button></div>
+${st.view==='screens'?flow(p):stores(p)}
+${g.length?`<div class="gap"><p><b>Worth sorting out first</b></p>${g.map(x=>`<p>${E(x)}</p>`).join('')}${asked?'':'<button data-ask>Ask the AI to add a New rehearsal screen</button>'}</div>`:'<p><b>Nothing’s missing that App Builder can see.</b> Is it what you had in mind?</p>'}
+<div class="row"><button class="go" data-to="3">Looks right, make these screens</button><button data-reset>Start this plan again</button></div>
+<details id="lines"><summary>The words behind the picture</summary><p class="m">You’d normally just ask the AI for changes. You can also change a line here, and the picture follows.</p><textarea class="code" id="plan" rows="18" spellcheck="false" aria-label="The plan in words">${E(st.plan)}</textarea></details>`},
+()=>`<h2>Your screens are real now</h2><p>App Builder makes a starter app from the plan, with no AI. The screens, the example rows and the buttons between screens all work. Saving, removing and adding up come next.</p>
+<img src="/*MAP*/" alt="App Builder’s Map tab, with the four screens and arrows between them" width="880" height="760" style="width:100%;max-width:880px;height:auto;border:1px solid var(--line);border-radius:12px"><p class="m">This is the real App Builder with the band example opened in it. It uses the version of the plan with the New rehearsal screen.</p>
+<p>You can move things around, change the colours or rename a button before going on.</p>
+<div class="row"><button class="go" data-to="4">Add the logic with my AI</button><button data-self>I’ll write the events myself</button></div><p id="self" class="m" aria-live="polite"></p>`,
+()=>{const f=st.fixed?FACTS.second:FACTS.first,c=compare(readPlan(AGREED),f),no=c.filter(x=>!x[0]);return `<h2>${no.length?`${no.length} things from your plan are missing`:'Everything in your plan is there'}</h2>
+<p>“Add the logic with my AI” copies your starter app, the plan and the building instructions. The AI sends the app back with its events filled in, and App Builder checks that against the plan. In this example, the AI left two things out.</p>
+<ul class="ck">${[...c].sort((a,b)=>a[0]-b[0]).map(([ok,w])=>`<li class="${ok?'':'no'}"><i>${ok?'There':'Missing'}</i><span>${E(w)}</span></li>`).join('')}</ul>
+<div class="row">${no.length?'<button class="go" data-fix>Copy what’s missing, and paste the new reply</button>':'<button class="go" disabled>Make the app</button><button data-unfix>Back to the first reply</button>'}</div>
+<h3>What it can’t tell you</h3><p>It sees that a screen, a button or a saved detail is there. It can’t tell whether a sum is right. This example’s total adds up the songs from every rehearsal, not just the one you opened, and the check misses it. You’d still try the app yourself.</p>
+<p class="m">The two example apps are real App Builder text, and these results come from reading them with App Builder’s own code. Today’s check found nothing wrong with the first one. This page always compares them with the plan that has the New rehearsal screen, whatever you changed in See it.</p>`}];
+const draw=()=>{$('#nav').innerHTML=T.map((t,i)=>`<button data-to="${i}" ${i===st.step?'aria-current="step"':''}>${i+1}. ${t}</button>`).join('');$('#main').innerHTML=V[st.step]()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.to!==undefined){st.step=+d.to;draw();scrollTo(0,0);$('#nav [aria-current]').focus({preventScroll:true});return}
+  if(d.draw){st.draws=d.draw==='1';draw()}
+  if(d.view){st.view=d.view;draw()}
+  if('ask'in d){st.plan=withNew(st.plan);draw()}
+  if('reset'in d){st.plan=START;draw()}
+  if('self'in d)$('#self').textContent='This opens the Events tab, with the moves between screens already there.';
+  if('fix'in d){st.fixed=true;draw()}if('unfix'in d){st.fixed=false;draw()}
+  if('just'in d)$('#just').textContent='This copies today’s prompt, and the AI writes the app straight away. Good for small ideas.';
+  if(d.go!==undefined){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('lit',s.dataset.s===d.go));$('.scr.lit')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',inline:'center',block:'nearest'})}
+});
+document.addEventListener('input',e=>{if(e.target.id==='idea'){st.idea=e.target.value;$('#pr').textContent=PROMPT()}
+  if(e.target.id==='plan'){st.plan=e.target.value;const at=e.target.selectionStart,y=scrollY;draw();$('#lines').open=true;const t=$('#plan');t.focus({preventScroll:true});t.setSelectionRange(at,at);scrollTo(0,y)}});
+window.claude?.hot?.snapshot?.(()=>st);
+const boot=d=>{Object.assign(st,d||{});draw()};
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+}
+</script></body></html>
