@@ -20,7 +20,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 620 KB since 2.58.0: about 45 KB for the calendar, formatted text, QR codes and the Scanner. What reads a code (135 KB) goes in only with a Scanner
   // 635 KB since 2.59.0: about 13 KB for the micro:bit and Phone sensors. The micro:bit's own program (1.2 MB) isn't in it
   // 650 KB since 2.63.0: about 8 KB for Rearrange on phones, which has to be in an exported app to work there
-  assert.ok(shellHtml.length < 650_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 660 KB since 2.69.0: about 3 KB for sums with dates and removing every row that matches, which exported apps work out themselves
+  assert.ok(shellHtml.length < 660_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

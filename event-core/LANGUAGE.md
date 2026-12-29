@@ -403,14 +403,14 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
 - **`\n` starts a new line** in a message.
 
-## Sums with dates (App Builder, from 2.68.0)
+## Sums with dates (App Builder, from 2.69.0)
 **`daysBetween("2027-01-05", "2027-01-12")` is 7, and `addDays("2027-01-05", 7)` is `2027-01-12`.** Before, a late fee or a due date took a sum with `minutesBetween`, and four of the six apps an AI made from a plan had to work round it. Our own.
 - **The start comes first,** as in `minutesBetween`. The answer is below 0 when the second date is earlier, so days late is `max(0, daysBetween(row.due, today()))`.
 - **`addDays(date, -7)` is a week before.** There's no second word for taking away.
 - **A blank date gives a blank answer,** as a job with no due date isn't late.
 - **They count days on the calendar,** so a day the clocks change is still one day.
 
-## Removing every row that matches (App Builder, from 2.68.0)
+## Removing every row that matches (App Builder, from 2.69.0)
 ```text
 ## TidyButton clicked
 - Remove rows from jobs where row.status == "done"
@@ -431,7 +431,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
 - **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
 
-## A true or false value in `if(...)` (from 2.68.0)
+## A true or false value in `if(...)` (from 2.69.0)
 **`if(open, "Open", "Closed")` works when `open` is true or false,** the same as `if(open == true, …)`. So does anything else that is true or false: `if(Done.on, …)`, `if(contains(name, "a"), …)`. A number or words there are still a mistake, with a message saying to compare them: `if(score > 0, …)`. A 0 or an empty text never quietly means false. `not` stays out of formulas: swap the two answers, or write `== false`.
 
 ## Money and dates in words (from App Builder 2.56.0)

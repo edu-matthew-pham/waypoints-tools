@@ -997,6 +997,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.69.0 (29 Dec 2026):** three gaps that the apps an AI made from a plan ran into (`tests/evals/plans/RESULTS.md`).
+- **Sums with dates:** `daysBetween(row.due, today())` is how many days late, and `addDays(today(), 14)` is a due date. They go by the calendar, and a blank date gives a blank answer. An app with its own function called either keeps its own.
+- **`Remove rows from jobs where row.status == "done"`** removes every row that matches, at once. One condition; for more, a loop. Rows with a blank stay when the condition is less than or more than, such as a date before today.
+- **`if(open, "Open", "Closed")`** works when `open` is true or false. Before, it had to be `open == true`. A number or words there are still a mistake, with a message saying to compare them.
+
 **2.67.0 (29 Dec 2026):** **Plan it first, after two real AI chats.** Matthew asked two models to plan the same app, a café working out what to charge. Both plans read and made working screens, and both showed things to fix. The instructions now ask for the fewest screens and nothing extra, answers worked out again and put right inside the plan, a job that sets off each warning, one word for each option, changes saved where the sums read them, and a way to remove things. App Builder now reads `Choice Ingredient: from ingredients` (it offers what's saved), knows a worked-out list from a saved one, taps the right list when a screen has two, and looks for the answer in `See Making cost of $0.32`. A plan with more than seven screens is asked whether some could be one. The two plans are in `tests/plans`, checked by `tests/real-plans.test.js`.
 
 **2.66.0 (29 Dec 2026):** **Google Sheets** is the new name for the Online data extension, which was hard to find. Matthew wanted his band to keep one song list they can all change, and asked for others to be able to do the same. App Builder could already read any sheet shared by link, with no sign-in, so this makes that part easier to find and use.

@@ -1,4 +1,4 @@
-// Sums with dates, removing every row that matches, and a true or false value in if(...) (2.68.0)
+// Sums with dates, removing every row that matches, and a true or false value in if(...) (2.69.0)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/core/runtime.js';
@@ -59,7 +59,7 @@ test('if() takes something that is itself true or false', () => {
   assert.throws(() => work('if(n, 1, 2)', { n: null }), /blank/);
   assert.throws(() => work('if(not open, 1, 2)', { open: true }), /== false/);
   assert.match(check('if(opne, 1, 2)', { vars: new Set(['open']), objects: new Map() }), /no variable called "opne"/);
-  assert.match(readEventText(APP('- open = if(word, true, false)')).errors[0].message, /needs a test first, and word doesn't start as true or false/);
+  assert.match(readEventText(APP('- word = if(word, 1, 2)')).errors[0].message, /needs a test first, and word doesn't start as true or false/);
   const { rt, problems } = run('- word = "{if(open, "Open", "Closed")}"');
   assert.equal(rt.globals.get('word'), 'Open'); assert.deepEqual(problems, []);
 });

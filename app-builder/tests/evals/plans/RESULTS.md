@@ -35,3 +35,14 @@ What App Builder could do about it:
 - **Reading plans.** A worked-out list isn't matched to the saved things it shows ("there's no Avocado toast on Menu"), and `Choice Supplier: from stock` offers the items, not the suppliers.
 
 For the instructions: ask for the person's own example, with their numbers, as one of the jobs. `# Plan` has to stay when a plan is sent again.
+
+## The same six apps, checked again (29 Dec 2026)
+
+No AI was run: these are the saved apps, with App Builder's own gaps filled.
+
+- **`if(ownerOk, ...)` reads now,** so Haiku's bakery opens as it was written, and passes 3 of 4 checks. The one left has two causes. It needed a Code function to add days to a date, which an app can't be tested with. And `filter(shifts, "finish", "")` gives every shift, not the unfinished ones. The app instructions now say so.
+- **With `daysBetween` in place of its own sum, and `(empty)` made blank,** Sonnet's late hires passes everything. Its own sum took a function of four lines.
+- **With `addDays` in place of the Code function,** the bakery's pay job gives the right answers.
+- **`Remove rows from hires where row.id == chosenId`** does the same as Haiku's loop.
+
+Whether an AI picks these up from the instructions hasn't been tried.
