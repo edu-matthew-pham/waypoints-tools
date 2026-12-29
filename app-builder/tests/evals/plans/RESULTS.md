@@ -46,3 +46,31 @@ No AI was run: these are the saved apps, with App Builder's own gaps filled.
 - **`Remove rows from hires where row.id == chosenId`** does the same as Haiku's loop.
 
 Whether an AI picks these up from the instructions hasn't been tried.
+
+## App Builder beside plain web pages (App Builder 2.70.0, 29 Dec 2026)
+
+Is an AI any better at a plain web page than at App Builder's text? Haiku and Sonnet each built the same three plans both ways, one try each. `browser.mjs` followed every step of every plan in a real browser, the same way for both, and everything marked wrong was then looked at by hand.
+
+| | App Builder | Plain web page |
+|---|---|---|
+| Haiku, café | right | right |
+| Haiku, bakery | shift cards don't show the day, so you can't tell which to tap | right, unless you finish in the same minute you started: "Finish is before start" |
+| Haiku, late hires | cards don't show the tool | right |
+| Sonnet, café | right | right |
+| Sonnet, bakery | right | right |
+| Sonnet, late hires | doesn't open: one `#` too many inside its functions | right |
+| **Every step right first time** | **3 of 6** | **5 of 6** |
+
+No sum was wrong in any of the twelve. App Builder was 1 of 6 on 2.67.0, but that was scored without a browser, so the two scores aren't quite alike.
+
+All three App Builder failures come from two things App Builder could be kinder about:
+- **Cards with something put inside them stop showing `titleField` and `bodyField`,** and nothing says so. `run.mjs` passed both apps, as it doesn't look at the screen. When the right card is tapped anyway, every answer in both apps is right.
+- **`###` straight under `# Function`** is refused. With one `#` taken off, Sonnet's app passes every step.
+
+What this doesn't show:
+- Six apps and one try each is small: one app either way changes the picture.
+- The plans were written in App Builder's own format, by the same models, for 2.67.0. That may help either side.
+- The request for a web page was about 4 KB. App Builder's was about 70 KB, as the AI has to be taught its text first.
+- Only the plan's steps were tried, not how easy each one is to change afterwards.
+
+The replies are in `replies/haiku-2.70.0` and `replies/sonnet-2.70.0`: `.app.md` for App Builder and `.html.md` for the web page. One stray last line (`REPLY-GOES-HERE`, from how the replies were saved) was taken off Haiku's café page.
