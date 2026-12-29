@@ -6,6 +6,12 @@ For what's live, read `NOW.md`. For plans feature by feature, read `ROADMAP.md`.
 ## The aim
 **You say what your app should do, App Builder does the fiddly parts, and you can still read all of it.**
 
+How the pieces got here:
+1. **The event sheet made the plumbing easier to read,** but not much easier to write. You can follow every step, but every step still has to be there.
+2. **Computed values mean there's less of it to write.** That's the part of web frameworks such as Vue worth borrowing: say what's true once, and it stays true.
+3. **An AI doesn't need that help. People do.** An AI can write out all the plumbing without minding. Computed values are there so a person and an AI can think about the same short, clear thing.
+
+What follows from that:
 - **People and AI build together.** The aim isn't an AI that gets a whole app right in one go. It's a person who can follow each step, disagree, and change it. That's why *Plan it first* goes plan, screens, then one job at a time.
 - **Hide the plumbing, not the thinking.** Plumbing is work the app needs but nobody planning it cares about, such as updating a total on screen each time a number changes. "Late tools cost $15 a day" is a real decision, so it should be easy to find and change.
 - **You should be able to take in the whole app.** One readable line proves little. What counts is whether someone can follow the overall structure and logic.
