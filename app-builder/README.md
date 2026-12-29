@@ -997,6 +997,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.70.0 (29 Dec 2026):** three gaps that the apps an AI made from a plan ran into (`tests/evals/plans/RESULTS.md`).
+- **Sums with dates:** `daysBetween(row.due, today())` is how many days late, and `addDays(today(), 14)` is a due date. They go by the calendar, and a blank date gives a blank answer. An app with its own function called either keeps its own.
+- **`Remove rows from jobs where row.status == "done"`** removes every row that matches, at once. One condition; for more, a loop. Rows with a blank stay when the condition is less than or more than, such as a date before today.
+- **`if(open, "Open", "Closed")`** works when `open` is true or false. Before, it had to be `open == true`. A number or words there are still a mistake, with a message saying to compare them.
+
 **2.69.0 (29 Dec 2026):** **faults found by using it.** Every template was opened at phone and laptop sizes, and every browser test was run in Safari's and Firefox's engines (`.github/workflows/other-browsers.yml`, weekly and by hand).
 - **Safari:** the ready-made quizzes froze when Check was pressed. They read their own address, which was over a million letters long, so an Embed's page now gets a short one. Scanning a QR code or barcode works. Email, call and text buttons leave no blank tab.
 - **Safari and Firefox:** keys reach the app again after a button that takes itself away, such as Start in a game.

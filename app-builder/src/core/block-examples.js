@@ -166,6 +166,7 @@ export const EXAMPLES = {
     [{ type: 'tableSet', table: 'songs', index: '2', field: 'title', value: '"x"' }, 'songs[2].title = "x"'],
     [{ type: 'tableAddTo', table: 'songs', index: '2', field: 'length', value: '1' }, 'songs[2].length += 1'],
     [{ type: 'tableRemove', table: 'songs', index: 'Results.clickedIndex' }, 'Remove songs[Results.clickedIndex]'],
+    [{ type: 'tableRemoveWhere', table: 'songs', field: 'length', op: '>', value: '3' }, 'Remove rows from songs where row.length > 3'],
     [{ type: 'tableClear', table: 'songs' }, 'Clear songs'],
     [{ type: 'tableShuffle', table: 'songs' }, 'Shuffle songs'],
     [{ type: 'tableSort', table: 'songs', field: 'length', dir: 'up' }, 'Sort songs by length'],

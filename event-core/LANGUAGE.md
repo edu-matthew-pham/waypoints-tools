@@ -118,7 +118,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | Type | Order of the pieces | Examples |
 |---|---|---|
 | **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` · `- Open call to "0400 000 000"` |
-| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to songs` |
+| **Put in, take out** | `Add x to y` · `Remove x from y [where condition]` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to songs` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` · `Go back` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
@@ -142,7 +142,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `Every tick` | Each time the app looks at its events, many times a second |
 | | `For each` | One turn for each row or item |
 | | `Repeat` | This many turns |
-| | `where` | Only the turns that pass the conditions after it. After a trigger, any one of them, joined with `or` |
+| | `where` | Only the turns that pass the conditions after it. After a trigger, any one of them, joined with `or`. After `Remove rows from songs`, only the rows that pass |
 | **How the conditions run** | `Once while` | One time for each stretch that the conditions after it are true. It can run again once they've stopped being true. A trigger never needs it |
 | | `not` | The one condition after it, turned round: it passes when that condition doesn't |
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
@@ -152,6 +152,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` `prompt` `answer` `pictures` `data` `text` `speech` `location` `email` `call` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |
+| | `rows` | Every line that passes the condition after `where` |
 | | `item` | One thing in a list |
 | | `classes` | All the classes on a thing, not the thing itself |
 | **Kind** | `class` `param` `Key` `Dialog` | What sort of name comes next, when it isn't an object or part |
@@ -402,6 +403,24 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
 - **`\n` starts a new line** in a message, and in any words in quotes (2.69.0). So `split(PasteInput.text, "\n")` gives a pasted list's lines.
 
+## Sums with dates (App Builder, from 2.70.0)
+**`daysBetween("2027-01-05", "2027-01-12")` is 7, and `addDays("2027-01-05", 7)` is `2027-01-12`.** Before, a late fee or a due date took a sum with `minutesBetween`, and four of the six apps an AI made from a plan had to work round it. Our own.
+- **The start comes first,** as in `minutesBetween`. The answer is below 0 when the second date is earlier, so days late is `max(0, daysBetween(row.due, today()))`.
+- **`addDays(date, -7)` is a week before.** There's no second word for taking away.
+- **A blank date gives a blank answer,** as a job with no due date isn't late.
+- **They count days on the calendar,** so a day the clocks change is still one day.
+
+## Removing every row that matches (App Builder, from 2.70.0)
+```text
+## TidyButton clicked
+- Remove rows from jobs where row.status == "done"
+```
+
+- **It's `Remove x from y`, and `where` means what it means after a loop:** only the rows that pass. `row` is the row being looked at, so `where row.back > row.due` works too.
+- **One condition.** For more than one, use a loop: `### For each row in jobs where row.status == "done" and row.paid == "yes"`, with `- Remove jobs[index]` under it.
+- **A blank never counts as less or more,** so `where row.due < today()` leaves the rows with no date alone. Deleting is hard to take back. `where row.due == ""` removes them.
+- **`Remove jobs[index]` is still how to remove one row,** and `Clear jobs` removes them all.
+
 ## Printing a page (App Builder, from 2.57.0)
 ```text
 ## PrintButton clicked
@@ -411,6 +430,9 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **`Print songs` is every row of the table, and `Print SongTable` is the rows that object is showing,** after its filters. With nothing after it, either is a plain table.
 - **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
 - **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
+
+## A true or false value in `if(...)` (from 2.70.0)
+**`if(open, "Open", "Closed")` works when `open` is true or false,** the same as `if(open == true, …)`. So does anything else that is true or false: `if(Done.on, …)`, `if(contains(name, "a"), …)`. A number or words there are still a mistake, with a message saying to compare them: `if(score > 0, …)`. A 0 or an empty text never quietly means false. `not` stays out of formulas: swap the two answers, or write `== false`.
 
 ## Money and dates in words (from App Builder 2.56.0)
 **`asMoney(total)` is `$739.20` and `asDate(today())` is `5 January 2027`.** They make text to show, so the table keeps the plain number and the `2027-01-05` date, which still add up and sort. Another money sign goes second, `asMoney(total, "€")`, and `asDate(date, "short")` is `5 Jan`. The names start with `as` because apps often have a variable called `money` or `date`. Our own.

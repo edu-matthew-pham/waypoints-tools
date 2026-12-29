@@ -126,6 +126,7 @@ const CELLS = {
   tableSet: ['{table}', 'Set {field} of row {index} to {value}'],
   tableAddTo: ['{table}', 'Add {value} to {field} of row {index}'],
   tableRemove: ['{table}', 'Remove row {index}'],
+  tableRemoveWhere: ['{table}', 'Remove rows where {field} {op} {value}'],
   tableClear: ['{table}', 'Clear'],
   tableSort: ['{table}', 'Sort by {field} {dir}'],
   tableShuffle: ['{table}', 'Shuffle'],

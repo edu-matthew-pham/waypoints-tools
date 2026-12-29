@@ -138,8 +138,14 @@ export function parse(src) {
       } catch { /* fall through to value comparison like (a + 1) == 2 */ }
       p = saved;
     }
+    if (isWord('not') && ['id', 'str', 'num'].includes(toks[p + 1]?.t)) throw new ExprError('not doesn\u2019t work inside if(). Write == false, like if(done == false, "To do", "Done"), or swap the two answers');
     const l = concat();
-    if (peek()?.t !== 'cmp') throw new ExprError('if() needs a test first, like  if(score ≥ 10, "Win", "Keep going")');
+    if (peek()?.t !== 'cmp') {
+      // something that is itself true or false: a variable, Toggle.on, contains(...). What can only be a number or words is a slip
+      const never = ['num', 'str', 'neg', 'bin', 'list'].includes(l.k) || (l.k === 'call' && Object.hasOwn(FUNCS, l.name) && l.name !== 'contains' && l.name !== 'item');
+      if (never) throw new ExprError('if() needs a test first, like  if(score ≥ 10, "Win", "Keep going")');
+      return { k: 'truth', e: l };
+    }
     const op = CMP[toks[p++].v];
     return { k: 'cmp', op, l, r: concat() };
   }
@@ -352,7 +358,32 @@ function roundTo(x, places = 0) {
   return Number(`${Math.round(Number(`${text}e${places}`))}e-${places}`); // by moving the point, as 1.005 * 100 isn't quite 100.5
 }
 // Added after apps were already made, so an app's own function with one of these names is still the one it uses
-const NEW_NAMES = new Set(['average', 'asMoney', 'asDate']);
+const NEW_NAMES = new Set(['average', 'asMoney', 'asDate', 'daysBetween', 'addDays']);
+
+// A YYYY-MM-DD date as a count of days, so that sums go by the calendar and a day the clocks change is still one day. A blank is null
+const DAY = 86400000;
+function dayNumber(value, fn) {
+  const text = fmt(value).trim();
+  if (!text) return null;
+  const [, y, m, d] = (/^(\d{4})-(\d{2})-(\d{2})$/.exec(text) || []).map(Number);
+  const ms = Date.UTC(y, m - 1, d);
+  if (!y || new Date(ms).getUTCMonth() !== m - 1 || new Date(ms).getUTCDate() !== d) throw new ExprError(`${fn}() needs a YYYY-MM-DD date, like today() or "2027-01-05", but this is "${text}"`);
+  return ms / DAY;
+}
+// daysBetween("2027-01-05", "2027-01-12") is 7, and below 0 when the second date is earlier
+export function daysBetween(start, end) {
+  const a = dayNumber(start, 'daysBetween'), b = dayNumber(end, 'daysBetween');
+  return a === null || b === null ? null : b - a;
+}
+// addDays("2027-01-05", 7) is 2027-01-12. addDays(date, -7) is a week before
+export function addDays(date, days) {
+  const from = dayNumber(date, 'addDays'), n = needNum(days);
+  if (!Number.isInteger(n)) throw new ExprError(`addDays() needs a whole number of days, but this is ${fmt(n)}. Use round(...) on it first.`);
+  if (from === null) return '';
+  const to = new Date((from + n) * DAY);
+  if (!(to.getUTCFullYear() >= 1000 && to.getUTCFullYear() <= 9999)) throw new ExprError(`addDays() can't go as far as ${fmt(n)} days from ${fmt(date)}`);
+  return to.toISOString().slice(0, 10);
+}
 
 // asMoney(1739.2) is $1,739.20: always two decimal places. A blank number stays blank
 export function asMoney(x, sign = '$') {
@@ -396,7 +427,7 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'asMoney', 'asDate', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysBetween', 'daysAgo', 'addDays', 'weekday', 'asMoney', 'asDate', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
 //   hasFunction?(name): the app has its own function with this name
@@ -422,6 +453,11 @@ export function evaluate(n, env) {
     case 'field': return fieldOf(ev(n.e), n.name);
     case 'neg': return -needNum(ev(n.e));
     case 'cmp': return compare(ev(n.l), n.op, ev(n.r));
+    case 'truth': {
+      const v = ev(n.e);
+      if (typeof v === 'boolean') return v;
+      throw new ExprError(`if() needs a test, or something that is true or false, but this is ${v === null || v === '' ? 'blank' : typeof v === 'string' ? `"${v}"` : isRecord(v) ? 'a row' : fmt(v)}. Compare it with something, like if(score > 0, "Win", "Keep going")`);
+    }
     case 'logic': return n.op === 'and' ? (ev(n.l) && ev(n.r)) : (ev(n.l) || ev(n.r));
     case 'if': return ev(n.cond) ? ev(n.yes) : ev(n.no); // only the chosen side is worked out
     case 'bin': {
@@ -486,6 +522,11 @@ export function evaluate(n, env) {
         const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() - days);
         const pad = (x) => String(x).padStart(2, '0');
         return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+      }
+      if (n.name === 'daysBetween' || n.name === 'addDays') {
+        const both = n.name === 'daysBetween';
+        if (n.args.length !== 2) throw new ExprError(both ? 'daysBetween() needs two dates, the start first: daysBetween(row.due, today())' : 'addDays() needs a date and how many days: addDays(today(), 7)');
+        return (both ? daysBetween : addDays)(...n.args.map(ev));
       }
       if (n.name === 'weekday') {
         if (n.args.length !== 1) throw new ExprError('weekday() needs a date like today() or "2026-12-16"');
@@ -579,6 +620,10 @@ export function check(src, scope) {
           break;
         }
         case 'neg': walk(n.e); break;
+        case 'truth': // a variable that starts as a number or words isn't a test, so say so before the app runs
+          walk(n.e);
+          if (n.e.k === 'var' && scope.vars.has(n.e.name) && !scope.params?.has(n.e.name) && typeof scope.start?.vars?.[n.e.name] !== 'boolean') throw new ExprError(`if() needs a test first, and ${n.e.name} doesn't start as true or false. Compare it with something, like if(${n.e.name} > 0, "Yes", "No")`);
+          break;
         case 'cmp': case 'logic': walk(n.l); walk(n.r); break;
         case 'if': {
           walk(n.cond); walk(n.yes); walk(n.no);
@@ -642,6 +687,8 @@ export const FUNCTION_HELP = {
   time:      ['time()', 'The current 24-hour time as HH:MM.', 'time()'],
   minutesBetween: ['minutesBetween(start, end)', 'Minutes from start to end ("HH:MM" or "YYYY-MM-DD HH:MM").', 'minutesBetween(row.exitTime, time())'],
   daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
+  daysBetween: ['daysBetween(start, end)', 'Days from one YYYY-MM-DD date to another. Below 0 if the end is earlier, and blank if either is blank.', 'max(0, daysBetween(row.due, today()))'],
+  addDays:   ['addDays(date, n)', 'The YYYY-MM-DD date n days after a date, or before it if n is below 0.', 'addDays(today(), 7)'],
   distance:  ['distance(lat1, lon1, lat2, lon2)', 'How far apart two places are, in kilometres.', 'round(distance(Location.lat, Location.lon, row.lat, row.lon), 1)'],
   weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
   asMoney:   ['asMoney(x) or asMoney(x, sign)', 'A number written as money, with its own $ sign and two decimal places.', 'asMoney(739.2)  gives $739.20'],
