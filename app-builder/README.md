@@ -997,6 +997,10 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.71.0 (29 Dec 2026):** two things that stopped an AI's apps working the first time (`tests/evals/plans/RESULTS.md`).
+- **Cards keep their title and details** when event text puts something on them as well. Before, only what was put on them showed, so a list of hires didn't say which tool. `titleField` and `bodyField` become words at the top of the card, to move or change like any others, unless something on the card already uses that column. Apps already saved look the same.
+- **One `#` too many on every heading in a section,** such as `###` straight under `# Function ShowTotals()`, is read as if they began at `##`. A heading that skips a level under another is still a mistake.
+
 **2.70.0 (29 Dec 2026):** three gaps that the apps an AI made from a plan ran into (`tests/evals/plans/RESULTS.md`).
 - **Sums with dates:** `daysBetween(row.due, today())` is how many days late, and `addDays(today(), 14)` is a due date. They go by the calendar, and a blank date gives a blank answer. An app with its own function called either keeps its own.
 - **`Remove rows from jobs where row.status == "done"`** removes every row that matches, at once. One condition; for more, a loop. Rows with a blank stay when the condition is less than or more than, such as a date before today.

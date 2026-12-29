@@ -28,8 +28,8 @@ import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './beha
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
-import { cardProblems, placeOnCard, rowProps, saysRow } from './cards.js';
-import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
+import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
+import { addObject, scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
 import { INSTRUMENT_NAMES } from './instruments.js';
 import { INPUT_KINDS, LABEL_ROOM, inputHeight, inputKind, limitOf } from './input-kinds.js';
@@ -863,6 +863,8 @@ function readObjects(project, screen, lines, res) {
 // Lines under the headings of one sheet → events. Lines before the first heading are a function's list of actions.
 function readEvents(lines, names, res, { listFirst = false } = {}) {
   const top = [];
+  // Every heading with the same # too many, as under # Function: they're read as if the first were ##
+  const marks = lines.map((l) => /^\s*(#{2,})/.exec(l.text)?.[1].length).filter(Boolean), extra = marks.length ? Math.min(...marks) - 2 : 0;
   const stack = []; // stack[d]: the latest event at depth d
   let cur = null;
   for (const l of lines) {
@@ -879,7 +881,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
     }
     const h = t.match(/^(#{2,})\s*(.*)$/);
     if (h) {
-      const depth = h[1].length - 2;
+      const depth = h[1].length - 2 - extra;
       if (depth > stack.length) { err(`This heading has too many #: a sub-event has one more # than the event above it`); cur = null; continue; }
       const words = h[2].trim();
       const ev = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
@@ -1055,6 +1057,9 @@ export function readEventText(text) {
     } else {
       err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name(), # Code Name and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function', 'Code'])}`);
     }
+  }
+  for (const s of project.screens) {
+    keepCardWords(s, (source) => project.variables.find((v) => v.name === source)?.table?.fields.map((f) => f.name) || [], (name, props) => Object.assign(addObject(s, 'text', sizeOf(project), name).inst, props));
   }
   for (const { problem, ...at } of slips) err(at, problem);
   for (const { name, lang, code, problem, ...at } of codes) {

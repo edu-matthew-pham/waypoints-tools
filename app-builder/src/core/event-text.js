@@ -215,9 +215,11 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
     parts.push('every screen: yes');
     if (o.notOn?.length) parts.push(`not on: ${q(o.notOn.map((id) => screens.find((s) => s.id === id)?.name).filter(Boolean).join(', '))}`);
   }
+  const designed = o.kind === 'repeater' && screen.objects.some((x) => x.instances.some((i) => i.parent === inst.id));
   for (const [k, v] of Object.entries(inst)) {
     if (SKIP.has(k) || (inst.fromRow && Object.keys(inst.fromRow).some((n) => FROM_ROW[n] === k)) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
+    if (designed && (k === 'titleField' || k === 'bodyField')) continue; // it shows only what's on it
     const w = propWords(o.kind, k, v);
     if (w) parts.push(w);
   }
