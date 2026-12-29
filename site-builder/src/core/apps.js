@@ -158,7 +158,8 @@ export function parseAppJson(text, fallbackName = 'My app') {
   return { name, device, ...withoutTyped(obj) };
 }
 
-// ---- Edit in App Builder (opens a copy via #open= link, or downloads .app.json when too big / has media) ----
+// ---- Edit in App Builder (a copy, via an #open= link; passed over in the browser when it's too big
+// for one or has media; or downloaded as .app.json when the browser can't do that) ----
 const EMBED_ALLOWED_HOSTS = ['phet.colorado.edu', 'desmos.com', 'geogebra.org', 'commons.wikimedia.org'];
 export const APP_EDIT_MAX_LINK = 20000;
 
@@ -200,15 +201,19 @@ export async function encodeAppForLink(appProject) {
   return 'j.' + b64url(json);
 }
 
-// Decide whether to open in App Builder via #open= link or fall back to downloading a .app.json file.
-export async function appEditPlan(appProject, appBuilderBaseUrl) {
-  const clean = withoutTyped(appProject).project;
-  if (canEditAppByLink(clean)) {
+// How to open it in App Builder. ticket: says which app in which site it is, so Update my site there can send it back
+// (shared/app-handoff.js). -> { mode: 'link' | 'pass', url } or, with no ticket and no fit in a link, { mode: 'download', jsonText }
+export async function appEditPlan(appProject, appBuilderBaseUrl, ticket = null) {
+  const clean = withoutTyped(appProject).project, base = appBuilderBaseUrl + (ticket ? `?site=${ticket}` : '');
+  // App Builder opens a link without the maker's own Supabase project, so with a ticket that kind isn't sent as one: it would come back without it
+  const keyed = Boolean(clean.supabase) || (clean.variables || []).some((v) => v?.source && Object.keys(v.source).length > 1);
+  if (canEditAppByLink(clean) && !(ticket && keyed)) {
     try {
       const code = await encodeAppForLink(clean);
-      const url = `${appBuilderBaseUrl}#open=${code}`;
+      const url = `${base}#open=${code}`;
       if (url.length <= APP_EDIT_MAX_LINK) return { mode: 'link', url };
-    } catch { /* fall back to download */ }
+    } catch { /* another way */ }
   }
+  if (ticket) return { mode: 'pass', url: `${base}#from-site` };
   return { mode: 'download', jsonText: JSON.stringify(clean, null, 2) + '\n' };
 }

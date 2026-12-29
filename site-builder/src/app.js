@@ -12,6 +12,7 @@ import { markPicked } from './ui/text-view.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
+import { watchForApps } from './ui/app-return.js';
 import { openTemplates, templatesButton } from './ui/templates.js';
 import { openAi } from './ui/ai-window.js';
 import { allowLessonTips, setTipsOn, tipsOffered, tipsOn } from './ui/tips.js';
@@ -229,7 +230,7 @@ addEventListener('keydown', (e) => {
 });
 
 setNotify(say);
-load(); watchTabs();
+load(); watchTabs(); watchForApps(() => renderProps(true));
 render('project');
 if (openHash !== null) {
   history.replaceState(null, '', location.pathname + location.search);

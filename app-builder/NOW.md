@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.67.0)
+## Live (App Builder 2.65.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -27,9 +27,10 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Sensors** (2.59.0): the micro:bit and Phone sensors objects, and the Cool Room Log template. That finishes the list Matthew chose from the coverage map.
 
 - **My apps** (2.61.0, PR 85): `my-apps.html`, a private home for someone's own app and its records, in their own drive. Matthew chose this on 29 December. Plan: `plans/private-home-plan.md`.
+- **Update my site** (2.64.0, with Site Builder 0.74.0): an app opened with Edit in App Builder in Site Builder goes straight back into the site, with no file. To try: Safari on an iPad, where the other tab may be asleep.
 - **Rearrange on phones** (2.63.0): a tick in Properties. A laptop-sized app opened on a phone puts its things one under another instead of shrinking. Off unless ticked. README, *Rearrange on phones*. To try: a real phone (iPhone and Android), and Safari. Not covered: an app in a small frame on a web page.
 
-- **Plan it first** (2.64.0): in Create with text / AI, the AI plans the screens with the person, App Builder draws the plan and makes real starter screens, then the AI adds the logic and the app is checked against the plan. Matthew chose this on 29 December. The plan also has the steps people will take (2.65.0), which play on the starter screens and are tried in the finished app. The logic can come one job at a time (2.66.0). A plan starts with what the app does for the person, and its answers are checked in the finished app (2.67.0). For adults making prototypes for now: Matthew decided on 29 December that a student version comes later, if at all. Not tried with a real AI chat. Next, his yes: how-to steps in the plan. Plan: `plans/design-first-plan.md`
+- **Plan it first** (2.65.0): in Create with text / AI, the AI plans the screens with the person, App Builder draws the plan and makes real starter screens, then the AI adds the logic and the app is checked against the plan. Matthew chose this on 29 December. The plan also has the steps people will take, which play on the starter screens and are tried in the finished app. The logic can come one job at a time. A plan starts with what the app does for the person, and its answers are checked in the finished app. For adults making prototypes for now: Matthew decided on 29 December that a student version comes later, if at all. Not tried with a real AI chat. Next, his yes: how-to steps in the plan. Plan: `plans/design-first-plan.md`
 - **Google Form answers** (2.62.0): a button that brings in what people send with a Google Form, with the Messages from Your Website template. Cards grow for long words. The experiment it came from worked with a real form.
 
 ## Not tested yet

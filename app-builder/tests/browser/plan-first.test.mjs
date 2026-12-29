@@ -1,4 +1,4 @@
-// Plan it first (2.64.0): plan with an AI, see it drawn, make real screens, add the logic, and check the app against the plan.
+// Plan it first (2.65.0): plan with an AI, see it drawn, make real screens, add the logic, and check the app against the plan.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

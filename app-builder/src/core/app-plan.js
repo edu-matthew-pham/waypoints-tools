@@ -1,4 +1,4 @@
-// Plan an app with an AI before it's built (2.64.0, plans/design-first-plan.md). The AI writes a plan as a few plain lines, App
+// Plan an app with an AI before it's built (2.65.0, plans/design-first-plan.md). The AI writes a plan as a few plain lines, App
 // Builder draws it, makes real starter screens from it, and later checks the finished app against it. Pure, no DOM.
 //
 //   # Plan Set lists

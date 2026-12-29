@@ -902,6 +902,7 @@ p.small, .muted.small { font-size: 12px; }
 .top .btn svg { width: 16px; height: 16px; flex: none; }
 .top .btn:hover:not(:disabled) { background: var(--on-bar-hover); }
 .top .btn:disabled { opacity: .45; }
+.top .btn[data-ab=update-site] { border-color: rgba(255, 255, 255, .6); } /* only there for an app from a site, so it's easy to spot */
 .top .btn.primary { background: #fff; color: var(--accent); font-weight: 600; border-color: #fff; }
 .top .btn.primary:hover { background: #eef3fe; }
 .top select.ctl { background: var(--on-bar); color: #fff; border: 1px solid transparent; max-width: 190px; }
