@@ -1,16 +1,15 @@
 # Shared rows for a prototype: direction (24 Dec 2026)
 
 ## Where it's up to
-**On hold (Matthew, 28 Dec 2026).** The test worked, but shared rows sit between two better-fitting things: a Google Sheet that everyone reads, and Supabase, which is
-being planned separately. The test page and this plan stay, and nothing gets built into App Builder. The checks left below aren't needed while it's on hold.
+**On hold (Matthew, 28 Dec 2026).** The test worked, but shared rows sit between two better-fitting things: a Google Sheet that everyone reads, and Supabase, which has
+since been built (2.39.0). The test page and this plan stay, and nothing gets built into App Builder. The checks left below aren't needed while it's on hold.
 
 **The small test is done, and Matthew asked for it to be merged (28 Dec 2026).** It's a bare page in `experiments/shared-rows/`, with nothing added to App Builder.
 **It works with a real Google Form (28 Dec 2026).** All 50 lines sent to count losses arrived,
 and another browser showed a change in 4 to 7 seconds. Still to try with the real sheet: changing it by hand. Then a school network, Safari and an iPad.
 See **The test**, near the end.
 
-Direction agreed by Matthew. Nothing is approved to build into App Builder. This is for made-up data only. Supabase, for real data,
-is being planned separately. Matthew is leaning towards it, but it isn't approved to build.
+Direction agreed by Matthew. Nothing is approved to build into App Builder. This is for made-up data only. Supabase is for real data.
 
 ## The idea, in one line
 **Think of a Google Sheet that anyone with the link can edit.** Everyone sees the same rows, and anyone can add, change or delete them. A Google Form and its sheet do the work. It's for made-up data,
@@ -21,7 +20,7 @@ People already know what that kind of sheet is and isn't for, so use the compari
 **Agreed**
 - Open on purpose, with made-up data only, and clearly marked as a prototype.
 - App Builder still runs no server, holds no data and adds no accounts of its own.
-- Sign-in and private data aren't part of this. They belong to Supabase, which is being planned separately and isn't approved to build.
+- Sign-in and private data aren't part of this. They belong to Supabase.
 - The order is stage A, then stage B.
 
 ## How a form and a sheet can do it (Matthew's idea; details suggested, not built or tried here)

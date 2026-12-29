@@ -3,7 +3,7 @@
 One chat keeps track of the others when several work at once. This is how Matthew wants it done, so any assistant can take the job over.
 Every rule here came from something that went wrong or that he asked for (22 and 23 Dec 2026).
 
-**The job:** keep `site-builder/NOW.md` true, spot clashes, suggest what's next, and write the messages he pastes into other chats. Don't write
+**The job:** keep `site-builder/NOW.md` and `app-builder/NOW.md` true, spot clashes, suggest what's next, and write the messages he pastes into other chats. Don't write
 code, merge or publish unless he asks. He answers other chats' questions and approves mock-ups in those chats himself.
 
 ## Check, don't assume

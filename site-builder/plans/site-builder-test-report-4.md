@@ -4,7 +4,7 @@
 
 - Done. All seven journeys, four reproducible faults, beginner notes and screenshots. No permanent loss of saved work reproduced.
 - Now. Faults 2, 3 and 4 fixed in 0.40.1; the regression tests passed. The original observations and screenshots below are retained.
-- Waiting for Matthew. A decision on fault 1 (exported forms). Nothing has changed for it.
+- Fault 1 (exported forms) is fixed in 0.72.0: a form can send to the maker's Google Form. Finished.
 
 Original walkthrough tested on 23 December 2026 from main at 248f23d, before the fixes.
 

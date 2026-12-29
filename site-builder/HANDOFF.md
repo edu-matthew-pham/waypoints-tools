@@ -1,4 +1,4 @@
-# Site Builder: taking over (23 Dec 2026)
+# Site Builder: taking over (29 Dec 2026)
 
 For the next assistant working with Matthew. It covers where things stand and what isn't obvious from the code. **If this and
 the code disagree, trust the code.** Read `../AGENTS.md` first for how Matthew works. Items marked *suggested* are advice, not
@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.74.0 (an app changed in App Builder comes straight back with Update my site; before it, 0.73.1, a pasted site that names an app is asked for the app, not told to leave it out; before it, 0.73.0, an app can fill in a form's box, and forms have Number and Choices; before it, 0.72.0, a form that sends to a Google Form; before it, 0.71.0: Suggest an idea; before it, 0.70.0, One chosen, a behaviour that keeps the pressed button marked; before it, 0.69.0, Container, a plain box that keeps things together; before it, 0.68.0, icons for what an event is about, and tiles for choosing it; before it, 0.67.0, the ids it makes for buttons end in button, and the templates' names are clearer; before it, 0.66.0, page events in lessons that ask for them; before it, 0.65.0, behaviours, starting with Only one open for Show more; before it, 0.64.1, rebuilt with App Builder 2.19.8, whose AI instructions say condition, not check; before it, 0.64.0, the Behaviour tab is now called Events; before it, 0.63.1, rebuilt with App Builder 2.19.4, which keeps recorded sounds in an exported site; before it, 0.63.0, site values, which every page shares, and Show when; before it, 0.62.0, the Revision site template, and Lesson with an app as three pages; before it, 0.61.0, the Nature trail template, a three-page site with an app on one page; before it, 0.60.0, a template with an App Builder app in it; before it, 0.59.1, rebuilt with App Builder 2.19.0; 0.59.0: the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** the number is in `src/version.js`, and `ROADMAP.md` says what each one added. https://tools.learningwaypoints.com/site-builder/. A prototype, linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -52,7 +52,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 25.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 26** (`VERSION` in `src/core/tree.js`, with what each one added). Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.
@@ -164,31 +164,26 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 - **Events in lessons (0.66.0):** `state.newEvents` is on outside lessons, and in one that says `events: true`. A click on the page is inside its frame, so the lesson hears that an event ran from `onBehaviourResult`, which takes several listeners now. The window for an event covers the ring, so guide only as far as **+ Add event**; its parts tick together when it's saved.
 - **Events (0.51.0, called Behaviour until 0.64.0):** Options → Show Events in Layout and Everything. Files, functions, CSS classes, `data-do` names and the saved `.behaviour` setting keep the old word, so nothing people have saved changes. *Behaviours* is kept for pieces you attach to one thing, if they're built. `core/behaviour.js` validates stable page-local keys and checked ids/classes; `core/behaviour-draft.js` prepares atomic changes; `ui/behaviour.js` edits rows; `behaviour-runtime.js` dispatches through the shared engine and `behaviour-dom.js` is the identical export binding. Existing events remain editable at lower sets. Broken rows keep their names for repair; save remains available, sharing/export is blocked. Typed HTML, shared parts and arbitrary selectors aren't targets. No page script execution in Preview. `plans/events-plan.md` has the tests and remaining limits.
 - **Custom CSS in Create with text / AI (0.50.0):** `core/site-text-read.js` extracts indented CSS before parts; `core/site-text.js` writes it without changing the saved format (v14). `core/ai-prompt.js` and `core/site-app-ai.js` keep the off-prompt identical; `ui/ai-window.js` reviews the safe sources before making a site. Three fresh standalone replies are kept under `tests/evals/site-css-ai/` at the repo root. See the custom CSS plan for the checks and remaining limits.
-- **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
-- **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
+- **Lessons:** all published, with the tutorials site's full publish on 29 Dec. **Ask Matthew before any full publish.**
 - **Tried in WebKit,** Safari's engine, on Windows (0.29.0, fixed on 0.31.0). Lesson 1 worked from start to finish; Backspace in the outline, touch double-tap, OGG filtering and attached file inputs are fixed.
 - **Still needs a real iPad:** audio playback and uploads, HEIC photos, Safari's file picker and Save/Export sheets, software keyboard height over overlays (`.fbar`, `.linkbox`, lesson tick), native touch selection callouts over `.fbar`, real touch scroll/drag inertia, and IndexedDB `Blob` storage.
 - **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
-- **Create with text / AI (0.35.0), not tried yet:** other AI chats (only one ChatGPT reply, a one-page site), a real AI reply with several pages, Safari, and a real tablet.
+- **What's still untested, all in one place:** `NOW.md`.
 
 ## What's left
 **From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
-- **Merged 23 Dec 2026** as 0.33.0. The first two lessons are on the tutorials `main`, not published yet: Matthew publishes once, after the top bar (0.34.0).
-- **Merge the tool first.** The new lessons won't open in an older one.
+- **Merged 23 Dec 2026** as 0.33.0, and the lessons are published.
+- **For a new lesson, merge the tool first.** It won't open in an older one.
 - **Next:** **Show me** on open steps, **Same as page name** for the browser tab, exact typing with **Put this in**, then the panel's consistency with App Builder's.
 
 **Agreed.** *The order is suggested*, so check it with Matthew
 1. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
 2. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
-3. **Add `level:` to the last three lessons** in `waypoints-tutorials` once the lesson redesign settles.
 
 **Agreed, not scheduled**
 - Saving to Google Drive, through App Builder's code.
 - Export with or without the explaining comments.
 - A place for an AI button, only at the fullest level. The button itself isn't planned yet.
-
-*Suggested next:* sharing by link, then a link from the tools
-homepage once levels are in.
 
 **Small:** tinted sections, a `<main>` element, page description and language (always English now), page names in other alphabets, read aloud.
 
