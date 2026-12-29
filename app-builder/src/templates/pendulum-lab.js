@@ -11,6 +11,7 @@ export default {
   make() {
     const p = pendulumLab();
     p.device = 'wide';
+    p.phones = true;
     p.extensions = ['charts'];
     const scr = p.screens[0];
     scr.objects.push(

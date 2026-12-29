@@ -997,6 +997,18 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.68.0 (29 Dec 2026):** **faults found by using it.** Every template was opened at phone and laptop sizes, and every browser test was run in Safari's and Firefox's engines (`.github/workflows/other-browsers.yml`, weekly and by hand).
+- **Safari:** the ready-made quizzes froze when Check was pressed. They read their own address, which was over a million letters long, so an Embed's page now gets a short one. Scanning a QR code or barcode works. Email, call and text buttons leave no blank tab.
+- **Safari and Firefox:** keys reach the app again after a button that takes itself away, such as Start in a game.
+- **Phones and iPads:** App Builder's own menus open in front of the page and stay on the screen. Rows of settings wrap.
+- **`Remove jobs[index]` inside For each** takes out the right rows. It used to skip one after each it removed.
+- **Filter** with `<=` or `>=` leaves out rows with nothing in that column, and `== ""` clears those filters too.
+- **`\n` in quotes** is a new line, so `split(PasteInput.text, "\n")` splits a pasted list. The AI prompt says so.
+- **The Map** counts a Menu and links in Formatted text, so it no longer says those screens can't be reached.
+- **Templates:** older ones say what each box is for, write money and dates as people do, and fit a phone (*Rearrange on phones*).
+- **Sound recorder:** its Choose button can be read in a dark app.
+- **Downloaded apps** keep accents and symbols in an Embed's page whole.
+
 **2.67.0 (29 Dec 2026):** **Plan it first, after two real AI chats.** Matthew asked two models to plan the same app, a café working out what to charge. Both plans read and made working screens, and both showed things to fix. The instructions now ask for the fewest screens and nothing extra, answers worked out again and put right inside the plan, a job that sets off each warning, one word for each option, changes saved where the sums read them, and a way to remove things. App Builder now reads `Choice Ingredient: from ingredients` (it offers what's saved), knows a worked-out list from a saved one, taps the right list when a screen has two, and looks for the answer in `See Making cost of $0.32`. A plan with more than seven screens is asked whether some could be one. The two plans are in `tests/plans`, checked by `tests/real-plans.test.js`.
 
 **2.66.0 (29 Dec 2026):** **Google Sheets** is the new name for the Online data extension, which was hard to find. Matthew wanted his band to keep one song list they can all change, and asked for others to be able to do the same. App Builder could already read any sheet shared by link, with no sign-in, so this makes that part easier to find and use.

@@ -859,11 +859,11 @@ p.small, .muted.small { font-size: 12px; }
 .cell-pic-pick { display: inline-flex; align-items: center; gap: 4px; }
 .cell-pic-pick .cell-pic { width: 26px; height: 26px; }
 /* Recorder (ROADMAP §10 step 3) */
-.rec { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; justify-content: center; padding: 8px 10px; background: #f8f9fb; border: 1px solid #d0d5dd; border-radius: 10px; box-sizing: border-box; }
+.rec { color: #344054; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; justify-content: center; padding: 8px 10px; background: #f8f9fb; border: 1px solid #d0d5dd; border-radius: 10px; box-sizing: border-box; }
 .rec-row { display: flex; align-items: center; gap: 8px; }
-.rec-btn, .rec-play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #d0d5dd; background: #fff; font-size: 16px; cursor: pointer; flex: none; }
+.rec-btn, .rec-play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #d0d5dd; background: #fff; color: #344054; font-size: 16px; cursor: pointer; flex: none; }
 .rec-btn { color: #d92d20; }
-.rec-choose { flex: none; border: 1px solid #d0d5dd; background: #fff; border-radius: 99px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+.rec-choose { flex: none; border: 1px solid #d0d5dd; background: #fff; color: #344054; border-radius: 99px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
 .rec-choose:disabled { opacity: .5; cursor: default; }
 .rec.on .rec-btn { background: #d92d20; color: #fff; }
 .rec-msg { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: #344054; }
