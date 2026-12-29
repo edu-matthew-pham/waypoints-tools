@@ -121,17 +121,16 @@ export const EXTENSIONS = {
     globals: [],
     uses: (project) => (project.codes || []).length > 0,
   },
-  // A table's rows from a Google Sheet (core/online-source.js). Not offered to an AI (ai: false): only a person can share a
-  // sheet and connect it. An app that already has one says so in its prompt.
+  // A table's rows from a Google Sheet (core/online-source.js). An AI can write an app that
+  // uses one; the person then connects their own sheet, as its address never goes in the text.
   online: {
     id: 'online',
-    name: 'Online data',
-    summary: 'Show a table’s rows from a Google Sheet that anyone can open. For adults and older students.',
+    name: 'Google Sheets',
+    summary: 'Show a list from a Google Sheet. You and your group change the sheet, and everyone’s app shows the latest. For adults and older students, as anyone with the app can read the whole sheet.',
     kinds: [],
     cond: ['onTableLoaded'],
-    act: ['refreshTable', 'openForm'],
+    act: ['refreshTable', 'openForm', 'openSheet'],
     globals: [],
-    ai: false,
     uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind && v.source.kind !== 'supabase'),
   },
   // Rows in the maker's own Supabase project (core/supabase.js). item: it has a place of its own in the Project list, for settings

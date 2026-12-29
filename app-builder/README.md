@@ -45,11 +45,11 @@ reasons: ROADMAP § 17.
    hand: the blocks are the same ones a lesson uses.
 5. **Share** (see below), or **Save** to keep an editable file.
 
-**Online data (24 Dec 2026, an extension, off by default).** A table can read a Google Sheet that anyone can open: turn on
-**Options › Extensions › Online data**, then choose **Rows come from: A Google Sheet** on the table. Rows load when the app opens
+**Google Sheets (24 Dec 2026, an extension, off by default; called Online data before 2.66.0).** A table can read a Google Sheet that anyone can open: turn on
+**Options › Extensions › Google Sheets**, then choose **Rows come from: A Google Sheet** on the table. Rows load when the app opens
 and on **Refresh**; if Google can't be reached, the last copy shows with its time. The app can't change a sheet's rows. The sheet's
 address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
-prompt never offers it. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
+prompt offers it since 2.66.0, and the person connects their own sheet afterwards. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
 `src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
 The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, or shared: `plans/supabase-plan.md`.
 
@@ -997,6 +997,14 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.66.0 (29 Dec 2026):** **Google Sheets** is the new name for the Online data extension, which was hard to find. Matthew wanted his band to keep one song list they can all change, and asked for others to be able to do the same. App Builder could already read any sheet shared by link, with no sign-in, so this makes that part easier to find and use.
+- **`Open sheet for songs`** opens the sheet a table reads, for a button. Who can change it is up to its sharing in Google.
+- **An AI can use it in a new app.** The prompt says when it suits, and that the person connects their own sheet afterwards. **A few quick questions** suggests it for several people.
+- **The set-up window** says how to add other people as editors.
+- **Fixed:** for a table marked as from a sheet but not connected yet, the set-up window's link box held a made-up address ending in “undefined”. Now it's empty.
+- **Template:** Band Song List. It shows made-up songs until a sheet is connected.
+- **Still true:** the app can only read the sheet, anyone with the app can read all of it, and a downloaded app opened as a file on a computer shows the example rows. A sheet that isn't shared by link can't be read.
 
 **2.65.0 (29 Dec 2026):** **Plan it first** in Create with text / AI (*Plan it first*, below). Matthew said making an app with AI "just jumps straight to a product", with no mock-ups to agree on first. Now the AI plans the screens with you, App Builder draws the plan and makes real starter screens from it, and only then does the AI add the logic. The app that comes back is checked against the plan. **Just build it** is the prompt as it was. Not tried with a real AI chat yet. A plan starts with what the app does for you, before any screens, and the answers it gives are checked in the finished app (*Plan it first*, step 7). The logic can be added one job at a time (*Plan it first*, step 4). Matthew wanted an AI that "co constructs with you" at each step "rather than just provide the final product". Planning with AI is for adults making prototypes for now (his decision, the same day), so the window and its example say so. A plan also says how people will use the app, step by step. App Builder follows the steps to test the plan, plays them on the starter screens and tries them again in the finished app (*Plan it first*, step 6). The AI also lists what it wanted and App Builder doesn't have, with the plan and after the app (step 8). Both were Matthew's ideas. Tests: `tests/plan-howto.test.js`, `tests/browser/plan-first.test.mjs`.
 
