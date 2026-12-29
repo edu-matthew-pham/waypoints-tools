@@ -105,9 +105,9 @@ export function initMap(root) {
   // An app made from a plan (core/app-plan.js) that doesn't do everything in it yet: what's next
   function planNext() {
     if (!S.project.plan || S.locked || !(S.rf?.level >= 4)) return '';
-    const plan = readPlan(S.project.plan), check = checkPlan(plan, S.project), { found, missing } = check, { jobs, next } = planJobs(plan, S.project, check);
+    const plan = readPlan(S.project.plan), check = checkPlan(plan, S.project), { found, missing } = check, { jobs, next, rest } = planJobs(plan, S.project, check);
     if (!missing.length && !next) return '';
-    const left = [...new Set([...jobs.flatMap((j) => j.left), ...missing])], list = h('ul', { hidden: true }, jobs.filter((j) => j.done).map((j) => h('li', {}, `✓ ${j.name}`)), left.map((m) => h('li', {}, m)));
+    const left = [...jobs.filter((j) => !j.done).map((j) => j.name), ...rest], list = h('ul', { hidden: true }, jobs.filter((j) => j.done).map((j) => h('li', {}, `✓ ${j.name}`)), left.map((m) => h('li', {}, m)));
     return h('div', { class: 'map-plan', 'data-ab': 'map-plan' },
       h('p', {}, ...(found.some((f) => /: (saves to|removes from) /.test(f)) ? [h('strong', {}, 'Some of your plan isn’t there yet. '), next ? `Try what’s there. When you’re happy with it, the next part is “${next}”.` : 'Your AI can add the rest.']
         : [h('strong', {}, 'These screens came from your plan. '), 'Press Run to try moving around, and change anything you like. ', jobs.length > 1 ? 'Then add the logic one part at a time: your AI adds a part, you try it, then you do the next.' : 'Next comes the logic: saving, removing and adding things up.'])),

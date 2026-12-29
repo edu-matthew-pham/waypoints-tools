@@ -87,8 +87,18 @@ export function readPlan(text) {
     }
     at.items.push(itemOf(before, after));
   }
-  // a list the plan forgot to put under Saved is still something the app keeps
-  for (const s of plan.screens) for (const i of s.items) if (i.kind === 'list' && i.name && !tableOf(plan, i.name)) plan.saved.push({ name: i.name, columns: listed(i.note), rows: [] });
+  // A list that isn't under Saved: worked out from what is, such as "affected menu items", or forgotten when nothing at all is saved, or
+  // when a button saves to it. One that's worked out borrows the rows of the table most like it (of), for the picture and the starter
+  const given = plan.saved.length > 0, items = plan.screens.flatMap((s) => s.items);
+  for (const i of items) if (i.kind === 'list' && i.name && !tableOf(plan, i.name)) {
+    if (given && !items.some((x) => [...x.save, ...x.remove].some((t) => same(t, i.name)))) i.of = likeliest(plan.saved, i);
+    else plan.saved.push({ name: i.name, columns: listed(i.note), rows: [] });
+  }
+  // "Choice Ingredient: from ingredients", or a choice with no options that has a table's name, offers that table's names
+  for (const i of items) if (i.kind === 'choice') {
+    const m = i.note.match(/^(?:chosen |picked )?(?:from|one of|any of)\s+(?:the\s+|your\s+|saved\s+)*(.+?)(?:\s+list)?[.]?$/i), t = plan.saved.find((x) => (m ? same(x.name, m[1]) : !i.note && within(i.name, x.name)));
+    if (t) i.from = t.name;
+  }
   for (const t of plan.saved) if (!t.columns.length) t.columns.push('name');
   // "goes to set list" is the screen called Set list
   for (const s of plan.screens) for (const i of s.items) if (i.go) i.go = plan.screens.find((x) => same(x.name, i.go))?.name ?? i.go;
@@ -102,7 +112,9 @@ function stepOf(words) {
   if ((m = clean.match(/^(?:choose|pick|select)\s+(.+)\s+(?:in|for|from)\s+(?:the\s+)?(.+)$/i))) return { op: 'choose', value: m[1], name: m[2], on: '', text };
   if ((m = clean.match(/^(?:press|tap|click)\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:on|beside|next to|under)\s+(.+))?$/i))) return { op: 'press', name: m[1].replace(/\s+button$/i, ''), value: '', on: m[2] || '', text };
   // an answer to look for, so the sum can be checked. "See it in the list" names nothing
-  if ((m = clean.match(/^(?:see|check for|look for)\s+(?!(?:it|that|this|them|the|your|if)\b)(.+?)(?:\s+(?:in|on|under|beside|next to)\s+(?:the\s+)?(.+))?$/i))) return { op: 'see', value: m[1], name: m[2] || '', on: '', text };
+  // "See Making cost of $0.36" is $0.36 in Making cost. "See the new price" is only said: there's no answer in it
+  if ((m = clean.match(/^(?:see|check|check for|look for)\s+(?:the\s+)?(\D+?)\s+(?:of|is|as|at|shows?|says?)\s+(\D?\d\S*)$/i))) return { op: 'see', value: m[2], name: m[1], on: '', text };
+  if ((m = clean.match(/^(?:see|check for|look for)\s+(?!(?:it|that|this|them|the|your|if)\b)(.+?)(?:\s+(?:in|on|under|beside|next to)\s+(?:the\s+)?(.+))?$/i)) && (/[\d\p{Lu}]/u.test(m[1]) || /["“]/.test(text))) return { op: 'see', value: m[1], name: m[2] || '', on: '', text };
   return { op: '', name: '', value: '', on: '', text };
 }
 
@@ -116,20 +128,21 @@ function walk(plan, use, needs) {
     if (s.op === 'choose') {
       const c = here.find((i) => i.kind === 'choice' && alike(i.name, s.name));
       if (!c) return no(`there’s no choice called ${s.name} on ${on.name}`);
-      const options = listed(c.note);
-      if (options.length && !options.some((o) => same(o, s.value))) return no(`${c.name} has no ${s.value}`);
+      const options = optionsIn(plan, c);
+      if (options.length && ![...options, ...(c.from ? typed : [])].some((o) => same(o, s.value))) return no(`${c.name} has no ${s.value}`);
       typed.push(s.value); continue;
     }
     if (s.op === 'see' && !here.some((i) => ['words', 'list'].includes(i.kind))) return no(`${on.name} has nothing that could show it`);
     if (s.op !== 'press') continue;
-    const rows = here.filter((i) => i.kind === 'list').flatMap((i) => tableOf(plan, i.name)?.rows.flat() || []), shown = (w) => [...rows, ...typed].some((v) => alike(v, w));
+    const lists = here.filter((i) => i.kind === 'list'), rowsOf = (l) => listTable(plan, l)?.rows.flat() || [], shown = (w) => [...lists.flatMap(rowsOf), ...typed].some((v) => alike(v, w));
     let i = here.find((x) => x.kind === 'button' && same(x.name, s.name));
     if (i && s.on && !shown(s.on)) return no(`${s.on} isn’t one of the examples`);
     if (!i && s.on) return no(`there’s no ${s.name} on ${on.name}`);
     if (!i) {
       const taps = here.filter((x) => x.kind === 'tap');
       if (!shown(s.name) || !here.some((x) => x.kind === 'list')) return no(`there’s no ${s.name} on ${on.name}`);
-      if (!(i = taps.find((x) => x.go) || taps[0])) return no(`nothing happens when it’s tapped on ${on.name}`);
+      const on1 = lists.find((l) => rowsOf(l).some((v) => same(v, s.name))) || lists.find((l) => rowsOf(l).some((v) => alike(v, s.name)));
+      if (!(i = (on1 && taps.find((x) => listFor(x, lists) === on1)) || taps.find((x) => x.go) || taps[0])) return no(`nothing happens when it’s tapped on ${on.name}`);
     }
     needs.push(...keeps(i, on).map((k) => k.words));
     if (i.go) { const to = plan.screens.find((x) => same(x.name, i.go)); if (!to) return ''; on = to; } // a missing screen has its own line
@@ -154,6 +167,20 @@ function itemOf(before, after) {
     remove: tableNames(new RegExp(String.raw`\b(?:removes?|deletes?)\s+(?:it\s+)?from\s+${end}`, 'gi')) };
 }
 
+// The words of a name, one or many: "Menu items" and "a menu item" have the same
+const stems = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(an?|the|any|and|of)$/.test(w)).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+const within = (a, b) => { const x = stems(a), y = stems(b); return x.length > 0 && x.every((w) => y.includes(w)); };
+function likeliest(saved, i) {
+  const cols = listed(i.note), score = (t) => { const n = t.columns.filter((c) => cols.some((x) => same(x, c))).length; return within(t.name, i.name) ? 100 + stems(t.name).length * 10 + n : n >= 2 && n * 2 >= cols.length ? n : 0; };
+  return saved.map((t) => [score(t), t.name]).filter(([n]) => n).sort((a, b) => b[0] - a[0])[0]?.[1] || '';
+}
+// The table a list shows, or takes its examples from
+export const listTable = (plan, i) => tableOf(plan, i.name) || (i.of ? tableOf(plan, i.of) : null);
+// What a choice offers: its own options, or the names in a table
+const nameColumn = (t) => { const n = t.columns.findIndex((c) => /^(name|title)$/i.test(c)); return n >= 0 ? n : Math.max(0, t.columns.findIndex((c) => !/(^|\s)id$/i.test(c))); };
+const optionsIn = (plan, i) => { const t = i.from && tableOf(plan, i.from); return t ? t.rows.map((r) => r[nameColumn(t)]).filter(Boolean) : listed(i.note); };
+// The list a "Tap a menu item" line is about
+const listFor = (tap, lists) => lists.find((l) => within(tap.name, l.name)) || lists.find((l) => key(l.name).startsWith(key(tap.name.replace(/^(an?|the|any)\s+/i, '')).slice(0, 4)));
 const tableOf = (plan, name) => plan.saved.find((t) => same(t.name, name));
 const doing = (i) => (i.kind === 'tap' ? `Tap ${i.name}` : i.name);
 
@@ -171,7 +198,7 @@ export function planLinks(plan) {
 // What puts things in a table, what shows them and what takes them out, in words
 export function planUses(plan, table) {
   const by = (what) => plan.screens.flatMap((s) => s.items.filter((i) => i[what].some((t) => same(t, table.name))).map((i) => `${doing(i)}, on ${s.name}`));
-  return { put: by('save'), out: by('remove'), show: plan.screens.filter((s) => s.items.some((i) => i.kind === 'list' && same(i.name, table.name))).map((s) => s.name) };
+  return { put: by('save'), out: by('remove'), show: plan.screens.filter((s) => s.items.some((i) => i.kind === 'list' && (same(i.name, table.name) || same(i.of || '', table.name) || (i.of !== undefined && stems(table.name).some((w) => w.length > 3 && stems(i.name).includes(w)))))).map((s) => s.name) };
 }
 
 // What's worth sorting out before anything is built
@@ -180,7 +207,7 @@ export function planGaps(plan) {
   if (!plan.screens.length) return ['The plan has no screens yet.'];
   // an app that only keeps lists doesn't do much for anyone (Matthew, 29 Dec 2026)
   if (!plan.does.length) out.push('The plan doesn’t say what the app works out or does for you. If it only keeps a list, a spreadsheet or a notes app might be enough.');
-  for (const d of plan.does) if (!plan.screens.some((s) => s.items.some((i) => ['words', 'button'].includes(i.kind) && alike(i.name, d.name)))) out.push(`No screen shows “${d.name}”.`);
+  for (const d of plan.does) if (!plan.screens.some((s) => s.items.some((i) => ['words', 'button', 'list'].includes(i.kind) && alike(i.name, d.name)))) out.push(`No screen shows “${d.name}”.`);
   for (const t of plan.saved) {
     const u = planUses(plan, t);
     if (!u.put.length) out.push(`There’s no way to add to ${t.name}.`);
@@ -188,6 +215,7 @@ export function planGaps(plan) {
   }
   for (const s of plan.screens) for (const i of s.items) for (const t of [...i.save, ...i.remove]) if (!tableOf(plan, t)) out.push(`${doing(i)}, on ${s.name}, uses ${t}, but that isn’t under Saved.`);
   for (const l of links) if (!known(l.to)) out.push(`${l.by[0]}, on ${l.from}, goes to ${l.to}, which isn’t in the plan.`);
+  if (plan.screens.length > 7) out.push(`The plan has ${plan.screens.length} screens, which is a lot to find your way round. Adding something and changing it can share one screen.`);
   plan.screens.forEach((s, n) => {
     if (n && !links.some((l) => same(l.to, s.name))) out.push(`Nothing goes to ${s.name}, so nobody could open it.`);
     if (plan.screens.length > 1 && !links.some((l) => same(l.from, s.name))) out.push(`There’s no way out of ${s.name}.`);
@@ -234,10 +262,10 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
     const put = (line, h) => { lines.push(`${line}; x: ${left}; y: ${y}; width: ${width}; height: ${h}`); y += h + 12; };
     const goes = (heading, i) => { const to = i.go && !same(i.go, s.plan.name) && goTo(i.go); if (to) events.push(heading, `- Go to ${to}`); };
     put(`- ${name(big(s.plan.name) + 'Heading')}: text "${quoted(s.plan.name)}"`, 28);
-    const lists = s.plan.items.filter((i) => i.kind === 'list').map((i) => ({ i, t: tables.find((t) => same(t.plan.name, i.name)), name: name(big(i.name) + 'Cards') }));
+    const lists = s.plan.items.filter((i) => i.kind === 'list').filter((i) => listTable(plan, i)).map((i) => ({ i, t: tables.find((t) => t.plan === listTable(plan, i)), name: name(big(i.name) + 'Cards') }));
     for (const i of s.plan.items) {
       const label = quoted(i.name), n = big(i.name);
-      if (i.kind === 'list') {
+      if (i.kind === 'list' && lists.some((l) => l.i === i)) {
         last = lists.find((l) => l.i === i);
         const shown = listed(i.note).map((c) => last.t.columns[last.t.plan.columns.findIndex((x) => same(x, c))]?.name).filter(Boolean), cols = shown.length ? shown : last.t.columns.map((c) => c.name);
         put(`- ${last.name}: cards; shows: ${last.t.name}; titleField: "${cols[0]}"${cols[1] ? `; bodyField: "${cols[1]}"` : ''}; layout: "stack"`, lists.length > 1 ? 180 : 260);
@@ -246,9 +274,11 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
         const takes = Object.keys(TAKES).find((k) => new RegExp(`\\b${k}\\b`, 'i').test(i.note));
         put(`- ${name(n + 'Input')}: text input; label: "${label}"${takes ? `; takes: "${TAKES[takes]}"` : ''}`, takes === 'long' ? 144 : 66);
       } else if (i.kind === 'choice') {
+        const source = i.from && tables.find((t) => same(t.plan.name, i.from));
         const options = listed(quoted(i.note)); if (!options.length) options.push('First choice', 'Second choice');
         put(`- ${name(n + 'Label')}: text "${label}"`, 24); y -= 8;
-        put(`- ${name(n + 'Picker')}: dropdown; options: "${options.join(', ')}"; value: "${options[0]}"`, 42);
+        if (source) put(`- ${name(n + 'Picker')}: dropdown; shows: ${source.name}; field: "${source.columns[nameColumn(source.plan)].name}"`, 42);
+        else put(`- ${name(n + 'Picker')}: dropdown; options: "${options.join(', ')}"; value: "${options[0]}"`, 42);
       } else if (i.kind === 'button') {
         const at = !i.go && lists.find((l) => i.remove.some((t) => same(t, l.t.plan.name))), b = name(n + 'Button'); // one that removes a row goes on each row
         if (at) { // a card with something of its own on it shows only that, so its words go on too
@@ -258,7 +288,7 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
         } else put(`- ${b}: button "${label}"`, 46);
         goes(`## ${b} clicked`, i);
       } else if (i.kind === 'tap') {
-        const at = lists.find((l) => key(l.i.name).startsWith(key(i.name.replace(/^(an?|the|any)\s+/i, '')).slice(0, 4))) || last || lists[0];
+        const at = lists.find((l) => l.i === listFor(i, lists.map((x) => x.i))) || last || lists[0];
         if (at) goes(`## ${at.name}.item clicked`, i);
       } else put(`- ${name(n.slice(0, 30) + 'Text')}: text "${label}"`, 28);
     }
@@ -326,9 +356,10 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '## What to do',
     '1. If something would change the plan, ask me up to three short questions in one message, and wait for my answers. If nothing would, go straight to the plan.',
     '2. Start with what the app should do for me that a notes app or a spreadsheet wouldn\'t: work something out, warn me, choose or suggest, put things in the right order, or save me a job. If my idea doesn\'t say, ask me what I\'d like taken off my hands, and suggest two or three things. If all it would do is keep a list, tell me honestly that a spreadsheet might be enough.',
-    '3. Then think about what people do on each screen, then how they move between screens, then what has to be saved for that to work. Use the fewest screens that do the job.',
-    `4. Show me the plan. Under it, outside the code block, write the line \`${MISSING}\` and, in a line or two, anything my idea wants that App Builder can\'t do well and what the plan does instead, or \`nothing\`. Then ask what I\'d change. Use everyday words when you talk to me.`,
-    '5. Each time I change something, send the whole plan again.',
+    '3. Then think about what people do on each screen, then how they move between screens, then what has to be saved for that to work. Use the fewest screens that do the job: adding something and changing it can share one screen. Leave out anything I didn\'t ask for, such as a history. You can suggest it afterwards.',
+    '4. Before you send the plan, follow every job through it with the examples you saved, and work out each answer again. If one is wrong, fix it in the plan, not in a note underneath.',
+    `5. Show me the plan. Under it, outside the code block, write the line \`${MISSING}\` and, in a line or two, anything my idea wants that App Builder can\'t do well and what the plan does instead, or \`nothing\`. Then ask what I\'d change. Use everyday words when you talk to me.`,
+    '6. Each time I change something, send the whole plan again.',
     '',
     'If this chat can show a flow chart, draw the screens and how they join up as well.',
     '',
@@ -340,21 +371,20 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '## What it does for you',
     '- Cost of this hire: the price a day times the days. $25 a day for 4 days is $100',
     '- Total to collect: adds up the cost of every hire. $60 and $100 is $160',
+    '- Long hire: a warning when a hire is over 7 days. 10 days gets the warning',
     '## Screen Hires',
     '- Words Total to collect',
     '- List hires: tool, who',
     '- Tap a hire: goes to Hire',
-    '- Button New hire: goes to New hire',
-    '## Screen New hire',
+    '- Button New hire: goes to Hire',
+    '## Screen Hire',
     '- Box Tool',
     '- Box Who',
     '- Box Price a day: number',
     '- Box Days: number',
     '- Words Cost of this hire',
+    '- Words Long hire',
     '- Button Save: saves to hires, goes to Hires',
-    '- Button Back: goes to Hires',
-    '## Screen Hire',
-    '- Words Cost of this hire',
     '- Button Returned: removes from hires, goes to Hires',
     '- Button Back: goes to Hires',
     '## Saved',
@@ -375,12 +405,21 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '  - Tap Floor sander',
     '  - Press Returned',
     '  - See $60 in Total to collect',
+    '- Keep a tool for longer',
+    '  - Tap Hedge trimmer',
+    '  - Type 10 in Days',
+    '  - See $200 in Cost of this hire',
+    '  - See Over 7 days in Long hire',
+    '  - Press Save',
+    '  - See $300 in Total to collect',
     '```',
     '- Under What it does for you, write one to four things: a name, how it\'s worked out, and an example with real numbers. Use the same name on a Words or Button line of the screen it\'s on.',
     '- Use only these kinds of line on a screen: List, Tap, Button, Box, Choice and Words. A box can be `number`, `date`, `time` or `long`.',
-    '- After a button or a tap, say only what it does: `goes to` a screen, `saves to` something, or `removes from` it. Use the same names every time.',
+    '- After a button or a tap, say only what it does: `goes to` a screen, `saves to` something, or `removes from` it. Use the same names every time. Save each change where the sums read it, so a new price goes in the list of prices, and give people a way to change or remove what they\'ve saved.',
+    '- A Choice has its options after the colon, or `from` and something saved: `Choice Tool: from tools`. Use exactly the same words for an option everywhere, so not `kg` in one place and `kilograms` in another.',
+    '- A List shows something saved. If the app works a list out, such as the hires that are late, give it its own name and leave it out of Saved.',
     '- Under each thing that\'s saved, add two made-up examples, with no commas inside a value.',
-    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice, or `See` an answer `in` some Words. Use See for each thing the app works out, and check your sums, because App Builder looks for that answer in the finished app. If a step has nowhere to happen, change the screens.',
+    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice, or `See` an answer `in` some Words. Use See for each thing the app works out, one exact answer at a time, because App Builder looks for that answer in the finished app. Set off every warning at least once. Each job starts from the examples under Saved. If a step has nowhere to happen, change the screens.',
     '- Give every screen a way in and a way out.',
     '',
     'Don\'t build the app when I say the plan is right. I\'ll make the screens in App Builder, then come back and ask you for the logic.',
