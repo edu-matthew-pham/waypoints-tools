@@ -397,6 +397,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - Open text to jobs[0].phone: message = "Running 10 minutes late"
 ```
 
+- **`Open sheet for songs`** (2.66.0) opens the Google Sheet a table reads, for people to change it there. Like `Open form for songs`, it names the table and never an address, so the address stays out of text and AI chats.
 - **`Open`, not `Send`:** the person's own email, phone or messages app opens with everything filled in, and nothing goes until they press send or call. It's `Open` with a noun, as in `Open form for songs`, and `to` is where it goes.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
 - **`\n` starts a new line** in a message.

@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.65.0)
+## Live (App Builder 2.66.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -32,6 +32,7 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 
 - **Plan it first** (2.65.0): in Create with text / AI, the AI plans the screens with the person, App Builder draws the plan and makes real starter screens, then the AI adds the logic and the app is checked against the plan. Matthew chose this on 29 December. The plan also has the steps people will take, which play on the starter screens and are tried in the finished app. The logic can come one job at a time. A plan starts with what the app does for the person, and its answers are checked in the finished app. For adults making prototypes for now: Matthew decided on 29 December that a student version comes later, if at all. Not tried with a real AI chat. Next, his yes: how-to steps in the plan. Plan: `plans/design-first-plan.md`
 - **Google Form answers** (2.62.0): a button that brings in what people send with a Google Form, with the Messages from Your Website template. Cards grow for long words. The experiment it came from worked with a real form.
+- **Google Sheets** (2.66.0): Online data, renamed and easier to find. An AI can use it in a new app, `Open sheet for songs` opens the sheet, and Band Song List is its template. Matthew asked for this for his band's shared song list. Not tried with his own sheet yet.
 
 ## Not tested yet
 

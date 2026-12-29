@@ -27,7 +27,7 @@ import { cardHeight, fromRowOf } from './cards.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
-import { isOnline, isConnected, isSheet, readFormLink } from './online-source.js';
+import { isOnline, isConnected, isSheet, readFormLink, sheetPage } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
 import { BOX_START, boxAfter, checksFrom } from './code-box.js';
 import { CODE_VALUES, findCode, signature } from './code-parts.js';
@@ -148,6 +148,12 @@ export class Runtime extends EventRuntime {
     const url = readFormLink(v.source.form?.url);
     if (!url) throw new ExprError(`${name} has no form. Choose Set up beside the table to add one.`);
     this.hooks.openForm?.({ url, prototype: !!v.source.prototype });
+  }
+  openSheet(name) {
+    const v = this.#online(name);
+    if (!v || !isSheet(v)) throw new ExprError(`${name} doesn't read a Google Sheet, so there's no sheet to open`);
+    if (!isConnected(v)) { this.toast(`${name} isn't connected to a Google Sheet yet`); return; }
+    this.hooks.openLink?.(sheetPage(v.source));
   }
   tableChange(name, fn) {
     const v = this.#online(name), own = isOwn(v);

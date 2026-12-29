@@ -6,7 +6,7 @@
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { nameProblem } from '../core/rename.js';
-import { readSheetLink, readFormLink, checkSheet, suggestFields, unfilledFields, OnlineProblem, MAX_ROWS, PROTOTYPE_NOTE } from '../core/online-source.js';
+import { readSheetLink, sheetPage, readFormLink, checkSheet, suggestFields, unfilledFields, OnlineProblem, MAX_ROWS, PROTOTYPE_NOTE } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
 import { madeUpRows, rowsToPaste } from '../core/made-up-rows.js';
 import { askSheet, canAsk } from '../online-loader.js';
@@ -18,7 +18,7 @@ const askHere = async (sheet) => { if (!canAsk()) throw new OnlineProblem('folde
 
 export function openOnlineSetup({ table, ask = askHere, onDone }) {
   const link = h('input', { class: 'ctl', type: 'url', id: 'online-link', autocomplete: 'off', spellcheck: 'false', 'data-ab': 'online-link', 'aria-describedby': 'online-problem',
-    value: table.source ? `https://docs.google.com/spreadsheets/d/${table.source.id}/edit${table.source.gid ? '#gid=' + table.source.gid : ''}` : '' });
+    value: table.source?.id ? sheetPage(table.source) : '' });
   const sure = h('input', { type: 'checkbox', 'data-ab': 'online-sure' });
   const say = h('p', { class: 'online-problem', id: 'online-problem', role: 'alert', 'data-ab': 'online-problem' });
   const head = h('div', { class: 'online-step' }), body = h('div', { class: 'online-body' }), foot = h('div', { class: 'online-foot' });
@@ -77,7 +77,7 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
     copyRows.classList.add('small');
     show(1, 'Use a Google Sheet', [
       h('div', { class: 'online-fit', 'data-ab': 'online-fit' },
-        h('p', {}, h('strong', {}, 'Good for:'), ' a list you look after and everyone reads, like fixtures or a menu.'),
+        h('p', {}, h('strong', {}, 'Good for:'), ' a list you or your group look after and everyone reads, like fixtures, a menu or a band’s songs.'),
         h('p', {}, h('strong', {}, 'Not for:'), ' anything personal, or anything people save in your app, like scores or sign-ups. Everyone sees the same rows, and your app can’t change them.')),
       h('div', { class: 'online-warn' },
         h('p', {}, h('strong', {}, 'Anyone who uses your app can open this whole spreadsheet.'), ' That includes hidden columns and every other tab.'),
@@ -86,7 +86,7 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
       h('ol', { class: 'online-steps' },
         h('li', {}, 'In Google Sheets, make a new, separate spreadsheet.'),
         h('li', {}, 'Put headings in row 1, and only what everyone may see below. ', copyRows),
-        h('li', {}, 'Choose ', h('strong', {}, 'Share'), ', then ', h('strong', {}, 'Anyone with the link'), ' and ', h('strong', {}, 'Viewer'), '.'),
+        h('li', {}, 'Choose ', h('strong', {}, 'Share'), ', then ', h('strong', {}, 'Anyone with the link'), ' and ', h('strong', {}, 'Viewer'), '. If other people help look after the list, add them there by email as ', h('strong', {}, 'Editor'), '.'),
         h('li', {}, h('label', { for: 'online-link' }, 'Copy the link and paste it here.'), link)),
       h('label', { class: 'online-sure' }, sure, h('span', {}, 'I’ve looked at every tab. Nothing in this spreadsheet is private.')),
       say, offer,

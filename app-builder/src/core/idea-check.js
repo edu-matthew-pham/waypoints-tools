@@ -8,8 +8,8 @@ export const IDEA_QUESTIONS = [
       note: 'Your phone won’t know what you typed on your computer. It’s easiest to pick one and stick with it. If you ever swap, you can back up on one and restore on the other.',
       forAi: 'One person wants it on a few devices, but records don\'t move between devices by themselves. Add a Back up button and a Restore button, and say in the app what each is for.' },
     { id: 'people', say: 'Several people',
-      note: 'You won’t see what each other types, because everyone gets their own copy. It’s still a good way to try the idea, with one person keeping the records. Sharing them properly takes an online database called Supabase, and you may want a developer’s help with that.',
-      forAi: 'Several people want to use it, but records aren\'t shared between devices. Build it for one person who keeps the records, with a column for who each row is about or who added it. Don\'t write anything in the app that suggests other people will see a change. Say in the overview that sharing isn\'t in this version.' },
+      note: 'You won’t see what each other types in the app, because everyone gets their own copy. But if it’s one list you all look after, like a roster or a band’s songs, it can live in a Google Sheet. You all change the sheet, and the app shows the latest. That only suits things anyone could read. Sharing private records takes an online database called Supabase, and you may want a developer’s help with that.',
+      forAi: 'Several people want to use it, but what they type in the app isn\'t shared between devices. If the idea is mostly one list they all look after, and nothing in it is private, use a table from a Google Sheet, which they all change in the sheet. Otherwise, build it for one person who keeps the records, with a column for who each row is about or who added it. Then don\'t write anything in the app that suggests other people will see a change, and say in the overview that sharing isn\'t in this version.' },
   ] },
   { id: 'device', ask: 'What will you use it on?', answers: [
     { id: 'phone', say: 'Phone', device: 'phone', forAi: 'It\'s mostly used on a phone.' },
@@ -42,7 +42,7 @@ export function planNotes(answers = {}) {
   return [
     ...given.map((a) => `- ${a.forAi.replace(/ in the overview/g, ' when you show me the plan')}`),
     '',
-    'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services. If the idea needs one of these, plan the closest thing that does work.',
+    'The app can\'t share what\'s typed in it between people or devices (it can only show a list from a Google Sheet that several people change), keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services. If the idea needs one of these, plan the closest thing that does work.',
     'It can add up, count, average, compare, sort, filter, pick at random, work with dates and times, follow rules (if this, then that), go through a table row by row, and give warnings and suggestions.',
     'It does have text, buttons, boxes to type in, choices, tick lists, switches, sliders, tabs, menus, lists, tables, cards, charts, calendars, pictures, photo galleries, a camera, drawing, sound, video, timers, printing and backups. Extensions add maps, QR codes, speech, sensors, AI chat by copy and paste, and code.',
   ];
