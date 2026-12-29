@@ -43,6 +43,14 @@ export function hasAppBlock(text) {
   return Boolean(fence) && fenceHasApp && !fenceHasSite;
 }
 
+// A site that puts an app on a page (- App jam-planner: ...), whether or not the app itself came with it. The reader finds the line, so
+// words around the site and a line with a slip in it are both told apart.
+export function hasAppLine(text) {
+  if (!hasSiteBlock(text)) return false;
+  const { appRefs = [], errors } = readSiteText(text, { allowApp: true });
+  return appRefs.length > 0 || errors.some((e) => /^\s*(?:[-*•+]|\d+[.)])\s+App\b/i.test(e.text));
+}
+
 export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false } = {}, appAi) {
   const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss }).trimEnd();
   const appPart = appAi.buildCreatePrompt({
@@ -257,7 +265,9 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
   };
 }
 
-export function combinedErrorsForAi(result, appAi) {
+// `teach`: the AI chat may never have had App Builder's instructions (the prompt it answered was for a site alone), so asking for a
+// missing app sends them too. Without them it would have to guess how an app is written.
+export function combinedErrorsForAi(result, appAi, { teach = false, goal = '', device = 'web' } = {}) {
   const siteBroken = result.site.errors.length > 0;
   const appBroken = result.app.errors.length > 0 || (result.app.problems || []).length > 0;
   if (!siteBroken && !appBroken) return '';
@@ -274,9 +284,16 @@ export function combinedErrorsForAi(result, appAi) {
 
   let appMsg = '';
   if (appBroken) {
-    if (result.app.missing && result.site.project) {
-      const wanted = result.site.appRefs?.find((r) => r.slug)?.slug;
-      appMsg = `The app part was missing from your reply. Please give me just the app in one \`\`\`markdown code block starting with \`# App ${wanted ? wanted.replace(/-/g, ' ') : '<name>'}\`. You don't need to send the site again.`;
+    if (result.app.missing) {
+      const ref = result.site.appRefs?.find((r) => r.slug), name = ref ? ref.slug.replace(/-/g, ' ') : '';
+      const start = `\`\`\`markdown code block starting with \`# App ${name || '<name>'}\``;
+      appMsg = `The app part was missing from your reply. Please give me ${siteBroken ? `the app too, in its own ${start}. Keep the site's App line.` : `just the app in one ${start}. You don't need to send the site again.`}`;
+      if (teach) {
+        const about = goal.trim() || [name, ref?.title].filter(Boolean).join(': ');
+        appMsg += ` It goes on the site you made, so it has to match any messages the page sends it or acts on. Here is how to write it:\n\n${appAi.buildCreatePrompt({
+          goal: about, device, theme: appThemeForSite(result.site.project?.look?.colours), extensions: appAi.allExtensions, allowEmbed: false, agentTesting: true, version: appAi.version,
+        }).trimEnd()}`;
+      }
     } else if (result.app.errors.length) {
       appMsg = appAi.formatErrorsForAi(result.app.errors, result.app.notes).trimEnd();
     } else {

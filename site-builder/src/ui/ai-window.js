@@ -9,7 +9,7 @@ import { COLOURS, STYLES } from '../core/looks.js';
 import { buildPrompt, errorsForAi } from '../core/ai-prompt.js';
 import { readSiteText } from '../core/site-text-read.js';
 import { appFrameHtml, withoutTyped } from '../core/apps.js';
-import { buildCombinedPrompt, combinedErrorsForAi, hasAppBlock, readCombinedReply } from '../core/site-app-ai.js';
+import { buildCombinedPrompt, combinedErrorsForAi, hasAppBlock, hasAppLine, hasSiteBlock, readCombinedReply } from '../core/site-app-ai.js';
 import { bytesToDataUrl } from '../../../shared/media.js';
 import { keep } from '../media.js';
 import { openMade, setView, state, theirs, keepCurrentInRecent } from '../state.js';
@@ -35,6 +35,8 @@ function build() {
   let keptApp = null;
   let appAiRef = null;
   let readToken = 0;
+  let tickedForThem = false; // Include an app, by a pasted reply that has one
+  let taughtApps = false; // the prompt with App Builder's instructions was copied, so the AI chat knows how to write an app
 
   const box = h('dialog', { class: 'window ai', 'aria-labelledby': 'ai-title', onclick: (e) => { if (e.target === box) box.close(); } });
   const copy = async (text, button, done) => {
@@ -104,7 +106,7 @@ function build() {
     if (includeApp.checked) ensureAppAi().then(() => { if (preview.open) updatePreview(); }).catch(() => {});
     else if (preview.open) whole.value = sitePrompt();
   }
-  includeApp.addEventListener('change', syncAppToggle);
+  includeApp.addEventListener('change', () => { tickedForThem = false; syncAppToggle(); });
 
   const whole = h('textarea', { rows: 9, readonly: true, 'aria-label': 'The whole prompt' });
   async function updatePreview() {
@@ -116,7 +118,7 @@ function build() {
   const preview = h('details', { ontoggle: updatePreview }, h('summary', {}, 'Preview prompt'), whole);
   const copyB = h('button', { type: 'button', class: 'main-button', 'data-do': 'ai-copy', onclick: async () => {
     if (!includeApp.checked) return copy(sitePrompt(), copyB, 'Copied');
-    try { await copy(await getPrompt(), copyB, 'Copied'); } catch { /* error shown in appStatus */ }
+    try { await copy(await getPrompt(), copyB, 'Copied'); taughtApps = true; } catch { /* error shown in appStatus */ }
   } }, 'Copy prompt');
   const first = h('div', { role: 'tabpanel', 'aria-label': 'Copy prompt', oninput: () => { if (preview.open) updatePreview(); } },
     field('ai-what', 'What’s the site for?', what),
@@ -133,9 +135,10 @@ function build() {
   const found = h('div', { class: 'ai-found', role: 'status' });
   const readB = h('button', { type: 'button', 'data-do': 'ai-read', onclick: read }, 'Read it');
   const errorsB = h('button', { type: 'button', 'data-do': 'ai-errors', hidden: true, title: 'To paste back into your AI chat', onclick: () => {
-    const text = combined && appAiRef ? combinedErrorsForAi(combined, appAiRef) : errorsForAi(readSiteText(reply.value).errors);
+    const text = combined && appAiRef ? combinedErrorsForAi(combined, appAiRef, { teach: !taughtApps, goal: appWhat.value, device: appDevice.value }) : errorsForAi(readSiteText(reply.value).errors);
     if (text) copy(text, errorsB, 'Copied');
   } }, 'Copy errors for AI');
+  const nameErrorsB = (words) => { clearTimeout(errorsB.timer); errorsB.textContent = errorsB.dataset.words = words; };
   const makeB = h('button', { type: 'button', class: 'main-button', 'data-do': 'ai-make', disabled: true, onclick: make }, 'Make the site');
   const recent = h('p', { class: 'hint' });
   const second = h('div', { role: 'tabpanel', 'aria-label': 'Paste and build' }, recent, reply, found, h('div', { class: 'ai-foot' }, readB, errorsB, h('span', { class: 'gap' }), makeB));
@@ -144,6 +147,7 @@ function build() {
     makeB.textContent = 'Make the site';
     makeB.classList.add('main-button');
     makeB.disabled = true;
+    nameErrorsB('Copy errors for AI');
     errorsB.classList.remove('main-button');
     errorsB.hidden = true;
   }
@@ -218,13 +222,17 @@ function build() {
     clear();
     if (!reply.value.trim()) return found.replaceChildren(h('p', { class: 'hint' }, 'Paste the reply from your AI chat first.'));
 
-    // Notice an # App block and tick the box automatically
-    if (!includeApp.checked && hasAppBlock(reply.value)) {
-      includeApp.checked = true;
+    // Notice an app, or a line that puts one on a page, and tick the box automatically. A site without either unticks it again
+    const withApp = hasAppBlock(reply.value) || hasAppLine(reply.value);
+    if (!includeApp.checked && withApp) {
+      includeApp.checked = tickedForThem = true;
       appBox.hidden = false;
+    } else if (tickedForThem && !withApp && !keptApp && hasSiteBlock(reply.value)) {
+      includeApp.checked = tickedForThem = false;
+      appBox.hidden = true;
     }
 
-    // Unticked and no # App block: 100% identical to site-only mode
+    // Unticked and no app: 100% identical to site-only mode
     if (!includeApp.checked) {
       const { project, errors, notes, cssReview } = readSiteText(reply.value), many = errors.length > 1;
       if (errors.length) found.replaceChildren(h('p', { class: 'ai-bad' }, `${errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`), h('ul', {}, errors.map((e) => line('bad', e))));
@@ -294,7 +302,14 @@ function build() {
         `Kept your app “${res.app.project.name}” from before. `,
         h('button', { type: 'button', class: 'quiet', 'data-do': 'ai-clear-app', onclick: () => { keptApp = null; read(); } }, 'Clear')));
     }
-    if (res.app.errors.length) {
+    if (res.app.missing) {
+      const named = res.site.appRefs?.find((r) => r.slug)?.raw, ready = Boolean(res.site.project);
+      appItems.push(
+        h('p', { class: 'ai-bad' }, `${ready ? 'Your site is ready, but its' : 'The'} app${named ? ` “${named}”` : ''} isn’t here yet.`),
+        h('p', { class: 'hint' }, 'Look back at your AI chat. The app is often in a second box, below the site. ', ready ? 'If it’s there, copy it and paste it here in place of the site. We’ll remember the site.' : 'If it’s there, copy it and paste it here under the site.'),
+        h('p', { class: 'hint' }, 'If it isn’t there, press ', h('strong', {}, ready ? 'Ask AI for the app' : 'Copy errors for AI'), ', paste that into the same chat, then paste its answer here.'),
+      );
+    } else if (res.app.errors.length) {
       const many = res.app.errors.length > 1;
       appItems.push(
         h('p', { class: 'ai-bad' }, `${res.app.errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`),
@@ -335,6 +350,7 @@ function build() {
     sizePictures(found);
 
     errorsB.hidden = !res.hasErrors;
+    if (res.app.missing && res.site.project) nameErrorsB('Ask AI for the app');
     if (res.makeMode === 'both') {
       makeB.textContent = 'Make the site';
       makeB.disabled = false;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPrompt } from '../src/core/ai-prompt.js';
 import { readSiteText } from '../src/core/site-text-read.js';
-import { appThemeForSite, attachAppToSite, buildCombinedPrompt, combinedErrorsForAi, hasAppBlock, readCombinedReply, stripAppNodes } from '../src/core/site-app-ai.js';
+import { appThemeForSite, attachAppToSite, buildCombinedPrompt, combinedErrorsForAi, hasAppBlock, hasAppLine, readCombinedReply, stripAppNodes } from '../src/core/site-app-ai.js';
 import { appAi } from '../src/app-ai-bundle.js';
 import { walk } from '../src/core/tree.js';
 
@@ -84,7 +84,7 @@ test('unticked: buildPrompt and readSiteText are unchanged', () => {
   const res = readSiteText(GOOD_SITE);
   assert.deepEqual(Object.keys(res).sort(), ['errors', 'notes', 'project']);
   assert.equal(res.project, null);
-  assert.match(res.errors[0].message, /App can’t be made from text yet/);
+  assert.match(res.errors[0].message, /puts an app on the page. Keep it, tick Include an app/);
 });
 
 test('combined prompt composes both tools without drift and matches theme to site colours', () => {
@@ -218,6 +218,29 @@ test('half missing: reports the missing half and asks AI for only that half', ()
   assert.match(askSite, /site part was missing/i);
   assert.match(askSite, /- App tool-finder: Tool finder/);
   assert.doesNotMatch(askSite, /app part was missing/i);
+});
+
+test('a site that names an app without bringing it: noticed, never told to leave it out, and the AI is taught how to write one', () => {
+  const site = GOOD_SITE.replace('- App tool-finder: Find a tool to borrow', '- App jam-planner, wide: Rehearsal calendar, set list and chord transposer');
+  assert.equal(hasAppLine(site), true);
+  assert.equal(hasAppLine(wrapReply(site, '')), true);
+  assert.equal(hasAppLine(site.replace(', wide', ', huge')), true, 'with a slip in it');
+  assert.equal(hasAppLine('- App ideas: none\n' + wrapReply(GOOD_SITE.replace(/- App .*\n/, ''), '')), false, 'words around the site');
+  assert.equal(hasAppLine(GOOD_APP), false);
+
+  const res = readCombinedReply(site, {}, appAi);
+  assert.equal(res.makeMode, 'site-only');
+  const short = combinedErrorsForAi(res, appAi), taught = combinedErrorsForAi(res, appAi, { teach: true });
+  assert.match(short, /just the app .*# App jam planner/);
+  assert.doesNotMatch(short, /Event Text/);
+  assert.match(taught, /App Builder Event Text syntax/);
+  assert.match(taught, /## App idea\njam planner: Rehearsal calendar, set list and chord transposer/);
+  assert.match(combinedErrorsForAi(res, appAi, { teach: true, goal: 'Plan a jam' }), /## App idea\nPlan a jam/);
+  for (const t of [short, taught]) assert.doesNotMatch(t, /Leave it out|can’t be made from text/);
+
+  // The site has a slip too: ask for both
+  const both = combinedErrorsForAi(readCombinedReply(site.replace('Heading 1:', 'Headng 1:'), {}, appAi), appAi);
+  assert.match(both, /return both blocks/); assert.match(both, /the app too, in its own/); assert.doesNotMatch(both, /just the app/);
 });
 
 test('mismatched names connect automatically with a note', () => {
