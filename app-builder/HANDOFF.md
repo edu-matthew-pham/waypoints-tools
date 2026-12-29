@@ -9,7 +9,7 @@ An event-sheet app maker (*when this happens, do that*) for prototyping apps. It
 audience for the lessons. Since 28 December it's also for businesses and adults who want a full prototype they can build on. It's meant for any school. It's free for education; commercial use is by permission.
 
 - **Release:** the number is in `src/version.js`. `README.md` › Versions says what each one added, and `NOW.md` says what's live, untested and next. https://tools.learningwaypoints.com/app-builder/
-- **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
+- **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`. **The ideas behind the design:** `WHY.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.56.1** (published 29 Dec). It's a separate copy, so it's behind this one until someone updates it.
 
