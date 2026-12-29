@@ -1,6 +1,7 @@
 // The page as it will look. The frame shows the generated HTML and CSS and runs no scripts; everything else (outlines, the
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
+import { pageSandbox } from '../page-sandbox.js';
 import { runPageBehaviour } from '../behaviour-runtime.js';
 import { bindFullScreen } from '../full-screen.js';
 import { bindOneChosen } from '../one-chosen.js';
@@ -62,9 +63,9 @@ const fitListeners = [];
 export const onFit = fn => fitListeners.push(fn);
 
 export function mountPreview(area, { onExample }) {
-  // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
+  // It can be read, and nothing in the page can run: page-sandbox.js
   frameWebMode = state.webPictures;
-  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: previewSrcdoc(frameWebMode) });
+  frame = h('iframe', { title: 'Preview of your page', sandbox: pageSandbox(), tabindex: '-1', srcdoc: previewSrcdoc(frameWebMode) });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
   marks = h('div', { class: 'marks' }); boxOverlay = h('div', { class: 'box-overlay', 'aria-hidden': 'true' }); liveApps = h('div', { class: 'live-apps' }); liveSounds = h('div', { class: 'live-apps', tabindex: '-1', onclick: (e) => e.stopPropagation() }); hint = h('div', { class: 'hintbox', hidden: true });
   onHoverRow((id) => {

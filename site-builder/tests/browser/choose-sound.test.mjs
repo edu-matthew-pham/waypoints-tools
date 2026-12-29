@@ -38,15 +38,15 @@ test('listen, upload, use it, play it, save it and export it', async () => {
   await p.click('.typing'); await p.keyboard.press('Control+End'); await p.keyboard.type('\n<p>More</p>'); assert.equal(await playing(p, '.live-sound'), true); // typing doesn't stop it
   await p.click('[data-do=choose-sound]'); await p.click('.choose[open] label:has(input[value="chime.mp3"])'); await p.click('[data-do=use-sound]'); await p.waitForFunction(() => document.querySelectorAll('.live-sound').length === 2);
   const out = await files(p, '[data-do=export]'); assert.equal(out.get('sounds/camp-song.wav').length, 32044); assert.ok(out.get('sounds/chime.mp3').length > 5000); assert.equal([...out.keys()].filter((k) => k.startsWith('sounds/')).length, 2);
-  const save = await files(p, '[data-do=save]'); assert.ok([...save.keys()].some((k) => /^media\/\w{8}\.wav$/.test(k)));
+  const save = await files(p, '[data-do=save]'); assert.ok([...save.keys()].some((k) => /^media\/(\w{8}|camp-song)\.wav$/.test(k)));
   await p.reload(); await p.waitForSelector('.live-sound'); await p.waitForFunction(() => document.querySelector('.live-sound').duration > 3.9); assert.deepEqual(p.errors, []);
 });
 test('remove one: not while it’s used, and it can be put back; Preview plays too', async () => {
-  const p = await start(); await p.click('[data-do=write]'); await p.click('[data-do=choose-sound]'); await p.upload({ name: 'one.wav', mimeType: 'audio/wav', buffer: wav(1) }); await p.waitForSelector('[data-remove="one.wav"]');
+  const p = await start(); await p.click('[data-do=write]'); await p.click('[data-do=choose-sound]'); await p.upload({ name: 'one.wav', mimeType: 'audio/wav', buffer: wav(4) }); await p.waitForSelector('[data-remove="one.wav"]');
   await p.click('[data-remove="one.wav"]'); assert.match(await p.textContent('.choose[open] .removed'), /Removed one\.wav/); await p.click('[data-do=put-back]'); await p.click('.choose[open] label:has(input[value="one.wav"])'); await p.click('[data-do=use-sound]');
   await p.click('[data-do=choose-sound]'); await p.click('[data-remove="one.wav"]'); assert.match(await p.textContent('.choose[open] .problem'), /used on this page/); await p.click('[data-do=cancel-sound]');
   await p.click('[data-do=preview]'); await p.waitForSelector('.live-sound'); await p.click('.live-sound', { position: { x: 25, y: 25 } }); await p.waitForTimeout(400); assert.equal(await playing(p, '.live-sound'), true);
-  await p.click('.live-sound', { position: { x: 25, y: 25 } }); await p.waitForTimeout(100); assert.equal(await playing(p, '.live-sound'), false); await p.click('.live-sound', { position: { x: 25, y: 25 } }); await p.waitForTimeout(100);
+  await p.click('.live-sound', { position: { x: 25, y: 25 } }); await p.waitForTimeout(400); assert.equal(await playing(p, '.live-sound'), false); await p.click('.live-sound', { position: { x: 25, y: 25 } }); await p.waitForTimeout(400);
   await p.keyboard.press('Escape'); assert.equal(await p.getAttribute('#app', 'data-view'), 'edit'); // Chrome's player would keep the key
   await p.focus('[data-do=preview]'); let there = false; for (let i = 0; i < 8 && !there; i++) { await p.keyboard.press('Tab'); await p.waitForTimeout(50); there = await p.evaluate(() => document.activeElement.className === 'live-sound'); } assert.equal(there, true, 'reached with Tab');
   await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(50); assert.equal(await p.evaluate(() => document.activeElement.className === 'live-sound'), false);

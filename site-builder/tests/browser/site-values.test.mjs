@@ -150,6 +150,7 @@ test('the exported site, from a folder: pages share them, tabs agree, and nothin
     const other = await context.newPage(); await other.goto(at('explore.html'));
     await shown(other, 'Found the frog'); await gone(other, 'Latin for frog'); // another visit: expert mode is off, and the finds are kept
     await other.goto(at('index.html')); await other.getByRole('button', { name: 'Forget my finds' }).click();
+    if (process.env.BROWSER === 'webkit') await p.reload(); // the WebKit that tests use never tells one tab about another
     await shown(p, 'You have found 0 of 2.'); await shown(p, 'Turn off expert mode'); // the first tab hears about the remembered ones only
     // With scripts off, everything shows
     const still = await browser.newContext({ javaScriptEnabled: false }), q = await still.newPage(); await q.goto(at('explore.html'));
