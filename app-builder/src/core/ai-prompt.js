@@ -249,7 +249,8 @@ export function buildCreatePrompt({
     ...(version ? [`End the overview with this line, which says which prompt it answers: Prompt: App Builder ${version}`] : []),
     'Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.',
     `After the last code block, write the line \`${MISSING}\` and list under it each component, behaviour, extension, condition or action this app needed that isn't in these instructions, and what you did instead: one short line each, in plain words, or \`nothing\`. Don't use a code block, or a line that starts with #, in that list.`,
-    ...(editing ? ['Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.'] : []),
+    ...(editing ? ['Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.',
+      'People may have added their own rows to a `(remembered)` table. A column you add is blank in those rows, and the example rows here don\u2019t change them. If a blank would be wrong, fill it in when the app opens, under `## Screen starts` on the first screen: `### For each row in items where row.stock == ""`, then `- items[index].stock = 20`.'] : []),
     `Name ${editing ? 'new ' : ''}things by what they are for, then what they are, with a capital for each word: \`SaveButton\`, \`TotalText\`, \`NameInput\`. Use whole words, so Button, not Btn. What the app remembers starts with a small letter: variables (\`highScore\`), and lists and tables, which are plural (\`scores\`).`,
   ];
 

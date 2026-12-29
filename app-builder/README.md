@@ -1009,6 +1009,10 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.73.0 (29 Dec 2026):** changing an app people already use (`tests/evals/changes/RESULTS.md`).
+- **A column added to a remembered table** is blank in the rows people had already added, and in rows from a backup. Those rows didn't have it at all before, so an event that used it stopped with an error, or a card showed `{row.stock}` as written.
+- **The AI instructions for changing an app** say so, and how to fill it in when the app opens.
+
 **2.72.0 (29 Dec 2026):** small slips in a pasted app are put right, and more silent faults are pointed out. See Small slips put right.
 
 **2.71.0 (29 Dec 2026):** two things that stopped an AI's apps working the first time (`tests/evals/plans/RESULTS.md`).

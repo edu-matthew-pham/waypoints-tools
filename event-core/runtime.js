@@ -99,7 +99,7 @@ export class EventRuntime {
     for (const name of this.remembered) {
       let saved;
       try { saved = this.store?.load(name); } catch { saved = undefined; }
-      if (saved !== undefined && Array.isArray(saved) === Array.isArray(this.globals.get(name))) this.globals.set(name, saved);
+      if (saved !== undefined && Array.isArray(saved) === Array.isArray(this.globals.get(name))) this.globals.set(name, this.wholeRows(name, saved));
     }
     this.errors = [];
     this.groups = new Map((this.project.groups || []).map((g) => [g.name, new Set(g.members || [])]));
@@ -113,6 +113,16 @@ export class EventRuntime {
     this.pendingScreen = null;
     this.#load(screenId ?? this.project.screens[0].id);
     this.#pump();
+  }
+
+  // Rows kept from an earlier version of the app may not have a column added since: it's blank in them, as in a new row left blank
+  wholeRows(name, rows) {
+    const fields = this.tables.get(name);
+    if (!fields || !Array.isArray(rows)) return rows;
+    return rows.map((r) => {
+      const missing = r && typeof r === 'object' && !Array.isArray(r) ? fields.filter((f) => r[f.name] === undefined) : [];
+      return missing.length ? { ...r, ...Object.fromEntries(missing.map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])) } : r;
+    });
   }
 
   // Timers run on app time, not the wall clock, so tests can say advance(1000) and get exactly one second.
