@@ -2213,9 +2213,7 @@ button.answer { cursor: pointer; color: #1d5236; font-weight: 600; text-align: l
 .computed-dlg button.chip { cursor: pointer; }
 .computed-dlg .chip.uses-1 { background: #ffe7b8; } .computed-dlg .chip.uses-2 { background: #d3e4ff; } .computed-dlg .chip.uses-3 { background: #f6d5ee; } .computed-dlg .chip.uses-4 { background: #d9d4fb; } .computed-dlg .chip.uses-5 { background: #ffd9cc; }
 .step-line { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
-.step-line .expr { flex: 1 1 8em; min-width: 0; font-family: ui-monospace, monospace; }
 .step-line > .ctl:not(.expr):not(.step-name) { flex: 1; min-width: 0; }
-.step-line .step-name { flex: 0 1 8em; min-width: 4em; font-family: ui-monospace, monospace; }
 .step-line.bad .ctl { border-color: #c9473d; }
 .step-tools { white-space: nowrap; }
 .step-add { margin: 4px 0; }
@@ -2239,9 +2237,15 @@ button.answer { cursor: pointer; color: #1d5236; font-weight: 600; text-align: l
 .steps-sheet .es-comment { width: 100%; box-sizing: border-box; margin: 0; }
 .es.steps-sheet .ev.skipped { background: #f7f8fa; }
 .es.steps-sheet .ev.skipped > .ev-main { opacity: .72; }
-@media (max-width: 600px) { .steps-sheet .ev-main { grid-template-columns: minmax(0, 1fr); gap: 6px; } .steps-sheet .ev-conds { border-right: 0; padding-right: 0; } .steps-sheet > .ev { padding-left: 24px; } .steps-sheet > .ev::before { width: 22px; } .steps-sheet .ev-children { margin-left: 4px; } }
+@media (max-width: 600px) { .steps-sheet .ev-main { grid-template-columns: minmax(0, 1fr); gap: 6px; } .steps-sheet .ev-conds { border-right: 0; padding-right: 0; } .steps-sheet .ev-children { margin-left: 4px; } }
 .computed-dlg .online-problem:empty { display: none; }
-.step-word { font-size: 12px; color: var(--muted); }
 .steps-sheet .step-line { flex-wrap: nowrap; margin: 0; }
 .steps-sheet .ev-conds:not(:has(.item)) { flex-direction: row; align-items: center; }
 @media (max-width: 600px) { .steps-sheet .ev-conds { border-bottom: 0; padding-bottom: 0; } }
+.step-line .expr { flex: 1 1 8em; min-width: 0; width: 100%; box-sizing: border-box; font: 13px/1.5 ui-monospace, monospace; resize: none; field-sizing: content; }
+.steps-sheet .it-do .expr { flex-basis: 6em; }
+.step-line .step-name { width: 100%; min-width: 0; box-sizing: border-box; font: 700 13px ui-monospace, monospace; }
+.steps-sheet .item.act.item code { font-weight: 400; }
+.steps-sheet .it-on { flex-wrap: nowrap !important; }
+.steps-sheet .step-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.how .gave { white-space: nowrap; display: inline-block; }

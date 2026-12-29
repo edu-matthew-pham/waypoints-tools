@@ -1,6 +1,7 @@
 // Computed values on the Data side (core/computed.js): how one is worked out, on one line or in steps, and how an answer got there.
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
+import { sheetIcon } from './target-icon.js';
 import { problemsIn, startAnswers } from '../core/computed.js';
 import { computedIn, formulasOf, hardToRead, inSteps, settleComputed, splitIntoSteps, stepNames, usesOf } from '../../../event-core/computed.js';
 import { fmt, highlight, isRecord } from '../../../event-core/expr.js';
@@ -46,32 +47,34 @@ const choiceWords = (c) => (c === 'today()' ? 'today' : c.replace(/^(\w+), "(.+)
 //   state says how a row reads when an answer is tapped: 'ran', 'skipped' or '' (reached: did the steps get here?)
 function stepRows(list, parts, path, reached = true, from = 0) {
   const rows = [], simple = (s) => !('if' in s);
-  const row = (word, cond, acts, foot, kids, cls) => h('div', { class: ['ev', cls].filter(Boolean).join(' '), 'data-ab': 'step-row' },
-    h('div', { class: 'ev-main' }, h('div', { class: 'ev-conds' }, h('b', { class: 'step-word' }, word), cond), h('div', { class: 'ev-acts' }, acts, foot)),
+  // link: where an If, Else if or Else is in its decision (first, middle, last, loose), for the line that joins them
+  const row = (word, cond, acts, foot, kids, cls, link) => h('div', { class: ['ev', link && `chain ${link}`, cls].filter(Boolean).join(' '), 'data-ab': 'step-row' },
+    link ? [link === 'loose' ? null : h('span', { class: 'chain-line', 'aria-hidden': 'true' }), h('span', { class: 'chain-label' }, word)] : null,
+    h('div', { class: 'ev-main' }, h('div', { class: 'ev-conds' }, link ? null : h('span', { class: 'muted' }, word), cond), h('div', { class: 'ev-acts' }, acts, foot)),
     kids.length ? h('div', { class: 'ev-children' }, kids) : null);
   for (let i = from; i < list.length;) {
     if (simple(list[i])) {
       const start = i; while (i < list.length && simple(list[i])) i++;
       const acts = list.slice(start, i);
-      rows.push(row('Always', null, acts.map((s, k) => parts.act(s, list, start + k, `${path}-${start + k}`)), parts.foot(list, i, path, null), [], parts.state(acts.some((s) => parts.ran(s)), reached)));
+      rows.push(row('(always)', null, acts.map((s, k) => parts.act(s, list, start + k, `${path}-${start + k}`)), parts.foot(list, i, path, null), [], parts.state(acts.some((s) => parts.ran(s)), reached)));
       continue;
     }
     // an If, then each Else if and Else under it
     let s = list[i], at = `${path}-${i}`, word = 'If', here = reached, home = list, place = i;
     for (;;) {
       const did = here && parts.ran(s), yes = did && parts.gave(s);
-      rows.push(branch(word, parts.cond(s, home, place, at), s.then, at + '-then', yes, s.else ? null : s));
+      rows.push(branch(word, parts.cond(s, home, place, at), s.then, at + '-then', yes, s.else ? null : s, word === 'If' ? (s.else ? 'first' : 'loose') : s.else ? 'middle' : 'last'));
       here = did && !yes;
       if (!s.else) break;
       if (s.else.length === 1 && !simple(s.else[0])) { home = s.else; place = 0; s = s.else[0]; at += '-else-0'; word = 'Else if'; continue; }
-      rows.push(branch('Else', parts.otherwise(s), s.else, at + '-else', here, null));
+      rows.push(branch('Else', parts.otherwise(s), s.else, at + '-else', here, null, 'last'));
       break;
     }
     i++;
   }
-  function branch(word, cond, inside, at, yes, noElse) {
+  function branch(word, cond, inside, at, yes, noElse, link) {
     let lead = inside.findIndex((x) => !simple(x)); if (lead < 0) lead = inside.length;
-    return row(word, cond, inside.slice(0, lead).map((x, k) => parts.act(x, inside, k, `${at}-${k}`)), parts.foot(inside, lead, at, noElse), stepRows(inside, parts, at, yes, lead), parts.state(yes, true));
+    return row(word, cond, inside.slice(0, lead).map((x, k) => parts.act(x, inside, k, `${at}-${k}`)), parts.foot(inside, lead, at, noElse), stepRows(inside, parts, at, yes, lead), parts.state(yes, true), link);
   }
   return rows;
 }
@@ -85,8 +88,8 @@ export function openHow({ project, item, row = null, answers, onEdit }) {
   const parts = {
     ran: (st) => ran.has(st), gave: (st) => !!ran.get(st), foot: () => null, otherwise: () => null,
     state: (did, reached) => (did && reached ? 'ran' : 'skipped'),
-    cond: (st) => h('div', { class: 'item cond' }, h('code', {}, formulaWords(inWords(st.if), hue)), gaveChip(st, ran.get(st) ? 'yes' : 'no')),
-    act: (st) => ('note' in st ? h('div', { class: 'es-comment' }, st.note) : h('div', { class: 'item act' }, h('b', {}, 'return' in st ? 'Return ' : `${st.set} = `), h('code', {}, formulaWords(inWords(st.return ?? st.to), hue)), gaveChip(st))),
+    cond: (st) => h('div', { class: 'item cond trig cells' }, h('div', { class: 'it-on' }, sheetIcon('variables'), 'Values'), h('div', { class: 'it-do' }, h('code', {}, formulaWords(inWords(st.if), hue)), gaveChip(st, ran.get(st) ? 'yes' : 'no'))),
+    act: (st) => ('note' in st ? h('div', { class: 'es-comment' }, st.note) : h('div', { class: 'item act cells' }, h('div', { class: 'it-on' }, sheetIcon('return' in st ? 'function' : 'variables'), 'return' in st ? 'Return' : st.set), h('div', { class: 'it-do' }, 'return' in st ? null : 'Set to ', h('code', {}, formulaWords(inWords(st.return ?? st.to), hue)), gaveChip(st)))),
   };
   const body = h('div', { class: 'how', 'data-ab': 'how' },
     h('p', { class: 'how-answer' }, who ? h('span', { class: 'muted' }, `${who}: `) : null, h('strong', { 'data-ab': 'how-answer' }, problem ? 'no answer' : shown(value))),
@@ -156,7 +159,7 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
     look.replaceChildren(...(table.value.length ? [h('span', { class: 'muted' }, 'Answers: '), ...table.value.slice(0, 4).map((r, i) => h('span', { class: 'chip' }, first ? `${fmt(r[first.name] ?? '') || `row ${i}`}: ` : '', h('strong', {}, shown(answers.valueOf(item, i)))))] : [h('span', { class: 'muted' }, 'Add a row to see an answer.')]));
   }
   const formula = (value, label, ab, set, wide) => {
-    const el = h(wide ? 'textarea' : 'input', { class: 'ctl expr', spellcheck: 'false', autocomplete: 'off', 'aria-label': label, 'data-ab': ab, ...(wide ? { rows: '2' } : { type: 'text' }), value,
+    const el = h('textarea', { class: 'ctl expr', spellcheck: 'false', autocomplete: 'off', 'aria-label': label, 'data-ab': ab, rows: wide ? '2' : '1', value,
       oninput: () => { set(el.value.replace(/\n/g, ' ')); drawNames(); check(); }, onfocus: () => { last = el; } });
     return el;
   };
@@ -180,25 +183,25 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
     const add = (list, step, place, at) => { const i = place && 'return' in list[place - 1] ? place - 1 : place; list.splice(i, 0, step); redraw(`${at}-${i}`); };
     const parts = {
       ran: () => true, gave: () => true, state: () => '',
-      cond(s, list, i, at) { const el = h('div', { class: 'item cond step-line' }, formula(s.if, 'What to check', at, (v) => { s.if = v; }), tools(list, i, at)); marks.set(s, el); return el; },
+      cond(s, list, i, at) { const el = h('div', { class: 'item cond trig cells step-line' }, h('div', { class: 'it-on' }, sheetIcon('variables'), 'Values'), h('div', { class: 'it-do' }, formula(s.if, 'What to check', at, (v) => { s.if = v; })), tools(list, i, at)); marks.set(s, el); return el; },
       otherwise: (s) => h('span', { class: 'step-tools' }, tool('Take the Else out', '\u00d7', () => { delete s.else; redraw(); }, null, true)),
       act(s, list, i, at) {
-        const el = h('div', { class: ('note' in s ? 'es-comment' : 'item act') + ' step-line' });
+        const el = h('div', { class: ('note' in s ? 'es-comment' : 'item act cells') + ' step-line' });
         if ('note' in s) el.append(h('input', { class: 'ctl', value: s.note, 'aria-label': 'Note', 'data-ab': at, oninput: (e) => { s.note = e.target.value; } }));
-        else if ('return' in s) el.append(h('b', {}, 'Return'), formula(s.return, 'The answer', at, (v) => { s.return = v; }));
-        else el.append(h('input', { class: 'ctl step-name', value: s.set, spellcheck: 'false', autocomplete: 'off', placeholder: 'name', 'aria-label': 'Name for this value', 'data-ab': at, oninput: (e) => { s.set = e.target.value.trim(); drawNames(); check(); } }), h('span', {}, '='), formula(s.to, 'Its value', at + '-value', (v) => { s.to = v; }));
+        else if ('return' in s) el.append(h('div', { class: 'it-on' }, sheetIcon('function'), 'Return'), h('div', { class: 'it-do' }, formula(s.return, 'The answer', at, (v) => { s.return = v; })));
+        else el.append(h('div', { class: 'it-on' }, sheetIcon('variables'), h('input', { class: 'ctl step-name', value: s.set, spellcheck: 'false', autocomplete: 'off', placeholder: 'name', 'aria-label': 'Name for this value', 'data-ab': at, oninput: (e) => { s.set = e.target.value.trim(); drawNames(); check(); } })), h('div', { class: 'it-do' }, h('span', {}, 'Set to'), formula(s.to, 'Its value', at + '-value', (v) => { s.to = v; })));
         el.append(tools(list, i, at)); marks.set(s, el); return el;
       },
       foot: (list, place, at, noElse) => h('div', { class: 'step-add' },
-        h('button', { class: 'btn small', type: 'button', 'data-ab': at + '-add-value', onclick: () => add(list, { set: '', to: '' }, place, at) }, '+ Name a value'),
-        list.some((s) => 'return' in s) ? null : h('button', { class: 'btn small', type: 'button', 'data-ab': at + '-add-return', onclick: () => { list.push({ return: '' }); redraw(`${at}-${list.length - 1}`); } }, '+ Return'),
-        list === all ? null : h('button', { class: 'btn small', type: 'button', 'data-ab': at + '-add-if', onclick: () => add(list, { if: '', then: [] }, list.length, at) }, '+ If inside'),
-        noElse ? h('button', { class: 'btn small', type: 'button', 'data-ab': at + '-add-else', onclick: () => { noElse.else = []; redraw(); } }, '+ Else') : null),
+        h('button', { class: 'mini', type: 'button', 'data-ab': at + '-add-value', onclick: () => add(list, { set: '', to: '' }, place, at) }, '+ Name a value'),
+        list.some((s) => 'return' in s) ? null : h('button', { class: 'mini', type: 'button', 'data-ab': at + '-add-return', onclick: () => { list.push({ return: '' }); redraw(`${at}-${list.length - 1}`); } }, '+ Return'),
+        list === all ? null : h('button', { class: 'mini', type: 'button', 'data-ab': at + '-add-if', onclick: () => add(list, { if: '', then: [] }, list.length, at) }, '+ If inside'),
+        noElse ? h('button', { class: 'mini', type: 'button', 'data-ab': at + '-add-else', onclick: () => { noElse.else = []; redraw(); } }, '+ Else') : null),
     };
     return h('div', {}, h('div', { class: 'es steps-sheet' }, stepRows(all, parts, path)), h('div', { class: 'step-add' },
-      all.length ? null : h('button', { class: 'btn small', type: 'button', 'data-ab': path + '-add-value', onclick: () => add(all, { set: '', to: '' }, 0, path) }, '+ Name a value'),
-      h('button', { class: 'btn small', type: 'button', 'data-ab': path + '-add-if', onclick: () => add(all, { if: '', then: [] }, all.length, path) }, '+ If'),
-      all.length ? null : h('button', { class: 'btn small', type: 'button', 'data-ab': path + '-add-return', onclick: () => { all.push({ return: '' }); redraw(path + '-0'); } }, '+ Return')));
+      all.length ? null : h('button', { class: 'mini', type: 'button', 'data-ab': path + '-add-value', onclick: () => add(all, { set: '', to: '' }, 0, path) }, '+ Name a value'),
+      h('button', { class: 'mini', type: 'button', 'data-ab': path + '-add-if', onclick: () => add(all, { if: '', then: [] }, all.length, path) }, '+ If'),
+      all.length ? null : h('button', { class: 'mini', type: 'button', 'data-ab': path + '-add-return', onclick: () => { all.push({ return: '' }); redraw(path + '-0'); } }, '+ Return')));
   }
   // what a formula can use: a tap puts it where the cursor is
   function drawNames() {
