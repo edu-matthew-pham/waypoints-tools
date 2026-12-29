@@ -4,7 +4,7 @@
 
 **His idea:** the AI "jumps straight to a product". Like normal design, it should show mock-ups first, so people can see what's being made and change it before the app is written.
 
-- Mock-up: `design-first-mockup/index.html` (made by `node build.mjs` from `page.html`)
+- Mock-up: https://claude.ai/artifact/68XNiAAp2uTgNcGNvHgpS4 (private to Matthew), or `design-first-mockup/index.html` (made by `node build.mjs` from `page.html`)
 - Everything below is a suggestion until he agrees.
 
 ## How it goes
