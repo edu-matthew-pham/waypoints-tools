@@ -412,6 +412,7 @@ select.ctl { padding-right: 6px; }
 .w-input .inp > :is(input, textarea) { border: 1px solid #d3d9e6; background: #fff; box-shadow: inset 0 1px 2px rgba(20, 30, 60, .06); border-radius: 10px; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
 .w-input .inp > :is(input, textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .w-button > button { box-shadow: 0 1px 2px rgba(20, 30, 60, .18); transition: filter .12s, transform .06s; }
+.w-button.flips > button { transition: transform .06s; } /* a card that turns while its filter is still fading crashes the page in Safari's engine */
 .w-button > button:hover { filter: brightness(1.06); }
 .w-button > button:active { transform: translateY(1px); filter: brightness(.92); }
 .w-text > .t { padding: 0 2px; line-height: 1.25; }

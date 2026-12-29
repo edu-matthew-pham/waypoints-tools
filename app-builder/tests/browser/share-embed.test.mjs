@@ -6,7 +6,7 @@ import { practiceTracker } from '../../src/samples.js';
 
 after(close);
 const ab = (name) => `[data-ab="${name}"]`;
-const host = 'https://host.test/';
+const host = process.env.BROWSER === 'webkit' ? 'http://host.test/' : 'https://host.test/' /* WebKit won't show the test's plain http app in a secure page */;
 const project = () => ({ ...practiceTracker(), device: 'wide' });
 
 test('Share offers editable dimensions and both kinds of embed copy at Level 4 and on locked student links', async () => {

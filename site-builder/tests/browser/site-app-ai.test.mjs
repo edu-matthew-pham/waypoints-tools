@@ -192,7 +192,7 @@ test('full trip: auto-tick on # App paste, try app live in window, Make the site
     await tryFrame.locator('[data-ab="widget:BorrowBtn"]').waitFor({ state: 'visible' });
     assert.equal(await tryFrame.locator('[data-ab="widget:CountText"]').textContent(), 'Borrowed: 0');
     await tryFrame.locator('[data-ab="widget:BorrowBtn"]').click();
-    assert.equal(await tryFrame.locator('[data-ab="widget:CountText"]').textContent(), 'Borrowed: 1');
+    await tryFrame.locator('[data-ab="widget:CountText"]').getByText('Borrowed: 1', { exact: true }).waitFor();
 
     // Make the site
     await p.click('[data-do=ai-make]');
@@ -427,9 +427,9 @@ test('CSS checkbox, safe review, unsafe paste and exact combined reply', async (
     await tryFrame.locator('[data-ab="widget:AddBtn"]').waitFor({state:'visible'});
     await tryFrame.locator('[data-ab="widget:ResetBtn"]').click();
     await tryFrame.locator('[data-ab="widget:AddBtn"]').click();
-    assert.equal(await tryFrame.locator('[data-ab="widget:CountLabel"]').textContent(),'Books read: 1');
+    await tryFrame.locator('[data-ab="widget:CountLabel"]').getByText('Books read: 1', { exact: true }).waitFor();
     await tryFrame.locator('[data-ab="widget:ResetBtn"]').click();
-    assert.equal(await tryFrame.locator('[data-ab="widget:CountLabel"]').textContent(),'Books read: 0');
+    await tryFrame.locator('[data-ab="widget:CountLabel"]').getByText('Books read: 0', { exact: true }).waitFor();
     assert.deepEqual(outside,[]);
     assert.deepEqual(p.errors,[]);
   } finally { await p.context().close(); }
