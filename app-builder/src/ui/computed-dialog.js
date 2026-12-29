@@ -5,6 +5,7 @@ import { sheetIcon } from './target-icon.js';
 import { problemsIn, startAnswers } from '../core/computed.js';
 import { computedIn, formulasOf, hardToRead, inSteps, settleComputed, splitIntoSteps, stepNames, usesOf } from '../../../event-core/computed.js';
 import { fmt, highlight, isRecord } from '../../../event-core/expr.js';
+import { CHECKS, checkWords, needsValue, readChecks, writeChecks } from '../core/step-condition.js';
 import { functionsOf, givesValue } from '../core/functions.js';
 
 const shown = (v) => (v === null || v === undefined || v === '' ? 'blank' : Array.isArray(v) ? (v.some(isRecord) ? `${v.length} row${v.length === 1 ? '' : 's'}` : fmt(v) || 'none') : isRecord(v) ? 'a row' : v === true ? 'yes' : v === false ? 'no' : fmt(v));
@@ -88,7 +89,12 @@ export function openHow({ project, item, row = null, answers, onEdit }) {
   const parts = {
     ran: (st) => ran.has(st), gave: (st) => !!ran.get(st), foot: () => null, otherwise: () => null,
     state: (did, reached) => (did && reached ? 'ran' : 'skipped'),
-    cond: (st) => h('div', { class: 'item cond trig cells' }, h('div', { class: 'it-on' }, sheetIcon('variables'), 'Values'), h('div', { class: 'it-do' }, h('code', {}, formulaWords(inWords(st.if), hue)), gaveChip(st, ran.get(st) ? 'yes' : 'no'))),
+    cond(st) {
+      const read = readChecks(st.if), chip = gaveChip(st, ran.get(st) ? 'yes' : 'no');
+      const block = (on, ...does) => h('div', { class: 'item cond trig cells' }, h('div', { class: 'it-on' }, sheetIcon('variables'), on), h('div', { class: 'it-do' }, does));
+      if (!read) return block('Values', h('code', {}, formulaWords(inWords(st.if), hue)), chip);
+      return read.checks.flatMap((c, i) => [i ? h('span', { class: 'step-join' }, read.join) : null, block(h('span', {}, formulaWords(c.left, hue)), checkWords(c.how), needsValue(c.how) ? [' ', h('code', {}, formulaWords(c.right, hue))] : null, i === read.checks.length - 1 ? chip : null)]);
+    },
     act: (st) => ('note' in st ? h('div', { class: 'es-comment' }, st.note) : h('div', { class: 'item act cells' }, h('div', { class: 'it-on' }, sheetIcon('return' in st ? 'function' : 'variables'), 'return' in st ? 'Return' : st.set), h('div', { class: 'it-do' }, 'return' in st ? null : 'Set to ', h('code', {}, formulaWords(inWords(st.return ?? st.to), hue)), gaveChip(st)))),
   };
   const body = h('div', { class: 'how', 'data-ab': 'how' },
@@ -149,7 +155,7 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
     const naming = isNew ? (holder.name === 'new value' ? 'Give it a name.' : nameProblem(holder.name)) : '';
     for (const [step, el] of marks) { const p = found.find((x) => x.step === step); el.classList.toggle('bad', !!p); el.title = p?.message ?? ''; }
     const untouched = isNew && holder.name === 'new value' && formulasOf(holder.computed).every((x) => !x.src);
-    problem.textContent = untouched ? '' : naming || found[0]?.message || '';
+    problem.textContent = untouched ? '' : naming || unfinished(found[0]?.step) || found[0]?.message || '';
     save.disabled = !!(naming || found.length);
     hint.hidden = way !== 'line' || !hardToRead(oneLine) || !!found.length;
     if (found.length) { look.replaceChildren(); return; }
@@ -165,7 +171,7 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
   };
 
   function drawWay() {
-    marks.clear();
+    marks.clear(); refills.clear();
     holder.computed = way === 'line' ? { f: oneLine } : { steps };
     for (const b of ways.children) b.setAttribute('aria-pressed', String(b.dataset.way === way));
     if (way === 'line') box.replaceChildren(h('label', { class: 'computed-line' }, h('span', {}, `${isNew ? 'It' : name} =`), formula(oneLine, 'Formula', 'computed-formula', (v) => { oneLine = v; holder.computed.f = v; drawStarts(); }, true)));
@@ -183,7 +189,7 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
     const add = (list, step, place, at) => { const i = place && 'return' in list[place - 1] ? place - 1 : place; list.splice(i, 0, step); redraw(`${at}-${i}`); };
     const parts = {
       ran: () => true, gave: () => true, state: () => '',
-      cond(s, list, i, at) { const el = h('div', { class: 'item cond trig cells step-line' }, h('div', { class: 'it-on' }, sheetIcon('variables'), 'Values'), h('div', { class: 'it-do' }, formula(s.if, 'What to check', at, (v) => { s.if = v; })), tools(list, i, at)); marks.set(s, el); return el; },
+      cond: (s, list, i, at) => drawCondition(s, at, () => tools(list, i, at), tool, redraw),
       otherwise: (s) => h('span', { class: 'step-tools' }, tool('Take the Else out', '\u00d7', () => { delete s.else; redraw(); }, null, true)),
       act(s, list, i, at) {
         const el = h('div', { class: ('note' in s ? 'es-comment' : 'item act cells') + ' step-line' });
@@ -203,8 +209,61 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
       h('button', { class: 'mini', type: 'button', 'data-ab': path + '-add-if', onclick: () => add(all, { if: '', then: [] }, all.length, path) }, '+ If'),
       all.length ? null : h('button', { class: 'mini', type: 'button', 'data-ab': path + '-add-return', onclick: () => { all.push({ return: '' }); redraw(path + '-0'); } }, '+ Return')));
   }
+  // ---------- an If, picked from lists as on the event sheet: what to check, how, and the value to type ----------
+  const drafts = new WeakMap(); // step -> its picks so far, { join, checks }, or 'own' while it's written as a formula
+  const refills = new Map(); // a list of names -> how to fill it again, as names in the steps change
+  function nameGroups() {
+    const cols = (table?.table.fields || []).map((f) => f.name).filter((n) => n !== name);
+    return [['Named in these steps', [...stepNames(holder.computed)].filter(Boolean)], ['Columns', cols],
+      ['Variables', copy.variables.filter((v) => v !== holder && !Array.isArray(v.value) && !cols.includes(v.name)).map((v) => v.name)]].filter(([, all]) => all.length);
+  }
+  function drawCondition(s, at, tools, tool, redraw) {
+    if (!drafts.has(s)) drafts.set(s, s.if.trim() ? readChecks(s.if) ?? 'own' : { join: 'and', checks: [{ left: '', how: 'empty', right: '' }] });
+    const d = drafts.get(s), wrap = h('div', { class: 'step-cond' });
+    marks.set(s, wrap);
+    if (d === 'own') {
+      const lists = h('button', { class: 'mini', type: 'button', 'data-ab': at + '-lists', onclick: () => { drafts.delete(s); redraw(at); } }, 'Pick from lists');
+      const can = () => { lists.hidden = !!s.if.trim() && !readChecks(s.if); };
+      wrap.append(h('div', { class: 'item cond trig cells step-line' }, h('div', { class: 'it-on' }, sheetIcon('variables'), 'Values'), h('div', { class: 'it-do' }, formula(s.if, 'What to check', at + '-own', (v) => { s.if = v; can(); })), tools()), lists);
+      can();
+      return wrap;
+    }
+    // with one condition its × takes the whole If out; with more, just that condition
+    const checkTools = (i, ab) => {
+      const all = i ? h('span', { class: 'step-tools' }) : tools();
+      if (d.checks.length > 1) { if (!i) all.lastChild.remove(); all.append(tool('Take this condition out', '\u00d7', () => { d.checks.splice(i, 1); write(); redraw(at); }, ab + '-remove', true)); }
+      return all;
+    };
+    const write = () => { s.if = d.checks.every((c) => c.left) ? writeChecks(d) : ''; check(); };
+    d.checks.forEach((c, i) => {
+      const ab = i ? `${at}-check-${i}` : at;
+      if (i) wrap.append(i > 1 ? h('span', { class: 'step-join' }, d.join) : h('select', { class: 'ctl step-join', 'aria-label': 'All of these, or any of them', 'data-ab': at + '-join', onchange: (e) => { d.join = e.target.value; write(); redraw(at + '-join'); } }, ['and', 'or'].map((w) => h('option', { value: w, selected: w === d.join }, w))));
+      const what = h('select', { class: 'ctl', 'aria-label': 'What to check', 'data-ab': ab, onchange: () => { if (what.value === ' own') { drafts.set(s, 'own'); redraw(at + '-own'); return; } c.left = what.value; write(); } });
+      const fill = () => {
+        const groups = nameGroups(), known = groups.some(([, all]) => all.includes(c.left));
+        what.replaceChildren(...[c.left ? null : h('option', { value: '' }, 'Pick what to check'), c.left && !known ? h('option', { value: c.left }, c.left) : null,
+          ...groups.map(([label, all]) => h('optgroup', { label }, all.map((n) => h('option', { value: n }, n)))), h('option', { value: ' own' }, 'Write my own\u2026')].filter(Boolean));
+        what.value = c.left;
+      };
+      fill(); refills.set(what, fill);
+      const how = h('select', { class: 'ctl', 'aria-label': 'How to check it', 'data-ab': ab + '-how', onchange: () => { c.how = how.value; write(); redraw(needsValue(c.how) ? ab + '-with' : ab + '-how'); } }, CHECKS.map(([id, words]) => h('option', { value: id, selected: id === c.how }, words)));
+      wrap.append(h('div', { class: 'item cond trig cells step-line' }, h('div', { class: 'it-on' }, sheetIcon('variables'), what),
+        h('div', { class: 'it-do' }, how, needsValue(c.how) ? formula(c.right, 'What to compare it with', ab + '-with', (v) => { c.right = v; s.if = d.checks.every((x) => x.left) ? writeChecks(d) : ''; }) : null),
+        checkTools(i, ab)));
+    });
+    wrap.append(h('button', { class: 'mini', type: 'button', 'data-ab': at + '-add-check', onclick: () => { d.checks.push({ left: '', how: 'empty', right: '' }); write(); redraw(`${at}-check-${d.checks.length - 1}`); } }, '+ Condition'));
+    return wrap;
+  }
+  // what's still to pick or type in an If, said before the formula's own problem
+  function unfinished(s) {
+    const d = s && 'if' in s ? drafts.get(s) : null;
+    if (!d || d === 'own') return '';
+    return d.checks.some((c) => !c.left) ? 'Pick what the If checks.' : d.checks.some((c) => needsValue(c.how) && !c.right.trim()) ? 'Type what the If compares with, such as 0 or "late".' : '';
+  }
+
   // what a formula can use: a tap puts it where the cursor is
   function drawNames() {
+    for (const [el, fill] of refills) if (el !== document.activeElement) fill();
     const put = (text) => { if (!last?.isConnected) last = box.querySelector('.expr'); if (!last) return; const a = last.selectionStart ?? last.value.length, b = last.selectionEnd ?? a; last.setRangeText(text, a, b, 'end'); last.dispatchEvent(new Event('input')); last.focus(); };
     const chip = (text, kind) => h('button', { class: 'chip name-' + kind, type: 'button', 'data-ab': 'use:' + text, onpointerdown: (e) => e.preventDefault(), onclick: () => put(text) }, text);
     const row = (label, list) => (list.length ? h('div', {}, h('span', { class: 'muted small' }, label + ' '), list) : null);

@@ -643,8 +643,8 @@ its text `event-core/computed-text.js`, screens `src/ui/computed-dialog.js`.
 
 - **Making one:** a column's menu › **Computed…**, or **+ Computed value** under Variables. It starts from common sums with blanks to
   pick, or an empty box. Tapping a name puts it in the formula, and the answers for the first rows show as you write.
-- **Steps** look like the event sheet: conditions on one side, what they do on the other. They have their own small editor, as they hold
-  only names, If, Else and Return, so there are no pickers, copying or dragging. A hard-to-read formula offers "Split it into steps?".
+- **Steps** look like the event sheet: conditions on one side, what they do on the other. An If is picked from lists: what to check, how, and the value to
+  type (or **Write my own**). They have their own small editor, as they hold only names, If, Else and Return, so there's no copying or dragging. A hard-to-read formula offers "Split it into steps?".
 - **Seeing how an answer got there:** tap it. Each step shows what it gave for that row, and the ones that didn't run are pale.
 - **Computed columns are green, with an fx mark,** and the formula is under the name once, since every row shares it. Answers can't be typed over;
   **Type it in instead** keeps the answers there now as ordinary cells.
@@ -1024,6 +1024,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.76.0 (30 Dec 2026):** in the steps of a computed value, an If is picked from lists, as on the event sheet.
+- **Pick what to check, then how** ("is empty", "is less than"), and type only the value it's compared with. **+ Condition** adds another, joined with and or or.
+- **Write my own** is there for what the lists can't say, such as a sum or brackets. Conditions already written open as picks when they can.
+- Files and event text are the same as before: an If is still kept as `returnedOn == ""` (`src/core/step-condition.js`).
 
 **2.75.0 (30 Dec 2026):** computed values. See Computed values.
 - **A table column or a variable can work itself out** from other values, on one line or in steps, and stays up to date without an event.

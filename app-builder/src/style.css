@@ -2249,3 +2249,11 @@ button.answer { cursor: pointer; color: #1d5236; font-weight: 600; text-align: l
 .steps-sheet .it-on { flex-wrap: nowrap !important; }
 .steps-sheet .step-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .how .gave { white-space: nowrap; display: inline-block; }
+.step-cond { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; }
+.step-cond select.ctl { min-width: 0; max-width: 100%; }
+.step-cond .it-on select { flex: 1 1 auto; width: 100%; font-weight: 700; }
+.step-cond .it-do select { flex: 0 1 auto; }
+.step-join { font-size: 13px; font-weight: 600; color: #667085; }
+select.step-join { padding: 2px 6px; }
+.step-cond.bad .item { border-left-color: #c9473d; }
+.how .step-cond, .steps-sheet .ev-conds { gap: 6px; }
