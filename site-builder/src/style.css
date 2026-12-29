@@ -354,6 +354,7 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .ai-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px -20px -20px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); } .ai-foot .gap { flex: 1; }
 .ai-bad, .ai-ok, .ai-app-err { margin: 10px 0 6px; color: #b42318; font-weight: 600; line-height: 1.45; } .ai-ok { color: #1d7a3a; }
 .ai-found ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; line-height: 1.45; } .ai-found li { padding: 6px 10px; border-left: 4px solid #d92d20; border-radius: 6px; background: #fef3f2; color: #1c2333; overflow-wrap: anywhere; } .ai-found li.note { border-color: #f79009; background: #fffaeb; }
+.ai-found li.mended { border-color: #2e7d6b; background: #f0f9f6; } .ai-found del { color: #5b6472; }
 .ai-found li button { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
 .ai-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 8px 0 12px; } .ai-pages figure { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; } .ai-pages figcaption { padding: 5px 9px; border-top: 1px solid var(--line); font-weight: 600; } .ai-pages .thumb-page iframe { height: 760px; } .ai-pages .thumb-page { height: 190px; aspect-ratio: auto; }
 .ai-check { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 10px; cursor: pointer; line-height: 1.4; } .ai-check input { width: auto; margin-top: 3px; flex: none; }

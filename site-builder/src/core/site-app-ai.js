@@ -295,9 +295,9 @@ export function combinedErrorsForAi(result, appAi, { teach = false, goal = '', d
         }).trimEnd()}`;
       }
     } else if (result.app.errors.length) {
-      appMsg = appAi.formatErrorsForAi(result.app.errors, result.app.notes).trimEnd();
+      appMsg = appAi.formatErrorsForAi(result.app.errors, result.app.notes, result.app.mended).trimEnd();
     } else {
-      appMsg = appAi.formatProblemsForAi(result.app.problems).trimEnd();
+      appMsg = appAi.formatProblemsForAi(result.app.problems, result.app.mended).trimEnd();
     }
   }
 

@@ -379,6 +379,7 @@ function sayInstead(text, names, depth = 1) {
     if (SHOWN[set[2]] !== 'shows') return `${set[1]}'s ${SHOWN[set[2]]} can't change while the app runs. Set it where ${set[1]} is made.`;
     return `What ${set[1]} shows can't change while the app runs. To show only some rows of a table, use Filter ${set[1]} by "column" == value. Or let it show one list, and change what's in that list.`;
   }
+  if (object?.kind === 'toggle' && set[2] === 'on') return `${set[1]}.on is set to true or false, not worked out. Write ${'#'.repeat(depth + 2)} ${text.slice(set[0].length).trim()} == true with - ${set[1]}.on = true under it, then ${'#'.repeat(depth + 2)} Else with - ${set[1]}.on = false.`;
   const filter = text.match(/^Filter\s+\w+\s*(?::|\sby\s)\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
   if (filter && Object.values(names.scope.tableFields).some((fields) => fields.includes(filter[1]))) return `Put the column's name in quotes: "${filter[1]}"`;
   const removes = text.match(/^Remove\s+(?:all\s+)?(?:the\s+)?(?:rows\s+)?from\s+([A-Za-z_]\w*)\s+where\s+(.+)$/i);

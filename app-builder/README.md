@@ -508,6 +508,18 @@ are read for one transition period with an amber note and a one-click fix.
   back as star (the printer needs a way to say "no picture"); Daily chores (photos) from step 3 on uses `Dark` without
   the variable (a slip in the lesson projects).
 
+### Small slips put right (2.72.0, 29 Dec 2026)
+
+Matthew: "rather than making AI flawless, small auto repairs". `core/mend.js` sits in front of `readEventText`, which stays strict, in the two windows
+where an AI's app is pasted (here and in Site Builder). The Text view, the agent API and `checker.mjs` are strict, as whoever uses those can fix the line.
+- **What's put right:** a heading written as an action (`- If n > 3`, `- For each row in jobs`), headings with a `#` too many, an Else one level too deep, missing or single quote
+  marks, a function's values given by name, wrong capitals, `*` for `-`, `&&`, `===`, `n++`, `+` used to join words, `JobTable clicked` for `JobTable.item clicked`, and a note written as a heading.
+- **Only when it can mean one thing.** Every change is tried by reading the app again. It stays only if that fault goes and no new one comes. An app that reads and works is never changed.
+- **A guess is offered, not made:** another spelling (`Show Mgs`), or an If with several actions after it, as nothing says how many are inside. The error has a **Change it to** button.
+- **Every change is shown,** with the line before and after. The box is changed too, so what's there is what gets made. **Put them back** undoes them all. Copy errors for AI tells the AI which lines to keep.
+- **Silent faults** (`core/look-over.js`): a list, table or column that isn't there, a row's event that runs before the row is chosen, a Dialog event nothing asks for, a Prompt nothing answers. Functions nothing uses get a mention.
+- **On the saved AI replies** (no AI was run): four more work first time, and none that worked has changed. `tests/mend.test.js`.
+
 ### Formulas: the code-shaped forms (event text step 1, 13 Dec 2026)
 
 Formulas also accept the forms event text will use, so a line reads the way it writes. Nothing old stops working
@@ -996,6 +1008,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.72.0 (29 Dec 2026):** small slips in a pasted app are put right, and more silent faults are pointed out. See Small slips put right.
 
 **2.71.0 (29 Dec 2026):** two things that stopped an AI's apps working the first time (`tests/evals/plans/RESULTS.md`).
 - **Cards keep their title and details** when event text puts something on them as well. Before, only what was put on them showed, so a list of hires didn't say which tool. `titleField` and `bodyField` become words at the top of the card, to move or change like any others, unless something on the card already uses that column. Apps already saved look the same.

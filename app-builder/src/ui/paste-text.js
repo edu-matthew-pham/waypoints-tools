@@ -2,11 +2,13 @@
 // paste an app written as event text (from the Text view, a lesson or an AI chat), press Read it, and if every line
 // reads, Make the app. A line that can't be read stops it. Lines written an old way still read, with a note and Fix
 // these. The app you had goes into Recent, as with New.
+// Small slips that can only mean one thing are put right in the box, and shown (core/mend.js); Put them back undoes it.
 // An app that reads is then tried (2.9.0, core/try-app.js): it only says Ready if nothing broke. It can still be made.
 // Built with text nodes only (the pasted text is shown back).
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { readEventText, applyFixes } from '../core/event-text-read.js';
+import { readAndMend, saysMended } from '../core/mend.js';
 import { extractEmbedBlocks, hasNoApp, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
 import { problemsIn, saysTried, tryApp } from '../core/try-app.js';
 import { keepReadyMade } from '../core/ready-made.js';
@@ -40,6 +42,8 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
   let plan = null, gaps = [], lost = []; // the plan pasted and what's worth sorting out in it, or what an app has left out of its plan
   let read = null, problems = [];
   let extractedEmbeds = [];
+  let mended = [], before = ''; // the slips put right, and what the box said before
+  let asWritten = false; // Put them back was pressed: read it exactly as it is
   let keep = false; // use the open app's records
   let parsedText = '';
   const box = h('textarea', { class: 'paste-text', 'data-ab': 'paste-text', rows: 13, spellcheck: 'false', 'aria-label': 'Event text',
@@ -60,8 +64,17 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     makeBtn.classList.toggle('primary', !wrong); copyErrBtn.classList.toggle('primary', !!wrong);
   };
 
+  // what was put right: what it said, and what it says now. In the box too, so what's there is what gets made
+  const mendedView = () => h('div', { 'data-ab': 'paste-mended' },
+    h('p', { class: 'muted' }, saysMended(mended), ' ', before ? h('button', { class: 'paste-back', type: 'button', 'data-ab': 'paste-put-back', onclick: () => { box.value = before; mended = []; before = ''; asWritten = true; show(); } }, `Put ${mended.length === 1 ? 'it' : 'them'} back`) : ''),
+    h('ul', { class: 'paste-list' }, ...mended.map((m) => h('li', { class: 'mended' }, h('span', { class: 'paste-where' }, `Line ${m.line}`), ' ', h('del', {}, h('code', {}, m.was.trim())), h('br'),
+      m.now.trim() ? h('span', { class: 'paste-fix' }, '→ ', h('code', {}, m.now.trim()), h('br')) : '', `${m.message}.`))));
+  // a likely change to a line that can't be read: only made if it's pressed
+  const maybeView = (e) => (e.maybe && box.value.includes(parsedText) ? h('span', { class: 'paste-maybe' }, h('br'), `${e.maybe.message}${/[.?]$/.test(e.maybe.message) ? '' : '.'} `,
+    h('button', { class: 'btn', type: 'button', 'data-ab': 'paste-maybe', onclick: () => { before ||= box.value; box.value = box.value.replace(parsedText, () => e.maybe.text); show(); } }, 'Change it to ', h('code', {}, e.maybe.now.trim()))) : '');
+
   const show = () => {
-    const raw = box.value;
+    let raw = box.value;
     if (!raw.trim()) { out.replaceChildren(h('p', { class: 'muted' }, 'Paste some event text first.')); return; }
     plan = null; gaps = []; lost = [];
     const planned = planIn(raw);
@@ -69,7 +82,11 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     const { text, embeds } = extractEmbedBlocks(raw);
     extractedEmbeds = embeds;
     parsedText = text;
-    read = readEventText(text); problems = [];
+    read = asWritten ? readEventText(text) : readAndMend(text); problems = [];
+    if (read.mended?.length) {
+      mended = [...mended.filter((m) => !read.mended.some((x) => x.line === m.line)), ...read.mended].sort((a, b) => a.line - b.line);
+      if (raw.includes(text)) { before ||= raw; box.value = raw = raw.replace(text, () => read.text); parsedText = read.text; }
+    }
     const { project, errors, notes, uploads } = read;
     const parts = [];
     const noApp = errors.length > 0 && hasNoApp(text);
@@ -78,7 +95,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     } else if (errors.length) {
       parts.push(h('p', { class: 'paste-bad' }, `${count(errors.length, 'line')} can’t be read yet. Fix ${errors.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
         errors.some((e) => /^There's no (function|screen) called/.test(e.message)) ? h('p', { 'data-ab': 'paste-cut' }, 'Part of the app is missing. If the reply stopped early, or was copied before it finished, copy it again first.') : '',
-        h('ul', { class: 'paste-list' }, ...errors.map((e) => line('bad', e))));
+        h('ul', { class: 'paste-list' }, ...errors.map((e) => line('bad', e, maybeView(e)))));
     } else {
       const objects = project.screens.reduce((n, s) => n + s.objects.length, 0);
       const evs = project.screens.reduce((n, s) => n + events(s.events), events(project.allScreens.events)) + project.functions.reduce((n, f) => n + events(f.events), 0);
@@ -116,6 +133,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
         h('span', {}, `Keep the records you’ve added to “${current.name}” (${listed(kept)}). Untick this if it’s a different app.`)));
       if (uses.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-extensions' }, `It uses ${listed(uses)}, so ${uses.length === 1 ? 'that extension is' : 'those extensions are'} turned on.`));
     }
+    if (mended.length && !noApp) parts.push(mendedView());
     if (notes.length && !noApp) {
       parts.push(h('p', { class: 'muted' }, `${count(notes.length, 'line')} ${notes.length === 1 ? 'is' : 'are'} written an older way. ${notes.length === 1 ? 'It still works' : 'They still work'}; Fix these writes ${notes.length === 1 ? 'it' : 'them'} the new way.`),
         h('ul', { class: 'paste-list' }, ...notes.map((n) => line('note', n, n.fix != null ? h('span', { class: 'paste-fix' }, h('br'), '→ ', h('code', {}, n.fix.trim())) : ''))));
@@ -152,10 +170,10 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
   });
   copyErrBtn.addEventListener('click', async () => {
     if (!read?.errors?.length && !problems.length && !gaps.length && !lost.length) return;
-    const ok = await copyText(gaps.length ? gapsForAi(gaps) : problems.length ? [formatProblemsForAi(problems), ...(lost.length ? [missingForAi(lost)] : [])].join('\n\n') : lost.length ? missingForAi(lost) : formatErrorsForAi(read.errors, read.notes));
+    const ok = await copyText(gaps.length ? gapsForAi(gaps) : problems.length ? [formatProblemsForAi(problems, mended), ...(lost.length ? [missingForAi(lost)] : [])].join('\n\n') : lost.length ? missingForAi(lost) : formatErrorsForAi(read.errors, read.notes, mended));
     copyErrBtn.textContent = !ok ? 'Couldn’t copy' : gaps.length || (lost.length && !problems.length) ? 'Copied' : 'Copied errors';
   });
-  box.addEventListener('input', () => { read = null; problems = []; plan = null; gaps = []; lost = []; extractedEmbeds = []; makeBtn.disabled = true; offer(); fixBtn.hidden = true; copyErrBtn.hidden = true; });
+  box.addEventListener('input', () => { read = null; problems = []; plan = null; gaps = []; lost = []; extractedEmbeds = []; mended = []; before = ''; asWritten = false; makeBtn.disabled = true; offer(); fixBtn.hidden = true; copyErrBtn.hidden = true; });
   makeBtn.addEventListener('click', () => {
     if (!read || read.errors.length) return;
     attachEmbedPages(read.project, extractedEmbeds);

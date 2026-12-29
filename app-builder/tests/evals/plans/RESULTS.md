@@ -76,3 +76,13 @@ What this doesn't show:
 The replies are in `replies/haiku-2.70.0` and `replies/sonnet-2.70.0`: `.app.md` for App Builder and `.html.md` for the web page. One stray last line (`REPLY-GOES-HERE`, from how the replies were saved) was taken off Haiku's café page.
 
 **Both fixed in App Builder 2.71.0.** The same six saved replies, with no AI run again and not a word changed, now pass every step: 6 of 6. That shows these two causes are gone, not what an AI would score on new ideas.
+
+## With small slips put right (App Builder 2.72.0, 29 Dec 2026)
+
+App Builder now puts right a slip that can only mean one thing (`../../../README.md` › Small slips put right). No AI was run: these are the saved replies, read again.
+
+- **The six apps from 2.67.0:** all six open, where two didn't before (Sonnet's café, with its stray Else, and its bakery, with single quotes). Haiku's café now opens an item when its row is tapped.
+- **The six from 2.70.0:** nothing to put right, and nothing changed.
+- **Still the AI's to fix:** functions it never wrote, `sends` and `listens` the wrong way round, and several actions after an If with nothing to say which are inside it. That last one is offered as a change.
+
+`run.mjs` now reads an app the way the window does, so later scores aren't quite alike with earlier ones. `gradeReply(reply, { strict: true })` reads it as it was written.

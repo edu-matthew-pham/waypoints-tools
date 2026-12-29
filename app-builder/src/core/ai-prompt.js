@@ -460,7 +460,7 @@ export function extractEmbedBlocks(raw) {
 export const hasNoApp = (text) => !/^\s*#{1,3}\s*(app|(all )?screens?|function|code)\b/im.test(String(text ?? ''));
 
 // Formats readEventText() errors into a concise correction prompt to paste back to an AI chat.
-export function formatErrorsForAi(errors = [], notes = []) {
+export function formatErrorsForAi(errors = [], notes = [], mended = []) {
   const lines = [
     'App Builder could not read these lines in the Event Text. Please fix them and return the full corrected Event Text:',
     '',
@@ -475,19 +475,24 @@ export function formatErrorsForAi(errors = [], notes = []) {
       lines.push(`- Line ${n.line}: \`${String(n.text || '').trim()}\` → \`${String(n.fix).trim()}\``);
     }
   }
-  return lines.join('\n');
+  return [...lines, ...mendedForAi(mended)].join('\n');
 }
+
+// What App Builder put right by itself (core/mend.js), so a new reply doesn't bring the slips back
+const mendedForAi = (mended) => (mended.length ? ['', 'I have already put these lines right. Keep them this way:',
+  ...mended.map((m) => `- \`${String(m.was).trim()}\` → ${String(m.now).trim() ? `\`${String(m.now).trim()}\`` : 'taken out'}${m.more ? ', and the lines that go with it' : ''} (${m.message})`)] : []);
 
 const short = (text) => { const t = String(text || '').trim(); return t.length > 80 ? t.slice(0, 77) + '…' : t; };
 
 // The same, for what broke when the app was tried (core/try-app.js); each has the line of the event that was running
-export function formatProblemsForAi(problems = []) {
+export function formatProblemsForAi(problems = [], mended = []) {
   return [
     'App Builder could read this app, but something broke when it was used. Please fix it and return the full corrected Event Text:',
     '',
     ...problems.map((p) => `- ${p.line ? `Line ${p.line}: \`${short(p.text)}\` — ` : ''}${p.did ? `${p.line ? 'when' : 'When'} ${p.did}: ` : ''}${p.message}`),
     '',
     'Check the rest of the app for the same mistakes.',
+    ...mendedForAi(mended),
   ].join('\n');
 }
 

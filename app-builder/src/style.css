@@ -332,6 +332,10 @@ div.es-comment { display: flex; flex-wrap: wrap; align-items: center; justify-co
 .paste-list li { padding: 6px 8px; border-radius: 6px; border-left: 4px solid; font-size: 13px; }
 .paste-list li.bad { border-color: #d92d20; background: #fef3f2; }
 .paste-list li.note { border-color: #f79009; background: #fffaeb; }
+.paste-list li.mended { border-color: #2e7d6b; background: #f0f9f6; }
+.paste-back { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.paste-list del { color: #5b6472; }
+.paste-maybe .btn { margin-top: 4px; max-width: 100%; white-space: normal; text-align: left; height: auto; }
 .paste-list code { font-size: 12px; overflow-wrap: anywhere; }
 .paste-where { font-weight: 600; }
 /* event text: indented and coloured for display; the text itself is plain Markdown (Copy copies that) */
