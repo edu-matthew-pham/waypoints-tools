@@ -9,8 +9,8 @@ On the live site, a made-up sheet was set up in App Builder and its rows loaded 
 **Since 2.66.0 (29 Dec 2026)** the extension is called **Google Sheets**, an AI can use it in a new app, and `Open sheet for songs` opens the sheet. Matthew asked for it to be
 something people want to use, like his band's shared song list. This changes the first choice below, about a new app's prompt.
 
-**Next:** Matthew tries it. Still to test: a school network, Safari and iPads. Shared rows for made-up prototypes are in `shared-prototype-plan.md`. Stage 3,
-Supabase for real data, is being planned separately. Neither is approved to build into App Builder.
+**Next:** Matthew tries it. Still to test: a school network, Safari and iPads. Shared rows for made-up prototypes are in `shared-prototype-plan.md`. They're on hold. Stage 3,
+Supabase for real data, is built (2.39.0, off by default): `supabase-plan.md`.
 
 **What works**
 - The extension **Online data**, and **Rows come from** on each table. Setup is one step for Undo, and adds the form's button if there is one.

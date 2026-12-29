@@ -275,7 +275,7 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/ui/screen-items.js  what the stage draws for one screen (shared by Design and Map)
     src/app.js              shell: top bar, tabs, save/open, wiring
     src/samples.js          tutorial apps (Practice tracker, Daily chores, ...)
-    src/templates.js        Templates gallery modal (22 showcase templates in src/templates/ + tutorial apps)
+    src/templates.js        Templates gallery modal (templates in src/templates/, and the tutorial apps)
     tests/                  interpreter and features tests
 
 `core/` has no DOM, so it runs in Node: tests today, checking student projects tomorrow. The layers
@@ -610,18 +610,9 @@ The editor menu, controls, validation and the interpreter pick it up with no UI 
 - **Lesson allow-lists**: `project.features.allow = { cond: [...], act: [...] }`, or link students in with `?level=1&allow=onClicked,addTo,setText&lock=1`. `lock=1` hides the level switch.
 - New catalog entries must be placed in a level in `features.js` (a test fails if one is forgotten).
 
-## Not done yet (ideas, in rough priority)
+## Not done yet
 
-**Out of date (22 Dec 2026):** most of this list has been built. `HANDOFF.md` › Outstanding has what's left.
-
-- Image object + small asset panel (upload, built-in icons)
-- Layout: stacks / flex, containers, Tabs component (keeps state; screens reset), scrolling, repeater bound to a list, gallery
-- Sandboxed Custom HTML/CSS/JS widget (iframe + postMessage); later a Run script action and a read-only Show as JavaScript view
-- Screen stack with Back, a progress bar widget
-- Rename objects (and update references); expression autocomplete; condition invert
-- `eventsheet` task modes for lesson pages: trace a tick, Parsons ordering, find the bug
-- Headless project checks ("click 3 times; count should be 3") for the Waypoints pages
-- Touch/tablet testing, accessibility pass
+`NOW.md` has what's untested and next, and `ROADMAP.md` has the plans. The list that was here is nearly all built.
 
 ## Licence
 

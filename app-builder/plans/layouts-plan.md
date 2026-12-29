@@ -1,7 +1,8 @@
 # More than one layout in an app: plan (26 Dec 2026)
 
 ## Where it's up to
-**Plan only. No build is approved.** Matthew asked for a plan for a phone layout, as support for multiple layouts, and as an advanced option. Everything else here is suggested.
+**Plan only. No build is approved.** Since 2.63.0 (29 Dec 2026) an app can tick **Rearrange on phones**, which puts its things one under another by itself. That covers the simple case; a phone layout the maker arranges is still only this plan.
+ Matthew asked for a plan for a phone layout, as support for multiple layouts, and as an advanced option. Everything else here is suggested.
 **Next, if he agrees:** a mock-up of Design with the layout switch.
 
 ## In short

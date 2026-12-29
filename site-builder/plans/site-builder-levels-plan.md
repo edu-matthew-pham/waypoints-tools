@@ -4,7 +4,7 @@
 
 ## Where it's up to (23 Dec 2026)
 - **Done:** Built, tested, and merged as **0.32.0** (`src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js`, `src/ui/preview.js`, `src/ui/props.js`, `[data-slot=ai]`, `tests/levels.test.js`, `tests/browser/levels.test.mjs`).
-- **Next:** Add one `level:` line to each of the four lessons in `waypoints-tutorials` once the lesson changes settle.
+- **Finished in the lessons too:** every one has its `level:` line.
 - **Moved in 0.34.0:** the switch is in the top bar, as **Parts** (`site-builder-top-bar-plan.md`). Matthew missed it beside Add.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.

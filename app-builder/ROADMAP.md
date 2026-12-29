@@ -6,7 +6,7 @@ Years 7–8 are the main audience, not the ceiling: advanced options can be adde
 so the tool can grow with older students and bigger projects (25 Nov 2026).
 
 ## Behaviours (started 2.20.0, 27 Dec 2026)
-**Where it's up to:** Draggable (2.20.0), and Counts down, One chosen, Moves with keys and Stays inside (2.21.0) Snaps to grid (2.22.0) and Flips (2.33.0) are built: see `README.md` › Behaviours. Nothing else is agreed.
+**Where it's up to:** Draggable (2.20.0), and Counts down, One chosen, Moves with keys and Stays inside (2.21.0) Snaps to grid (2.22.0), Flips (2.33.0), Must be filled in and Checks form (2.40.0) and Can be reordered (2.45.0) are built: see `README.md` › Behaviours. Nothing else is agreed.
 
 - **Agreed:** they're called behaviours. When one adds something new an object can do, it gets basic blocks too. In anything students read, clear comes before short: a shortcut comes after the thing it's short for, and can be opened up.
 - **Later, no date:** making your own behaviours. It starts from a ready-made one: swap it for its events (Show the events has them), change them, then save them as your own. How they're saved and written is still open.
@@ -531,7 +531,9 @@ text, runs the headless `Runtime` and prints variables, object text and toasts; 
 a code sandbox (the §9 step 3 idea); linked from the AI dialog. Chat AIs without one use Read it → Copy errors for AI.
 Tests: `tests/check-app.test.js`. Not tried yet inside a real LLM sandbox.
 
-## Suggested order
+## Suggested order *(from Nov 2026, nearly all built)*
+
+**What's next is in `NOW.md`.** This is kept for the reasons.
 
 Done (24–25 Nov 2026): toggle, slider, keys, timers, image and assets, lists, tables, linked tables, nested view, paste
 rows, Sound and Video. Next (26 Nov 2026, Matthew: both are useful whatever classes say; map view first as the smaller job):
@@ -702,7 +704,7 @@ student's own school drive; App Builder stores nothing. One provider first: whic
   **Reopened as an idea** (Matthew, 28 Dec 2026): this was judged on educational value; now the aim is full-featured
   prototypes, video is worth more. Not planned in detail; the size and compression problems above still stand.
 
-- **Code snippets (HTML/CSS/JS inside App Builder)** *(25 Nov 2026)*: speculative, probably never. Teachers usually move a
+- **Code snippets (HTML/CSS/JS inside App Builder)** *(25 Nov 2026)*: **changed since, and built** (Matthew, 29 Dec 2026: "worth building"), as code parts and the Code box, 2.50.0 and 2.53.0: `plans/code-plan.md`. The note from November: speculative, probably never. Teachers usually move a
   class to text code at a unit boundary rather than mixing the two; "show as code" (a read-only JavaScript view of the
   events) plus the App Builder → web bridge course is the link to text code. If ever revisited: Level 4+ only, run in a
   Web Worker or sandboxed iframe that returns values only (no page access), and expect sheet-text checks not to see inside.
@@ -921,7 +923,7 @@ Pin shared 0.9.1 (offline HAX question and reveal icons). Image Hotspots wraps H
 
 **Built since:** event text and AI instructions for the settings (2.41.0), then the other seven components and a 3D viewer (2.47.0). "Slope explorer" is the shared linear graph: App Builder already has an object called Linear graph.
 
-**Next, not started:** the tutorials' copy of App Builder, which needs the `components/` folder too. The original proposal follows.
+The tutorials' copy of App Builder has had them since 28 Dec 2026. The original proposal follows.
 
 The shared library is an implementation source, not a new layer of required runtime features. Keep Core lightweight. The normal route for a specialised self-contained shared UI is an optional Embed with a deliberately small public property/action/event interface; the existing native Interactive Graphs extension is an example of a closer integration. Prefer existing Core/Extensions for capabilities they already cover; use a dedicated extension when the feature needs deeper runtime or event-sheet integration, e.g. MIDI, synthesis, export or privileged browser capabilities. Do not replace working core objects merely to turn them into web components.
 

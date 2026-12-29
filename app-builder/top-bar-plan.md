@@ -5,7 +5,7 @@
 ## Where it's up to (23 Dec 2026)
 - **Built and merged (2.9.2):** `app-builder-top-bar` merged into `main` (`src/ui/top-menu.js`, `src/app.js`, `src/style.css`, `src/ui/tutorial-panel.js`, retired `src/ui/top-overflow.js`, simplified **File** menu, `:focus-visible` fix, immediate hover/focus tooltip on saved status, updated guide/teachers/messages, rebuilt generated files, updated browser tests).
 - **Verified widths (Level 4):** 1920, 1366, 1280 → **1 line** (52 px); 760, 683, 600 → **2 lines** (78–88 px); 400 → **3 lines** (113 px). 0 px overflow and all three menus stay on screen at every width.
-- **Pending (`waypoints-tutorials`):** lesson and teacher-note wording updates are ready on branch `app-builder-top-bar-words` (to merge together with updating `playground-appbuilder/`).
+- **Finished in the lessons too:** they got the new bar and its words with App Builder 2.19.7 (27 Dec), so the branch `app-builder-top-bar-words` isn't needed.
 
 **Why:** App Builder had 16 controls in the top bar (some folded into `⋯ More`), giving everyday actions the same weight as once-per-project actions. Matching Site Builder's three groups means knowing one tool means knowing the other, and half-screen windows stay usable without a hidden overflow menu.
 
