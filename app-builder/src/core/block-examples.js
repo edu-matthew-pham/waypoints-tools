@@ -175,6 +175,7 @@ export const EXAMPLES = {
     [{ type: 'openForm', table: 'songs' }, 'Open form for songs'],
     [{ type: 'openSheet', table: 'songs' }, 'Open sheet for songs'],
     [{ type: 'filterView', target: 'Results', field: '"artist"', op: '=', value: '"Bach"' }, 'Filter Results by "artist" == "Bach"'],
+    [{ type: 'filterView', target: 'Results', field: '"due"', op: '≤', value: 'today()' }, 'Filter Results by "due" <= today()'],
     [{ type: 'filterView', target: 'Results', field: '"any"', op: 'contains', value: '"ode"' }, 'Filter Results by "any" contains "ode"'],
     [{ type: 'filterView', target: 'Results', field: '"tags"', op: 'containsAll', value: '["vegan", "spicy"]' }, 'Filter Results by "tags" contains all ["vegan", "spicy"]'],
     [{ type: 'callFunction', fn: 'SaveEntry', args: { text: 'Name.text' } }, 'SaveEntry(text = Name.text)'],

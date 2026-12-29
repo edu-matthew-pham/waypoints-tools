@@ -1,4 +1,4 @@
-// Sums with dates, removing every row that matches, and a true or false value in if(...) (2.69.0)
+// Sums with dates, removing every row that matches, and a true or false value in if(...) (2.70.0)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/core/runtime.js';

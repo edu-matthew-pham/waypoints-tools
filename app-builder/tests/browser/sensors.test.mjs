@@ -85,7 +85,7 @@ test('no USB in this browser says what to use, and a phone’s sensors: tilt, co
     if (theme) { await w('Motion').getByRole('button', { name: 'Pretend phone' }).click(); await w('Motion').getByRole('slider').first().waitFor(); await shot(theme); await p.close(); continue; }
     await w('Motion').getByRole('button', { name: 'Start sensors' }).click(); await w('Motion').getByText(/no motion sensors/).waitFor();
     await w('Motion').getByRole('button', { name: 'Start sensors' }).click();
-    await p.evaluate(() => { window.__t = setInterval(() => dispatchEvent(Object.assign(new Event('deviceorientationabsolute'), { alpha: 90, beta: 41.6, gamma: -12, absolute: true })), 50); });
+    await p.evaluate(() => { window.__t = setInterval(() => dispatchEvent(Object.assign(new Event('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'), { alpha: 90, beta: 41.6, gamma: -12, absolute: true })), 50); });
     await w('Motion').getByText('Sensors on').waitFor(); await w('Motion').getByText('42°').waitFor();
     await p.evaluate(async () => { for (let n = 0; n < 4; n++) { dispatchEvent(Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: 40, y: 0, z: 0 } })); await new Promise((ok) => setTimeout(ok, 120)); } });
     await w('Out').getByText('-12 42 270').waitFor(); await shot('phone');

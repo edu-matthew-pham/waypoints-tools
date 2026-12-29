@@ -7,6 +7,8 @@
 //     screens: [{ id, name, first, reachable, deadEnd, depth, links: [{ to, label, kind }], broken: [label] }],
 //     links: [{ from, to, labels: [..], kinds: [..] }],   one per pair of screens (several events can make the same link);
 //                                                        kinds[i] is what starts labels[i] (WAY_KINDS)
+//     menus: [{ name, on: [screen id], to: [screen id] }]   each Menu. It leads from every screen it's on to every one it names, so
+//                                                        it's said once and not drawn as arrows; reachable, deadEnd and depth count it
 //   }
 // first: the first screen in the list, where a finished app starts.
 // reachable: some chain of links leads to it from the first screen.
@@ -19,6 +21,8 @@
 import { itemText } from './sheet-text.js';
 import { CONDITIONS } from './catalog.js';
 import { sharedEventsFor } from './shared.js';
+import { withEveryScreen, menuScreens } from './every-screen.js';
+import { linksIn, placeFor } from './formatted.js';
 import { findFunction, functionsOf, callsInExpr } from './functions.js';
 
 // What kind of thing starts an event, in words for the map's summary ("6 ways: 4 clicks, 1 timer, 1 condition").
@@ -81,11 +85,23 @@ export function screenMap(project) {
   const all = project.screens || [];
   const ids = new Set(all.map((s) => s.id));
   const names = new Set(functionsOf(project).map((f) => f.name));
+  const menus = new Map(), menuTo = new Map();
   const screens = all.map((s, i) => {
     const found = [];
     const w = { screens: all, out: found, tag: '', project, names, inside: [] };
     walk(sharedEventsFor(project, s), { conds: [], words: [] }, { ...w, tag: ' (all screens)' });
     walk(s.events, { conds: [], words: [] }, w);
+    const objects = withEveryScreen(project, s).objects || [], to = new Set();
+    for (const o of objects) for (const inst of o.instances) {
+      if (o.kind === 'menu') {
+        const m = menus.get(o.name + inst.id) || { name: o.name, on: [], to: menuScreens(project, inst).map((x) => x.id) };
+        menus.set(o.name + inst.id, m); m.on.push(s.id); m.to.forEach((id) => to.add(id));
+      } else if (o.kind === 'formatted') for (const t of linksIn(inst.text)) { // a link in its words
+        const name = placeFor(t, all.map((x) => x.name))?.screen;
+        if (name) found.push({ to: all.find((x) => x.name === name).id, label: 'a link in ' + o.name, kind: 'click' });
+      }
+    }
+    menuTo.set(s.id, [...to]);
     return {
       id: s.id, name: s.name, first: i === 0,
       links: found.filter((l) => ids.has(l.to)),
@@ -98,13 +114,13 @@ export function screenMap(project) {
   const queue = screens.length ? [screens[0].id] : [];
   while (queue.length) {
     const id = queue.shift();
-    for (const l of byId.get(id).links) if (!depth.has(l.to)) { depth.set(l.to, depth.get(id) + 1); queue.push(l.to); }
+    for (const to of [...byId.get(id).links.map((l) => l.to), ...menuTo.get(id)]) if (!depth.has(to)) { depth.set(to, depth.get(id) + 1); queue.push(to); }
   }
   const links = new Map();
   for (const s of screens) {
     s.reachable = depth.has(s.id);
     s.depth = s.reachable ? depth.get(s.id) : null;
-    s.deadEnd = screens.length > 1 && !s.links.some((l) => l.to !== s.id);
+    s.deadEnd = screens.length > 1 && !s.links.some((l) => l.to !== s.id) && !menuTo.get(s.id).some((to) => to !== s.id);
     for (const l of s.links) {
       if (l.to === s.id) continue; // going to the screen you are on restarts it; not drawn as an arrow
       const key = s.id + '>' + l.to;
@@ -113,7 +129,13 @@ export function screenMap(project) {
       if (!link.labels.includes(l.label)) { link.labels.push(l.label); link.kinds.push(l.kind); }
     }
   }
-  return { screens, links: [...links.values()] };
+  return { screens, links: [...links.values()], menus: [...menus.values()] };
+}
+
+// "MainMenu goes to Calendar, Scan, Tools and Help, from every screen."
+export function menuSays(map) {
+  const name = new Map(map.screens.map((s) => [s.id, s.name])), list = (ids) => { const n = ids.map((id) => name.get(id)); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0] || 'nowhere yet'; };
+  return map.menus.map((m) => `${m.name} goes to ${list(m.to)}, from ${m.on.length === map.screens.length && m.on.length > 1 ? 'every screen' : list(m.on)}.`);
 }
 
 // Plain-language notes for the whole map, e.g. for a lesson check or the map's own summary line.

@@ -979,7 +979,8 @@ export class Runtime extends EventRuntime {
       const slot = isRange ? `${key}\0${normOp}` : key;
       const empty = value === '' || value == null || (Array.isArray(value) && value.length === 0);
       inst.filters ||= {};
-      if (empty) delete inst.filters[slot];
+      if (empty && normOp === '=') for (const k of Object.keys(inst.filters)) { if (inst.filters[k].field === key) delete inst.filters[k]; } // "All" clears a ≤ or ≥ on that field too
+      else if (empty) delete inst.filters[slot];
       else inst.filters[slot] = { field: key, op: normOp, value: Array.isArray(value) ? [...value] : value };
     }
     inst.selected = null;
@@ -994,6 +995,7 @@ export class Runtime extends EventRuntime {
       if (Array.isArray(cell)) return cell.some((x) => matchOne(x, op, target));
       if (op === 'contains' || op === 'containsAll') return fmt(cell).toLowerCase().includes(fmt(target).toLowerCase());
       if (op === '=' || op === '≠') return compare(cell, op, target);
+      if (typeof cell === 'string' && cell.trim() === '') return false; // no date isn't "today or earlier"
       if (typeof cell === 'number' && typeof target === 'string' && target.trim() !== '' && Number.isFinite(Number(target))) {
         return compare(cell, op, Number(target));
       }

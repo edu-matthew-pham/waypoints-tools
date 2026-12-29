@@ -20,7 +20,7 @@ export default {
 
 # Function RefreshProgress()
 - doneCount = count(filter(habits, "status", "☑"))
-- ProgressText.text = "{doneCount} of {count(habits)} done  ·  {today()}"
+- ProgressText.text = "{doneCount} of {count(habits)} done  ·  {asDate(today())}"
 - BarFill.width = if(count(habits) > 0, round((doneCount / count(habits)) * 342), 0)
 - BarFill.colour = if(count(habits) > 0 and doneCount == count(habits), "#2fa36b", "#2f6fdd")
 
@@ -35,10 +35,10 @@ export default {
 - ProgressText: text "0 of 4 done"; x: 24; y: 56; width: 342; height: 26
 - BarBackground: box; x: 24; y: 90; width: 342; height: 14; colour: "#e2e8f0"
 - BarFill: box; x: 24; y: 90; width: 0; height: 14; colour: "#2f6fdd"
-- AddRow: container; x: 24; y: 120; width: 342; height: 42; layout: "row"; gap: 10; padding: 0; border: no
-- NewInput: text input ""; width: 236; height: 42; in: AddRow; fill: yes
+- AddRow: container; x: 24; y: 114; width: 342; height: 62; layout: "row"; align: end; gap: 10; padding: 0; border: no
+- NewInput: text input; label: "New habit"; width: 236; height: 62; in: AddRow; fill: yes
 - AddButton: button "Add"; width: 96; height: 42; colour: "#2f6fdd"; in: AddRow
-- HabitTable: table; x: 24; y: 176; width: 342; height: 390; shows: habits
+- HabitTable: table; x: 24; y: 188; width: 342; height: 378; shows: habits; columns: "status, task"
 - ActionRow: container; x: 24; y: 582; width: 342; height: 44; layout: "row"; gap: 12; padding: 0; border: no
 - ResetButton: button "Reset day"; width: 164; height: 44; in: ActionRow; fill: yes
 - RemoveLastButton: button "Remove last"; width: 164; height: 44; in: ActionRow; fill: yes
@@ -67,7 +67,7 @@ export default {
 #### count(habits) > 0 and doneCount == count(habits)
 - EffectSound.sound = Sounds.win
 - Play EffectSound
-- TipText.text = "All done for {today()}!"
+- TipText.text = "All done for today!"
 
 ## ResetButton clicked
 ### For each row in habits

@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
-import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
+import { dataUrlToBytes, isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
 import { heldText } from '../core/input-kinds.js';
 import { colourValue } from '../core/colour.js';
@@ -105,6 +105,16 @@ export const FALLBACK_ICON = svg('<rect x="8" y="8" width="32" height="32" rx="6
 
 export const PAGE_SANDBOX = 'allow-scripts';
 export const LINK_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups';
+// A page kept as one long data: address gets a short one. The ready-made quizzes read their own address when an answer is
+// checked, and Safari froze on one over a million letters long. The bytes go in as they are, so é and ✓ stay whole.
+const shortFor = new Map();
+export function pageAddress(src) {
+  if (!/^data:text\/html/i.test(src)) return src;
+  if (!shortFor.has(src)) {
+    try { shortFor.set(src, URL.createObjectURL(new Blob([dataUrlToBytes(src).bytes], { type: 'text/html;charset=utf-8' }))); } catch { return src; }
+  }
+  return shortFor.get(src);
+}
 // The sandbox is set before the src, so the page never loads without it.
 function embedFrame(src, title) {
   const f = document.createElement('iframe');
@@ -112,7 +122,7 @@ function embedFrame(src, title) {
   f.setAttribute('referrerpolicy', src.kind === 'page' ? 'no-referrer' : 'strict-origin-when-cross-origin');
   if (src.kind === 'link') f.setAttribute('allow', 'fullscreen');
   f.setAttribute('title', title || (src.kind === 'page' ? src.title || `Web page: ${src.name}` : `From ${src.from}`));
-  f.setAttribute('src', src.src);
+  f.setAttribute('src', src.kind === 'page' ? pageAddress(src.src) : src.src);
   return f;
 }
 

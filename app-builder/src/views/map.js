@@ -6,7 +6,7 @@
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { screenItems } from '../ui/screen-items.js';
-import { screenMap, mapProblems, linkSummary } from '../core/map.js';
+import { screenMap, mapProblems, menuSays, linkSummary } from '../core/map.js';
 import { sizeOf } from '../core/project.js';
 import { addScreen } from '../panels/side.js';
 import { S, hooks } from '../state.js';
@@ -79,7 +79,7 @@ export function initMap(root) {
       h('button', { class: 'map-thumb', type: 'button', 'data-id': sc.id, 'data-ab': 'map-open:' + sc.name, title: 'Open ' + sc.name, 'aria-label': 'Open ' + sc.name }, thumb(sc)),
       ways.length
         ? h('ul', { class: 'map-ways' }, ways.map((l) => h('li', {}, '→ ', h('strong', {}, nameOf(l.to)), h('span', { class: 'muted' }, ' \u00b7 ' + l.label))))
-        : h('p', { class: 'muted small map-ways' }, 'Doesn’t go anywhere yet.'));
+        : h('p', { class: 'muted small map-ways' }, map.menus.some((m) => m.on.includes(info.id)) ? 'Uses the menu.' : 'Doesn’t go anywhere yet.'));
     el.querySelector('.map-thumb').addEventListener('click', (e) => { if (e.detail === 0) open(sc.id); }); // keyboard; pointers below
     return el;
   }
@@ -132,6 +132,7 @@ export function initMap(root) {
         h('button', { class: 'btn', type: 'button', 'data-ab': 'map-add-screen', title: 'Add a new, empty screen. You can name it now and fill it in later.', onclick: () => addScreen() }, '+ Add screen'),
         h('span', { class: 'muted' }, one ? 'Only one screen so far.'
           : problems.length ? '' : 'Every screen can be reached, and each one has a way out.')),
+      ...menuSays(map).map((t) => h('p', { class: 'hint', 'data-ab': 'map-menu' }, t)),
       problems.length ? h('ul', { class: 'map-problems' }, problems.map((p) => h('li', {}, p))) : '');
 
     // columns: how many steps from the start screen; screens nothing leads to go last

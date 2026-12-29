@@ -2,7 +2,7 @@
 // The plan says "Press Save song" or "Type River Road in Song", so each step is looked for on the screen the app is really on by then,
 // by the words people see. The same steps play on the starter screens and in the finished app, whatever its objects are called.
 import { runTest, readStep } from './behaviour-tests.js';
-import { checkPlan, walkPlan, samePlanName as same, planKey as key } from '../core/app-plan.js';
+import { checkPlan, walkPlan, rowFit, samePlanName as same, planKey as key } from '../core/app-plan.js';
 import { menuScreens } from '../core/every-screen.js';
 
 const ROWS = new Set(['repeater', 'table', 'list', 'gallery', 'calendar', 'map']);
@@ -12,6 +12,8 @@ const near = (a, b) => { const x = key(a), y = key(b); return x.length > 2 && y.
 // "Tue 23 Feb" as a date box keeps it, 2027-02-23, or ''. A plan leaves the year out
 function isoDate(words) {
   if (/^\d{4}-\d\d-\d\d$/.test(words)) return words;
+  const near = { yesterday: -1, today: 0, tomorrow: 1 }[words.trim().toLowerCase()], now = new Date();
+  if (near !== undefined) { now.setDate(now.getDate() + near); return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); }
   const said = words.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/i, ''), d = new Date(/\d{4}/.test(said) ? said : `${said} 2027`);
   return /[a-z]{3}/i.test(said) && /\d/.test(said) && !isNaN(d) ? [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') : '';
 }
@@ -44,7 +46,9 @@ function lineFor(rt, project, s) {
     if (s.on && pressed.length) return { why: `there’s no ${s.on} ${on}` };
     for (const m of of('menu')) { const to = menuScreens(project, m.props).find((x) => same(x.name, s.name)); if (to) return { line: `Choose "${to.name}" in ${m.object}` }; }
     for (const t of of('tabs')) { const to = String(t.props.tabs || '').split(',').map((x) => x.trim()).find((x) => same(x, s.name)); if (to) return { line: `Choose "${to}" in ${t.object}` }; }
-    for (const l of seen) if (ROWS.has(l.kind)) { const n = rowOf(rt.viewItems(l) || [], s.name); if (n >= 0) return { line: `Click ${l.object} row ${n}` }; }
+    // the row that fits best, in whichever list has it: "Mia 2026-12-22" is a shift, not the person
+    const rows = seen.filter((l) => ROWS.has(l.kind)).flatMap((l) => { const all = rt.viewItems(l) || [], n = rowOf(all, s.name); return all.map((r, i) => ({ l, i, fit: Math.max(rowFit(cells(r), s.name), i === n ? 1 : 0) })); }).sort((a, b) => b.fit - a.fit);
+    if (rows[0]?.fit) return { line: `Click ${rows[0].l.object} row ${rows[0].i}` };
     return { why: `there’s no ${s.name} ${on}` };
   }
   if (s.op === 'see') {

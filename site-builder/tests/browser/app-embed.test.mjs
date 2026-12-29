@@ -296,7 +296,7 @@ test('Edit in App Builder round-trip via #open= link: edit, save, Replace, Previ
   }
 });
 
-test('Download to edit round-trip for an app with a picture, sound and web page: download, open in App Builder, save, Replace, export', async () => {
+test('Download to edit round-trip for an app with a picture, sound and web page: download, open in App Builder, save, Replace, export', { skip: process.env.BROWSER === 'webkit' ? 'the WebKit that tests use can’t keep files between visits, so the app saves as one file' : false }, async () => {
   const p = await open([1366, 650], { passes: false });
   try {
     const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8b8AAAAASUVORK5CYII=', 'base64');

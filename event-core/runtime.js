@@ -717,6 +717,14 @@ export class EventRuntime {
     }
   }
 
+  // Remove jobs[index], inside For each row in jobs: the rows after it have moved up one, so the rounds still to come count from
+  // where their own rows are now. Without this the loop skips a row and removes the wrong ones (29 Dec 2026). Only for index on
+  // its own: an app that allows for the move itself, with index - removed, goes on working as it did.
+  removedHere(ctx, name, index, at) {
+    const round = ctx.loop?.at(-1);
+    if (round?.from === name && String(index).trim() === 'index') for (const r of round.rounds) if (r.index > at) r.index--;
+  }
+
   // Test one event's conditions and, if they pass, run its actions and then its sub-events (once for each round of a loop).
   // Returns whether it ran.
   #runEvent(ev, ctx, trig) {
@@ -752,7 +760,9 @@ export class EventRuntime {
       }
       if (items.length > 1000) { this.reportError(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
       const kind = entry.loop === 'each' ? (entry.gives || 'item') : 'index'; // what the loop gives
-      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like songs[0]
+      const rounds = items.map((item, i) => ({ index: i, item, kind })); // index from 0, like songs[0]
+      if (kind !== 'index' && !entry.items) for (const r of rounds) Object.assign(r, { from: c.list ?? c.table, rounds }); // see removedHere
+      return rounds;
     } catch (e) {
       if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return []; }
       throw e;

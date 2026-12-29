@@ -692,7 +692,7 @@ async function tutorialList() {
 async function continueElsewhere() {
   const remembered = rememberedNow(), progress = progressNow();
   const carry = { project: S.project, remembered: Object.keys(remembered).length ? remembered : null, progress };
-  const what = 'this app' + (carry.remembered ? ', what it has kept,' : '') + (progress ? ' and your tutorial step' : '');
+  const what = 'this app' + (carry.remembered ? ', with what it has kept' : '') + (progress ? ' and your tutorial step' : '');
   if (!fitsInLink(carry)) {
     const { close } = modal('Continue on another device',
       h('div', {},

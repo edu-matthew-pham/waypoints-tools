@@ -28,12 +28,23 @@ export async function launch() {
 }
 export async function close() { await browser?.close(); browser = null; }
 
+// test('…', touchHere, …): for a test that moves fingers itself
+export const touchHere = { skip: process.env.BROWSER ? 'only Chromium lets a test send raw touches' : false };
+
 // A fresh page (its own storage). lessons: { 'code/apps/x': 'fixture-name' }; list: the tutorials list to serve.
 // video: a folder to record the page into (a .webm, written when its context closes; the lesson audit's --video)
 export async function page({ view = [1300, 860], lessons = {}, list = null, noSavePicker = false, video = null, dpr = 1, touch = false } = {}) {
   const b = await launch();
   const ctx = await b.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: dpr, acceptDownloads: true, ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(video ? { recordVideo: { dir: video, size: { width: view[0], height: view[1] } } } : {}) });
+  // only Chromium lets a test read what was copied, so the others get a pretend clipboard
+  if (process.env.BROWSER) await ctx.addInitScript(() => { let kept = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } }); });
+  if (process.env.BROWSER) { const grant = ctx.grantPermissions.bind(ctx); ctx.grantPermissions = (names, o) => grant(names.filter((n) => !n.startsWith('clipboard')), o); }
+  // offline, WebKit won't open a file on this computer either, so there the network is refused instead
+  if (process.env.BROWSER === 'webkit') { const refuse = (r) => r.abort(); ctx.setOffline = async (off) => {
+    await (off ? ctx.route(/^https?:/, refuse) : ctx.unroute(/^https?:/, refuse));
+    for (const q of ctx.pages()) await q.evaluate((o) => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => !o }); dispatchEvent(new Event(o ? 'offline' : 'online')); }, off); // and the page is told
+  }; }
   await ctx.route(SITE + '**', (r) => {
     const path = new URL(r.request().url()).pathname.slice(1);
     const cors = { 'access-control-allow-origin': '*' };
@@ -53,6 +64,8 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
   p.errors = [];
   // Safari's engine says this whenever a size settles a frame late; nothing has gone wrong
   p.on('pageerror', (e) => { if (!(process.env.BROWSER && /^ResizeObserver loop/.test(e.message))) p.errors.push(e.message); });
+  // Those engines draw later than Chromium on a busy test machine, so a short "let it draw" wait is longer there; longer waits time something and stay
+  if (process.env.BROWSER) { const wait = p.waitForTimeout.bind(p); p.waitForTimeout = (ms) => wait(ms <= 100 ? ms + 400 : ms); }
   if (noSavePicker) await p.addInitScript(() => { delete window.showSaveFilePicker; }); // like Firefox and Safari
   return p;
 }

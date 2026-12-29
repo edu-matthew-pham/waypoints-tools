@@ -33,6 +33,7 @@ import { FUNCTION_NAMES } from '../../../event-core/expr.js';
 export const PLAN_KINDS = ['list', 'button', 'tap', 'box', 'choice', 'words'];
 const PLAN_LINE = /^[ \t]*#[ \t]+Plan\b/im;
 const LONGEST = 20000;
+const BLANK = /^(\((empty|blank|none|nothing|not \w+)( yet)?\)|empty|blank|[-–—])$/i; // an example with nothing there yet, however it's written
 const key = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const same = (a, b) => key(a) === key(b);
 export { key as planKey, same as samePlanName };
@@ -78,7 +79,7 @@ export function readPlan(text) {
     if (at === 'top') { if (/^(for|about)$/i.test(before)) plan.about = after; continue; }
     if (at === 'does') { plan.does.push({ name: before, how: after }); continue; }
     if (at === 'saved') {
-      if (table && /^\s+/.test(raw) && raw.search(/\S/) > table.indent) { const row = said.split(',').map((x) => x.trim()); if (row.some(Boolean)) table.rows.push(row); continue; }
+      if (table && /^\s+/.test(raw) && raw.search(/\S/) > table.indent) { const row = said.split(',').map((x) => x.trim().replace(BLANK, '')); if (row.some(Boolean)) table.rows.push(row); continue; }
       table = plan.saved.find((t) => same(t.name, before)) || null;
       if (!table) plan.saved.push(table = { name: before, columns: [], rows: [] });
       Object.defineProperty(table, 'indent', { value: raw.search(/\S/), configurable: true, enumerable: false });
@@ -94,10 +95,15 @@ export function readPlan(text) {
     if (given && !items.some((x) => [...x.save, ...x.remove].some((t) => same(t, i.name)))) i.of = likeliest(plan.saved, i);
     else plan.saved.push({ name: i.name, columns: listed(i.note), rows: [] });
   }
-  // "Choice Ingredient: from ingredients", or a choice with no options that has a table's name, offers that table's names
+  // "removes from items and uses" is two things, unless something is called that
+  for (const i of items) for (const k of ['save', 'remove']) i[k] = i[k].flatMap((n) => { const parts = n.split(/\s+and\s+/i); return !tableOf(plan, n) && parts.length > 1 && parts.every((x) => tableOf(plan, x)) ? parts : [n]; });
+  // "Choice Ingredient: from ingredients" offers what's saved there: the column with the choice's name, or its names. With no options at
+  // all, it's the table or column it's named after, or the one holding what a step chooses in it
   for (const i of items) if (i.kind === 'choice') {
-    const m = i.note.match(/^(?:chosen |picked )?(?:from|one of|any of)\s+(?:the\s+|your\s+|saved\s+)*(.+?)(?:\s+list)?[.]?$/i), t = plan.saved.find((x) => (m ? same(x.name, m[1]) : !i.note && within(i.name, x.name)));
-    if (t) i.from = t.name;
+    const m = i.note.match(/^(?:chosen |picked )?(?:from|one of|any of)\s+(?:the\s+|your\s+|saved\s+)*(.+?)(?:\s+list)?[.]?$/i), column = (t) => t.columns.findIndex((c) => same(c, i.name));
+    const picks = plan.uses.flatMap((u) => u.steps).filter((s) => s.op === 'choose' && same(s.name, i.name)), holds = (t) => t.columns.findIndex((_, n) => t.rows.some((r) => picks.some((s) => same(s.value, r[n] || ''))));
+    const t = m ? plan.saved.find((x) => same(x.name, m[1])) : i.note ? null : plan.saved.find((x) => within(i.name, x.name)) || plan.saved.find((x) => column(x) >= 0 && column(x) === nameColumn(x)) || plan.saved.find((x) => column(x) >= 0) || plan.saved.find((x) => holds(x) >= 0);
+    if (t) { i.from = t.name; i.column = column(t) >= 0 ? column(t) : !m && !within(i.name, t.name) ? holds(t) : nameColumn(t); }
   }
   for (const t of plan.saved) if (!t.columns.length) t.columns.push('name');
   // "goes to set list" is the screen called Set list
@@ -134,15 +140,15 @@ function walk(plan, use, needs) {
     }
     if (s.op === 'see' && !here.some((i) => ['words', 'list'].includes(i.kind))) return no(`${on.name} has nothing that could show it`);
     if (s.op !== 'press') continue;
-    const lists = here.filter((i) => i.kind === 'list'), rowsOf = (l) => listTable(plan, l)?.rows.flat() || [], shown = (w) => [...lists.flatMap(rowsOf), ...typed].some((v) => alike(v, w));
+    const lists = here.filter((i) => i.kind === 'list'), fits = (l) => Math.max(0, ...(listTable(plan, l)?.rows || []).map((r) => rowFit(r, s.name))), shown = (w) => [...lists.flatMap((l) => listTable(plan, l)?.rows.flat() || []), ...typed].some((v) => alike(v, w));
     let i = here.find((x) => x.kind === 'button' && same(x.name, s.name));
     if (i && s.on && !shown(s.on)) return no(`${s.on} isn’t one of the examples`);
     if (!i && s.on) return no(`there’s no ${s.name} on ${on.name}`);
     if (!i) {
       const taps = here.filter((x) => x.kind === 'tap');
       if (!shown(s.name) || !here.some((x) => x.kind === 'list')) return no(`there’s no ${s.name} on ${on.name}`);
-      const on1 = lists.find((l) => rowsOf(l).some((v) => same(v, s.name))) || lists.find((l) => rowsOf(l).some((v) => alike(v, s.name)));
-      if (!(i = (on1 && taps.find((x) => listFor(x, lists) === on1)) || taps.find((x) => x.go) || taps[0])) return no(`nothing happens when it’s tapped on ${on.name}`);
+      const [in1] = lists.map((l) => [fits(l), l]).filter(([n]) => n).sort((a, b) => b[0] - a[0]);
+      if (!(i = (in1 && tapFor(plan, here, in1[1])) || taps.find((x) => x.go) || taps[0])) return no(`nothing happens when it’s tapped on ${on.name}`);
     }
     needs.push(...keeps(i, on).map((k) => k.words));
     if (i.go) { const to = plan.screens.find((x) => same(x.name, i.go)); if (!to) return ''; on = to; } // a missing screen has its own line
@@ -168,19 +174,31 @@ function itemOf(before, after) {
 }
 
 // The words of a name, one or many: "Menu items" and "a menu item" have the same
-const stems = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(an?|the|any|and|of)$/.test(w)).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
+const stems = (s) => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(an?|the|any|and|of)$/.test(w)).map((w) => (w.length > 3 ? w.replace(/(?<=sh|ch|x|ss)es$|s$/, '') : w));
 const within = (a, b) => { const x = stems(a), y = stems(b); return x.length > 0 && x.every((w) => y.includes(w)); };
 function likeliest(saved, i) {
-  const cols = listed(i.note), score = (t) => { const n = t.columns.filter((c) => cols.some((x) => same(x, c))).length; return within(t.name, i.name) ? 100 + stems(t.name).length * 10 + n : n >= 2 && n * 2 >= cols.length ? n : 0; };
+  // the most columns the same counts for most (with a tie, the table with each item in it once), then the table's name in the list's, or in its first column ("item, share" is about items)
+  const cols = listed(i.note), first = cols[0] || '', once = (t) => { const n = t.columns.findIndex((c) => same(c, first)), all = t.rows.map((r) => key(r[n])); return n >= 0 && new Set(all).size === all.length; }, score = (t) => {
+    const n = t.columns.filter((c) => cols.some((x) => same(x, c))).length, named = within(t.name, i.name), about = !!first && stems(first).join() === stems(t.name).join();
+    return named || about || n > 1 || (n && t.columns.some((c) => same(c, first))) ? n * 10 + (named ? 8 + stems(t.name).length : 0) + (about && !named ? 12 : 0) + (once(t) ? 0.5 : 0) - t.columns.length / 100 : 0;
+  };
   return saved.map((t) => [score(t), t.name]).filter(([n]) => n).sort((a, b) => b[0] - a[0])[0]?.[1] || '';
 }
 // The table a list shows, or takes its examples from
 export const listTable = (plan, i) => tableOf(plan, i.name) || (i.of ? tableOf(plan, i.of) : null);
 // What a choice offers: its own options, or the names in a table
 const nameColumn = (t) => { const n = t.columns.findIndex((c) => /^(name|title)$/i.test(c)); return n >= 0 ? n : Math.max(0, t.columns.findIndex((c) => !/(^|\s)id$/i.test(c))); };
-const optionsIn = (plan, i) => { const t = i.from && tableOf(plan, i.from); return t ? t.rows.map((r) => r[nameColumn(t)]).filter(Boolean) : listed(i.note); };
+const optionsIn = (plan, i) => { const t = i.from && tableOf(plan, i.from); return t ? [...new Set(t.rows.map((r) => r[i.column]).filter(Boolean))] : listed(i.note); };
 // The list a "Tap a menu item" line is about
-const listFor = (tap, lists) => lists.find((l) => within(tap.name, l.name)) || lists.find((l) => key(l.name).startsWith(key(tap.name.replace(/^(an?|the|any)\s+/i, '')).slice(0, 4)));
+const listFor = (tap, lists) => lists.find((l) => within(tap.name, l.name) || within(l.name, tap.name)) || lists.find((l) => key(l.name).startsWith(key(tap.name.replace(/^(an?|the|any)\s+/i, '')).slice(0, 4)));
+// What tapping something in a list does: the tap that names the list, or the next one that names none ("Tap an item" after two lists of
+// them is for both), or the tap of another list of the same things
+function tapFor(plan, items, list) {
+  const lists = items.filter((i) => i.kind === 'list'), taps = items.filter((i) => i.kind === 'tap'), open = taps.filter((x) => !listFor(x, lists)), after = (x) => items.indexOf(x) > items.indexOf(list);
+  return taps.find((x) => listFor(x, lists) === list) || open.find(after) || taps.find((x) => { const l = listFor(x, lists); return l && listTable(plan, l) && listTable(plan, l) === listTable(plan, list); }) || open.at(-1);
+}
+// How well a row fits the words someone taps: all of one of its values, or the values in "Mia 2026-12-22"
+export const rowFit = (row, words) => (row.some((v) => same(v, words)) ? 1000 : row.map(key).filter((v) => v.length > 2 && key(words).includes(v)).join('').length || (row.some((v) => alike(v, words)) ? 1 : 0));
 const tableOf = (plan, name) => plan.saved.find((t) => same(t.name, name));
 const doing = (i) => (i.kind === 'tap' ? `Tap ${i.name}` : i.name);
 
@@ -198,7 +216,7 @@ export function planLinks(plan) {
 // What puts things in a table, what shows them and what takes them out, in words
 export function planUses(plan, table) {
   const by = (what) => plan.screens.flatMap((s) => s.items.filter((i) => i[what].some((t) => same(t, table.name))).map((i) => `${doing(i)}, on ${s.name}`));
-  return { put: by('save'), out: by('remove'), show: plan.screens.filter((s) => s.items.some((i) => i.kind === 'list' && (same(i.name, table.name) || same(i.of || '', table.name) || (i.of !== undefined && stems(table.name).some((w) => w.length > 3 && stems(i.name).includes(w)))))).map((s) => s.name) };
+  return { put: by('save'), out: by('remove'), show: plan.screens.filter((s) => s.items.some((i) => (i.kind === 'choice' && same(i.from || '', table.name)) || i.kind === 'list' && (same(i.name, table.name) || same(i.of || '', table.name) || (i.of !== undefined && stems(table.name).some((w) => w.length > 3 && stems(i.name).includes(w)))))).map((s) => s.name) };
 }
 
 // What's worth sorting out before anything is built
@@ -232,8 +250,8 @@ const words = (s) => String(s).normalize('NFKD').replace(/[^\w\s-]/g, '').split(
 const capital = (w) => w[0].toUpperCase() + w.slice(1);
 const quoted = (s) => String(s).replace(/"/g, '\u201d').replace(/[{}\n]/g, '').trim();
 // A name nothing else has: SaveButton, then SaveButton2
-function namer() {
-  const used = new Set(TAKEN);
+function namer(taken = TAKEN) {
+  const used = new Set(taken);
   return (base) => { let n = /^\d/.test(base) || !base ? 'My' + base : base, k = 2; const first = n; while (used.has(n.toLowerCase())) n = first + k++; used.add(n.toLowerCase()); return n; };
 }
 const small = (s) => { const w = words(s); return w.length ? w[0][0].toLowerCase() + w[0].slice(1) + w.slice(1).map(capital).join('') : ''; };
@@ -247,7 +265,7 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
   const size = DEVICES[device] ? device : 'phone', { w: wide, h: tall } = DEVICES[size], width = Math.min(560, wide - 48), left = Math.round((wide - width) / 2);
   const name = namer(), out = [`# App ${quoted(plan.name).replace(/^#+/, '') || 'My app'}`, '', `- event text: ${EVENT_TEXT_NUMBER}`, `- size: ${size}`, `- theme: ${THEMES[theme] ? theme : 'light'}`];
   const tables = plan.saved.map((t) => {
-    const col = namer(), columns = t.columns.map((c, n) => ({ name: col(small(c)), number: t.rows.length > 0 && t.rows.every((r) => isNumber(r[n] ?? '')) }));
+    const col = namer([]), columns = t.columns.map((c, n) => ({ name: col(small(c)), number: t.rows.length > 0 && t.rows.every((r) => isNumber(r[n] ?? '')) }));
     return { plan: t, name: name(small(t.name) || 'items'), columns };
   });
   for (const t of tables) {
@@ -255,7 +273,7 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
     out.push(`- table ${t.name}: ${t.columns.map((c) => c.name + (c.number ? ' (number)' : '')).join(', ')} (remembered)`);
     if (t.plan.rows.length) out.push('', cells(t.columns.map((c) => c.name)), cells(t.columns.map(() => '---')), ...t.plan.rows.map((r) => cells(t.columns.map((_, n) => quoted(r[n] ?? '').replace(/\|/g, '/')))), '');
   }
-  const names = namer(), screens = plan.screens.map((s) => ({ plan: s, name: names(quoted(s.name).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'Screen 1') }));
+  const names = namer([]), screens = plan.screens.map((s) => ({ plan: s, name: names(quoted(s.name).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'Screen 1') }));
   const goTo = (n) => screens.find((s) => same(s.plan.name, n))?.name;
   for (const s of screens) {
     const lines = [], events = []; let y = 24, last = null;
@@ -277,7 +295,9 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
         const source = i.from && tables.find((t) => same(t.plan.name, i.from));
         const options = listed(quoted(i.note)); if (!options.length) options.push('First choice', 'Second choice');
         put(`- ${name(n + 'Label')}: text "${label}"`, 24); y -= 8;
-        if (source) put(`- ${name(n + 'Picker')}: dropdown; shows: ${source.name}; field: "${source.columns[nameColumn(source.plan)].name}"`, 42);
+        const offered = optionsIn(plan, i), whole = source && offered.length === source.plan.rows.length; // a supplier in several rows is offered once
+        if (source && !whole && offered.length) options.splice(0, Infinity, ...offered.map(quoted));
+        if (whole || (source && !offered.length)) put(`- ${name(n + 'Picker')}: dropdown; shows: ${source.name}; field: "${source.columns[i.column].name}"`, 42);
         else put(`- ${name(n + 'Picker')}: dropdown; options: "${options.join(', ')}"; value: "${options[0]}"`, 42);
       } else if (i.kind === 'button') {
         const at = !i.go && lists.find((l) => i.remove.some((t) => same(t, l.t.plan.name))), b = name(n + 'Button'); // one that removes a row goes on each row
@@ -288,8 +308,7 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
         } else put(`- ${b}: button "${label}"`, 46);
         goes(`## ${b} clicked`, i);
       } else if (i.kind === 'tap') {
-        const at = lists.find((l) => l.i === listFor(i, lists.map((x) => x.i))) || last || lists[0];
-        if (at) goes(`## ${at.name}.item clicked`, i);
+        for (const l of lists) if (tapFor(plan, s.plan.items, l.i) === i) goes(`## ${l.name}.item clicked`, i);
       } else put(`- ${name(n.slice(0, 30) + 'Text')}: text "${label}"`, 28);
     }
     out.push('', '---', '', `# Screen ${s.name}`, '', ...(y > tall ? [`- height: ${Math.min(3000, y + 12)}`] : []), ...lines, ...(events.length ? ['', ...events] : []));
@@ -299,6 +318,8 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
 
 // ---- the check ----
 
+// Before 2.68.0 a starter called a screen Item2, since item is a word in formulas. That's still the plan's Item
+const isCalled = (real, planned) => same(real, planned) || (TAKEN.has(key(planned)) && same(real, `${planned}2`));
 const ADDS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'importPictures', 'importCsv', 'importData', 'importAnswers', 'pasteAnswer']), REMOVES = new Set(['tableRemove', 'tableRemoveWhere', 'tableClear']);
 // Everything a screen's events can do, with the functions they call
 function actionsOn(project, screen) {
@@ -315,7 +336,7 @@ function actionsOn(project, screen) {
 // two, what's kept, and whether a screen can add or remove. It can't tell whether any of them does the right thing.
 export function checkPlan(plan, project) {
   const found = [], missing = [], say = (ok, words) => (ok ? found : missing).push(words);
-  const at = (n) => project.screens.find((s) => same(s.name, n)), map = screenMap(project);
+  const at = (n) => project.screens.find((s) => same(s.name, n)) || project.screens.find((s) => isCalled(s.name, n)), map = screenMap(project);
   const does = new Map(project.screens.map((s) => [s.id, actionsOn(project, s)]));
   const menus = project.screens.flatMap((s) => s.objects.filter((o) => o.kind === 'menu').flatMap((o) => o.instances.map((i) => ({ on: s.id, every: !!o.everyScreen, to: menuScreens(project, i).map((x) => x.id) }))));
   const links = (a, b) => map.links.some((l) => l.from === a.id && l.to === b.id) || menus.some((m) => (m.every || m.on === a.id) && m.to.includes(b.id));
@@ -328,7 +349,7 @@ export function checkPlan(plan, project) {
   for (const t of plan.saved) {
     const v = real(t.name);
     if (!v) { missing.push(`Somewhere to keep ${t.name} (${t.columns.join(', ')})`); continue; }
-    const without = t.columns.filter((c) => !v.table.fields.some((f) => same(f.name, c)));
+    const without = t.columns.filter((c) => !v.table.fields.some((f) => isCalled(f.name, c)));
     say(!without.length, without.length ? `The ${without.join(' and ')} of ${t.name}` : `What it keeps about ${t.name}: ${t.columns.join(', ')}`);
   }
   for (const s of plan.screens) {
@@ -359,7 +380,7 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '3. Then think about what people do on each screen, then how they move between screens, then what has to be saved for that to work. Use the fewest screens that do the job: adding something and changing it can share one screen. Leave out anything I didn\'t ask for, such as a history. You can suggest it afterwards.',
     '4. Before you send the plan, follow every job through it with the examples you saved, and work out each answer again. If one is wrong, fix it in the plan, not in a note underneath.',
     `5. Show me the plan. Under it, outside the code block, write the line \`${MISSING}\` and, in a line or two, anything my idea wants that App Builder can\'t do well and what the plan does instead, or \`nothing\`. Then ask what I\'d change. Use everyday words when you talk to me.`,
-    '6. Each time I change something, send the whole plan again.',
+    '6. Each time I change something, send the whole plan again, starting with `# Plan`.',
     '',
     'If this chat can show a flow chart, draw the screens and how they join up as well.',
     '',
@@ -418,8 +439,8 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '- After a button or a tap, say only what it does: `goes to` a screen, `saves to` something, or `removes from` it. Use the same names every time. Save each change where the sums read it, so a new price goes in the list of prices, and give people a way to change or remove what they\'ve saved.',
     '- A Choice has its options after the colon, or `from` and something saved: `Choice Tool: from tools`. Use exactly the same words for an option everywhere, so not `kg` in one place and `kilograms` in another.',
     '- A List shows something saved. If the app works a list out, such as the hires that are late, give it its own name and leave it out of Saved.',
-    '- Under each thing that\'s saved, add two made-up examples, with no commas inside a value.',
-    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice, or `See` an answer `in` some Words. Use See for each thing the app works out, one exact answer at a time, because App Builder looks for that answer in the finished app. Set off every warning at least once. Each job starts from the examples under Saved. If a step has nowhere to happen, change the screens.',
+    '- Under each thing that\'s saved, add two made-up examples, with no commas inside a value. If there\'s nothing there yet, leave it empty.',
+    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice, or `See` an answer `in` some Words. Use See for each thing the app works out, one exact answer at a time, because App Builder looks for that answer in the finished app. Set off every warning at least once. If I gave you an example with numbers, make it one of the jobs, with my numbers. Each job starts on the first screen, with the examples under Saved. If a step has nowhere to happen, change the screens.',
     '- Give every screen a way in and a way out.',
     '',
     'Don\'t build the app when I say the plan is right. I\'ll make the screens in App Builder, then come back and ask you for the logic.',

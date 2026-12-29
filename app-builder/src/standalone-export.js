@@ -2,7 +2,7 @@
 // buildStandaloneHtml and extractProjectFromHtml are pure (no DOM) so unit tests run them directly in Node.
 import { filesUsed } from './core/ready-made.js';
 import { scanFileFor } from './ui/scan-file.js';
-import { collectRefs, bytesToDataUrl } from './core/media.js';
+import { collectRefs, bytesToDataUrl, dataUrlToBytes } from './core/media.js';
 import { VERSION } from './version.js';
 
 export const PROJECT_PLACEHOLDER = '/*__AB_PROJECT__*/null';
@@ -51,10 +51,7 @@ export async function resolveEmbedHtmlMap(project, getFileFn) {
       if (f?.blob) map[pg.name] = await f.blob.text();
     } else if (pg.data.startsWith('data:text/html')) {
       try {
-        const comma = pg.data.indexOf(',');
-        const meta = pg.data.slice(0, comma);
-        const body = pg.data.slice(comma + 1);
-        map[pg.name] = /;base64/i.test(meta) ? atob(body) : decodeURIComponent(body);
+        map[pg.name] = new TextDecoder().decode(dataUrlToBytes(pg.data).bytes);
       } catch { /* ignore malformed data URL */ }
     }
   }

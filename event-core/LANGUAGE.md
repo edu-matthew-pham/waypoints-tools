@@ -401,16 +401,16 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **`Open sheet for songs`** (2.66.0) opens the Google Sheet a table reads, for people to change it there. Like `Open form for songs`, it names the table and never an address, so the address stays out of text and AI chats.
 - **`Open`, not `Send`:** the person's own email, phone or messages app opens with everything filled in, and nothing goes until they press send or call. It's `Open` with a noun, as in `Open form for songs`, and `to` is where it goes.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
-- **`\n` starts a new line** in a message.
+- **`\n` starts a new line** in a message, and in any words in quotes (2.69.0). So `split(PasteInput.text, "\n")` gives a pasted list's lines.
 
-## Sums with dates (App Builder, from 2.69.0)
+## Sums with dates (App Builder, from 2.70.0)
 **`daysBetween("2027-01-05", "2027-01-12")` is 7, and `addDays("2027-01-05", 7)` is `2027-01-12`.** Before, a late fee or a due date took a sum with `minutesBetween`, and four of the six apps an AI made from a plan had to work round it. Our own.
 - **The start comes first,** as in `minutesBetween`. The answer is below 0 when the second date is earlier, so days late is `max(0, daysBetween(row.due, today()))`.
 - **`addDays(date, -7)` is a week before.** There's no second word for taking away.
 - **A blank date gives a blank answer,** as a job with no due date isn't late.
 - **They count days on the calendar,** so a day the clocks change is still one day.
 
-## Removing every row that matches (App Builder, from 2.69.0)
+## Removing every row that matches (App Builder, from 2.70.0)
 ```text
 ## TidyButton clicked
 - Remove rows from jobs where row.status == "done"
@@ -431,7 +431,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
 - **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
 
-## A true or false value in `if(...)` (from 2.69.0)
+## A true or false value in `if(...)` (from 2.70.0)
 **`if(open, "Open", "Closed")` works when `open` is true or false,** the same as `if(open == true, …)`. So does anything else that is true or false: `if(Done.on, …)`, `if(contains(name, "a"), …)`. A number or words there are still a mistake, with a message saying to compare them: `if(score > 0, …)`. A 0 or an empty text never quietly means false. `not` stays out of formulas: swap the two answers, or write `== false`.
 
 ## Money and dates in words (from App Builder 2.56.0)
@@ -510,6 +510,8 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - code = StockScanner.code
 `````
 
+- **`Filter` compares with any of `==`, `!=`, `<`, `<=`, `>`, `>=`,** as well as `contains`. `Filter Jobs by "due" <= today()` shows what's due today or earlier. A row with nothing in that column is never less or more than anything, so it's left out (2.69.0). `Filter Jobs by "due" == ""` clears whatever was filtering that column.
+- **`Remove jobs[index]` inside `For each row in jobs` removes that row,** and the loop carries on with the next one, however many go (2.68.0). There's no need to count what's gone.
 - **A calendar is another way to show a table,** so it has `shows`, `titleField` and `colourField`, and `Filter`, as Cards and a chart do. There's nothing to say about months, weeks or how long a month is.
 - **`day clicked` is a tap on a day, `item clicked` is a tap on something in it.** They're apart because they nearly always do different things: add one, and open one. `clickedDate` is written as `today()` is, so it goes straight in a date box or a table.
 - **`rowField` makes a week into a roster:** a row for each person, room or van, and a column for each day. `clickedRow` is whose row was tapped.

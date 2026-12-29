@@ -20,7 +20,7 @@ async function open(url = LINK, { width = 1366, height = 650, reply = () => ({ c
   await ctx.route(TOOL + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML })); await ctx.route('https://tutorials.learningwaypoints.com/**', (r) => { const a = reply(r); return a ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, ...a }) : r.abort(); });
   const p = await ctx.newPage(); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); await p.goto(url); return p;
 }
-const title = (p) => p.textContent('.step h2'), count = (p) => p.textContent('.step header b'), frame = (p) => p.frameLocator('iframe[title="Preview of your page"]'), wide = async (p, s) => (await p.locator(s).boundingBox())?.width ?? 0;
+const title = (p) => p.textContent('.step h2'), count = (p) => p.textContent('.step header b'), frame = (p) => p.frameLocator('iframe[title="Preview of your page"]'), wide = async (p, s) => Math.round((await p.locator(s).boundingBox())?.width ?? 0);
 
 test('a lesson link opens its starter and shows only the steps done here, in its own words', async () => {
   const p = await open(); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Make it yours'); assert.equal(await count(p), 'Step 1 of 3');

@@ -124,7 +124,8 @@ export class Player {
         if (/^https?:/i.test(link)) { window.open(link, '_blank', 'noopener'); return; }
         // An email, call or text message. A link that's clicked leaves no blank tab behind, and "_blank" keeps the app
         // open when someone's email is a website
-        h('a', { href: link, target: '_blank', rel: 'noopener' }).click();
+        // (Safari, and every browser on an iPhone or iPad, would leave a blank tab, and never opens email as a website)
+        h('a', { href: link, target: navigator.vendor === 'Apple Computer, Inc.' ? '_self' : '_blank', rel: 'noopener' }).click();
         this.#showToast({ 'mailto:': 'Opening your email app', 'tel:': 'Opening your phone app', 'sms:': 'Opening your messages app' }[new URL(link).protocol]);
       } catch { /* blocked */ }
     });

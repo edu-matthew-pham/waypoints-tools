@@ -7,6 +7,7 @@ export default {
   text: `# App Experiment Data Logger
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - extension charts
 - variable meanAll = 0
@@ -42,17 +43,17 @@ export default {
 # Screen Lab
 - Title: text "Experiment Data Logger (Ramp Height vs Roll Time)"; x: 24; y: 16; width: 760; height: 34
 - StatsText: text ""; x: 24; y: 54; width: 760; height: 28; colour: "#2f6fdd"
-- InputRow: container; x: 24; y: 92; width: 620; height: 42; layout: "row"; gap: 10; padding: 0; border: no
-- LabelInput: text input ""; width: 150; height: 42; in: InputRow; fill: yes
-- T1Input: text input ""; width: 92; height: 42; in: InputRow
-- T2Input: text input ""; width: 92; height: 42; in: InputRow
-- T3Input: text input ""; width: 92; height: 42; in: InputRow
+- InputRow: container; x: 24; y: 84; width: 620; height: 62; layout: "row"; align: end; gap: 10; padding: 0; border: no
+- LabelInput: text input; label: "Ramp height"; width: 150; height: 62; in: InputRow; fill: yes
+- T1Input: text input; label: "Time 1 (s)"; width: 92; height: 62; in: InputRow
+- T2Input: text input; label: "Time 2 (s)"; width: 92; height: 62; in: InputRow
+- T3Input: text input; label: "Time 3 (s)"; width: 92; height: 62; in: InputRow
 - AddButton: button "Add trial"; width: 120; height: 42; colour: "#2fa36b"; in: InputRow
-- SortRow: container; x: 24; y: 148; width: 1152; height: 36; layout: "row"; gap: 12; padding: 0; align: center; border: no
+- SortRow: container; x: 24; y: 158; width: 1152; height: 36; layout: "row"; gap: 12; padding: 0; align: center; border: no
 - SortLabelButton: button "Sort by label"; width: 148; height: 36; in: SortRow
 - SortAverageButton: button "Sort by avg"; width: 148; height: 36; in: SortRow
-- HintText: text "Enter label + 3 readings (e.g. 50 cm, 0.85, 0.82, 0.86). Click a row to delete an outlier."; width: 820; height: 28; in: SortRow; fill: yes
-- MainRow: container; x: 24; y: 198; width: 1152; height: 486; layout: "row"; gap: 24; padding: 0; border: no
+- HintText: text "Type a height, such as 50 cm, and three times. Click a row to take it out."; width: 820; height: 28; in: SortRow; fill: yes
+- MainRow: container; x: 24; y: 206; width: 1152; height: 478; layout: "row"; gap: 24; padding: 0; border: no
 - TrialsTable: table; width: 588; height: 486; shows: trials; in: MainRow; fill: yes
 - ChartColumn: container; width: 540; height: 486; layout: "column"; gap: 8; padding: 0; border: no; in: MainRow
 - ChartHeading: text "Average time by ramp height"; width: 540; height: 28; in: ChartColumn

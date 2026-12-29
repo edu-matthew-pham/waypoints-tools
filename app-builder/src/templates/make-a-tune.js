@@ -7,6 +7,7 @@ export default {
   text: `# App Make a Tune
 
 - event text: 3
+- rearrange on phones: on
 - extension music
 - variable playing = 0
 - variable place = 0

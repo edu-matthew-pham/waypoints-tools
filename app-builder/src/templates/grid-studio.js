@@ -7,6 +7,7 @@ export default {
   text: `# App 2D Grid Studio
 
 - event text: 3
+- rearrange on phones: on
 - theme: dark
 - variable brush = "#f43f5e"
 - list palette = [["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#f8fafc"]]

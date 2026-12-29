@@ -7,6 +7,7 @@ export default {
   text: `# App Recipe Box & Catalogue
 
 - event text: 3
+- rearrange on phones: on
 - size: wide
 - theme: warm
 - table recipes: title, category, time (number), summary, steps, pic (picture) (remembered)
