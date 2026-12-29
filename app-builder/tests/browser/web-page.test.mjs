@@ -40,12 +40,13 @@ test('the setting lists params and values, and Run tries them both ways', async 
   await p.locator('[data-ab="web-page:sends:0"]').press('Tab');
   await p.locator('[data-ab="web-page:choices:chordChosen"]').fill('C, G');
   await p.locator('[data-ab="web-page:choices:chordChosen"]').press('Tab');
+  // (Enter, not Tab: it's the last box on the page, and Tab goes nowhere from there in the Firefox that tests use)
   // A name every object already has must not be taken for a list of values
   await p.locator('[data-ab="web-page:listens:0"]').fill('constructor');
-  await p.locator('[data-ab="web-page:listens:0"]').press('Tab');
+  await p.locator('[data-ab="web-page:listens:0"]').press('Enter');
   assert.equal(await p.locator('[data-ab="web-page:choices:constructor"]').inputValue(), '');
   await p.locator('[data-ab="web-page:listens:0"]').fill('showChord');
-  await p.locator('[data-ab="web-page:listens:0"]').press('Tab');
+  await p.locator('[data-ab="web-page:listens:0"]').press('Enter');
   await p.locator('[data-ab="web-page:choices:showChord"]').fill('C, G');
   await p.locator('[data-ab="web-page:choices:showChord"]').press('Tab');
 

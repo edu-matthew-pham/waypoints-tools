@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { page, openApp, loadProject, close } from './helpers.mjs';
+import { page, openApp, loadProject, close, touchHere } from './helpers.mjs';
 import { readEventText } from '../../src/core/event-text-read.js';
 
 test.after(close);
@@ -97,7 +97,7 @@ test('a computer: the arrows on the screen and the keys work together, and a key
   await r.done();
 });
 
-test('a finger: hold an arrow to move, slide to the next, two at once, and it stops when the finger lifts', async () => {
+test('a finger: hold an arrow to move, slide to the next, two at once, and it stops when the finger lifts', touchHere, async () => {
   const r = await running(ROOM, { view: [390, 780], touch: true });
   await r.thing('Desk', 2).tap();
   const at = () => r.at('Desk', 2);

@@ -407,6 +407,7 @@ test('after picking in the preview, the keys work: Shift + arrows move it, Delet
 });
 
 // A page with a touch screen. log: the touch and pointer events it saw, to say what happened if a test fails on another machine
+const touchHere = { skip: process.env.BROWSER ? 'only Chromium lets a test send raw touches' : false };
 async function openTouch() {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, hasTouch: true });
   await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
@@ -416,7 +417,7 @@ async function openTouch() {
   const cdp = await ctx.newCDPSession(p);
   return { p, touch: (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] }), log: () => p.evaluate(() => window.__log.join('\n')) };
 }
-test('by touch: a quick swipe scrolls, it does not drag', async () => {
+test('by touch: a quick swipe scrolls, it does not drag', touchHere, async () => {
   const { p, touch } = await openTouch(), before = await outline(p);
   const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1'));
   await touch('touchStart', from); await touch('touchMove', { x: from.x + 40, y: from.y + 40 }); await touch('touchMove', to); await touch('touchEnd');
@@ -424,7 +425,7 @@ test('by touch: a quick swipe scrolls, it does not drag', async () => {
   assert.equal(await p.locator('.ghost').count(), 0); assert.deepEqual(await outline(p), before);
   await p.context().close();
 });
-test('by touch: press and hold, then drag', async () => {
+test('by touch: press and hold, then drag', touchHere, async () => {
   const { p, touch, log } = await openTouch(), before = await outline(p);
   const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1'));
   await touch('touchStart', from); await p.waitForTimeout(600);

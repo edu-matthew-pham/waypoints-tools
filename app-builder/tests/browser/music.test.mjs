@@ -1,7 +1,7 @@
 // The Music extension in a real browser: found in the Add action menu, its optional settings, and who gets asked for MIDI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { page, openApp, loadProject, close } from './helpers.mjs';
+import { page, openApp, loadProject, close, touchHere } from './helpers.mjs';
 import { readEventText } from '../../src/core/event-text-read.js';
 
 test.after(close);
@@ -76,7 +76,7 @@ test('Piano: added from Add object, it plays by mouse, by sliding, by touch and 
   await done(q);
 });
 
-test('Piano: two fingers play two notes', async () => {
+test('Piano: two fingers play two notes', touchHere, async () => {
   const p = await page({ touch: true }); await openApp(p);
   await loadProject(p, made('- Piano: piano; x: 20; y: 100; width: 700; height: 200; instrument: "Organ"')); await p.click("[data-ab='tab:run']"); await settled(p);
   const cdp = await p.context().newCDPSession(p);

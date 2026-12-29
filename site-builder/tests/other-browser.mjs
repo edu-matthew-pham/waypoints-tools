@@ -3,4 +3,18 @@
 import { chromium, firefox, webkit } from 'playwright';
 
 const other = { firefox, webkit }[process.env.BROWSER];
-if (other) chromium.launch = ({ executablePath, args, ...options } = {}) => other.launch(options);
+const allowed = (names) => names.filter((n) => !n.startsWith('clipboard'));
+if (other) {
+  chromium.launch = async ({ executablePath, args, ...options } = {}) => {
+    const browser = await other.launch(options), fresh = browser.newContext.bind(browser);
+    browser.newContext = async ({ permissions, ...rest } = {}) => {
+      const ctx = await fresh({ ...rest, ...(permissions ? { permissions: allowed(permissions) } : {}) });
+      const grant = ctx.grantPermissions.bind(ctx);
+      ctx.grantPermissions = (names, o) => grant(allowed(names), o);
+      // only Chromium lets a test read what was copied, so the others get a pretend clipboard
+      await ctx.addInitScript(() => { let kept = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } }); });
+      return ctx;
+    };
+    return browser;
+  };
+}

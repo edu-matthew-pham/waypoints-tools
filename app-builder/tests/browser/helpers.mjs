@@ -28,6 +28,9 @@ export async function launch() {
 }
 export async function close() { await browser?.close(); browser = null; }
 
+// test('…', touchHere, …): for a test that moves fingers itself
+export const touchHere = { skip: process.env.BROWSER ? 'only Chromium lets a test send raw touches' : false };
+
 // A fresh page (its own storage). lessons: { 'code/apps/x': 'fixture-name' }; list: the tutorials list to serve.
 // video: a folder to record the page into (a .webm, written when its context closes; the lesson audit's --video)
 export async function page({ view = [1300, 860], lessons = {}, list = null, noSavePicker = false, video = null, dpr = 1, touch = false } = {}) {
@@ -37,6 +40,8 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
   // only Chromium lets a test read what was copied, so the others get a pretend clipboard
   if (process.env.BROWSER) await ctx.addInitScript(() => { let kept = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } }); });
   if (process.env.BROWSER) { const grant = ctx.grantPermissions.bind(ctx); ctx.grantPermissions = (names, o) => grant(names.filter((n) => !n.startsWith('clipboard')), o); }
+  // offline, WebKit won't open a file on this computer either, so there the network is refused instead
+  if (process.env.BROWSER === 'webkit') { const refuse = (r) => r.abort(); ctx.setOffline = (off) => (off ? ctx.route(/^https?:/, refuse) : ctx.unroute(/^https?:/, refuse)); }
   await ctx.route(SITE + '**', (r) => {
     const path = new URL(r.request().url()).pathname.slice(1);
     const cors = { 'access-control-allow-origin': '*' };

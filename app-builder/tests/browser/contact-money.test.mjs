@@ -14,13 +14,13 @@ test('each button opens the person’s own app, says so, and leaves this one ope
     '## Message clicked', '- Open text to "0400 000 000": message = "On my way"', '## Wrong clicked', '- Open email to "sam"'].join('\n'));
   assert.deepEqual(r.errors, []);
   const p = await page(); await openApp(p); await loadProject(p, checkProject(r.project));
-  await p.evaluate(() => {
+  await p.evaluate((firefox) => {
     window.__links = [];
     // the link is never added to the page, so listen on the link itself
     const click = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () { window.__links.push([this.href, this.target]); return click.call(this); };
+    HTMLAnchorElement.prototype.click = function () { window.__links.push([this.href, this.target]); if (!firefox) click.call(this); }; // Firefox asks which app to use, and waits
     window.__app.setTab('run');
-  });
+  }, process.env.BROWSER === 'firefox');
   const at = (n) => p.locator(`.stage:not(.design) [data-ab="widget:${n}"]`);
   await at('Out').getByText('$739.20 due 5 January 2027', { exact: true }).waitFor({ timeout: 5000 });
   const tabs = p.context().pages().length, address = p.url();

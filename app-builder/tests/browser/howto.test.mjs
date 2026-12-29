@@ -174,9 +174,11 @@ async function openToRecord(opts) {
   await p.waitForSelector($('script'));
   return p;
 }
+// Recording is only offered in Chrome and Edge (the test after next checks what others are told)
+const recordsHere = { skip: process.env.BROWSER ? 'only Chrome and Edge can record' : false };
 const idle = (p) => p.waitForFunction((s) => !document.querySelector(s).disabled, $('record'), { timeout: 30000 });
 
-test('it records only the app and its caption, and gives the video to download', async () => {
+test('it records only the app and its caption, and gives the video to download', recordsHere, async () => {
   const p = await openToRecord();
   await p.click($('record'));
   await p.waitForSelector($('record-stop'));
@@ -190,7 +192,7 @@ test('it records only the app and its caption, and gives the video to download',
   assert.deepEqual(p.errors, []);
 });
 
-test('stopping it, or not sharing this tab, saves nothing and says so', async () => {
+test('stopping it, or not sharing this tab, saves nothing and says so', recordsHere, async () => {
   const p = await openToRecord();
   await p.click($('record'));
   await p.click($('record-stop'));
@@ -231,7 +233,7 @@ const pretendVoice = (p, { blocked = false, slow = 0 } = {}) => p.context().rout
 const listen = (p) => p.evaluate(() => { window.started = 0; const was = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.started++; return was.apply(this, a); }; });
 const says = (p, words) => p.waitForFunction(([s, w]) => document.querySelector(s).textContent.includes(w), [$('note'), words], { timeout: 20000 });
 
-test('an AI voice is made first, then heard in Play and put in the video', async () => {
+test('an AI voice is made first, then heard in Play and put in the video', recordsHere, async () => {
   const p = await openToRecord();
   await pretendVoice(p);
   await listen(p);
