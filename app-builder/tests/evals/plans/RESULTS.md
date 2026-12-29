@@ -74,3 +74,5 @@ What this doesn't show:
 - Only the plan's steps were tried, not how easy each one is to change afterwards.
 
 The replies are in `replies/haiku-2.70.0` and `replies/sonnet-2.70.0`: `.app.md` for App Builder and `.html.md` for the web page. One stray last line (`REPLY-GOES-HERE`, from how the replies were saved) was taken off Haiku's café page.
+
+**Both fixed in App Builder 2.71.0.** The same six saved replies, with no AI run again and not a word changed, now pass every step: 6 of 6. That shows these two causes are gone, not what an AI would score on new ideas.

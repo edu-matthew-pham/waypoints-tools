@@ -53,6 +53,24 @@ export function placeOnCard(screen, cards, inst, { x = true, y = true } = {}) {
   inst.w = Math.max(24, Math.min(inst.w, cardWidth(cards) - inst.x - FOOT));
 }
 
+// Cards written with a title or details column and something put on them too (an AI writes them so): a card that's designed
+// shows only what's on it, so a column nothing on it uses gets words of its own at the top, and nothing goes missing.
+// add(name, props): puts words on the screen. columnsOf(source): the names of its columns
+export const columnsUsed = (parts) => new Set(parts.flatMap(({ inst }) => [String(inst.text ?? ''), ...Object.values(inst.fromRow || {})]).flatMap((t) => [...t.matchAll(/\brow\s*\.\s*([A-Za-z_]\w*)/g)].map((m) => m[1])));
+export function keepCardWords(screen, columnsOf, add) {
+  for (const { o, inst } of cardsIn(screen)) {
+    const on = all(screen).filter((x) => x.inst.parent === inst.id);
+    if (!on.length || (!inst.titleField && !inst.bodyField)) continue;
+    const used = columnsUsed(all(screen).filter((x) => x.inst.parent && cardsOf(screen, x.inst)?.inst === inst)), cols = columnsOf(inst.source);
+    const wants = [['Title', inst.titleField, 26], ['Details', inst.bodyField, 24]].filter(([, f], i, l) => f && cols.includes(f) && !used.has(f) && l.findIndex((w) => w[1] === f) === i);
+    if (!wants.length) continue;
+    const room = wants.reduce((n, [, , h]) => n + h + 8, FOOT), top = Math.min(...on.map((x) => Number(x.inst.y) || 0));
+    if (top < room) for (const x of on) x.inst.y = (Number(x.inst.y) || 0) + room - top;
+    let y = FOOT;
+    for (const [what, f, h] of wants) { add(o.name.replace(/Cards$/, '') + what, { x: FOOT, y, w: cardWidth(inst) - 2 * FOOT, h, text: `{row.${f}}`, parent: inst.id }); y += h + 8; }
+  }
+}
+
 // ---- working it out ----
 const AS = {
   image: (v) => (v == null ? '' : String(v)), color: (v) => (v == null ? '' : String(v)), on: (v) => v === true || (typeof v === 'string' ? /^(yes|true|done|1)$/i.test(v.trim()) : !!v),
