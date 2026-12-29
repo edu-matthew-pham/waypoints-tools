@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { page, openApp, loadProject, close, BASE } from './helpers.mjs';
 import { LINK, SHEET, ROWS, HEADINGS, fixtures } from '../online-google.js';
+import { buildTemplate } from '../../src/templates.js';
 
 after(close);
 const cors = { 'access-control-allow-origin': '*' };
@@ -233,6 +234,30 @@ test('in App Builder: Made-up rows on a table, which Undo takes back', async () 
   await p.locator('.tbl-tools').scrollIntoViewIfNeeded(); await shot(p, 'made-panel');
   await p.click('[data-ab="undo"]');
   assert.equal(await cells.count(), 0);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+test('Band Song List: example songs, then a sheet the band changes: a new order, a changed key and a song taken out', async () => {
+  const { p, google } = await open(), text = (s) => p.locator(RUN + s), names = () => p.locator(RUN + '.card-item').evaluateAll((els) => els.map((e) => e.textContent));
+  const songs = (rows) => fixtures({ headings: ['Song', 'Key', 'Capo', 'Notes', 'Link', 'Who chose it'], rows });
+  await loadProject(p, buildTemplate('band-songs')); await run(p);
+  await text('.card-item').nth(3).waitFor(); await says(p, /^These are example rows/); await shot(p, 'band-list');
+  await text('button:has-text("Open the sheet")').click(); await p.locator('.ab-toast:visible', { hasText: "isn't connected to a Google Sheet yet" }).waitFor();
+  await design(p);
+  await p.click(ab('online-setup:songs')); assert.equal(await p.inputValue(at('link')), ''); await shot(p, 'band-setup');
+  google.now = songs([['Kettle Song', 'G', '', 'Slow start', '', 'Sam'], ['Rain on Tin', 'C', 2, '', '', 'Jo'], ['Slow Tram Home', 'D', '', '', '', 'Ali']]);
+  await p.fill(at('link'), LINK); await p.check(at('sure')); await p.click(at('check')); await p.click(at('use')); await p.click(at('no-form'));
+  await run(p); await says(p, /^Updated/); assert.equal((await names()).length, 3); assert.match((await names())[1], /Rain on Tin.*C, capo 2/);
+  await text('button:has-text("Play")').first().click();
+  await p.waitForFunction((s) => /Kettle Song[\s\S]*Next: Rain on Tin/.test(document.querySelector(s).textContent), RUN); await shot(p, 'band-song');
+  await text('button:has-text("Next song")').click(); await p.waitForFunction((s) => /Next: Slow Tram Home/.test(document.querySelector(s).textContent), RUN);
+  await text('button:has-text("All songs")').click();
+  google.now = songs([['Slow Tram Home', 'E', '', '', '', 'Ali'], ['Kettle Song', 'G', '', 'Slow start', '', 'Sam']]);
+  await p.click(at('refresh')); await p.waitForFunction((s) => document.querySelectorAll(s).length === 2, RUN + '.card-item');
+  const now = await names(); assert.match(now[0], /Slow Tram HomeE/); assert.match(now[1], /Kettle SongG/);
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), text('button:has-text("Open the sheet")').click()]);
+  assert.equal(tab.url().split('#')[0], `https://docs.google.com/spreadsheets/d/${SHEET}/edit`);
   assert.deepEqual(p.errors, []);
   await p.close();
 });

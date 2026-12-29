@@ -131,6 +131,7 @@ const CELLS = {
   tableShuffle: ['{table}', 'Shuffle'],
   refreshTable: ['{table}', 'Refresh'],
   openForm: ['{table}', 'Open the form'],
+  openSheet: ['{table}', 'Open the sheet'],
   copyPrompt: ['{table}', 'Copy a prompt {options}'],
   pasteAnswer: ['{table}', 'Paste an answer {options}'],
   importCsv: ['{table}', 'Open a CSV file {options}'],

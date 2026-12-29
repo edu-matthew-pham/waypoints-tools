@@ -303,6 +303,13 @@ test('opening the form: only a real form’s link, and whether it’s a prototyp
   for (const bad of [null, 'javascript:alert(1)', 'https://example.com/form']) { const r = await open(bad); assert.deepEqual(r.forms, []); assert.match(r.rt.errors[0].message, /has no form/); }
 });
 
+test('opening the sheet: the tab that was connected, and nothing to open without one', async () => {
+  const at = (v) => { const links = [], rt = new Runtime(joined([when(pressed, act('openSheet'))], v), { hooks: { refreshTable: () => {}, openLink: (l) => links.push(l) } }); rt.start(); rt.click('go'); return { links, errors: rt.errors.map((e) => e.message) }; };
+  assert.deepEqual(at(table()), { links: [`https://docs.google.com/spreadsheets/d/${SHEET}/edit#gid=7`], errors: [] });
+  assert.deepEqual(at(table({ source: { kind: 'google-sheet' } })), { links: [], errors: [] }, 'not connected yet: a message, not a problem');
+  const own = at(table({ source: undefined })); assert.deepEqual(own.links, []); assert.match(own.errors[0], /no sheet to open/);
+});
+
 test('tests and trying an app use the example rows, and “has loaded” still runs', () => {
   const rt = new Runtime(joined([when(loaded, count), when(pressed, act('refreshTable'))])); rt.start();
   assert.equal(rt.globals.get('Times'), 1); assert.equal(rt.globals.get('Fixtures')[0].team, 'Example');
@@ -327,8 +334,10 @@ test('AI prompts, the spec and event text say it’s a sheet, but never which on
   for (const text of [prompt, eventText(p), sheetText(p), buildAppSpec(p), buildHandoffPrompt(p)]) {
     assert.match(text, /Google Sheet/); assert.ok(!text.includes(SHEET) && !text.includes('madeup') && !text.includes('Playing against'));
   }
-  const all = EXTENSION_LIST.map((e) => e.id);
-  assert.ok(!/online|Google Sheet|<Table> loaded/.test(buildCreatePrompt({ goal: 'x', extensions: all })), 'a new app’s prompt never offers it');
+  // a new app can use one too (2.66.0): the person connects their own sheet afterwards
+  const fresh = buildCreatePrompt({ goal: 'x', extensions: EXTENSION_LIST.map((e) => e.id) });
+  assert.match(fresh, /- table songs: song, key, notes \(from a Google Sheet\)/); assert.match(fresh, /Open sheet for/); assert.match(fresh, /paste the sheet’s link/);
+  assert.ok(!/from a Google Sheet\)|Open sheet for/.test(buildCreatePrompt({ goal: 'x', extensions: [] })), 'only when the extension is ticked');
 });
 
 test('an AI’s reply keeps the sheet of the table with the same name', () => {

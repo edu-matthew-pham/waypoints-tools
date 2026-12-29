@@ -43,7 +43,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), QR codes & barcodes (show and scan them), Sensors & micro:bit (temperature, light, sound, tilt and shaking), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events, or add a Code box where people write their own), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Google Sheets (show a list that you and your group change in a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), QR codes & barcodes (show and scan them), Sensors & micro:bit (temperature, light, sound, tilt and shaking), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events, or add a Code box where people write their own), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -330,13 +330,13 @@ sections:
       - type: tableSort
         what: Puts the rows in order by one field, smallest first or biggest first.
       - type: onTableLoaded
-        what: Runs each time a table's rows arrive from its Google Sheet or Supabase (Online data extension).
+        what: Runs each time a table's rows arrive from its Google Sheet or Supabase (Google Sheets extension).
         watch: '"Screen starts" runs before the rows arrive, so put anything that needs them here.'
       - type: onTableFailed
-        what: Runs when a table's rows couldn't be loaded from Supabase or saved there (Online data extension).
+        what: Runs when a table's rows couldn't be loaded from Supabase or saved there (Google Sheets extension).
         watch: The app already says so beside the table, so you may not need this one.
       - type: refreshTable
-        what: Gets a table's rows from its Google Sheet or Supabase again (Online data extension).
+        what: Gets a table's rows from its Google Sheet or Supabase again (Google Sheets extension).
       - type: copyPrompt
         what: Copies a prompt with your question and the rows of the tables you name, to paste into your own AI chat (AI chat extension). How to answer is added for you.
         watch: The app sends nothing itself, but whatever is in those tables goes into the prompt. Leave out names and anything private.
@@ -360,8 +360,11 @@ sections:
         what: Lets someone choose any number of pictures, and gives each a row (Export & Backup extension).
         watch: The table needs a picture column. A PDF has to be saved as pictures first.
       - type: openForm
-        what: Opens the Google Form people send new rows in with (Online data extension).
+        what: Opens the Google Form people send new rows in with (Google Sheets extension).
         watch: Answers don't appear in the app until someone copies them into the shared sheet.
+      - type: openSheet
+        what: Opens the Google Sheet a table's rows come from, so people can change the list there (Google Sheets extension).
+        watch: Only people you've made editors in Google Sheets can change it. Press Refresh in the app afterwards to see what changed.
       - type: filterView
         what: Filters which rows a Table, Cards, List or Chart shows without changing the stored table.
         watch: Filters on different fields combine with AND; pass a list of values to match any (OR), use "any" to search all fields, or "" to clear.

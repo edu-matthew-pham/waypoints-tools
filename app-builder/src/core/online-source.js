@@ -58,6 +58,9 @@ export function readFormLink(text) {
   return ok ? url.href : null;
 }
 
+// The sheet itself, for a person to open and change
+export const sheetPage = ({ id, gid }) => `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit${gid ? '#gid=' + encodeURIComponent(gid) : ''}`;
+
 export function sheetAddress({ id, gid }) {
   const q = new URLSearchParams({ tqx: 'out:json', headers: '1', tq: `select * limit ${MAX_ROWS + 1}` });
   if (gid) q.set('gid', gid);

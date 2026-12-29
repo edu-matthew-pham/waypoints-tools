@@ -29,6 +29,7 @@ import customEmbed from './templates/custom-embed.js';
 import receipts from './templates/receipts.js';
 import fieldworkLog from './templates/fieldwork-log.js';
 import coolRoom from './templates/cool-room.js';
+import bandSongs from './templates/band-songs.js';
 import websiteMessages from './templates/website-messages.js';
 import hireDesk from './templates/hire-desk.js';
 import { codePractice, pagePractice } from './templates/code-practice.js';
@@ -81,6 +82,7 @@ export const TEMPLATES = [
   fieldworkLog,
   hireDesk,
   websiteMessages,
+  bandSongs,
   coolRoom,
   cafeStocktake,
   codePractice,

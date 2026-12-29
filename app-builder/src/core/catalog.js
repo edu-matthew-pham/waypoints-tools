@@ -950,6 +950,12 @@ export const ACTIONS = {
     help: 'Opens the Google Form people send new rows in with, in a new browser tab.',
     run: (rt, ctx, p) => rt.openForm(p.table),
   },
+  openSheet: {
+    category: 'Tables', label: 'Open the sheet for {table}', text: 'Open sheet for {table}', was: ['Open the sheet for {table}'],
+    params: [{ name: 'table', type: 'table', sheet: true }],
+    help: 'Opens the Google Sheet its rows come from, in a new browser tab. People you’ve made editors can change it there.',
+    run: (rt, ctx, p) => rt.openSheet(p.table),
+  },
   callFunction: {
     category: 'Functions', label: 'Call {fn} {args}', text: '{fn}({args})',
     params: [{ name: 'fn', type: 'function' }, { name: 'args', type: 'args' }],
