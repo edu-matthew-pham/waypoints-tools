@@ -186,8 +186,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for
-- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
-- Share by link; Google Drive; learning and clean export
+- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures
+- Google Drive; learning and clean export
 
 ## Later
 - Paste text or Markdown and it becomes parts of the outline (perhaps an extension)
@@ -197,10 +197,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   with `project.components` IDs, kebab-case `className` and starter `template` ready for a later linked-structure mode that
   expands to plain HTML by default or optionally exports `js/components.js`)
 - Typed pages: go over the students' wording and the look of the outline's notes and "Where could it go?", best after a class has used them
-- Custom HTML follow-ups: a whole page with its `<head>` unlocked, and turning typed HTML into parts of the outline
+- Custom HTML follow-ups: a whole page with its `<head>` unlocked (turning typed HTML into parts came in 0.37.0)
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
-- Form fields (*suggested*): dropdowns with choices, default values and optional grey hint text inside a box (note: grey hint text inside a box isn't a replacement for a label)
+- Form fields (*suggested*; Choices and Number came in 0.73.0): default values and optional grey hint text inside a box (note: grey hint text inside a box isn't a replacement for a label)
 - Further event actions only if the trial shows a need; extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide

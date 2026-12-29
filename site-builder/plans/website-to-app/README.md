@@ -2,11 +2,14 @@
 
 A made-up business, Thimblewick Pottery, built with the tools as they were (App Builder 2.55.0, Site Builder 0.72.0). Nothing in either tool was changed at first.
 
-**Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.59.1), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). 
+**Where it's up to (29 Dec): the gaps Matthew chose to fix are closed, and live.**
+- **The form and the app, step 1** (Site Builder 0.73.0): an app can fill in a form's box, and forms have Number and Choices, so gaps 2 and 4 are closed. The class finder and website here use them.
+- **Step 2** (App Builder 2.62.0): Google Form answers come into the owner's app, which closes gap 1. The test page worked with Matthew's real form. The built-in version hasn't been tried with a real account.
+- **A private home for the owner's app** (App Builder 2.61.0, My apps) closes gap 5.
+- **The faults it found** are fixed: the freeze (2.59.1), shared rows and renaming (2.58.1).
+- **Still open, not agreed:** class dates typed twice (gap 3), and an app's colours and sizes not following the site (gap 6).
 
-**Step 1 is built (29 Dec, Site Builder 0.73.0):** Matthew said yes to both steps. An app can fill in a form's box, and forms have Number and Choices, so gaps 2 and 4 are closed. The class finder and website here use them. **Step 2 is only a test page so far**, until it has worked with a real Google Form.
-
-**The plan (29 Dec):** first, a **Filled in by** setting on a form box (`@filled in by: class-finder.classChosen`), with Choices and Number boxes. Then **Get new messages** in the owner's app: a Google sign-in and the sheet they pick, with the `drive.file` permission App Builder already asks for, plus Google's file picker. That works only at registered addresses, and hasn't been tried.
+**The plan (29 Dec):** first, a **Filled in by** setting on a form box (`@filled in by: class-finder.classChosen`), with Choices and Number boxes. Then **Get new messages** in the owner's app: a Google sign-in and the sheet they pick, with the `drive.file` permission App Builder already asks for, plus Google's file picker. That works only at registered addresses.
 
 **Reworded (29 Dec):** Matthew said the example didn't use human-friendly language. Dates, counts and buttons now read as people say them, and lists are Cards, because a Table shows its field names as headings and plain dates (`2026-12-19`). That needs App Builder 2.56.0 or later, for `asDate`.
 
