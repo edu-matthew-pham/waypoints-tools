@@ -1,8 +1,8 @@
 # Every browser test of both tools again, in Safari's engine (WebKit) and Firefox. The usual test runs are Chromium, with a few
-# in WebKit. This is slower, so it runs weekly, by hand (Actions > Other browsers > Run workflow), and when this file changes.
+# in WebKit. This is slower, so it runs weekly, by hand (Actions > Other browsers > Run workflow), and on a pull request that changes this file.
 name: "Other browsers"
 on:
-  push:
+  pull_request:
     paths: [".github/workflows/other-browsers.yml"]
   schedule:
     - cron: "47 19 * * 0" # Monday morning, Australian time
