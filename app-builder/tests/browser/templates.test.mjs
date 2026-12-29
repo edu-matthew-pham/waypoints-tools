@@ -69,7 +69,7 @@ test('Memory Match and Jam Pad run in browser without errors', async () => {
   assert.deepEqual(p.errors, []);
 });
 
-test('AI Shape Classifier loads pre-trained shapes-model.json and classifies a drawn circle with MediaPipe', async () => {
+test('AI Shape Classifier loads pre-trained shapes-model.json and classifies a drawn circle with MediaPipe', { skip: process.env.BROWSER === 'firefox' ? 'the Firefox that tests use has no WebGL, which MediaPipe needs' : false }, async () => {
   const p = await page();
   await routeTrainer(p);
   await openApp(p, '?template=ai-shapes');

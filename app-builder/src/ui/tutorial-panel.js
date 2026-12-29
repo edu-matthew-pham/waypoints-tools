@@ -22,6 +22,7 @@ import { closest } from '../../../event-core/names.js';
 import { planNext, leftToAdd } from '../edu/plan-moves.js';
 
 const OBJECTISH = /add-object|kind:|object-menu|menu:rename/; // clip moves that add or rename objects (a rename box only after menu:rename: functions are renamed in it too)
+const fieldRename = (t, k) => /menu:rename/.test(t[k].selector) && /field-menu:/.test(t[k - 1]?.selector || ''); // a table's field, not an object: always a move to make
 const VARISH = /new-variable-/; // clip moves that make a variable
 // What the lesson typed into a box in a dialog (a value or a condition), compared without spaces, as the checks do
 const flat = (x) => String(x ?? '').replace(/\s+/g, '');
@@ -416,7 +417,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         if (!el || el.value === undefined || (el === document.activeElement && sameNext(ptr)) || String(el.value).trim() !== String(t[ptr].text ?? '').trim()) break; ptr++;
       }
       let renaming = false; // done another way: skip that part (and the name typed after an object's Rename)
-      while (ptr < t.length && ((!obj && (OBJECTISH.test(t[ptr].selector) || (renaming && /input\.rename/.test(t[ptr].selector)))) || (!v && VARISH.test(t[ptr].selector)))) { renaming = /menu:rename/.test(t[ptr].selector); ptr++; }
+      while (ptr < t.length && ((!obj && ((OBJECTISH.test(t[ptr].selector) && !fieldRename(t, ptr)) || (renaming && /input\.rename/.test(t[ptr].selector)))) || (!v && VARISH.test(t[ptr].selector)))) { renaming = /menu:rename/.test(t[ptr].selector); ptr++; }
       // a box the student has typed into, still open, that doesn't say what the lesson typed: back to it before moving on
       const seen = new Set(); // the same box typed twice: only what was typed last counts
       for (let k = Math.min(ptr, t.length) - 1; k >= 0 && t[k].action === 'type'; k--) {
@@ -665,8 +666,13 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   }
   const designText = (name) => { for (const sc of getProject().screens || []) for (const o of sc.objects || []) if (o.name === name) return String(o.instances?.[0]?.text ?? ''); return null; };
   let lastEl = null;
+  // While a press is held the ring waits. Moving it scrolls the next thing into view, so the button let go of was no
+  // longer the one pressed and its click was lost: "Open this screen" didn't, and the step went on the wrong screen
+  // (29 Dec 2026; the tests never saw it, because they let go at once)
+  let heldAt = 0;
+  const held = () => heldAt && Date.now() - heldAt < 2000;
   function place() {
-    if (document.querySelector('dialog.problem-report[open]')) return;
+    if (held() || document.querySelector('dialog.problem-report[open]')) return;
     const s = tutorial.steps[at];
     // Guide me: let go once the step (or the one event Show me was leading) is done
     if (guideHere === at && built(at)) { stopGuide(); return; }
@@ -844,6 +850,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     }
   };
   let down = null; // one press and its click are one move
+  document.addEventListener('pointerdown', () => { heldAt = Date.now(); }, true);
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => setTimeout(() => { heldAt = 0; place(); }, 30), true); // after its click
   document.addEventListener('pointerdown', (e) => { down = { el: e.target, at: Date.now() }; if (cur?.el?.contains(e.target) && cur.el.tagName !== 'SELECT' && !isBox(cur.el)) guideMove(); advance(e, 'click'); }, true);
   document.addEventListener('change', (e) => { if (cur?.el === e.target) guideMove(); }, true);
   document.addEventListener('click', (e) => { if (down && down.el === e.target && Date.now() - down.at < 1000) return; advance(e, 'click'); }, true);

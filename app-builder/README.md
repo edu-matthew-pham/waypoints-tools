@@ -1008,6 +1008,7 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **Templates:** older ones say what each box is for, write money and dates as people do, and fit a phone (*Rearrange on phones*).
 - **Sound recorder:** its Choose button can be read in a dark app.
 - **Downloaded apps** keep accents and symbols in an Embed's page whole.
+- **Guided tutorials, in every browser:** the highlight moved on as soon as the mouse went down, and scrolled the page, so a click of normal length could miss. "Open this screen" didn't open it, and the step went on the wrong screen. "Click a field to rename it" could never move on. The highlight now waits until the button is let go, and the tests press as long as a person does.
 - **Turning a flashcard back** with another button could crash the page in Safari's engine.
 
 **2.68.0 (29 Dec 2026):** **Plan it first, after 32 trial plans and six finished apps** (Claude Haiku and Sonnet).
