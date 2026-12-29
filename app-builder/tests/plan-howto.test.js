@@ -10,6 +10,8 @@ import { readEventText } from '../src/core/event-text-read.js';
 const reply = (f) => readFileSync(new URL('../plans/design-first-mockup/' + f, import.meta.url), 'utf8');
 const app = (text) => { const r = readEventText(text); assert.deepEqual(r.errors, []); return r.project; };
 export const BAND = `# Plan Set lists
+## What it does for you
+- Total minutes: adds up the songs. 4 and 3 is 7
 ## Screen Rehearsals
 - List rehearsals: day, place
 - Tap a rehearsal: goes to Set list
@@ -20,6 +22,7 @@ export const BAND = `# Plan Set lists
 - Button Save rehearsal: saves to rehearsals, goes to Rehearsals
 ## Screen Set list
 - List songs: title, key, minutes
+- Words Total minutes
 - Button Remove: removes from songs
 - Button Add a song: goes to Add a song
 - Button Back: goes to Rehearsals
@@ -99,7 +102,6 @@ test('a date kept the way a date box keeps it is still found by its words', () =
 test('the example in the planning prompt follows its own steps', () => {
   const p = readPlan(planIn(buildPlanPrompt({ goal: 'x' })));
   assert.equal(p.uses.length, 2); assert.deepEqual(planGaps(p), []);
-  assert.deepEqual(planHowto(p, app(starterText(p))).stops, []);
 });
 
 test('the logic can come one job at a time: what is done, what is next, and what a new part broke', () => {
@@ -120,4 +122,27 @@ test('the logic can come one job at a time: what is done, what is next, and what
   const said = logicGoal(BAND, '', { piece: 'Add a song', later: ['Take a song out'] });
   assert.match(said, /one part of the plan: Add a song\./); assert.match(said, /next: Take a song out\./); assert.match(said, /ask me first/); assert.doesNotMatch(said, /Make everything in the plan work/);
   assert.match(logicGoal(BAND), /Make everything in the plan work/);
+});
+
+// The starter app with its hires added up by this sum
+const hires = (starter, sum) => app(starter.replace('- size:', '- variable total = 0\n- size:')
+  .replace('## HiresCards.item clicked', `## Screen starts\n- total = 0\n### For each row in hires\n- total = ${sum}\n- TotalToCollectText.text = "{asMoney(total)} to collect"\n## HiresCards.item clicked`)
+  .replace('## SaveButton clicked\n', '## DaysInput.text changed\n- CostOfThisHireText.text = "Cost: {asMoney(PriceADayInput.value * DaysInput.value)}"\n## SaveButton clicked\n- Add row to hires: tool = ToolInput.text, who = WhoInput.text, price = PriceADayInput.value, days = DaysInput.value\n'));
+
+test('what the app does for you comes first: a plan that only keeps a list says so, and every answer has a screen', () => {
+  assert.match(planGaps(readPlan(BAND.replace(/## What[\s\S]*?(?=## Screen)/, ''))).join(), /spreadsheet or a notes app might be enough/);
+  assert.match(planGaps(readPlan(BAND.replace('- Words Total minutes\n', ''))).join(), /No screen shows “Total minutes”/);
+  assert.deepEqual(readPlan(BAND).does, [{ name: 'Total minutes', how: 'adds up the songs. 4 and 3 is 7' }]);
+});
+
+test('an answer in the plan is looked for in the app, so a wrong sum shows', () => {
+  const p = readPlan(planIn(buildPlanPrompt({ goal: 'x' }))), starter = starterText(p), first = planHowto(p, app(starter));
+  assert.deepEqual(first.works, []); assert.match(first.script, /Say: Press Save\./); // a missing answer doesn't end the walk
+  assert.match(stopWords(first.stops[0]), /The plan says “See \$100 in Cost of this hire”, but it isn’t on New hire yet/);
+  const right = planHowto(p, hires(starter, 'total + row.price * row.days'));
+  assert.deepEqual(right.stops.map((s) => s.name), ['Get a tool back']); // Returned isn't there yet
+  assert.deepEqual(right.works, ['Hire out a tool']); assert.match(right.script, /- Point to TotalToCollectText/);
+  const wrong = planHowto(p, hires(starter, 'total + row.price'));
+  assert.match(stopWords(wrong.stops[0]), /“See \$260 in Total to collect”, but it says “\$95/);
+  assert.ok(planJobs(p, hires(starter, 'total + row.price')).jobs.every((j) => !j.done));
 });

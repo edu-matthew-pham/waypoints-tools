@@ -14,6 +14,9 @@ import { planNotes, IDEA_QUESTIONS } from '../src/core/idea-check.js';
 export const BAND = `# Plan Set lists
 - For: a school band
 
+## What it does for you
+- Total minutes: adds up the songs. 4 and 3 is 7
+
 ## Screen Rehearsals
 - List rehearsals: day, place
 - Tap a rehearsal: goes to Set list
@@ -144,7 +147,7 @@ test('a menu, Go back and a function that saves all count', () => {
 test('the planning prompt is short, asks for no app, and its own example is a plan with no gaps', () => {
   const said = buildPlanPrompt({ goal: 'A band app', device: 'phone', notes: planNotes({ who: 'people', closed: 'yes' }) });
   assert.match(said, /A band app/); assert.match(said, /Don't write the app/); assert.match(said, /when you show me the plan that sharing/);
-  assert.ok(said.length < 5000, String(said.length));
+  assert.ok(said.length < 5500, String(said.length));
   const p = readPlan(planIn(said));
   assert.equal(p.screens.length, 3); assert.deepEqual(planGaps(p), []); app(starterText(p));
   for (const q of IDEA_QUESTIONS) for (const a of q.answers) assert.doesNotMatch(planNotes({ [q.id]: a.id }).join('\n'), /overview/);

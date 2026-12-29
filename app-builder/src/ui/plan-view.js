@@ -61,6 +61,7 @@ export function planView(plan, gaps) {
   } }, words));
   return h('div', { class: 'plan-view', 'data-ab': 'plan-view' },
     h('p', {}, h('strong', {}, `Your plan for “${plan.name}”. `), 'It’s only a sketch, so change whatever you like: ask your AI, or edit the words above and press Read it again.'),
+    plan.does.length ? h('div', { class: 'plan-does', 'data-ab': 'plan-does' }, h('strong', {}, 'What it does for you'), h('ul', {}, plan.does.map((d) => h('li', {}, h('b', {}, d.name), d.how ? `: ${d.how}` : '')))) : null,
     h('div', { class: 'plan-tabs', role: 'group', 'aria-label': 'Show' }, btns), Object.values(views),
     gaps.length ? h('div', { class: 'plan-gaps', 'data-ab': 'plan-gaps' }, h('strong', {}, 'Worth sorting out first'), h('ul', {}, gaps.map((g) => h('li', {}, g))))
       : h('p', { class: 'paste-ok', 'data-ab': 'plan-ok' }, 'Every screen joins up, and everything saved has a way in. Is it what you had in mind?'));
@@ -80,5 +81,5 @@ export function planCheckView({ found, missing }) {
     missing.length
       ? [h('strong', {}, `${missing.length} of the ${all} things in your plan ${missing.length === 1 ? 'isn’t' : 'aren’t'} there yet`), h('ul', {}, missing.map((m) => h('li', {}, m)))]
       : h('p', { class: 'paste-ok' }, `Everything in your plan is there (${all} things).`),
-    h('p', { class: 'muted' }, 'This looks for the parts. It can’t tell whether a sum is right, so try the app yourself.'));
+    h('p', { class: 'muted' }, 'This looks for the parts, and for the answers in your plan’s steps. Try the app yourself too, with your own numbers.'));
 }

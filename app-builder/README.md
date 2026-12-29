@@ -112,14 +112,19 @@ Plan and reasons: `plans/design-first-plan.md`. The rules are in `src/core/app-p
    the suggestion when a plan has two or more; **Everything left** is there too. `planJobs` (`src/edu/plan-howto.js`) says which jobs are done: it can be followed in the
    app, and what it saves or removes is there. `checkPiece` checks the reply: only that job, and anything that worked before and doesn't now, count as wrong.
 5. When the app comes back, `checkPlan` lists what's in the plan and not in the app: screens, ways between them, what's kept, and whether a screen can
-   add or remove rows. It can't tell whether a sum is right, or whether a button does the right thing. **Forget the plan** on the Map stops the check.
+   add or remove rows. It can't tell whether a sum is right, or whether a button does the right thing: the `See` steps (7) check the answers the plan gives. **Forget the plan** on the Map stops the check.
 6. **How people use it (2.65.0).** The plan ends with `## How people use it`: one to three jobs, each with steps such as `Tap Tue 9 Feb`, `Press Add a song`,
    `Type Night Owl in Song` and `Choose G in Key`. `planGaps` follows them on paper, so a step with nowhere to happen shows up before anything is made.
    `planHowto` (`src/edu/plan-howto.js`) runs the app and finds each step on the screen it's on by then, by the words people see, so the same steps play
    on the starter screens and in the finished app, whatever its objects are called. They become the app's **How-to**: **Watch it being used** on the Map
    plays them, and a video can be recorded once the app is finished. On starter screens nothing is saved, so a job that taps something it has just added
    stops there. When the logic comes back, a job that can't be followed is listed with what's missing. A How-to someone has changed themselves is kept.
-7. **What's missing (2.65.0).** Under the plan, and again under the finished app, the AI writes `Missing from App Builder:` and lists what the idea needed that isn't
+7. **What it does for you (2.67.0).** The plan opens with `## What it does for you`: one to four things the app works out, warns about or saves a job on, each with an
+   example in real numbers. Matthew worried that apps made this way are "just fancy way to structure data in inputs and forms". The AI asks what to take off the
+   person's hands before it plans screens, and says so if a spreadsheet would do. `planGaps` points out a plan with none, and one no screen shows. A step such as
+   `See $260 in Total to collect` is looked for in the finished app, so a wrong sum shows, with what the app says instead. **Just build it** asks for the same
+   kind of usefulness, without the check.
+8. **What's missing (2.65.0).** Under the plan, and again under the finished app, the AI writes `Missing from App Builder:` and lists what the idea needed that isn't
    here, and what it did instead. Every prompt for an app asks for it, Site Builder's too. It's for the person to read: `withoutMissing` (`src/core/idea-check.js`)
    keeps it out of the app when a reply is copied without its code marks. Tests: `tests/missing-parts.test.js`.
 
@@ -993,9 +998,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.67.0 (29 Dec 2026):** a plan starts with what the app does for you, before any screens, and the answers it gives are checked in the finished app (*Plan it first*, step 7).
+
 **2.66.0 (29 Dec 2026):** the logic can be added one job at a time (*Plan it first*, step 4). Matthew wanted an AI that "co constructs with you" at each step "rather than just provide the final product". Planning with AI is for adults making prototypes for now (his decision, the same day), so the window and its example say so.
 
-**2.65.0 (29 Dec 2026):** a plan also says how people will use the app, step by step. App Builder follows the steps to test the plan, plays them on the starter screens and tries them again in the finished app (*Plan it first*, step 6). The AI also lists what it wanted and App Builder doesn't have, with the plan and after the app (step 7). Both were Matthew's ideas. Tests: `tests/plan-howto.test.js`, `tests/browser/plan-first.test.mjs`.
+**2.65.0 (29 Dec 2026):** a plan also says how people will use the app, step by step. App Builder follows the steps to test the plan, plays them on the starter screens and tries them again in the finished app (*Plan it first*, step 6). The AI also lists what it wanted and App Builder doesn't have, with the plan and after the app (step 8). Both were Matthew's ideas. Tests: `tests/plan-howto.test.js`, `tests/browser/plan-first.test.mjs`.
 
 **2.64.0 (29 Dec 2026):** **Plan it first** in Create with text / AI (*Plan it first*, below). Matthew said making an app with AI "just jumps straight to a product", with no mock-ups to agree on first. Now the AI plans the screens with you, App Builder draws the plan and makes real starter screens from it, and only then does the AI add the logic. The app that comes back is checked against the plan. **Just build it** is the prompt as it was. Not tried with a real AI chat yet.
 

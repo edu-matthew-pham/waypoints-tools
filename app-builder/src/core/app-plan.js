@@ -3,6 +3,8 @@
 //
 //   # Plan Set lists
 //   - For: a school band that keeps a list of songs for each rehearsal
+//   ## What it does for you
+//   - Total minutes: adds up the songs. 4 and 3 is 7
 //   ## Screen Rehearsals
 //   - List rehearsals: day, place
 //   - Tap a rehearsal: goes to Set list
@@ -15,8 +17,8 @@
 //     - Press Add a song
 //     - Type Night Owl in Song
 //
-// readPlan(text) -> { name, about, screens: [{ name, items: [{ kind, name, note, go, save: [], remove: [] }] }], saved: [{ name, columns, rows }],
-//   uses: [{ name, steps: [{ op: 'press' | 'type' | 'choose' | '', name, value, on, text }] }] }
+// readPlan(text) -> { name, about, does: [{ name, how }], screens: [{ name, items: [{ kind, name, note, go, save: [], remove: [] }] }], saved: [{ name, columns, rows }],
+//   uses: [{ name, steps: [{ op: 'press' | 'type' | 'choose' | 'see' | '', name, value, on, text }] }] }
 // An AI's reply is never exact, so names are matched whatever their capitals and spaces, and a line that isn't one of the kinds is
 // shown as words. Nothing here can fail to read: what's odd shows up in the picture and in planGaps.
 import { screenMap } from './map.js';
@@ -48,7 +50,7 @@ export function planIn(raw) {
 }
 
 export function readPlan(text) {
-  const plan = { name: 'My app', about: '', screens: [], saved: [], uses: [] };
+  const plan = { name: 'My app', about: '', does: [], screens: [], saved: [], uses: [] };
   let at = null, table = null, use = null;
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const line = bare(raw).replace(/^(\d+)[.)]\s+/, '- '); let m;
@@ -60,6 +62,7 @@ export function readPlan(text) {
       continue;
     }
     if (/^#+\s*Saved\b/i.test(line)) { at = 'saved'; table = null; continue; }
+    if (/^#+\s*What (it|the app|this app)\b/i.test(line)) { at = 'does'; continue; }
     if (/^#+\s*How\b/i.test(line)) { at = 'uses'; use = null; continue; }
     if (/^#/.test(line)) { at = null; continue; }
     if (!at || !(m = line.match(/^[-*•]\s+(.+)$/))) continue;
@@ -73,6 +76,7 @@ export function readPlan(text) {
     const [, said] = m, colon = said.indexOf(':');
     const before = (colon < 0 ? said : said.slice(0, colon)).trim(), after = colon < 0 ? '' : said.slice(colon + 1).trim();
     if (at === 'top') { if (/^(for|about)$/i.test(before)) plan.about = after; continue; }
+    if (at === 'does') { plan.does.push({ name: before, how: after }); continue; }
     if (at === 'saved') {
       if (table && /^\s+/.test(raw) && raw.search(/\S/) > table.indent) { const row = said.split(',').map((x) => x.trim()); if (row.some(Boolean)) table.rows.push(row); continue; }
       table = plan.saved.find((t) => same(t.name, before)) || null;
@@ -97,6 +101,8 @@ function stepOf(words) {
   if ((m = clean.match(/^(?:type|write|enter|put)\s+(.+)\s+in(?:to)?\s+(?:the\s+)?(.+?)(?:\s+box)?$/i))) return { op: 'type', value: m[1], name: m[2], on: '', text };
   if ((m = clean.match(/^(?:choose|pick|select)\s+(.+)\s+(?:in|for|from)\s+(?:the\s+)?(.+)$/i))) return { op: 'choose', value: m[1], name: m[2], on: '', text };
   if ((m = clean.match(/^(?:press|tap|click)\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:on|beside|next to|under)\s+(.+))?$/i))) return { op: 'press', name: m[1].replace(/\s+button$/i, ''), value: '', on: m[2] || '', text };
+  // an answer to look for, so the sum can be checked. "See it in the list" names nothing
+  if ((m = clean.match(/^(?:see|check for|look for)\s+(?!(?:it|that|this|them|the|your|if)\b)(.+?)(?:\s+(?:in|on|under|beside|next to)\s+(?:the\s+)?(.+))?$/i))) return { op: 'see', value: m[1], name: m[2] || '', on: '', text };
   return { op: '', name: '', value: '', on: '', text };
 }
 
@@ -114,6 +120,7 @@ function walk(plan, use, needs) {
       if (options.length && !options.some((o) => same(o, s.value))) return no(`${c.name} has no ${s.value}`);
       typed.push(s.value); continue;
     }
+    if (s.op === 'see' && !here.some((i) => ['words', 'list'].includes(i.kind))) return no(`${on.name} has nothing that could show it`);
     if (s.op !== 'press') continue;
     const rows = here.filter((i) => i.kind === 'list').flatMap((i) => tableOf(plan, i.name)?.rows.flat() || []), shown = (w) => [...rows, ...typed].some((v) => alike(v, w));
     let i = here.find((x) => x.kind === 'button' && same(x.name, s.name));
@@ -171,6 +178,9 @@ export function planUses(plan, table) {
 export function planGaps(plan) {
   const out = [], links = planLinks(plan), known = (n) => plan.screens.some((s) => same(s.name, n));
   if (!plan.screens.length) return ['The plan has no screens yet.'];
+  // an app that only keeps lists doesn't do much for anyone (Matthew, 29 Dec 2026)
+  if (!plan.does.length) out.push('The plan doesn’t say what the app works out or does for you. If it only keeps a list, a spreadsheet or a notes app might be enough.');
+  for (const d of plan.does) if (!plan.screens.some((s) => s.items.some((i) => ['words', 'button'].includes(i.kind) && alike(i.name, d.name)))) out.push(`No screen shows “${d.name}”.`);
   for (const t of plan.saved) {
     const u = planUses(plan, t);
     if (!u.put.length) out.push(`There’s no way to add to ${t.name}.`);
@@ -315,52 +325,62 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '',
     '## What to do',
     '1. If something would change the plan, ask me up to three short questions in one message, and wait for my answers. If nothing would, go straight to the plan.',
-    '2. Think about what people do on each screen, then how they move between screens, then what has to be saved for that to work. Use the fewest screens that do the job.',
-    `3. Show me the plan. Under it, outside the code block, write the line \`${MISSING}\` and, in a line or two, anything my idea wants that App Builder can\'t do well and what the plan does instead, or \`nothing\`. Then ask what I\'d change. Use everyday words when you talk to me.`,
-    '4. Each time I change something, send the whole plan again.',
+    '2. Start with what the app should do for me that a notes app or a spreadsheet wouldn\'t: work something out, warn me, choose or suggest, put things in the right order, or save me a job. If my idea doesn\'t say, ask me what I\'d like taken off my hands, and suggest two or three things. If all it would do is keep a list, tell me honestly that a spreadsheet might be enough.',
+    '3. Then think about what people do on each screen, then how they move between screens, then what has to be saved for that to work. Use the fewest screens that do the job.',
+    `4. Show me the plan. Under it, outside the code block, write the line \`${MISSING}\` and, in a line or two, anything my idea wants that App Builder can\'t do well and what the plan does instead, or \`nothing\`. Then ask what I\'d change. Use everyday words when you talk to me.`,
+    '5. Each time I change something, send the whole plan again.',
     '',
     'If this chat can show a flow chart, draw the screens and how they join up as well.',
     '',
     '## How to write the plan',
     'Put it in one code block, laid out exactly like this example:',
     '```text',
-    '# Plan Tools on loan',
-    '- For: a hire shop that wants to know who has which tool',
-    '## Screen Tools',
-    '- List loans: tool, who',
-    '- Tap a loan: goes to Loan',
-    '- Button Lend a tool: goes to Lend',
-    '## Screen Lend',
+    '# Plan Tool hire',
+    '- For: a hire shop that wants to know who has what, and what they owe',
+    '## What it does for you',
+    '- Cost of this hire: the price a day times the days. $25 a day for 4 days is $100',
+    '- Total to collect: adds up the cost of every hire. $60 and $100 is $160',
+    '## Screen Hires',
+    '- Words Total to collect',
+    '- List hires: tool, who',
+    '- Tap a hire: goes to Hire',
+    '- Button New hire: goes to New hire',
+    '## Screen New hire',
     '- Box Tool',
     '- Box Who',
-    '- Choice Deposit: None, $20, $50',
+    '- Box Price a day: number',
     '- Box Days: number',
-    '- Button Save: saves to loans, goes to Tools',
-    '- Button Back: goes to Tools',
-    '## Screen Loan',
-    '- Words When it is due back',
-    '- Button Returned: removes from loans, goes to Tools',
-    '- Button Back: goes to Tools',
+    '- Words Cost of this hire',
+    '- Button Save: saves to hires, goes to Hires',
+    '- Button Back: goes to Hires',
+    '## Screen Hire',
+    '- Words Cost of this hire',
+    '- Button Returned: removes from hires, goes to Hires',
+    '- Button Back: goes to Hires',
     '## Saved',
-    '- loans: tool, who, deposit, days',
-    '  - Hedge trimmer, Priya, $20, 3',
-    '  - Floor sander, Tom, $50, 2',
+    '- hires: tool, who, price, days',
+    '  - Hedge trimmer, Priya, 20, 3',
+    '  - Floor sander, Tom, 50, 2',
     '## How people use it',
-    '- Lend a tool',
-    '  - Press Lend a tool',
+    '- Hire out a tool',
+    '  - Press New hire',
     '  - Type Tile cutter in Tool',
     '  - Type Ana in Who',
-    '  - Choose $20 in Deposit',
-    '  - Type 2 in Days',
+    '  - Type 25 in Price a day',
+    '  - Type 4 in Days',
+    '  - See $100 in Cost of this hire',
     '  - Press Save',
+    '  - See $260 in Total to collect',
     '- Get a tool back',
     '  - Tap Floor sander',
     '  - Press Returned',
+    '  - See $60 in Total to collect',
     '```',
+    '- Under What it does for you, write one to four things: a name, how it\'s worked out, and an example with real numbers. Use the same name on a Words or Button line of the screen it\'s on.',
     '- Use only these kinds of line on a screen: List, Tap, Button, Box, Choice and Words. A box can be `number`, `date`, `time` or `long`.',
     '- After a button or a tap, say only what it does: `goes to` a screen, `saves to` something, or `removes from` it. Use the same names every time.',
     '- Under each thing that\'s saved, add two made-up examples, with no commas inside a value.',
-    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice. If a step has nowhere to happen, change the screens.',
+    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice, or `See` an answer `in` some Words. Use See for each thing the app works out, and check your sums, because App Builder looks for that answer in the finished app. If a step has nowhere to happen, change the screens.',
     '- Give every screen a way in and a way out.',
     '',
     'Don\'t build the app when I say the plan is right. I\'ll make the screens in App Builder, then come back and ask you for the logic.',
@@ -378,6 +398,7 @@ export const logicGoal = (planText, extra = '', { piece = '', later = [] } = {})
   ] : ['Add the logic. This is a starter app: its screens, example rows and moves between screens were made from the plan below, which I\'ve agreed. Make everything in the plan work.']),
   '- Keep the names of its screens, tables and columns, and keep every way between screens.',
   '- The plan leaves things out, so add whatever the logic needs, such as a column that says which row belongs to which, a variable, or a message. Say what you added in the overview.',
+  '- What it does for you is the point of the app. Really work out each answer from what\'s saved or typed in, never as fixed words, and keep it up to date when something changes. Check it against its example.',
   '- Make each line of Words show what it says. Put sensible choices in a dropdown that has none. Check boxes before saving.',
   `- Try the steps ${piece ? 'of this part' : 'under How people use it'} in your head, and make every one work. Keep the words on the buttons and boxes they name.`,
   '- You can tidy the layout, but don\'t take anything out.',

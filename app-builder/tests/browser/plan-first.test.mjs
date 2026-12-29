@@ -8,7 +8,7 @@ after(close);
 const tab = (p, name) => p.click(`[data-ab="tab:${name}"]`);
 const ab = (n) => `[data-ab="${n}"]`;
 const mockup = (f) => readFileSync(new URL('../../plans/design-first-mockup/' + f, import.meta.url), 'utf8');
-const PLAN = mockup('page.html').split('const START=`')[1].split('`;')[0];
+const PLAN = mockup('page.html').split('const START=`')[1].split('`;')[0].replace('## Screen', '## What it does for you\n- Total minutes: adds up the songs. 4 and 3 is 7\n## Screen');
 const WHOLE = PLAN.replace('goes to Set list\n', 'goes to Set list\n- Button New rehearsal: goes to New rehearsal\n').replace('## Screen Set list', '## Screen New rehearsal\n- Box Day\n- Box Place\n- Button Save rehearsal: saves to rehearsals, goes to Rehearsals\n\n## Screen Set list');
 
 test('from an idea to a checked app, a plan at a time', async () => {
@@ -25,6 +25,7 @@ test('from an idea to a checked app, a plan at a time', async () => {
   await p.click(ab('paste-copy-errors')); assert.match(await clip(), /no way to add to rehearsals/);
   await read(WHOLE);
   assert.equal(await p.locator('.plan-screen').count(), 4); assert.equal(await p.locator(ab('plan-gaps')).count(), 0); assert.equal(await p.isVisible(ab('paste-copy-errors')), false);
+  assert.match(await p.innerText(ab('plan-does')), /Total minutes: adds up the songs/);
   await p.click(`${ab('plan-screen:Rehearsals')} button`); assert.match(await p.getAttribute(ab('plan-screen:Set list'), 'class'), /lit/);
   await p.click(ab('plan-show:saved')); assert.match(await p.innerText('.plan-saved'), /Save song, on Add a song/);
 
