@@ -164,7 +164,13 @@ const map = initMap(els.map);
 const tests = initTests(els.tests);
 const howto = initHowto(els.howto);
 const tabViews = { design: null, events, run, map, tests, howto };
-Object.assign(hooks, { commit, refresh, select, notify, setTab, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
+// A new app from the AI window. Starter screens made from a plan open on the Map, which has the button for the next step
+const madeApp = async (p, opts, { fromPlan, piece } = {}, said = 'Made a new app from text. The app you had is in File › Recent.') => {
+  await loadProject(p, opts);
+  if (fromPlan || piece) setTab('map');
+  notify(piece ? `“${piece}” is in. Press Run to try it.` : fromPlan ? 'Your screens are ready to try. The app you had is in File › Recent.' : said);
+};
+Object.assign(hooks, { commit, refresh, select, notify, setTab, madeApp, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {
@@ -247,7 +253,7 @@ function renderTop() {
       h('span', {}, 'Tutorials'), h('small', {}, 'Build an app step by step')),
     ...(S.rf?.level >= 4 ? [menuItem({
       'data-ab': 'ai-create', title: 'Create or update an app using Event Text or an external AI chat',
-      onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p, opts) => { loadProject(p, opts); notify('Made a new app from text. The app you had is in File › Recent.'); } }),
+      onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: madeApp }),
     }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe an app, then paste the reply'))] : []),
     menuItem({ 'data-ab': 'howto', title: 'Show people how to use your app: a script that plays in it, and written steps', onclick: () => setTab('howto') },
       h('span', {}, 'How-to'), h('small', {}, 'Show people how to use your app')),
@@ -997,7 +1003,7 @@ const agentAllowed = () => QS.get('agent') === '1' && self === top && !S.locked 
 if (agentAllowed()) {
   const agent = createAgentApi({
     allowed: agentAllowed, getProject: () => S.project,
-    applyProject: (p, guard) => loadProject(p, { guard, records: 'same' }),
+    applyProject: (p, guard) => loadProject(S.project.plan ? { ...p, plan: S.project.plan } : p, { guard, records: 'same' }),
     start: (id) => { if (id) S.screenId = id; setTab('run'); },
     stop: () => { if (S.tab === 'run') setTab('design'); },
     getRunner: () => S.tab === 'run' ? run.getRunner() : null,

@@ -489,6 +489,7 @@ export function checkProject(p) {
     if (fit === undefined) delete p.fit; else p.fit = fit;
   }
   if (p.phones !== undefined && p.phones !== true) delete p.phones; // Rearrange on phones (phone-layout.js): on, or not there
+  if (p.plan !== undefined && (typeof p.plan !== 'string' || !p.plan.trim() || p.plan.length > 20000)) delete p.plan; // the plan it was made from (app-plan.js)
   if (p.appId !== undefined && !/^[a-z0-9]{12,32}$/.test(p.appId)) delete p.appId; // whose records it uses (records.js)
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }

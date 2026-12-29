@@ -1,12 +1,11 @@
 # Plan an app with your AI before it's built
 
-**Where it's up to (29 Dec 2026):** waiting for Matthew: has he tried the mock-up, and should it be built as shown? Nothing in App Builder or its prompt has changed.
+**Where it's up to (29 Dec 2026):** he chose "Yes, build it in that order". Steps 1 and 2 of the build order are App Builder 2.65.0; how it works is in the README, *Plan it first*. He also said yes to how-to steps in the plan: App Builder 2.65.0. The logic can come one job at a time: 2.65.0. A plan starts with what the app works out or does for the person: 2.65.0, after he asked whether these apps have enough substance. It's for adults making prototypes for now; a student version may come later. Next is Site Builder. **Not done:** trying it in a real AI chat.
 
 **His idea:** the AI "jumps straight to a product". Like normal design, it should show mock-ups first, so people can see what's being made and change it before the app is written.
 
 - Mock-up: https://claude.ai/artifact/68XNiAAp2uTgNcGNvHgpS4 (private to Matthew), or `design-first-mockup/index.html` (made by `node build.mjs` from `page.html`)
 - **His next thought, 29 Dec:** "step 1, mermaid and app skeleton, then step 2, logic". The steps below follow that, with plain lines in place of Mermaid.
-- Everything below is a suggestion until he agrees.
 
 ## How it goes
 1. **Your idea.** Create with text / AI, as now, with two buttons: **Plan it first** and **Just build it** (today's prompt).

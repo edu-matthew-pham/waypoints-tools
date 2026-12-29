@@ -2137,3 +2137,35 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .stage.narrow .tabs-bar { overflow-x: auto; }
 .stage.narrow .w-tabs .tab-btn { flex: 1 0 auto; min-height: 36px; padding: 0 12px; }
 .stage.narrow :is(input:not([type="checkbox"]):not([type="range"]), textarea, select) { font-size: max(16px, 1em); } /* smaller, and an iPhone zooms in when it's tapped */
+
+/* A plan, drawn before it's built (ui/plan-view.js) */
+.plan-view { font-size: 14px; }
+.plan-view p { margin: 0 0 8px; }
+.plan-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.plan-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.plan-scroll[hidden], .plan-saved[hidden], .plan-uses[hidden] { display: none; }
+.plan-flow { position: relative; margin: 0 auto; }
+.plan-flow > svg { position: absolute; inset: 0; }
+.plan-flow text { font-size: 13px; fill: var(--ink); stroke: #fff; stroke-width: 6px; paint-order: stroke; stroke-linejoin: round; }
+.plan-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.plan-tip { fill: var(--accent); }
+.plan-screen { position: absolute; border: 2px solid var(--ink); border-radius: 16px; background: #fff; padding: 10px; overflow: auto; outline: none; }
+.plan-screen.lit { border-color: var(--accent); box-shadow: 0 0 0 4px #ffe27a; }
+.plan-item { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; line-height: 1.35; color: var(--ink); background: none; border: 1px dashed var(--line-strong); border-radius: 7px; padding: 4px 8px; margin: 6px 0; overflow-wrap: anywhere; }
+.plan-item small { display: block; color: var(--muted); }
+.plan-go { border: 1px solid var(--accent); color: var(--accent); font-weight: 600; }
+button.plan-go { cursor: pointer; min-height: 32px; }
+button.plan-go:hover { background: var(--accent-soft, #eef3fe); }
+.plan-saved { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.plan-saved > div { border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; }
+.plan-saved dl { margin: 0; } .plan-saved dt { font-weight: 600; margin-top: 6px; } .plan-saved dd { margin: 0; }
+.plan-does ul { margin: 4px 0 10px; padding-left: 24px; }
+.plan-uses ol { margin: 4px 0 12px; padding-left: 24px; }
+.plan-gaps { background: #fffbeb; border: 1px solid #f0c75e; border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 14px; color: #3d2c00; }
+.plan-gaps ul { margin: 4px 0; padding-left: 20px; }
+.plan-gaps p { margin: 4px 0 0; }
+.map-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--accent-soft, #eef3fe); }
+.map-plan p { margin: 0; flex: 1 1 260px; }
+.es-dlg:has(.plan-scroll) { width: min(920px, 94vw); }
+.map-plan ul { flex: 1 1 100%; margin: 0; padding-left: 20px; }
+.map-plan ul[hidden] { display: none; }

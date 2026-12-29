@@ -103,6 +103,12 @@ export function stepWords(project, s) {
   return '';
 }
 const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+// "Press Add a song" already tells people to click “Add a song”, and "Tap Tue 9 Feb" says which row better than its number does
+function toldBy(caption, s, words) {
+  if (!/^(press|tap|click|choose|pick|select|tick) /i.test(caption)) return false;
+  const named = words.match(/“(.+?)”/)?.[1];
+  return s.op === 'row' ? /^tap /i.test(caption) : ['click', 'choose', 'tick'].includes(s.op) && !(s.copy > 0) && !(s.times > 1) && !!named && ` ${plain(caption)} `.includes(` ${plain(named)} `);
+}
 // The video as written steps, one per caption: ["First, choose what came in. Choose “Oat milk” in the item menu.", …]
 export function writtenSteps(project, video) {
   const out = [];
@@ -112,7 +118,7 @@ export function writtenSteps(project, video) {
     if (!words) continue;
     if (!out.length) out.push([]);
     const at = out[out.length - 1];
-    if (!at.some((w) => plain(w) === plain(words))) at.push(words); // the caption already says it
+    if (!at.some((w) => plain(w) === plain(words) || toldBy(w, s, words))) at.push(words); // the caption already says it
   }
   return out.map((x) => x.map((w) => (/[.!?…]$/.test(w) ? w : w + '.')).join(' '));
 }

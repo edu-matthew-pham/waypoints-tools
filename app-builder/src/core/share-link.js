@@ -26,7 +26,8 @@ export const encodePlay = (project) => encodeApp(withoutExamples(project));
 
 // project -> "z.<base64url of deflated JSON>" (or "j.<base64url of JSON>" where compression isn't available)
 // Also carries { carry, project } (../carry.js). Neither way takes a Supabase project along
-const bare = (d) => (d?.carry ? { ...d, project: withoutSignIn(d.project) } : withoutSignIn(d));
+const plain = (p) => { const { plan, ...rest } = withoutSignIn(p); return rest; }; // nor the plan it was made from
+const bare = (d) => (d?.carry ? { ...d, project: plain(d.project) } : plain(d));
 export async function encodeApp(project) {
   const json = new TextEncoder().encode(JSON.stringify(bare(project)));
   if (typeof CompressionStream === 'function') return 'z.' + b64url(await pipe(json, new CompressionStream('deflate-raw')));

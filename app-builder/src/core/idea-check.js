@@ -29,13 +29,33 @@ export const IDEA_QUESTIONS = [
   ] },
 ];
 
+// What the idea wanted and App Builder hasn't got, listed under a plan and again under the finished app (Matthew, 29 Dec 2026). It comes after
+// the code blocks. A reply copied without its code marks has the list straight after the app, so it's cut off before reading
+export const MISSING = 'Missing from App Builder:';
+export const withoutMissing = (text) => String(text ?? '').replace(/^[ \t#>*_-]*Missing from App Builder\b[\s\S]*$/im, '');
+
 const answerOf = (q, answers) => q.answers.find((a) => a.id === answers?.[q.id]);
+
+// The same answers, for planning an app first (app-plan.js): there's no overview yet, and a question is welcome
+export function planNotes(answers = {}) {
+  const given = IDEA_QUESTIONS.map((q) => answerOf(q, answers)).filter(Boolean);
+  return [
+    ...given.map((a) => `- ${a.forAi.replace(/ in the overview/g, ' when you show me the plan')}`),
+    '',
+    'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services. If the idea needs one of these, plan the closest thing that does work.',
+    'It can add up, count, average, compare, sort, filter, pick at random, work with dates and times, follow rules (if this, then that), go through a table row by row, and give warnings and suggestions.',
+    'It does have text, buttons, boxes to type in, choices, tick lists, switches, sliders, tabs, menus, lists, tables, cards, charts, calendars, pictures, photo galleries, a camera, drawing, sound, video, timers, printing and backups. Extensions add maps, QR codes, speech, sensors, AI chat by copy and paste, and code.',
+  ];
+}
 
 // What the prompt for a new app says about the idea: the answers given, then what can't be done, whether or not they were asked
 export function ideaLines(answers = {}) {
   const given = IDEA_QUESTIONS.map((q) => answerOf(q, answers)).filter(Boolean);
   return [
     ...(given.length ? ['', '## How it will be used', ...given.map((a) => `- ${a.forAi}`)] : []),
+    '',
+    '## Make it worth using',
+    'Don\'t stop at boxes, lists and a filter: a spreadsheet can do that. Have the app do something with what people put in, such as working out an answer, warning them, suggesting what to do next, or saving them a job. Choose what suits the idea, keep it to one or two things, and name them in the overview.',
     '',
     '## If part of the idea won\'t work',
     'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services (apart from what the extensions below do). If the idea needs one of these, make the first bullet of the overview say plainly which part won\'t work and what the app does instead, then build the closest version that does work. Don\'t ask questions first: where something isn\'t clear, choose something sensible and say what you chose.',
