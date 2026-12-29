@@ -147,6 +147,7 @@ export const BLOCK_PURPOSE = {
   "tableSet": "tables",
   "tableAddTo": "tables",
   "tableRemove": "tables",
+  "tableRemoveWhere": "tables",
   "tableClear": "tables",
   "tableShuffle": "tables",
   "tableSort": "tables",

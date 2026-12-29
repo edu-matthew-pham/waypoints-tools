@@ -322,6 +322,9 @@ sections:
       - type: tableRemove
         what: Removes the row at a position.
         watch: Rows count from 0, like list items.
+      - type: tableRemoveWhere
+        what: Removes every row that matches, such as all the jobs that are done.
+        watch: Rows with a blank stay when you ask for less or more, such as a date before today.
       - type: tableClear
         what: Removes every row.
       - type: tableShuffle

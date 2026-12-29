@@ -299,7 +299,7 @@ export function starterText(plan, { device = 'phone', theme = 'light' } = {}) {
 
 // ---- the check ----
 
-const ADDS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'importPictures', 'importCsv', 'importData', 'importAnswers', 'pasteAnswer']), REMOVES = new Set(['tableRemove', 'tableClear']);
+const ADDS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'importPictures', 'importCsv', 'importData', 'importAnswers', 'pasteAnswer']), REMOVES = new Set(['tableRemove', 'tableRemoveWhere', 'tableClear']);
 // Everything a screen's events can do, with the functions they call
 function actionsOn(project, screen) {
   const out = [], seen = new Set();

@@ -233,6 +233,7 @@ const RECIPES = {
   tableAddTo: { objs: ['SongTable'], vars: ['songs'], use: (i) => ({ ...i, index: '0', field: 'length', value: '1' }) },
   tableRemove: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and click a song to remove it.', use: (i) => ({ ...i, index: 'SongTable.clickedIndex' }),
     events: [E('a1', [{ type: 'onItemClicked', target: 'SongTable' }], [CHECK])] },
+  tableRemoveWhere: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it: every song that matches goes.', use: (i) => ({ ...i, field: 'length', op: '>', value: '3' }) },
   tableClear: { objs: ['SongTable'], vars: ['songs'] },
   filterView: { objs: ['SongTable'], vars: ['songs'], use: (i) => ({ ...i, target: 'SongTable', field: '"title"', op: 'contains', value: '"sun"' }), hint: 'Run it and press Try it to filter SongTable without changing songs.' },
   tableShuffle: { objs: ['SongTable'], vars: ['songs'] },

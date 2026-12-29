@@ -922,6 +922,22 @@ export const ACTIONS = {
     params: [expr('index', '0'), { name: 'table', type: 'table' }],
     run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t.splice(i, 1); }); },
   },
+  tableRemoveWhere: {
+    category: 'Tables', label: 'Remove rows from table {table} where {field} {op} {value}', text: 'Remove rows from {table} where row.{field} {op} {value}',
+    params: [{ name: 'table', type: 'table' }, { name: 'field', type: 'field' }, { name: 'op', type: 'operator' }, expr('value', '""')],
+    help: 'Removes every row that matches, all at once. In the value, row is the row being looked at. A blank is never less or more than anything, so rows with no date stay.',
+    run: (rt, ctx, p) => {
+      const goes = (row, index) => {
+        const value = rt.evalExpr(p.value, { ...ctx, loop: [...ctx.loop, { kind: 'row', item: row, index }] });
+        const blank = (v) => v === null || v === '';
+        if (p.op !== '=' && p.op !== '≠' && (blank(row[p.field]) || blank(value))) return false;
+        return compare(row[p.field] ?? null, p.op, value);
+      };
+      // which ones first, then all of them together, so a mistake part-way removes none
+      const out = new Set(rt.tableOf(p.table).filter(goes));
+      if (out.size) rt.tableChange(p.table, (t) => { t.splice(0, t.length, ...t.filter((r) => !out.has(r))); });
+    },
+  },
   tableClear: {
     category: 'Tables', label: 'Clear table {table}', text: 'Clear {table}',
     params: [{ name: 'table', type: 'table' }],
@@ -1175,7 +1191,7 @@ export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
 // The tables a block can use. The online blocks need one whose rows come from elsewhere (own: a person's own rows in Supabase); adding or
 // changing rows needs one that doesn't read a sheet.
-const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'pasteAnswer', 'importPictures', 'importCsv', 'importData', 'importAnswers'].map((id) => ACTIONS[id]));
+const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableRemoveWhere', 'tableClear', 'pasteAnswer', 'importPictures', 'importCsv', 'importData', 'importAnswers'].map((id) => ACTIONS[id]));
 export function tablesFor(entry, prm, scope) {
   const online = scope.onlineTables || [], sheets = scope.sheetTables || [];
   if (prm.sheet) return sheets;
@@ -1276,6 +1292,7 @@ const PARAM_HELP = {
   'tableAddTo.index': 'Which row: 0 is the first, index inside For each row, View.clickedIndex when a row of View is clicked.',
   'tableAddTo.value': 'How much to add to that number field. ' + NUM_OR_CALC,
   'tableRemove.index': 'Which row: 0 is the first, count(table) - 1 is the last, View.clickedIndex is the row clicked in View.',
+  'tableRemoveWhere.value': 'What to compare that field with: "text in quotes", a number, a variable, or another field of the same row, like row.due.',
   'repeat.count': 'How many times: a number or a variable.',
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',

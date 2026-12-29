@@ -381,6 +381,11 @@ function sayInstead(text, names, depth = 1) {
   }
   const filter = text.match(/^Filter\s+\w+\s*(?::|\sby\s)\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
   if (filter && Object.values(names.scope.tableFields).some((fields) => fields.includes(filter[1]))) return `Put the column's name in quotes: "${filter[1]}"`;
+  const removes = text.match(/^Remove\s+(?:all\s+)?(?:the\s+)?(?:rows\s+)?from\s+([A-Za-z_]\w*)\s+where\s+(.+)$/i);
+  if (removes && names.scope.tables.includes(removes[1])) {
+    if (splitTop(removes[2], ' and ').length > 1 || splitTop(removes[2], ' or ').length > 1) return `Remove rows takes one condition. For more, write ${'#'.repeat(depth + 2)} For each row in ${removes[1]} where ${removes[2]}, with - Remove ${removes[1]}[index] under it.`;
+    if (!/^row\./.test(removes[2]) || !/^Remove rows /.test(text)) return `Write it as Remove rows from ${removes[1]} where row.column == value, with your own column's name.`;
+  }
   const sets = /[^=!<>]=[^=]/.test(text.replace(/"[^"]*"/g, '""')); // a = b sets something, however like a condition it reads
   if (!sets && !matchLine('cond', splitTop(takeOnce(text).rest, ' where ')[0], names).error) return `Write this as ${'#'.repeat(depth + 2)} ${text}, without the -. ${because}`;
   return null;
