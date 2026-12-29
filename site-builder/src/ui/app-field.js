@@ -1,10 +1,12 @@
 // Settings UI for the App part (choosing, adding, editing, replacing and removing embedded App Builder apps).
 import { h } from './dom.js';
 import { componentsUsing, pagesUsingApp } from '../core/generate.js';
-import { APP_DEVICES, appBySlug, appEditPlan, appSize, appSlug, replaceApp } from '../core/apps.js';
+import { APP_DEVICES, appBySlug, appEditPlan, appSize, appSlug } from '../core/apps.js';
 import { find } from '../core/tree.js';
 import { keep, uploadBytes } from '../media.js';
 import { commit, page, say, state } from '../state.js';
+import { canHandOver, sendToEdit, ticketForApp } from './app-return.js';
+import { putAppInPlace } from './app-replace.js';
 import { pickAppFile } from './app-upload.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
@@ -18,15 +20,18 @@ function downloadAppJson(slug, jsonText) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+const UPDATE = 'When you’ve changed it, press Update my site there. It comes straight back here.';
+const REPLACE = 'When you’ve changed it, save it there, then press Replace.';
+
 function appEditControls(app, onReplace) {
   const editSlot = h('span', { class: 'app-edit-slot' },
     h('button', { type: 'button', disabled: true, 'data-do': 'edit-app-loading' }, 'Edit in App Builder'));
-  const hint = h('p', { class: 'hint app-edit-hint' }, 'When you’ve changed it, save it there, then press Replace.');
+  const hint = h('p', { class: 'hint app-edit-hint' }, UPDATE);
   const actions = h('div', { class: 'app-tile-actions' },
     editSlot,
     h('button', { type: 'button', 'data-do': 'replace-app', 'data-replace-app': app.slug, onclick: onReplace }, 'Replace…'));
   // An app that isn't fitted keeps its whole screen on the page, empty space and all
-  const spare = !app.fit && app.spare ? h('p', { class: 'hint app-spare', role: 'note' }, `This app has about ${app.spare} pixels of empty space under it. To take it out, open it in App Builder, tick Fit to what’s in it, save it, then press Replace.`) : null;
+  const spare = !app.fit && app.spare ? h('p', { class: 'hint app-spare', role: 'note' }, `This app has about ${app.spare} pixels of empty space under it. To take it out, open it in App Builder, tick Fit to what’s in it, then press Update my site.`) : null;
   const wrap = h('div', { class: 'app-tile-controls' }, actions, hint, spare);
 
   // Build the #open= link (or Download button) ahead of time so clicking opens a new tab without being blocked.
@@ -39,17 +44,23 @@ function appEditControls(app, onReplace) {
       return;
     }
     const obj = JSON.parse(new TextDecoder().decode(f.bytes));
-    const plan = await appEditPlan(obj, baseUrl);
+    // With a ticket the app can come straight back, and one too big for a link can go over too (app-return.js)
+    const passes = await canHandOver();
     if (!wrap.isConnected) return;
-    if (plan.mode === 'link') {
+    const ticket = passes ? ticketForApp(app.slug) : null;
+    const plan = await appEditPlan(obj, baseUrl, ticket);
+    if (!wrap.isConnected) return;
+    if (plan.mode !== 'download') {
+      const over = () => sendToEdit(ticket, f.bytes, app.name).catch(() => say('The app couldn’t be passed to App Builder. There may be no room left in this browser.'));
       editSlot.replaceChildren(h('a', {
         class: 'app-edit-link',
         href: plan.url,
+        ...(plan.mode === 'pass' ? { onclick: over, onauxclick: (e) => { if (e.button === 1) over(); } } : {}),
         target: '_blank',
         rel: 'noopener',
         'data-do': 'edit-app',
       }, 'Edit in App Builder'));
-      hint.textContent = 'When you’ve changed it, save it there, then press Replace.';
+      hint.textContent = ticket ? UPDATE : REPLACE;
     } else {
       editSlot.replaceChildren(h('button', {
         type: 'button',
@@ -107,25 +118,8 @@ export function appField({ id, label, value, area, renderProps }) {
     }, { message: `Added ${name} (apps/${slug}/index.html). ${left ? 'What was typed while running it was left out. It’s still in your app’s file.' : 'Press Preview to try it.'}` });
     renderProps(true);
   }, say);
-  const replaceExisting = (slug) => pickAppFile(async ({ name, device, dataUrl, size, left, messages, fit, spare }) => {
-    const kept = await keep(dataUrl);
-    const before = appBySlug(state.project, slug);
-    if (!before) return;
-    const oldName = before.name;
-    const usedPages = pagesUsingApp(state.project, slug);
-    const usedComps = componentsUsing(state.project, { app: slug });
-    const who = oldName === name ? name : `${oldName} with ${name}`;
-    const whereParts = [];
-    if (usedPages.length > 1) whereParts.push(`on ${usedPages.length} pages`);
-    else if (usedPages.length === 1) whereParts.push(usedPages[0] === page() ? 'on this page' : `on ${usedPages[0].name}`);
-    if (usedComps.length) whereParts.push('in My components');
-    const where = whereParts.length ? ' ' + whereParts.join(' and ') : '';
-    const message = `Replaced ${who}${where}. ${left ? 'What was typed while running it was left out. It’s still in your app’s file. ' : ''}Undo brings the old one back.`;
-    commit(() => {
-      if (!appBySlug(state.project, slug)) return;
-      replaceApp(state.project, slug, { name, device, data: kept.data, size, messages, fit, spare });
-    }, { message });
-    renderProps(true);
+  const replaceExisting = (slug) => pickAppFile(async (app) => {
+    if (await putAppInPlace(slug, app)) renderProps(true);
   }, say);
   return h('fieldset', { class: 'field' }, h('legend', {}, label),
     h('div', { class: 'pictures-sub' }, 'Your apps'),

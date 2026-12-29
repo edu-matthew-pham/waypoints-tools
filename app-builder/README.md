@@ -966,6 +966,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.64.0 (29 Dec 2026):** **Update my site.** An app opened with **Edit in App Builder** in Site Builder has this button beside Save. It puts the new version in the site, in place of the old one, and Undo in Site Builder brings the old one back. What was typed while running the app never goes. The button belongs to that one app (`src/site-return.js`): it's gone after New or a template, and back when that app is. An app too big for a link comes over through `../shared/app-handoff.js` (`?site=<ticket>#from-site`).
+
 **2.63.1 (29 Dec 2026):** a phone app's Properties no longer show the word "null" under Page height when nothing is selected.
 
 **2.63.0 (29 Dec 2026):** **Rearrange on phones** (*Rearrange on phones*, below): an app made at Web page or Wide size can put its things one under another on a phone, at a size people can read. Off unless it's ticked, and an app without it looks as it always did.

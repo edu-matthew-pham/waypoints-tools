@@ -7,8 +7,9 @@ He also agreed (23 Dec): what was typed while running an app is always left out 
 ## Where it's up to (23 Dec 2026)
 - **Step 1** (leaving out what was typed) is merged (0.39.1).
 - **Step 2** (Replace) is merged (`0.42.0`).
-- **Step 3** (Edit in App Builder) is merged (`0.44.0`). Full branch CI passed (`3062f87`, run `51396444599`). All three steps in this plan are complete.
-- **Who's next:** Gemini, now that Pictures from the web (0.40.0) is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
+- **Step 3** (Edit in App Builder) is merged (`0.44.0`). Full branch CI passed (`3062f87`, run `51396444599`). Steps 1 to 3 are complete.
+- **Step 4** (Update my site) is built in 0.74.0, with App Builder 2.64.0. Matthew said yes to it on 29 Dec. See *Step 4*, below.
+- **Who built step 3:** Gemini, now that Pictures from the web (0.40.0) is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
   step before it's merged. *Notes for whoever builds this*, below, says what was found by reading the code.
 
 ## The problem
@@ -52,9 +53,20 @@ their own browser.
 - A line under it says how to finish: *"When you've changed it, save it there, then press Replace."*
 - It's a copy, so the site doesn't change until Replace.
 
+## Step 4: Update my site (29 Dec 2026)
+Saving a file and finding it again was a nuisance, so the app now goes straight back.
+
+- **Edit in App Builder** opens the app with an **Update my site** button there, beside Save. Pressing it does what Replace… does: everywhere the app is used, same folder, one Undo.
+- **Which app, which site:** the link carries a ticket (`?site=`). Site Builder keeps what each ticket stands for (`src/core/app-tickets.js`): the app's folder, and the names the
+  site has had, since a site gets a new one each time Site Builder opens. So it still works after a refresh, and never goes into another site.
+- **How it travels:** `shared/app-handoff.js`. The app waits in a box in this browser until the other tab takes it. That's why it works when the other tab is asleep or closed: App
+  Builder says the site isn't open, and the app goes in when that site is next opened. Anything nobody came for is cleared after a week.
+- **Apps with their own pictures, sounds or web pages,** or the maker's own Supabase project, go over the same way instead of in a link. **Download to edit** is only for a browser that can't do this.
+- **What was typed while running the app** never goes. The app keeps its own `appId`, so visitors keep what it had kept for them, even if it's renamed.
+- **It's still a copy:** the site changes only when the button is pressed. Turned down: updating the site with every change, as a half-made app would go into it.
+- **Limits:** the same browser on the same computer. Opening the site from its saved file makes it a new site here, so an app opened before that goes back with Save and Replace….
+
 ## Not in this slice
-- **Sending the app straight back**, with no file to save and find. It should be possible, as both tools share a web address, but the two tabs have to
-  agree on which app belongs to which site. Do it if saving and replacing turns out to be a nuisance.
 - **Wide and Whole page sizes** (`app-size-plan.md`), making a site and app with one prompt, and messages between the two.
 
 ## How it's built
