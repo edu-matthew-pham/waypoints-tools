@@ -272,6 +272,7 @@ test('making the voice can be stopped, and a blocked download says what to do', 
   await q.selectOption($('voice'), 'bm_george');
   await q.click($('voice-make'));
   await says(q, 'school networks block');
+  if (process.env.BROWSER) return assert.deepEqual([p.errors, q.errors], [[], []]); // your own voice is for recording: Chrome and Edge
   await q.selectOption($('voice'), 'mic');
   assert.equal(await q.isDisabled($('record')), false);
 });

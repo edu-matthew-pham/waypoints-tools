@@ -743,7 +743,7 @@ test('typing straight after adding goes into the new thing, and Enter and Backsp
 test('several lines pasted in become several paragraphs, and something with no words can still be found', async () => {
   const p = await open();
   await p.click('.tile[data-add=paragraph]');
-  await p.locator('.editor').evaluate((el) => { const d = new DataTransfer(); d.setData('text/plain', 'What to bring:\n\u2022\tA hat\n\n\u2022\tWater'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  await p.locator('.editor').evaluate((el) => { const d = new DataTransfer(); d.setData('text/plain', 'What to bring:\n\u2022\tA hat\n\n\u2022\tWater'); const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'clipboardData', { value: d }); el.dispatchEvent(e); });
   assert.deepEqual(await words(p, 'p'), ['What to bring:', 'A hat', 'Water']); await p.keyboard.press('Escape');
   await p.click('.tile[data-add=heading]'); await p.keyboard.type('New heading'); await p.keyboard.press('Escape');
   assert.deepEqual(await words(p, 'h1'), ['New heading']);

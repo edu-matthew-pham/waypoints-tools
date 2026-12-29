@@ -3,7 +3,8 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fromFile } from './top-bar.mjs';
-import { readFileSync, statSync } from 'node:fs';
+import { copyFileSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HTML = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8'), URL_ = 'http://127.0.0.1:8131/site-builder/';
@@ -23,7 +24,8 @@ test('six 4.6 MB pictures: saved, then opened in another browser; a picture in a
     await p.click('.tile[data-add=image]'); const noise = Buffer.alloc(4.6e6, i); await chooser(p, () => p.click('[data-do=upload-picture]'), { name: `big-${i}.gif`, mimeType: 'image/gif', buffer: Buffer.concat([gif, noise]) }); await p.locator(`[data-remove-upload="big-${i}.gif"]`).waitFor();
   }
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]), path = await d.path(); assert.ok(statSync(path).size > 27e6);
-  const q = await open(); await chooser(q, () => fromFile(q, 'open'), { name: 'my-site.site.zip', mimeType: 'application/zip', buffer: readFileSync(path) }); await says(q, /Opened/);
+  const big = join(dirname(path), 'my-site.site.zip'); copyFileSync(path, big); // by its place: 50 MB is the most a test may hand over
+  const q = await open(); await chooser(q, () => fromFile(q, 'open'), big); await says(q, /Opened/);
   await q.waitForFunction(() => { const l = [...document.querySelector('.sheet iframe').contentDocument.images]; return l.length === 6 && l.every((i) => i.complete); }); assert.deepEqual(await shown(q), Array(6).fill(true)); assert.deepEqual([...p.errors, ...q.errors], []);
   // 3: in a saved component, then nowhere on the page
   await fromFile(q, 'new'); await q.click('.tile[data-add=section]'); await q.click('[data-do=fold-all]'); await q.click('[role=treeitem][data-tag=p]'); await q.click('.tile[data-add=image]'); await chooser(q, () => q.click('[data-do=upload-picture]'), { name: 'dog.gif', mimeType: 'image/gif', buffer: gif }); await q.locator('[data-remove-upload="dog.gif"]').waitFor();
