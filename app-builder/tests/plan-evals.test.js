@@ -30,8 +30,10 @@ const ROOMS = (price, room = 'Loft') => `Here it is.\n\n\`\`\`text\n# Plan Rooms
 test('answers worked out by hand are looked for in the steps, however they are written', () => {
   const c = find('room-hire');
   assert.deepEqual(wrong(gradePlan(c, ROOMS('$165.00'))), []);
-  assert.deepEqual(wrong(gradePlan(c, ROOMS('$1165'))), ['right answers']);
+  assert.deepEqual(wrong(gradePlan(c, ROOMS('$1165'))), ['uses my numbers', 'steps try my numbers']);
   assert.deepEqual(wrong(gradePlan(c, ROOMS('$165', 'Hall'))), ['right suggestion']);
+  assert.deepEqual(wrong(gradePlan(c, `${ROOMS('$165')}\n\`\`\`mermaid\nflowchart LR\n\`\`\`\n`)), []); // a flow chart under it
+  assert.deepEqual(wrong(gradePlan(c, ROOMS('$165').replace('# Plan Rooms', '# Rooms'))), ['says # Plan']);
   assert.deepEqual(wrong(gradePlan(find('trainer-vague'), 'What would you like taken off your hands?')), []);
 });
 

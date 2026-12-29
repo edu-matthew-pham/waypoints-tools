@@ -28,7 +28,7 @@ const numbersIn = (s) => [...String(s).replace(/(\d),(?=\d{3})/g, '$1').matchAll
 
 export const firstPrompt = (c) => buildPlanPrompt({ goal: c.goal, device: c.device, notes: planNotes({}), version: VERSION });
 // For an AI with no memory of the first message, everything said so far goes in one
-export const secondPrompt = (c, reply) => ['This is a conversation so far. Write the assistant\'s next reply, and nothing else.', '', '<person>', firstPrompt(c), '</person>', '<assistant>', reply.trim(), '</assistant>', '<person>', c.answers, '</person>'].join('\n');
+export const secondPrompt = (c, reply, first = firstPrompt(c)) => ['This is a conversation so far. Write the assistant\'s next reply, and nothing else.', '', '<person>', first, '</person>', '<assistant>', reply.trim(), '</assistant>', '<person>', c.answers, '</person>'].join('\n');
 // The person has pressed Make these screens, and asks for all the logic at once
 export function appPrompt(c, reply) {
   const text = planIn(reply), { project } = readEventText(starterText(readPlan(text), { device: c.device }));
@@ -39,6 +39,7 @@ export function appPrompt(c, reply) {
 export function gradePlan(c, reply) {
   const text = planIn(reply), checks = [], say = (id, ok, why) => checks.push({ id, ok: !!ok, why: ok ? '' : why });
   if (!text) {
+    if (/^#[ \t]+\S/m.test(reply) && /^##[ \t]+Screen\b/m.test(reply)) { say('says # Plan', false, 'it wrote a plan, but left Plan out of its first line, so App Builder can\'t tell'); return { asked: false, plan: null, checks, notes: [] }; }
     const asks = (reply.match(/\?/g) || []).length;
     say('asks', asks > 0, 'no plan, and nothing asked');
     return { asked: true, plan: null, checks, notes: asks > 5 ? [`${asks} question marks: more than three questions?`] : [] };
@@ -47,9 +48,11 @@ export function gradePlan(c, reply) {
   say('one code block', (reply.match(/^[ \t]*#[ \t]+Plan\b/gim) || []).length === 1 && /```[^\n]*\n[\s\S]*# Plan/.test(reply), 'the plan isn\'t in one code block');
   say('few screens', plan.screens.length <= c.maxScreens, `${plan.screens.length} screens, and ${c.maxScreens} would do`);
   say('does something', plan.does.length > 0 && plan.does.length <= 4, `${plan.does.length} things under What it does for you`);
-  if (c.values.length) {
-    const lost = c.values.filter((v) => !sees.some((s) => numbersIn(s).some((n) => v.accept.some((a) => Math.abs(a - n) < 0.005))));
-    say('right answers', !lost.length, `no step sees ${lost.map((v) => `${v.what} (${v.accept[0]})`).join(', ')}`);
+  if (c.values.length) { // the sum is right, and then a step looks for it, so the finished app is checked too
+    const without = (lines) => c.values.filter((v) => !lines.some((s) => numbersIn(s).some((n) => v.accept.some((a) => Math.abs(a - n) < 0.005))));
+    const named = (list) => list.map((v) => `${v.what} (${v.accept[0]})`).join(', '), wrong = without([...sees, ...plan.does.map((d) => d.how)]), untried = without(sees);
+    say('uses my numbers', !wrong.length, `nowhere says ${named(wrong)}`);
+    say('steps try my numbers', !untried.length, `no step sees ${named(untried)}`);
   }
   if (c.says) { const lost = c.says.filter((v) => !sees.some((s) => re(v.match).test(s))); say('right suggestion', !lost.length, `no step ${lost.map((v) => v.what).join(', ')}`); }
   if (c.warning) say('tries its warning', sees.some((s) => re(c.warning).test(s)), 'no step sees the warning');
@@ -57,7 +60,7 @@ export function gradePlan(c, reply) {
     const bad = plan.screens.filter((s) => (re(e.on).test(s.name)) && s.items.some((i) => i.kind === 'box' && re(e.box).test(i.name)) && !s.items.some((i) => i.save.some((t) => re(e.saves).test(t) && !/recipe|history/i.test(t))));
     say('changes are kept', !bad.length, `${bad.map((s) => s.name).join(', ')} changes ${e.what}, but doesn't save it where the sums read it`);
   }
-  const after = reply.slice(reply.lastIndexOf('```') + 3), at = after.search(re(MISSING.replace(/:$/, '')));
+  const after = reply.slice(reply.indexOf(text.slice(-40)) + 40).replace(/```mermaid[\s\S]*?```/g, ''), at = after.search(re(MISSING.replace(/:$/, '')));
   say('says what\'s missing', at >= 0, `no "${MISSING}" under the plan`);
   // what's under the plan has no business correcting it
   const fix = after.match(/[^\n]*\d,?\s+not\s+\$?\d[^\n]*/);
@@ -105,7 +108,8 @@ function main() {
   if (cmd === 'next') {
     for (const r of results) {
       const c = CASES.find((x) => x.id === r.id), write = (what, text) => { fs.writeFileSync(path.join(dir, `${r.name}.${what}.prompt.txt`), text); console.log(`${r.name}.${what}.prompt.txt`); };
-      if (r.first.asked && !r.second) write('2', secondPrompt(c, fs.readFileSync(path.join(dir, `${r.name}.1.md`), 'utf8')));
+      const saved = path.join(dir, `${r.id}.1.prompt.txt`), first = fs.existsSync(saved) ? fs.readFileSync(saved, 'utf8') : firstPrompt(c); // what it was really asked, if the instructions have changed since
+      if (r.first.asked && !r.second) write('2', secondPrompt(c, fs.readFileSync(path.join(dir, `${r.name}.1.md`), 'utf8'), first));
       else if (r.plan && !r.app) write('app', appPrompt(c, '```text\n' + r.plan + '\n```'));
     }
     return;
