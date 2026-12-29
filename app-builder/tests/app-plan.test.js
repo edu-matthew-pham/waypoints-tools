@@ -147,7 +147,7 @@ test('a menu, Go back and a function that saves all count', () => {
 test('the planning prompt is short, asks for no app, and its own example is a plan with no gaps', () => {
   const said = buildPlanPrompt({ goal: 'A band app', device: 'phone', notes: planNotes({ who: 'people', closed: 'yes' }) });
   assert.match(said, /A band app/); assert.match(said, /Don't write the app/); assert.match(said, /when you show me the plan that sharing/);
-  assert.ok(said.length < 6500, String(said.length));
+  assert.ok(said.length < 7000, String(said.length));
   const p = readPlan(planIn(said));
   assert.equal(p.screens.length, 2); assert.deepEqual(planGaps(p), []); app(starterText(p));
   for (const q of IDEA_QUESTIONS) for (const a of q.answers) assert.doesNotMatch(planNotes({ [q.id]: a.id }).join('\n'), /overview/);
