@@ -400,7 +400,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **`Open sheet for songs`** (2.66.0) opens the Google Sheet a table reads, for people to change it there. Like `Open form for songs`, it names the table and never an address, so the address stays out of text and AI chats.
 - **`Open`, not `Send`:** the person's own email, phone or messages app opens with everything filled in, and nothing goes until they press send or call. It's `Open` with a noun, as in `Open form for songs`, and `to` is where it goes.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
-- **`\n` starts a new line** in a message, and in any words in quotes (2.68.0). So `split(PasteInput.text, "\n")` gives a pasted list's lines.
+- **`\n` starts a new line** in a message, and in any words in quotes (2.69.0). So `split(PasteInput.text, "\n")` gives a pasted list's lines.
 
 ## Printing a page (App Builder, from 2.57.0)
 ```text
@@ -488,7 +488,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - code = StockScanner.code
 `````
 
-- **`Filter` compares with any of `==`, `!=`, `<`, `<=`, `>`, `>=`,** as well as `contains`. `Filter Jobs by "due" <= today()` shows what's due today or earlier. A row with nothing in that column is never less or more than anything, so it's left out (2.68.0). `Filter Jobs by "due" == ""` clears whatever was filtering that column.
+- **`Filter` compares with any of `==`, `!=`, `<`, `<=`, `>`, `>=`,** as well as `contains`. `Filter Jobs by "due" <= today()` shows what's due today or earlier. A row with nothing in that column is never less or more than anything, so it's left out (2.69.0). `Filter Jobs by "due" == ""` clears whatever was filtering that column.
 - **`Remove jobs[index]` inside `For each row in jobs` removes that row,** and the loop carries on with the next one, however many go (2.68.0). There's no need to count what's gone.
 - **A calendar is another way to show a table,** so it has `shows`, `titleField` and `colourField`, and `Filter`, as Cards and a chart do. There's nothing to say about months, weeks or how long a month is.
 - **`day clicked` is a tap on a day, `item clicked` is a tap on something in it.** They're apart because they nearly always do different things: add one, and open one. `clickedDate` is written as `today()` is, so it goes straight in a date box or a table.

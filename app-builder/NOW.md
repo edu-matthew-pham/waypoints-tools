@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time, against `main`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.68.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
+**Live: App Builder 2.69.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -22,9 +22,9 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Google Form answers** come into an app (2.62.0). An earlier test page worked with Matthew's real form.
 - **Rearrange on phones** (2.63.0), a tick in Properties, off by default.
 - **Update my site** sends a changed app back to Site Builder (2.64.0).
-- **Plan it first** in Create with text / AI (2.65.0, 2.67.0). For adults making prototypes for now: Matthew decided on 29 December that a student version comes later, if at all. `plans/design-first-plan.md`
+- **Plan it first** in Create with text / AI (2.65.0, 2.67.0, 2.68.0). For adults making prototypes for now: Matthew decided on 29 December that a student version comes later, if at all. `plans/design-first-plan.md`
 - **Google Sheets,** the new name for Online data, with Band Song List (2.66.0).
-- **Faults found by using it,** at phone and laptop sizes and in Safari's and Firefox's engines (2.68.0). Real iPhones and iPads still need a try: quizzes, scanning, and email buttons.
+- **Faults found by using it,** at phone and laptop sizes and in Safari's and Firefox's engines (2.69.0). Real iPhones and iPads still need a try: quizzes, scanning, and email buttons.
 - **Supabase** for private or shared rows (2.39.0). Off by default. `plans/supabase-plan.md`
 
 ## Not tested yet

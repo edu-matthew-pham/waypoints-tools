@@ -1,4 +1,4 @@
-// Faults found by using the tool (2.68.0): removing rows in a loop, new lines in words, and filters by date
+// Faults found by using the tool (2.69.0): removing rows in a loop, new lines in words, and filters by date
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readEventText } from '../src/core/event-text-read.js';
