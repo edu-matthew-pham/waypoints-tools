@@ -41,3 +41,17 @@ for (const [label, others] of [['alone', []], ['beside a Container and Tabs', ['
     assert.deepEqual(p.errors, []);
   });
 }
+
+// Nothing selected: the panel shows the app's own settings, and a phone app leaves out Rearrange on phones
+test('no app size shows a stray "null" when nothing is selected', async () => {
+  const p = await page();
+  await openApp(p);
+  for (const device of ['web', 'wide', 'phone']) {
+    const proj = checkProject(newProject('PropsDemo'));
+    proj.device = device;
+    await loadProject(p, proj);
+    assert.match(await p.locator('.props').first().innerText(), /App appearance/);
+    assert.deepEqual(await strays(p), [], device);
+  }
+  await p.context().close();
+});
