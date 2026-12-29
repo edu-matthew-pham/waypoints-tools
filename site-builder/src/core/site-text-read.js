@@ -366,7 +366,8 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       appRefs.push({ id: node.id, slug: slug(wanted), raw: wanted, title, line: node.line, text: what });
       return { type: 'app', props: { app: '', title, ...sized } };
     }
-    if (!form || (type === 'html' && !base) || type === 'app') return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
+    if (type === 'app') return wrong('This line puts an app on the page. Keep it, tick Include an app, and give the app’s own text too. It starts with # App.');
+    if (!form || (type === 'html' && !base)) return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
     if (type === 'item') return wrong('A list item is only its words, under a List line.');
     if (type === 'navbar' && place !== 'every page') return wrong('The navbar is on every page, so it goes under # Every page.');
     if (place === 'every page' && !parent && !['navbar', 'footer'].includes(type)) return wrong('Only a Navbar and a Footer go under # Every page.');

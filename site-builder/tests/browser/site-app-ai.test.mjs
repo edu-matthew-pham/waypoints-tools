@@ -305,6 +305,47 @@ test('broken app -> repair one half keeps site; Make the site without the app st
   }
 });
 
+test('a site that names an app, pasted without it: asks for the app, keeps the site, then makes both', async () => {
+  const p = await open();
+  const site = GOOD_SITE.replace('- App tool-finder:', '- App tool-finder, wide:');
+  try {
+    await fromCreate(p, 'ai');
+    await p.click('[data-do=ai-tab-2]');
+    await p.fill('[name=ai-reply]', site);
+    await p.click('[data-do=ai-read]');
+    await p.locator('[data-part=app] .ai-bad').waitFor({ state: 'visible' });
+    assert.equal(await p.isChecked('[data-do=ai-include-app]'), true);
+    assert.match(await p.locator('[data-part=app]').textContent(), /Your site is ready, but its app “tool-finder” isn’t here yet/);
+    assert.doesNotMatch(await p.locator('.ai-found').textContent(), /Leave it out/);
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    const ask = p.locator('[data-do=ai-errors]');
+    assert.equal(await ask.textContent(), 'Ask AI for the app');
+    await ask.click();
+    await p.waitForFunction(() => document.querySelector('[data-do=ai-errors]').textContent === 'Copied');
+    assert.match(await clip(p), /just the app[^]*App Builder Event Text syntax/);
+
+    await p.fill('[name=ai-reply]', combinedReply('', GOOD_APP));
+    assert.equal(await ask.textContent(), 'Copy errors for AI');
+    await p.click('[data-do=ai-read]');
+    await p.locator('[data-part=site] .ai-kept').waitFor({ state: 'visible' });
+    await p.locator('[data-part=app] .ai-ok').waitFor({ state: 'visible' });
+    await p.click('[data-do=ai-make]');
+    await p.locator('.window.ai').waitFor({ state: 'hidden' });
+    assert.equal(await p.locator('[role=treeitem][data-tag="iframe.app-frame"]').count(), 1);
+
+    // A site without an app, after one ticked the box by itself, is only a site again
+    await fromCreate(p, 'ai');
+    await p.click('[data-do=ai-tab-2]');
+    await p.fill('[name=ai-reply]', site.replace(/- App .*\n/, ''));
+    await p.click('[data-do=ai-read]');
+    await p.locator('.ai-found > .ai-ok').waitFor({ state: 'visible' });
+    assert.equal(await p.isChecked('[data-do=ai-include-app]'), false);
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.context().close();
+  }
+});
+
 test('single-file fallback: if app-ai.js is unavailable, site-only works and ticking shows a calm message', async () => {
   const p = await open({ blockAppAi: true });
   try {
