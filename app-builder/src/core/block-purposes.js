@@ -162,6 +162,7 @@ export const BLOCK_PURPOSE = {
   "onImported": "tables",
   "importPictures": "tables",
   "openForm": "tables",
+  "openSheet": "tables",
   "filterView": "tables",
   "repeat": "repeat",
   "forEach": "repeat",

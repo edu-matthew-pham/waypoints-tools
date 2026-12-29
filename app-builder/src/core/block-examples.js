@@ -172,6 +172,7 @@ export const EXAMPLES = {
     [{ type: 'tableSort', table: 'songs', field: 'length', dir: 'down' }, 'Sort songs by length: order = "down"'],
     [{ type: 'refreshTable', table: 'songs' }, 'Refresh songs'],
     [{ type: 'openForm', table: 'songs' }, 'Open form for songs'],
+    [{ type: 'openSheet', table: 'songs' }, 'Open sheet for songs'],
     [{ type: 'filterView', target: 'Results', field: '"artist"', op: '=', value: '"Bach"' }, 'Filter Results by "artist" == "Bach"'],
     [{ type: 'filterView', target: 'Results', field: '"any"', op: 'contains', value: '"ode"' }, 'Filter Results by "any" contains "ode"'],
     [{ type: 'filterView', target: 'Results', field: '"tags"', op: 'containsAll', value: '["vegan", "spicy"]' }, 'Filter Results by "tags" contains all ["vegan", "spicy"]'],

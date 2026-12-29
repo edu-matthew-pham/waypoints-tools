@@ -25,7 +25,7 @@ import { hasExtension } from '../core/extensions.js';
 import { validateHead } from '../core/pattern-model.js';
 import { nowText, liveTable, rememberStore } from '../run-engine.js';
 import { openOnlineSetup } from '../ui/online-setup.js';
-import { useSource, isOnline, isConnected, isSheet } from '../core/online-source.js';
+import { useSource, isOnline, isConnected, isSheet, sheetPage } from '../core/online-source.js';
 import { isOwn, projectOf, newColumns, SHARES, shareOf } from '../core/supabase.js';
 import { openTableSetup } from '../ui/supabase-setup.js';
 import { forgetCopies } from '../online-loader.js';
@@ -508,7 +508,7 @@ function listSection() {
 let renamingField = null; // `${table}.${field}` being renamed
 const jsonOpen = new Set();  // tables whose JSON view is open
 
-// "Rows come from": the app, a Google Sheet (the Online data extension) or the maker's Supabase project (the Supabase
+// "Rows come from": the app, a Google Sheet (the Google Sheets extension) or the maker's Supabase project (the Supabase
 // extension). Null when neither is on. short: for the Properties of a Table on the screen, which has the same choice
 const FROM = { app: 'its own rows', sheet: 'the sheet', supabase: 'Supabase' };
 export function rowsFrom(v, { short = false } = {}) {
@@ -543,7 +543,7 @@ export function rowsFrom(v, { short = false } = {}) {
     online ? h('div', { class: 'rows-from-btns' },
       h('button', { class: 'btn small' + (ready && !missing.length ? '' : ' primary'), type: 'button', 'data-ab': id('online-setup'), onclick: setUp[now] }, own && ready ? (missing.length ? 'Add the new fields…' : 'Check…') : 'Set up…'),
       own ? h('button', { class: 'btn small', type: 'button', 'data-ab': id('to-supabase'), onclick: () => hooks.openSupabase() }, 'Supabase settings') : null,
-      ready && !own ? h('a', { class: 'btn small', href: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(v.source.id)}/edit${v.source.gid ? '#gid=' + encodeURIComponent(v.source.gid) : ''}`, target: '_blank', rel: 'noopener noreferrer' }, 'Open the sheet') : null) : null,
+      ready && !own ? h('a', { class: 'btn small', href: sheetPage(v.source), target: '_blank', rel: 'noopener noreferrer' }, 'Open the sheet') : null) : null,
     missing.length ? warn(`${missing.join(' and ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} in Supabase yet, so nothing there is saved.`, 'not-there') : null,
     online && !ready ? warn(own ? 'It isn’t set up in Supabase yet, so the app shows the example rows.' : 'No sheet is connected yet, so the app shows the example rows.') : null,
     own && ready && !projectOf(S.project) ? warn('No Supabase project is connected, so the app shows the example rows. Choose Supabase settings.') : null,

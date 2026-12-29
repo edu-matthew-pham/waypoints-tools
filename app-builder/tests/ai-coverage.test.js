@@ -14,7 +14,7 @@ import { readEventText } from '../src/core/event-text-read.js';
 import { FUNCTION_NAMES } from '../../event-core/expr.js';
 
 const LEFT_OUT = {
-  extensions: { online: 'only a person can share a Google Sheet and connect it', supabase: 'only a person can connect their project' },
+  extensions: { supabase: 'only a person can connect their project' },
   functions: { item: 'the older way to write list[n]', uppercase: 'same as upper()', lowercase: 'same as lower()' },
 };
 const full = buildSyntaxReference({ extensions: AI_EXTENSIONS.map((e) => e.id), allowEmbed: true });
@@ -26,7 +26,7 @@ test('every extension is offered to an AI, or has a reason not to be', () => {
 });
 
 test('every object, condition and action is in the reference', () => {
-  const ai = (list) => (id) => !Object.values(EXTENSIONS).some((e) => e.ai === false && e[list].includes(id));
+  const ai = (list) => (id) => AI_EXTENSIONS.some((e) => e[list].includes(id)) || !Object.values(EXTENSIONS).some((e) => e.ai === false && e[list].includes(id)); // Supabase shares a few with Google Sheets
   for (const c of Object.values(COMPONENTS).filter((c) => ai('kinds')(c.id))) {
     has(`\n- ${c.label.toLowerCase()}: ${c.hint}`, c.id);
     for (const name of [...readableProps(c.id).filter((n) => n !== 'width' && n !== 'height'), ...(c.exposes || [])]) {
