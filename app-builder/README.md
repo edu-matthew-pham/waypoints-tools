@@ -636,6 +636,22 @@ The editor menu, controls, validation and the interpreter pick it up with no UI 
   (https://creativecommons.org/licenses/by-nc-sa/4.0/). 
 - This is a plain-language summary; the licence text is what applies.
 
+## Computed values (30 Dec 2026, 2.75.0; Level 4)
+
+A column or variable that works itself out: `event-core/LANGUAGE.md` › Computed values says how it's written. Engine `event-core/computed.js`,
+its text `event-core/computed-text.js`, screens `src/ui/computed-dialog.js`.
+
+- **Making one:** a column's menu › **Computed…**, or **+ Computed value** under Variables. It starts from common sums with blanks to
+  pick, or an empty box. Tapping a name puts it in the formula, and the answers for the first rows show as you write.
+- **Steps** look like the event sheet: conditions on one side, what they do on the other. They have their own small editor, as they hold
+  only names, If, Else and Return, so there are no pickers, copying or dragging. A hard-to-read formula offers "Split it into steps?".
+- **Seeing how an answer got there:** tap it. Each step shows what it gave for that row, and the ones that didn't run are pale.
+- **Computed columns are green, with an fx mark,** and the formula is under the name once, since every row shares it. Answers can't be typed over;
+  **Type it in instead** keeps the answers there now as ordinary cells.
+- **Answers are never saved:** they're worked out again when an app opens. People using an app see only answers.
+- **Does it make an app shorter?** Not by itself. The saved tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and
+  steps, with the same answers (`tests/tool-hire-computed.test.js`). What it saves is having to remember to work everything out again after each change.
+
 ## Tables (25 Nov 2026)
 
 A table is a whole-app variable holding records: one row each, with the same named fields (text or number).
@@ -1008,6 +1024,10 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.75.0 (30 Dec 2026):** computed values. See Computed values.
+- **A table column or a variable can work itself out** from other values, on one line or in steps, and stays up to date without an event.
+- **The AI instructions** ask for a short sum on one line, and steps instead of a formula inside a formula. No AI has tried the new wording yet.
 
 **2.74.0 (30 Dec 2026):** the AI instructions ask for each rule in one place.
 - **Work it out once.** A sum or check that two screens need goes in one function that gives the answer back, and a limit such as 30% in one variable. Both café apps in the change test worked out their warning twice, once for each screen (`tests/evals/changes/RESULTS.md`). No AI has tried the new wording yet.
