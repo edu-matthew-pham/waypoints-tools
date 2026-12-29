@@ -13,6 +13,8 @@ import { keepReadyMade } from '../core/ready-made.js';
 import { useExtensions } from '../core/extensions.js';
 import { keepSources } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
+import { planIn, readPlan, planGaps, gapsForAi, starterText, checkPlan, missingForAi } from '../core/app-plan.js';
+import { planView, planCheckView } from './plan-view.js';
 import { rememberStore } from '../run-engine.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -31,7 +33,10 @@ function events(list) { let n = 0; for (const e of list || []) if (e.comment == 
 // project: the open app, whose records the new one can use. sameApp(): true when this is known to be a new version of it; an
 // app with its name is taken to be one too. When there are records, a tick box shows which, to change
 // open: the open app. A table "(from a Google Sheet)" with the same name as one of its tables keeps that sheet
-export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open, project: current = open, sameApp = () => false }) {
+// A plan (core/app-plan.js) instead of an app: it's drawn, and Make these screens makes its starter app. look(): the size and theme for it.
+// An app made from a plan is checked against it when a new version of it comes back
+export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open, project: current = open, sameApp = () => false, look = () => ({}) }) {
+  let plan = null, gaps = [], lost = []; // the plan pasted and what's worth sorting out in it, or what an app has left out of its plan
   let read = null, problems = [];
   let extractedEmbeds = [];
   let keep = false; // use the open app's records
@@ -49,13 +54,17 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
 
   // with something broken, sending it back is the button to press; making it is still there
   const offer = () => {
-    makeBtn.textContent = problems.length ? 'Make it anyway' : 'Make the app';
-    makeBtn.classList.toggle('primary', !problems.length); copyErrBtn.classList.toggle('primary', !!problems.length);
+    const wrong = problems.length + lost.length;
+    makeBtn.textContent = plan ? 'Make these screens' : wrong ? 'Make it anyway' : 'Make the app';
+    makeBtn.classList.toggle('primary', !wrong); copyErrBtn.classList.toggle('primary', !!wrong);
   };
 
   const show = () => {
     const raw = box.value;
     if (!raw.trim()) { out.replaceChildren(h('p', { class: 'muted' }, 'Paste some event text first.')); return; }
+    plan = null; gaps = []; lost = [];
+    const planned = planIn(raw);
+    if (planned) { showPlan(planned); return; }
     const { text, embeds } = extractEmbedBlocks(raw);
     extractedEmbeds = embeds;
     parsedText = text;
@@ -84,6 +93,12 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
         parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
           h('ul', { class: 'paste-list' }, ...problems.map((p) => { const message = p.did ? `When ${p.did}: ${p.message}` : p.message; return p.line ? line('bad', { ...p, message }) : h('li', { class: 'bad' }, message); })));
       } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
+      if (open?.plan && (sameApp() || sameName(project.name, open.name))) {
+        project.plan = open.plan;
+        const check = checkPlan(readPlan(open.plan), project);
+        lost = check.missing;
+        parts.push(planCheckView(check));
+      }
       if (sheets.kept.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.kept)} still read${sheets.kept.length === 1 ? 's' : ''} the Google Sheet you connected.`));
       if (sheets.missing.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.missing)} read${sheets.missing.length === 1 ? 's' : ''} a Google Sheet, but none is connected yet. Make the app, then choose Set up beside the table.`));
       const kept = current ? keptNames(project, current) : [];
@@ -104,11 +119,23 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     }
     out.replaceChildren(...parts);
     fixBtn.hidden = noApp || !raw.includes(parsedText) || !notes.some((n) => n.fix != null);
-    copyErrBtn.hidden = noApp || (!errors.length && !problems.length);
+    copyErrBtn.hidden = noApp || (!errors.length && !problems.length && !lost.length);
     offer();
-    copyErrBtn.textContent = 'Copy errors for AI';
+    copyErrBtn.textContent = copyWords();
     makeBtn.disabled = errors.length > 0;
   };
+
+  const copyWords = () => (plan ? 'Copy these for AI' : !problems.length && lost.length ? 'Copy what’s missing for AI' : 'Copy errors for AI');
+  function showPlan(text) {
+    plan = readPlan(text); gaps = planGaps(plan);
+    const made = plan.screens.length ? readEventText(starterText(plan, look())) : null; // it can always be read: tests/app-plan.test.js
+    read = made && !made.errors.length ? made : null;
+    if (read) read.project.plan = text;
+    out.replaceChildren(planView(plan, gaps));
+    fixBtn.hidden = true; copyErrBtn.hidden = !gaps.length; copyErrBtn.textContent = copyWords();
+    offer(); makeBtn.disabled = !read;
+    out.scrollIntoView({ block: 'start' });
+  }
 
   readBtn.addEventListener('click', show);
   fixBtn.addEventListener('click', () => {
@@ -116,16 +143,16 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     show();
   });
   copyErrBtn.addEventListener('click', async () => {
-    if (!read?.errors?.length && !problems.length) return;
-    const ok = await copyText(problems.length ? formatProblemsForAi(problems) : formatErrorsForAi(read.errors, read.notes));
-    copyErrBtn.textContent = ok ? 'Copied errors' : 'Couldn’t copy';
+    if (!read?.errors?.length && !problems.length && !gaps.length && !lost.length) return;
+    const ok = await copyText(gaps.length ? gapsForAi(gaps) : problems.length ? [formatProblemsForAi(problems), ...(lost.length ? [missingForAi(lost)] : [])].join('\n\n') : lost.length ? missingForAi(lost) : formatErrorsForAi(read.errors, read.notes));
+    copyErrBtn.textContent = !ok ? 'Couldn’t copy' : gaps.length || (lost.length && !problems.length) ? 'Copied' : 'Copied errors';
   });
-  box.addEventListener('input', () => { read = null; problems = []; extractedEmbeds = []; makeBtn.disabled = true; offer(); fixBtn.hidden = true; copyErrBtn.hidden = true; });
+  box.addEventListener('input', () => { read = null; problems = []; plan = null; gaps = []; lost = []; extractedEmbeds = []; makeBtn.disabled = true; offer(); fixBtn.hidden = true; copyErrBtn.hidden = true; });
   makeBtn.addEventListener('click', () => {
     if (!read || read.errors.length) return;
     attachEmbedPages(read.project, extractedEmbeds);
     onDone?.();
-    onMake(read.project, { records: keep ? 'same' : 'new' });
+    onMake(read.project, { records: !plan && keep ? 'same' : 'new' }, { fromPlan: !!plan });
   });
 
   return {

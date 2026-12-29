@@ -1,0 +1,64 @@
+// Plan it first (2.64.0): plan with an AI, see it drawn, make real screens, add the logic, and check the app against the plan.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { page, openApp, close, clickTop } from './helpers.mjs';
+
+after(close);
+const tab = (p, name) => p.click(`[data-ab="tab:${name}"]`);
+const ab = (n) => `[data-ab="${n}"]`;
+const mockup = (f) => readFileSync(new URL('../../plans/design-first-mockup/' + f, import.meta.url), 'utf8');
+const PLAN = mockup('page.html').split('const START=`')[1].split('`;')[0];
+const WHOLE = PLAN.replace('goes to Set list\n', 'goes to Set list\n- Button New rehearsal: goes to New rehearsal\n').replace('## Screen Set list', '## Screen New rehearsal\n- Box Day\n- Box Place\n- Button Save rehearsal: saves to rehearsals, goes to Rehearsals\n\n## Screen Set list');
+
+test('from an idea to a checked app, a plan at a time', async () => {
+  const p = await page({ view: [1300, 860] });
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const clip = () => p.evaluate(() => navigator.clipboard.readText()), read = async (text) => { await p.fill(ab('paste-text'), text); await p.click(ab('paste-read')); };
+  await openApp(p); await clickTop(p, 'ai-create');
+  await p.fill(ab('ai-goal'), 'Songs for each band rehearsal'); await p.click(ab('idea:device:phone')); await p.click(ab('ai-copy-plan'));
+  const asked = await clip();
+  assert.match(asked, /Songs for each band rehearsal/); assert.match(asked, /Phone size/); assert.doesNotMatch(asked, /event text/i);
+
+  await p.click(ab('ai-tab-paste')); await read('Here you go!\n\n```text\n' + PLAN + '```\nWhat would you change?');
+  assert.equal(await p.locator('.plan-screen').count(), 3); assert.match(await p.innerText(ab('plan-gaps')), /no way to add to rehearsals/);
+  await p.click(ab('paste-copy-errors')); assert.match(await clip(), /no way to add to rehearsals/);
+  await read(WHOLE);
+  assert.equal(await p.locator('.plan-screen').count(), 4); assert.equal(await p.locator(ab('plan-gaps')).count(), 0); assert.equal(await p.isVisible(ab('paste-copy-errors')), false);
+  await p.click(`${ab('plan-screen:Rehearsals')} button`); assert.match(await p.getAttribute(ab('plan-screen:Set list'), 'class'), /lit/);
+  await p.click(ab('plan-show:saved')); assert.match(await p.innerText('.plan-saved'), /Save song, on Add a song/);
+
+  // real screens, on the Map, with what's next
+  assert.equal(await p.innerText(ab('paste-make')), 'Make these screens'); await p.click(ab('paste-make'));
+  await p.waitForSelector(ab('map-plan')); assert.equal(await p.locator('.map-card').count(), 4);
+  await p.click(ab('map-plan-left')); assert.match(await p.innerText(ab('map-plan')), /Save song, on Add a song: saves to songs/);
+  await tab(p, 'run'); await p.locator('.run-area .stage').getByText('Tue 9 Feb').click();
+  await p.locator('.run-area .stage').getByText('River Road').waitFor(); assert.equal(await p.locator('.run-area .stage').getByText('Remove', { exact: true }).count(), 2);
+
+  // the logic: the plan and the app go together, and a reply that forgets part of the plan says so
+  await tab(p, 'map'); await p.click(ab('map-plan-logic')); await p.click(ab('ai-copy-prompt'));
+  const logic = await clip(); assert.match(logic, /Add the logic\./); assert.match(logic, /# Plan Set lists/); assert.match(logic, /# App Set lists/);
+  await p.click(ab('ai-tab-paste')); await read(mockup('first-reply.md'));
+  assert.match(await p.innerText(ab('plan-check')), /^2 of the/); assert.equal(await p.innerText(ab('paste-make')), 'Make it anyway');
+  await p.click(ab('paste-copy-errors')); assert.match(await clip(), /The key of songs/);
+  await read(mockup('second-reply.md'));
+  assert.match(await p.innerText(ab('plan-check')), /Everything in your plan is there/); await p.click(ab('paste-make'));
+  await tab(p, 'map'); assert.equal(await p.locator('.map-card').count(), 4); assert.equal(await p.locator(ab('map-plan')).count(), 0);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test('the plan can be forgotten, just build it is still there, and a sketch fits a phone', async () => {
+  const p = await page({ view: [390, 800] });
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(p); await clickTop(p, 'ai-create');
+  await p.fill(ab('ai-goal'), 'A counter'); await p.click(ab('ai-copy-prompt'));
+  const said = await p.evaluate(() => navigator.clipboard.readText()); assert.match(said, /A counter/); assert.match(said, /event text/i);
+  await p.click(ab('ai-tab-paste')); await p.fill(ab('paste-text'), WHOLE); await p.click(ab('paste-read'));
+  assert.ok(await p.evaluate(() => { const d = document.querySelector('.es-dlg'); return d.getBoundingClientRect().right <= innerWidth && d.querySelector('.dlg-body').scrollWidth <= d.querySelector('.dlg-body').clientWidth; }));
+  await p.click(ab('paste-make')); await p.waitForSelector(ab('map-plan')); await p.click(ab('map-plan-done'));
+  assert.equal(await p.locator(ab('map-plan')).count(), 0);
+  await clickTop(p, 'ai-create'); assert.equal(await p.isVisible(ab('ai-mode-logic')), false); assert.equal(await p.isVisible(ab('ai-copy-plan')), true);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});

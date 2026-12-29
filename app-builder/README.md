@@ -37,6 +37,7 @@ reasons: ROADMAP § 17.
    anything private, and whether it should do anything while closed. Where App Builder can't, it says so there and says what
    happens instead. The answers go into the prompt. Then **Copy prompt**, paste it into your AI chat. The prompt lists exactly the blocks, objects and layout (Container, Tabs)
    this version of App Builder has, with a worked example.
+   For a new app there are two buttons: **Plan it first** (next section) and **Just build it**, which is this prompt.
 3. **Paste the reply** into tab 2, **Paste & build**, and press **Read it**. Every line is checked. A line it can't read
    is listed with its number and a hint ("did you mean…?"). **Copy errors for AI** puts that list on the clipboard to paste
    back into the chat; one round usually fixes it. Older-style lines still read, with a note and **Fix these**.
@@ -95,6 +96,20 @@ asked.
 Code: `core/ai-prompt.js` (prompt, Embed fences, error text), `ui/ai-create-dialog.js`, `ui/paste-text.js` (the paste and
 check panel, also behind **New app from text…**), `core/spec-export.js`, `standalone-export.js`, `standalone-player.js`,
 `ui/share-dialog.js`.
+
+### Plan it first (2.64.0)
+Plan and reasons: `plans/design-first-plan.md`. The rules are in `src/core/app-plan.js` (pure), the picture in `src/ui/plan-view.js`.
+1. **Plan it first** copies a short prompt. The AI may ask up to three questions, then writes a plan: `# Plan <name>`, a `## Screen <name>` for each
+   screen with lines starting List, Tap, Button, Box, Choice or Words, and `## Saved` with two made-up examples of each thing. A button says only
+   what it does: `goes to Set list`, `saves to songs`, `removes from songs`.
+2. **Paste the plan** into the same box as an app. It's drawn as rough screens that can be pressed, and as what's saved. `planGaps` points
+   out what doesn't join up, such as nothing adding to a list, and **Copy these for AI** sends that back. Reading a plan never fails: names match
+   whatever their capitals, and a line it doesn't know is shown as words.
+3. **Make these screens** (`starterText`) makes a real app with no AI: the screens, the example rows and the ways between screens. It opens on the
+   Map. The plan is kept in the saved file as `project.plan`, and left out of links and event text.
+4. **Add the logic with my AI**, on the Map and in the AI window, is **Edit this app** with the plan and what to do in it (`logicGoal`).
+5. When the app comes back, `checkPlan` lists what's in the plan and not in the app: screens, ways between them, what's kept, and whether a screen can
+   add or remove rows. It can't tell whether a sum is right, or whether a button does the right thing. **Forget the plan** on the Map stops the check.
 
 ## Lesson links
 
@@ -965,6 +980,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.64.0 (29 Dec 2026):** **Plan it first** in Create with text / AI (*Plan it first*, below). Matthew said making an app with AI "just jumps straight to a product", with no mock-ups to agree on first. Now the AI plans the screens with you, App Builder draws the plan and makes real starter screens from it, and only then does the AI add the logic. The app that comes back is checked against the plan. **Just build it** is the prompt as it was. Not tried with a real AI chat yet.
 
 **2.63.1 (29 Dec 2026):** a phone app's Properties no longer show the word "null" under Page height when nothing is selected.
 

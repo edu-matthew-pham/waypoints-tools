@@ -108,7 +108,7 @@ export const SETTINGS = [ // project key, text key, how it's written (null: the 
   ['phones', 'rearrange on phones', (v) => (v ? 'on' : null)],
   ['fit', 'fit', (v) => (Number.isInteger(v) ? String(v) : null)],
 ];
-const KNOWN_TOP = new Set(['supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'codes', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
+const KNOWN_TOP = new Set(['plan', 'supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'codes', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
 
 function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 

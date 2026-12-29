@@ -31,6 +31,16 @@ export const IDEA_QUESTIONS = [
 
 const answerOf = (q, answers) => q.answers.find((a) => a.id === answers?.[q.id]);
 
+// The same answers, for planning an app first (app-plan.js): there's no overview yet, and a question is welcome
+export function planNotes(answers = {}) {
+  const given = IDEA_QUESTIONS.map((q) => answerOf(q, answers)).filter(Boolean);
+  return [
+    ...given.map((a) => `- ${a.forAi.replace(/ in the overview/g, ' when you show me the plan')}`),
+    '',
+    'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services. If the idea needs one of these, tell me plainly before you show the plan, and plan the closest thing that does work.',
+  ];
+}
+
 // What the prompt for a new app says about the idea: the answers given, then what can't be done, whether or not they were asked
 export function ideaLines(answers = {}) {
   const given = IDEA_QUESTIONS.map((q) => answerOf(q, answers)).filter(Boolean);

@@ -10,6 +10,8 @@ import { screenMap, mapProblems, linkSummary } from '../core/map.js';
 import { sizeOf } from '../core/project.js';
 import { addScreen } from '../panels/side.js';
 import { S, hooks } from '../state.js';
+import { readPlan, checkPlan } from '../core/app-plan.js';
+import { openAiCreateDialog } from '../ui/ai-create-dialog.js';
 import { drawDataFlow } from './data-flow-view.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -99,6 +101,20 @@ export function initMap(root) {
       : svg);
   }
 
+  // An app made from a plan (core/app-plan.js) that doesn't do everything in it yet: what's next
+  function planNext() {
+    if (!S.project.plan || S.locked || !(S.rf?.level >= 4)) return '';
+    const { found, missing } = checkPlan(readPlan(S.project.plan), S.project);
+    if (!missing.length) return '';
+    const list = h('ul', { hidden: true }, missing.map((m) => h('li', {}, m)));
+    return h('div', { class: 'map-plan', 'data-ab': 'map-plan' },
+      h('p', {}, ...(found.some((f) => /: (saves to|removes from) /.test(f)) ? [h('strong', {}, 'Some of your plan isn’t there yet. '), 'Your AI can add the rest.']
+        : [h('strong', {}, 'These screens came from your plan. '), 'Press Run to try moving around, and change anything you like. Next comes the logic: saving, removing and adding things up.'])),
+      h('button', { class: 'btn primary', type: 'button', 'data-ab': 'map-plan-logic', onclick: () => openAiCreateDialog({ project: S.project, mode: 'logic', notify: hooks.notify, onMake: hooks.madeApp }) }, 'Add the logic with my AI'),
+      h('button', { class: 'btn', type: 'button', 'data-ab': 'map-plan-left', 'aria-expanded': 'false', onclick: (e) => { list.hidden = !list.hidden; e.currentTarget.setAttribute('aria-expanded', String(!list.hidden)); } }, `What’s left (${missing.length})`),
+      h('button', { class: 'btn', type: 'button', 'data-ab': 'map-plan-done', title: 'Stop checking this app against its plan', onclick: () => { delete S.project.plan; hooks.commit(); render(); } }, 'Forget the plan'), list);
+  }
+
   function render() {
     if (!active) return;
     for (const b of modeBtns.children) b.setAttribute('aria-pressed', String(b.dataset.ab === 'map-mode:' + (S.mapMode || 'screens')));
@@ -108,6 +124,7 @@ export function initMap(root) {
     const problems = mapProblems(map);
     const one = map.screens.length === 1;
     bar.replaceChildren(
+      planNext(),
       h('p', { class: 'hint' }, 'Every screen in your app. The arrows come from your events: each Go to screen action makes one. Click a screen to open it.'),
       h('div', { class: 'map-tools' }, modeBtns,
         h('button', { class: 'btn', type: 'button', 'data-ab': 'map-add-screen', title: 'Add a new, empty screen. You can name it now and fill it in later.', onclick: () => addScreen() }, '+ Add screen'),
