@@ -85,7 +85,7 @@ test('embed an App Builder .app.json, see placeholder in Edit, run live in Previ
     const btn = liveFrame.locator('[data-ab="widget:TapBtn"]');
     await btn.waitFor({ state: 'visible' });
     await btn.click();
-    assert.equal(await liveFrame.locator('[data-ab="widget:Label"]').textContent(), 'Count: 1');
+    await liveFrame.locator('[data-ab="widget:Label"]').getByText('Count: 1', { exact: true }).waitFor();
 
     const originalFrame = await p.locator('iframe.live-app-frame').elementHandle();
     let previousWidth = (await originalFrame.boundingBox()).width;

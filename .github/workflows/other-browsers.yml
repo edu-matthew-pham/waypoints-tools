@@ -25,5 +25,5 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       # Site Builder's tests ask for Chromium by name; other-browser.mjs swaps it. App Builder's read BROWSER themselves.
-      - run: node ${{ matrix.tool == 'site-builder' && '--import ./tests/other-browser.mjs' || '' }} --test --test-concurrency=1 --test-timeout=300000 --test-shard=${{ matrix.part }}/4 tests/browser/*.test.mjs
+      - run: node ${{ matrix.tool == 'site-builder' && '--import ./tests/other-browser.mjs' || '' }} --test --test-concurrency=1 --test-timeout=600000 --test-shard=${{ matrix.part }}/4 tests/browser/*.test.mjs
         env: { BROWSER: "${{ matrix.browser }}" }

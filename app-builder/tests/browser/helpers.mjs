@@ -41,6 +41,7 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
   if (process.env.BROWSER) await ctx.addInitScript(() => { let kept = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } }); });
   if (process.env.BROWSER) { const grant = ctx.grantPermissions.bind(ctx); ctx.grantPermissions = (names, o) => grant(names.filter((n) => !n.startsWith('clipboard')), o); }
   // offline, WebKit won't open a file on this computer either, so there the network is refused instead
+  if (process.env.BROWSER === 'firefox') await ctx.addInitScript(() => { window.print = () => {}; }); // its print window waits for a person, and nothing else is heard until then
   if (process.env.BROWSER === 'webkit') { const refuse = (r) => r.abort(); ctx.setOffline = async (off) => {
     await (off ? ctx.route(/^https?:/, refuse) : ctx.unroute(/^https?:/, refuse));
     for (const q of ctx.pages()) await q.evaluate((o) => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => !o }); dispatchEvent(new Event(o ? 'offline' : 'online')); }, off); // and the page is told
@@ -65,7 +66,7 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
   // Safari's engine says this whenever a size settles a frame late; nothing has gone wrong
   p.on('pageerror', (e) => { if (!(process.env.BROWSER && /^ResizeObserver loop/.test(e.message))) p.errors.push(e.message); });
   // Those engines draw later than Chromium on a busy test machine, so a short "let it draw" wait is longer there; longer waits time something and stay
-  if (process.env.BROWSER) { const wait = p.waitForTimeout.bind(p); p.waitForTimeout = (ms) => wait(ms <= 100 ? ms + 400 : ms); }
+  if (process.env.BROWSER || process.env.SLOW) { const wait = p.waitForTimeout.bind(p); p.waitForTimeout = (ms) => wait(ms <= 100 ? ms + 400 : ms); }
   if (noSavePicker) await p.addInitScript(() => { delete window.showSaveFilePicker; }); // like Firefox and Safari
   return p;
 }
@@ -89,7 +90,9 @@ export async function watchFlips(p) {
 }
 
 // The element the ring points at (marked data-ringed), and what its bubble says; null when there's no ring.
-export const ring = (p) => p.evaluate(() => {
+export const ring = (p) => p.evaluate(async () => {
+  // it glides to its next place: look once it's there (a busy machine draws the glide late)
+  await Promise.race([Promise.allSettled((document.querySelector('.tut-ring')?.getAnimations() || []).filter((a) => a instanceof CSSTransition).map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))]);
   document.querySelectorAll('[data-ringed]').forEach((e) => e.removeAttribute('data-ringed'));
   const r = document.querySelector('.tut-ring');
   if (!r?.isConnected) return null;
@@ -145,7 +148,7 @@ export async function followRing(p, { maxMoves = 45, pause = 350, slip = null } 
       const pick = r.caption.match(/Choose: (.*)$/)?.[1];
       if (!pick) return result({ built: false, moves, stop: 'a dropdown with nothing to choose: ' + r.caption });
       await p.selectOption('[data-ringed]', { label: pick });
-    } else await p.click('[data-ringed]', { timeout: 3000 });
+    } else await p.click('[data-ringed]', { timeout: 3000, delay: 90 }); // as long as a person's press: the ring moves on before the button is let go
     if (slip?.kind === 'undo' && !slipped && moves >= slip.at && (await p.waitForTimeout(pause), !(await p.locator('dialog[open]').count()))) {
       await p.evaluate(() => document.activeElement?.blur());
       await p.keyboard.press('Control+z');
