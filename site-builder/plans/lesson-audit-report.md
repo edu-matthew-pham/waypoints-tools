@@ -2,6 +2,8 @@
 
 ## Where it's up to
 
+**Finished.** The fixes are live in the tool (0.40.2) and the lessons.
+
 Original audit: both routes completed. Matthew approved the fixes; see the follow-up below. No clips, merge or publish.
 
 All six lessons reached All done, including all 31 in-tool steps. No named control on the tested routes was unreachable. The biggest risks are a file learners cannot find and an experiment they can pass without performing.

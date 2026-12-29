@@ -1,0 +1,37 @@
+# Plan it first: results
+
+29 December 2026. Eight of the ideas, one try each, on Claude Haiku and Claude Sonnet, with the instructions in App Builder 2.65.0 and then
+2.67.0. Each reply came from a fresh helper that saw only the prompt, inside Claude Code, so it isn't quite the same as someone's own chat. One
+try is too few to compare close scores. Replies: `replies/`. `replies/first-*` are plans from two real AI chats, not Claude.
+
+**Plans** (16 with each version)
+
+| | 2.65.0 | 2.67.0 |
+|---|---|---|
+| Plans with at least one failed check | 8 | 4 |
+| Never tried its own warning | 3 | 0 |
+| Too many screens | 2 | 0 |
+| First line wasn't `# Plan`, so App Builder couldn't tell it was one | 2 | 0 |
+| Didn't try the numbers the person gave | 4 | 4 |
+
+Every AI asked first when an idea was vague, and said what couldn't be done.
+
+**Finished apps** (three ideas from 2.67.0's plans, on each model, first try, all the logic at once): 1 of 6 was right first time, Haiku's late hires.
+
+| App | What went wrong |
+|---|---|
+| Sonnet, late hires | Example rows had `(empty)` for a blank date. App Builder kept it as words, and the dates broke. With blanks, everything passes |
+| Sonnet, café | One stray Else. With it fixed, every answer is right |
+| Sonnet, bakery | Single quotes inside `{if(...)}`. With it fixed, one job still stops, because the Time screen can't be found |
+| Haiku, café | Reads, but some answers aren't found. Not traced |
+| Haiku, bakery | `if(ownerOk, ...)` with a true or false variable isn't accepted |
+
+What App Builder could do about it:
+- **A screen or column called Item or Time** becomes Item2 or Time2, and then App Builder's own check says it's missing. In 3 of the 6 apps.
+- **`(empty)` in an example row** should be a blank.
+- **`if(ownerOk, ...)`** could be accepted, or the message could say to write `ownerOk == true`.
+- **Dates.** There's no way to count the days between two dates or add days to one, so four of the six AIs worked round it.
+- **Removing every row that matches** isn't one action, so three wrote their own.
+- **Reading plans.** A worked-out list isn't matched to the saved things it shows ("there's no Avocado toast on Menu"), and `Choice Supplier: from stock` offers the items, not the suppliers.
+
+For the instructions: ask for the person's own example, with their numbers, as one of the jobs. `# Plan` has to stay when a plan is sent again.

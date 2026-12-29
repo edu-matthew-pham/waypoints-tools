@@ -1,7 +1,7 @@
 # Lesson panel width regression
 
 ## Where it's up to
-0.40.3 approved by Matthew and full branch CI passed on c6321b3 (GitHub run 51325019766). Merging; verify live version and full main CI before publishing the approved lesson edits. Stop on any failure.
+**Finished and live (0.40.3).** The note from the time: 0.40.3 approved by Matthew and full branch CI passed on c6321b3 (GitHub run 51325019766). Merging; verify live version and full main CI before publishing the approved lesson edits. Stop on any failure.
 
 ## Decision
 At 1366 × 650, the 0.40.2 panel was 355 px wide, leaving 533 px of typed preview and 417 px of built preview scroller. Keep the wider lesson card but use `clamp(280px, 22vw, 340px)`: 301 px at this viewport, leaving 587 px of typed preview, 478 px of code, and 441 px of built preview scroller. Both the actual typed first lesson (Add a list) and built Improve a page (Fix the banner) were inspected in Chromium, with the card open. Longer instructions still scroll vertically. No change to the folded card (40 px).
