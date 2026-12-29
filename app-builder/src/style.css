@@ -2142,7 +2142,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .plan-view p { margin: 0 0 8px; }
 .plan-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
 .plan-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.plan-scroll[hidden], .plan-saved[hidden] { display: none; }
+.plan-scroll[hidden], .plan-saved[hidden], .plan-uses[hidden] { display: none; }
 .plan-flow { position: relative; margin: 0 auto; }
 .plan-flow > svg { position: absolute; inset: 0; }
 .plan-flow text { font-size: 13px; fill: var(--ink); stroke: #fff; stroke-width: 6px; paint-order: stroke; stroke-linejoin: round; }
@@ -2158,6 +2158,7 @@ button.plan-go:hover { background: var(--accent-soft, #eef3fe); }
 .plan-saved { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
 .plan-saved > div { border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; }
 .plan-saved dl { margin: 0; } .plan-saved dt { font-weight: 600; margin-top: 6px; } .plan-saved dd { margin: 0; }
+.plan-uses ol { margin: 4px 0 12px; padding-left: 24px; }
 .plan-gaps { background: #fffbeb; border: 1px solid #f0c75e; border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 14px; color: #3d2c00; }
 .plan-gaps ul { margin: 4px 0; padding-left: 20px; }
 .plan-gaps p { margin: 4px 0 0; }

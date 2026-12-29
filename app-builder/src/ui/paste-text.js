@@ -15,6 +15,7 @@ import { keepSources } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
 import { planIn, readPlan, planGaps, gapsForAi, starterText, checkPlan, missingForAi } from '../core/app-plan.js';
 import { planView, planCheckView } from './plan-view.js';
+import { planHowto, stopWords } from '../edu/plan-howto.js';
 import { rememberStore } from '../run-engine.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -95,7 +96,11 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
       } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
       if (open?.plan && (sameApp() || sameName(project.name, open.name))) {
         project.plan = open.plan;
-        const check = checkPlan(readPlan(open.plan), project);
+        const agreed = readPlan(open.plan), check = checkPlan(agreed, project), used = planHowto(agreed, project);
+        // the steps from the plan, now in this app. A how-to someone has changed is theirs, so it stays
+        const howto = open.howto && open.howto !== planHowto(agreed, open).script ? open.howto : used.script;
+        if (howto) project.howto = howto;
+        check.found.push(...used.works.map((w) => `“${w}”, step by step`)); check.missing.push(...used.stops.map(stopWords));
         lost = check.missing;
         parts.push(planCheckView(check));
       }
@@ -130,7 +135,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     plan = readPlan(text); gaps = planGaps(plan);
     const made = plan.screens.length ? readEventText(starterText(plan, look())) : null; // it can always be read: tests/app-plan.test.js
     read = made && !made.errors.length ? made : null;
-    if (read) read.project.plan = text;
+    if (read) { read.project.plan = text; const { script } = planHowto(plan, read.project); if (script) read.project.howto = script; }
     out.replaceChildren(planView(plan, gaps));
     fixBtn.hidden = true; copyErrBtn.hidden = !gaps.length; copyErrBtn.textContent = copyWords();
     offer(); makeBtn.disabled = !read;

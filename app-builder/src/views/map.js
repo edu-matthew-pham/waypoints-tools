@@ -111,6 +111,7 @@ export function initMap(root) {
       h('p', {}, ...(found.some((f) => /: (saves to|removes from) /.test(f)) ? [h('strong', {}, 'Some of your plan isn’t there yet. '), 'Your AI can add the rest.']
         : [h('strong', {}, 'These screens came from your plan. '), 'Press Run to try moving around, and change anything you like. Next comes the logic: saving, removing and adding things up.'])),
       h('button', { class: 'btn primary', type: 'button', 'data-ab': 'map-plan-logic', onclick: () => openAiCreateDialog({ project: S.project, mode: 'logic', notify: hooks.notify, onMake: hooks.madeApp }) }, 'Add the logic with my AI'),
+      S.project.howto ? h('button', { class: 'btn', type: 'button', 'data-ab': 'map-plan-watch', title: 'Watch the steps from your plan play on these screens', onclick: () => hooks.setTab('howto') }, 'Watch it being used') : null,
       h('button', { class: 'btn', type: 'button', 'data-ab': 'map-plan-left', 'aria-expanded': 'false', onclick: (e) => { list.hidden = !list.hidden; e.currentTarget.setAttribute('aria-expanded', String(!list.hidden)); } }, `What’s left (${missing.length})`),
       h('button', { class: 'btn', type: 'button', 'data-ab': 'map-plan-done', title: 'Stop checking this app against its plan', onclick: () => { delete S.project.plan; hooks.commit(); render(); } }, 'Forget the plan'), list);
   }

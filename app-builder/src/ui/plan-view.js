@@ -49,16 +49,19 @@ function drawSaved(plan) {
     h('dl', {}, line('Goes in from', u.put, 'Nothing yet'), line('Shows on', u.show, 'No screen yet'), line('Taken out by', u.out, 'Nothing'))); }));
 }
 
+const drawUses = (plan) => h('div', { class: 'plan-uses' }, plan.uses.map((u) => h('div', {}, h('strong', {}, u.name), h('ol', {}, u.steps.map((s) => h('li', {}, s.text))))));
+
 export function planView(plan, gaps) {
   if (!plan.screens.length) return h('p', { class: 'paste-bad', 'data-ab': 'plan-view' }, 'This plan has no screens yet. Ask your AI to send the whole plan again.');
-  const views = { screens: drawScreens(plan), saved: drawSaved(plan) }; views.saved.hidden = true;
-  const btns = [['screens', 'Screens'], ['saved', 'What’s saved']].map(([id, words]) => h('button', { class: 'btn' + (id === 'screens' ? ' primary' : ''), type: 'button', 'aria-pressed': String(id === 'screens'), 'data-ab': 'plan-show:' + id, onclick: () => {
+  const views = { screens: drawScreens(plan), saved: drawSaved(plan), ...(plan.uses.length ? { uses: drawUses(plan) } : {}) };
+  for (const k of Object.keys(views)) views[k].hidden = k !== 'screens';
+  const btns = [['screens', 'Screens'], ['saved', 'What’s saved'], ...(views.uses ? [['uses', 'How people use it']] : [])].map(([id, words]) => h('button', { class: 'btn' + (id === 'screens' ? ' primary' : ''), type: 'button', 'aria-pressed': String(id === 'screens'), 'data-ab': 'plan-show:' + id, onclick: () => {
     for (const k of Object.keys(views)) views[k].hidden = k !== id;
     btns.forEach((b) => { const on = b.dataset.ab === 'plan-show:' + id; b.classList.toggle('primary', on); b.setAttribute('aria-pressed', String(on)); });
   } }, words));
   return h('div', { class: 'plan-view', 'data-ab': 'plan-view' },
     h('p', {}, h('strong', {}, `Your plan for “${plan.name}”. `), 'It’s only a sketch, so change whatever you like: ask your AI, or edit the words above and press Read it again.'),
-    h('div', { class: 'plan-tabs', role: 'group', 'aria-label': 'Show' }, btns), views.screens, views.saved,
+    h('div', { class: 'plan-tabs', role: 'group', 'aria-label': 'Show' }, btns), Object.values(views),
     gaps.length ? h('div', { class: 'plan-gaps', 'data-ab': 'plan-gaps' }, h('strong', {}, 'Worth sorting out first'), h('ul', {}, gaps.map((g) => h('li', {}, g))))
       : h('p', { class: 'paste-ok', 'data-ab': 'plan-ok' }, 'Every screen joins up, and everything saved has a way in. Is it what you had in mind?'));
 }

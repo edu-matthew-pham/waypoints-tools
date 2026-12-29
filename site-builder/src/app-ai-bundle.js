@@ -2,6 +2,7 @@
 // Uses App Builder's own prompt builder, Event Text reader and tryApp checker directly so they can never drift apart.
 import { SPACE } from '../../shared/app-size.js';
 import { buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../../app-builder/src/core/ai-prompt.js';
+import { withoutMissing } from '../../app-builder/src/core/idea-check.js';
 import { readEventText } from '../../app-builder/src/core/event-text-read.js';
 import { tryApp, problemsIn, saysTried } from '../../app-builder/src/core/try-app.js';
 import { AI_EXTENSIONS, useExtensions } from '../../app-builder/src/core/extensions.js';
@@ -49,7 +50,7 @@ function extractAppSection(raw) {
   if (bareAt >= 0) {
     const nextSite = lines.findIndex((l, i) => i > bareAt && /^\s*#\s+Site\b/i.test(l));
     const end = nextSite > bareAt ? nextSite : lines.length;
-    return { found: true, text: lines.slice(bareAt, end).join('\n').trimEnd(), lineOffset: bareAt };
+    return { found: true, text: withoutMissing(lines.slice(bareAt, end).join('\n')).trimEnd(), lineOffset: bareAt };
   }
 
   return { found: false, text: '', lineOffset: 0 };

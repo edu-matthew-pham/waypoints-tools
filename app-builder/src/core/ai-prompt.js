@@ -16,7 +16,7 @@ import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
 import { isSheet } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
-import { ideaLines } from './idea-check.js';
+import { ideaLines, MISSING, withoutMissing } from './idea-check.js';
 
 // One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
 const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on this screen', group: 'a group', container: 'a container on this screen' }[s.takes] || 'an object or group on this screen'}, or ${s.empty[0]}`
@@ -243,6 +243,7 @@ export function buildCreatePrompt({
     'Start your reply with a short **Logic overview** in 3–5 bullets of plain language. Explain what triggers the main actions, which values or tables change, and how key decisions affect what the app shows or which screen opens. Describe the app you actually return.',
     ...(version ? [`End the overview with this line, which says which prompt it answers: Prompt: App Builder ${version}`] : []),
     'Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.',
+    `After the last code block, write the line \`${MISSING}\` and list under it each component, behaviour, extension, condition or action this app needed that isn't in these instructions, and what you did instead: one short line each, in plain words, or \`nothing\`. Don't use a code block, or a line that starts with #, in that list.`,
     ...(editing ? ['Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.'] : []),
     `Name ${editing ? 'new ' : ''}things by what they are for, then what they are, with a capital for each word: \`SaveButton\`, \`TotalText\`, \`NameInput\`. Use whole words, so Button, not Btn. What the app remembers starts with a small letter: variables (\`highScore\`), and lists and tables, which are plural (\`scores\`).`,
   ];
@@ -408,11 +409,11 @@ export function buildCreatePrompt({
 // returning the cleaned Event Text plus any extracted Embed pages.
 export function extractEmbedBlocks(raw) {
   // a code part's own ``` becomes ~~~, so it isn't taken for the end of the app or for a page
-  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^((?:#[ \t]+Code[ \t]+\S+|-[ \t]*\w+[ \t]*:[ \t]*code box\b.*)[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
+  let src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^((?:#[ \t]+Code[ \t]+\S+|-[ \t]*\w+[ \t]*:[ \t]*code box\b.*)[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
   const embeds = [];
   const fenceRe = /^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
   const matches = [...src.matchAll(fenceRe)];
-  if (!matches.length) return { text: src, embeds };
+  if (!matches.length) return { text: withoutMissing(src), embeds };
 
   let eventBlock = null;
   let nonHtmlFallback = null;
@@ -442,8 +443,9 @@ export function extractEmbedBlocks(raw) {
   keptParts.push(src.slice(lastIndex));
 
   if (eventBlock) return { text: eventBlock, embeds };
+  src = withoutMissing(src);
   if (embeds.length) {
-    const remaining = keptParts.join('\n').trim();
+    const remaining = withoutMissing(keptParts.join('\n')).trim();
     return { text: remaining || nonHtmlFallback || '', embeds };
   }
   return { text: src, embeds };

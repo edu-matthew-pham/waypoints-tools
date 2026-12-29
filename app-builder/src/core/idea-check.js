@@ -29,6 +29,11 @@ export const IDEA_QUESTIONS = [
   ] },
 ];
 
+// What the idea wanted and App Builder hasn't got, listed under a plan and again under the finished app (Matthew, 29 Dec 2026). It comes after
+// the code blocks. A reply copied without its code marks has the list straight after the app, so it's cut off before reading
+export const MISSING = 'Missing from App Builder:';
+export const withoutMissing = (text) => String(text ?? '').replace(/^[ \t#>*_-]*Missing from App Builder\b[\s\S]*$/im, '');
+
 const answerOf = (q, answers) => q.answers.find((a) => a.id === answers?.[q.id]);
 
 // The same answers, for planning an app first (app-plan.js): there's no overview yet, and a question is welcome
@@ -37,7 +42,8 @@ export function planNotes(answers = {}) {
   return [
     ...given.map((a) => `- ${a.forAi.replace(/ in the overview/g, ' when you show me the plan')}`),
     '',
-    'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services. If the idea needs one of these, tell me plainly before you show the plan, and plan the closest thing that does work.',
+    'The app can\'t share records between people or devices, keep anything secret, do anything while it\'s closed, send a message by itself, take payments, or connect to other companies\' services. If the idea needs one of these, plan the closest thing that does work.',
+    'It does have text, buttons, boxes to type in, choices, tick lists, switches, sliders, tabs, menus, lists, tables, cards, charts, calendars, pictures, photo galleries, a camera, drawing, sound, video, timers, printing and backups. Extensions add maps, QR codes, speech, sensors, AI chat by copy and paste, and code.',
   ];
 }
 

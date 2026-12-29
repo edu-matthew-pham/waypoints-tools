@@ -9,14 +9,21 @@
 //   ## Saved
 //   - rehearsals: day, place
 //     - Tue 9 Feb, Music room
+//   ## How people use it
+//   - Add a song
+//     - Tap Tue 9 Feb
+//     - Press Add a song
+//     - Type Night Owl in Song
 //
-// readPlan(text) -> { name, about, screens: [{ name, items: [{ kind, name, note, go, save: [], remove: [] }] }], saved: [{ name, columns, rows }] }
+// readPlan(text) -> { name, about, screens: [{ name, items: [{ kind, name, note, go, save: [], remove: [] }] }], saved: [{ name, columns, rows }],
+//   uses: [{ name, steps: [{ op: 'press' | 'type' | 'choose' | '', name, value, on, text }] }] }
 // An AI's reply is never exact, so names are matched whatever their capitals and spaces, and a line that isn't one of the kinds is
 // shown as words. Nothing here can fail to read: what's odd shows up in the picture and in planGaps.
 import { screenMap } from './map.js';
 import { sharedEventsFor } from './shared.js';
 import { menuScreens } from './every-screen.js';
 import { functionsOf, findFunction } from './functions.js';
+import { MISSING, withoutMissing } from './idea-check.js';
 import { DEVICES, THEMES } from './project.js';
 import { EVENT_TEXT_NUMBER } from './event-text.js';
 import { FUNCTION_NAMES } from '../../../event-core/expr.js';
@@ -26,6 +33,7 @@ const PLAN_LINE = /^[ \t]*#[ \t]+Plan\b/im;
 const LONGEST = 20000;
 const key = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const same = (a, b) => key(a) === key(b);
+export { key as planKey, same as samePlanName };
 const listed = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 const bare = (s) => s.replace(/\*\*|__|`/g, '').trim();
 const screenName = (s) => bare(s).replace(/^["“]|["”]$/g, '').replace(/^(the|a) (?=.* (screen|page)$)/i, '').replace(/\s+(screen|page)$/i, '').replace(/[.;]+$/, '').trim();
@@ -35,15 +43,15 @@ export function planIn(raw) {
   const src = String(raw ?? '').replace(/\r\n?/g, '\n');
   if (!PLAN_LINE.test(src) || /^[ \t]*#[ \t]+App\b/im.test(src)) return null;
   const blocks = [...src.matchAll(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```/gm)].map((m) => m[1]).filter((b) => PLAN_LINE.test(b));
-  const text = blocks.length ? blocks.at(-1) : src.slice(src.search(PLAN_LINE)).split(/^[ \t]*```/m)[0];
+  const text = blocks.length ? blocks.at(-1) : withoutMissing(src.slice(src.search(PLAN_LINE))).split(/^[ \t]*```/m)[0];
   return text.trim().slice(0, LONGEST);
 }
 
 export function readPlan(text) {
-  const plan = { name: 'My app', about: '', screens: [], saved: [] };
-  let at = null, table = null;
+  const plan = { name: 'My app', about: '', screens: [], saved: [], uses: [] };
+  let at = null, table = null, use = null;
   for (const raw of String(text ?? '').split(/\r?\n/)) {
-    const line = bare(raw); let m;
+    const line = bare(raw).replace(/^(\d+)[.)]\s+/, '- '); let m;
     if ((m = line.match(/^#+\s*Plan\b\s*[:–-]?\s*(.*)$/i))) { if (m[1]) plan.name = m[1].trim(); at = 'top'; continue; }
     if ((m = line.match(/^#+\s*(?:Screen|Page)\b\s*[:–-]?\s*(.+)$/i))) {
       const name = screenName(m[1]);
@@ -52,8 +60,16 @@ export function readPlan(text) {
       continue;
     }
     if (/^#+\s*Saved\b/i.test(line)) { at = 'saved'; table = null; continue; }
+    if (/^#+\s*How\b/i.test(line)) { at = 'uses'; use = null; continue; }
     if (/^#/.test(line)) { at = null; continue; }
     if (!at || !(m = line.match(/^[-*•]\s+(.+)$/))) continue;
+    if (at === 'uses') { // a job someone does, then its steps a little further in
+      const far = raw.search(/\S/);
+      if (use && far > use.indent) { use.steps.push(stepOf(m[1])); continue; }
+      plan.uses.push(use = { name: m[1].replace(/[:.]+$/, ''), steps: [] });
+      Object.defineProperty(use, 'indent', { value: far, enumerable: false });
+      continue;
+    }
     const [, said] = m, colon = said.indexOf(':');
     const before = (colon < 0 ? said : said.slice(0, colon)).trim(), after = colon < 0 ? '' : said.slice(colon + 1).trim();
     if (at === 'top') { if (/^(for|about)$/i.test(before)) plan.about = after; continue; }
@@ -74,6 +90,44 @@ export function readPlan(text) {
   for (const s of plan.screens) for (const i of s.items) if (i.go) i.go = plan.screens.find((x) => same(x.name, i.go))?.name ?? i.go;
   return plan;
 }
+
+// "Press Save song", "Tap Tue 9 Feb", "Press Remove on River Road", "Type Night Owl in Song", "Choose G in Key". Anything else is only said
+function stepOf(words) {
+  const text = words.trim(), clean = text.replace(/["“”]/g, '').replace(/[.;]+$/, ''); let m;
+  if ((m = clean.match(/^(?:type|write|enter|put)\s+(.+)\s+in(?:to)?\s+(?:the\s+)?(.+?)(?:\s+box)?$/i))) return { op: 'type', value: m[1], name: m[2], on: '', text };
+  if ((m = clean.match(/^(?:choose|pick|select)\s+(.+)\s+(?:in|for|from)\s+(?:the\s+)?(.+)$/i))) return { op: 'choose', value: m[1], name: m[2], on: '', text };
+  if ((m = clean.match(/^(?:press|tap|click)\s+(?:on\s+)?(?:the\s+)?(.+?)(?:\s+(?:on|beside|next to|under)\s+(.+))?$/i))) return { op: 'press', name: m[1].replace(/\s+button$/i, ''), value: '', on: m[2] || '', text };
+  return { op: '', name: '', value: '', on: '', text };
+}
+
+// Someone following a plan's steps on paper: what stops them, or ''
+function walk(plan, use) {
+  let on = plan.screens[0]; const typed = [];
+  for (const s of use.steps) {
+    const here = on.items, no = (why) => `“${use.name}” gets stuck at “${s.text}”: ${why}.`;
+    if (s.op === 'type') { if (!here.some((i) => i.kind === 'box' && alike(i.name, s.name))) return no(`there’s no box for ${s.name} on ${on.name}`); typed.push(s.value); continue; }
+    if (s.op === 'choose') {
+      const c = here.find((i) => i.kind === 'choice' && alike(i.name, s.name));
+      if (!c) return no(`there’s no choice called ${s.name} on ${on.name}`);
+      const options = listed(c.note);
+      if (options.length && !options.some((o) => same(o, s.value))) return no(`${c.name} has no ${s.value}`);
+      typed.push(s.value); continue;
+    }
+    if (s.op !== 'press') continue;
+    const rows = here.filter((i) => i.kind === 'list').flatMap((i) => tableOf(plan, i.name)?.rows.flat() || []), shown = (w) => [...rows, ...typed].some((v) => alike(v, w));
+    let i = here.find((x) => x.kind === 'button' && same(x.name, s.name));
+    if (i && s.on && !shown(s.on)) return no(`${s.on} isn’t one of the examples`);
+    if (!i && s.on) return no(`there’s no ${s.name} on ${on.name}`);
+    if (!i) {
+      const taps = here.filter((x) => x.kind === 'tap');
+      if (!shown(s.name) || !here.some((x) => x.kind === 'list')) return no(`there’s no ${s.name} on ${on.name}`);
+      if (!(i = taps.find((x) => x.go) || taps[0])) return no(`nothing happens when it’s tapped on ${on.name}`);
+    }
+    if (i.go) { const to = plan.screens.find((x) => same(x.name, i.go)); if (!to) return ''; on = to; } // a missing screen has its own line
+  }
+  return '';
+}
+const alike = (a, b) => { const x = key(a), y = key(b); return x === y || (x.length > 2 && y.length > 2 && (x.includes(y) || y.includes(x))); };
 
 function itemOf(before, after) {
   const m = before.match(/^(List|Button|Tap|Box|Choice|Words)\b\s*(?:of\s+(?=\S))?(.*)$/i);
@@ -124,6 +178,7 @@ export function planGaps(plan) {
     if (n && !links.some((l) => same(l.to, s.name))) out.push(`Nothing goes to ${s.name}, so nobody could open it.`);
     if (plan.screens.length > 1 && !links.some((l) => same(l.from, s.name))) out.push(`There’s no way out of ${s.name}.`);
   });
+  for (const u of plan.uses) { const stuck = walk(plan, u); if (stuck) out.push(stuck); }
   return [...new Set(out)];
 }
 export const gapsForAi = (gaps) => ['I looked at the plan. Please sort these out, and send the whole plan again in one code block. If one of them is meant to be that way, say so.', '', ...gaps.map((g) => `- ${g}`)].join('\n');
@@ -252,7 +307,7 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     'Help me plan an app before anyone builds it. Don\'t write the app or any code yet.',
     '',
     '## My idea',
-    String(goal).trim() || '(Describe the app you want here)',
+    String(goal).trim() || 'I haven\'t said yet. Before you plan anything, ask me what the app is for and who will use it.',
     '',
     `It will be made in App Builder${version ? ' ' + version : ''}, at ${dev.label} size.`,
     ...notes,
@@ -260,7 +315,7 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '## What to do',
     '1. If something would change the plan, ask me up to three short questions in one message, and wait for my answers. If nothing would, go straight to the plan.',
     '2. Think about what people do on each screen, then how they move between screens, then what has to be saved for that to work. Use the fewest screens that do the job.',
-    '3. Show me the plan, then ask what I\'d change. Use everyday words when you talk to me.',
+    `3. Show me the plan. Under it, outside the code block, write the line \`${MISSING}\` and, in a line or two, anything my idea wants that App Builder can\'t do well and what the plan does instead, or \`nothing\`. Then ask what I\'d change. Use everyday words when you talk to me.`,
     '4. Each time I change something, send the whole plan again.',
     '',
     'If this chat can show a flow chart, draw the screens and how they join up as well.',
@@ -288,10 +343,21 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '- books: title, who, days',
     '  - The Lost Kite, Priya, 7',
     '  - Night Train, Tom, 14',
+    '## How people use it',
+    '- Lend a book',
+    '  - Press Lend a book',
+    '  - Type Paper Moon in Title',
+    '  - Choose Ana in Who',
+    '  - Type 7 in Days',
+    '  - Press Save',
+    '- Get a book back',
+    '  - Tap Night Train',
+    '  - Press Returned',
     '```',
     '- Use only these kinds of line on a screen: List, Tap, Button, Box, Choice and Words. A box can be `number`, `date`, `time` or `long`.',
     '- After a button or a tap, say only what it does: `goes to` a screen, `saves to` something, or `removes from` it. Use the same names every time.',
     '- Under each thing that\'s saved, add two made-up examples, with no commas inside a value.',
+    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice. If a step has nowhere to happen, change the screens.',
     '- Give every screen a way in and a way out.',
     '',
     'Don\'t build the app when I say the plan is right. I\'ll make the screens in App Builder, then come back and ask you for the logic.',
@@ -304,6 +370,7 @@ export const logicGoal = (planText, extra = '') => [
   '- Keep the names of its screens, tables and columns, and keep every way between screens.',
   '- The plan leaves things out, so add whatever the logic needs, such as a column that says which row belongs to which, a variable, or a message. Say what you added in the overview.',
   '- Make each line of Words show what it says. Put sensible choices in a dropdown that has none. Check boxes before saving.',
+  '- Try the steps under How people use it in your head, and make every one work. Keep the words on the buttons and boxes they name.',
   '- You can tidy the layout, but don\'t take anything out.',
   '- If part of the plan can\'t be done, say so in the overview\'s first bullet, and do the closest thing that works.',
   ...(String(extra).trim() ? ['', 'Also:', String(extra).trim()] : []),

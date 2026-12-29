@@ -62,3 +62,26 @@ test('the plan can be forgotten, just build it is still there, and a sketch fits
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
+
+test('the plan says how people will use it: seen in the sketch, played on the starter screens, and tried in the finished app', async () => {
+  const p = await page({ view: [1300, 860] });
+  const read = async (text) => { await p.fill(ab('paste-text'), text); await p.click(ab('paste-read')); };
+  const uses = (last) => `\n## How people use it\n- Add a song\n  - Tap Tue 9 Feb\n  - Press Add a song\n  - Type Night Owl in Song\n  - ${last}\n`;
+  await openApp(p); await clickTop(p, 'ai-create'); await p.click(ab('ai-tab-paste'));
+  await read(WHOLE + uses('Press Print')); assert.match(await p.innerText(ab('plan-gaps')), /“Add a song” gets stuck at “Press Print”/);
+  await read(WHOLE + uses('Press Save song')); assert.equal(await p.locator(ab('plan-gaps')).count(), 0);
+  await p.click(ab('plan-show:uses')); assert.equal(await p.locator('.plan-uses li').count(), 4); assert.equal(await p.isVisible('.plan-scroll'), false);
+  await p.click(ab('paste-make')); await p.click(ab('map-plan-watch'));
+  assert.match(await p.innerText(ab('howto-check')), /Works in your app/); await p.click(ab('howto-play'));
+  await p.locator(ab('howto-caption')).getByText('Type Night Owl in Song.').waitFor({ timeout: 25000 });
+  await p.waitForFunction(() => [...document.querySelectorAll('.howto-frame input')].some((i) => i.value === 'Night Owl'), null, { timeout: 15000 });
+  await p.click(ab('howto-play')); // Stop
+
+  await tab(p, 'map'); await p.click(ab('map-plan-logic')); await p.click(ab('ai-tab-paste'));
+  await read(mockup('second-reply.md').replace('button "Add a song"', 'button "New"')); assert.match(await p.innerText(ab('plan-check')), /“Add a song” stops at “Press Add a song”: there’s no Add a song on Set list/);
+  await read(mockup('second-reply.md')); assert.match(await p.innerText(ab('plan-check')), /Everything in your plan is there/);
+  await p.click(ab('paste-make')); await tab(p, 'howto');
+  assert.match(await p.inputValue(ab('howto-script')), /- Type "Night Owl" in TitleInput/); assert.match(await p.innerText(ab('howto-check')), /Works in your app/);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
