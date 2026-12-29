@@ -389,7 +389,7 @@ button.item.guided .val.bad { color: #b3261e; }
 /* ---- polish pass ---- */
 :root { --line: #dfe3ec; --line-strong: #cdd3e0; --shadow-sm: 0 1px 2px rgba(20, 30, 60, .06); --ok: #eaf8ef; }
 body { -webkit-font-smoothing: antialiased; }
-.top { box-shadow: var(--shadow-sm); position: relative; z-index: 2; }
+.top { box-shadow: var(--shadow-sm); position: relative; z-index: 42; } /* its menus open over everything on the page, an app's own menu (30) included */
 .brand { letter-spacing: -.01em; }
 .tab { transition: color .15s, border-color .15s; border-radius: 6px 6px 0 0; }
 .tab:hover:not(.on) { color: var(--ink); background: #f4f6fb; }
@@ -982,6 +982,7 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
   .top { margin: 0 -4px; }
   .top .btn .lbl-wide { display: none; }
 }
+@media (max-width: 560px) { .tabs { overflow-x: auto; scrollbar-width: none; } .tab { flex: none; padding: 6px 11px; } } /* a phone: the row of tabs scrolls, not the whole page */
 .top .brand { white-space: nowrap; }
 /* read-only sheets (Run tab) and quick edit: the same amber/blue blocks, and text wraps instead of being cut */
 .es .ev-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; }
@@ -1007,6 +1008,11 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .it-ic svg { width: 22px; height: 22px; stroke-width: 3.2; }
 .cond > .it-on .it-ic { color: #8a5200; }
 .it-do .field-name { overflow-wrap: normal; }
+.es:is(.guided, .ro) .field-box { flex-wrap: wrap; } /* a long value goes under its field's name, not one letter to a line beside it */
+/* the Run tab's sheet is narrow: an event inside others puts what it does under its conditions */
+.ro .ev { container-type: inline-size; }
+@container (max-width: 280px) { .ro .ev-main { grid-template-columns: minmax(0, 1fr); gap: 6px; } .ro .ev-conds { border-right: 0; padding-right: 0; } }
+@container (max-width: 110px) { .it-on:has(.it-ic) { flex-direction: column; gap: 2px; } .it-on, .it-do { padding: 5px 6px; } }
 /* quick edit: boxes in both cells, and × in a third */
 .es:not(.guided, .ro) .item.item.cells { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; }
 .es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }

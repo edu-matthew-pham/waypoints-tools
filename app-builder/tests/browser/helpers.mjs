@@ -34,6 +34,9 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
   const b = await launch();
   const ctx = await b.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: dpr, acceptDownloads: true, ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(video ? { recordVideo: { dir: video, size: { width: view[0], height: view[1] } } } : {}) });
+  // only Chromium lets a test read what was copied, so the others get a pretend clipboard
+  if (process.env.BROWSER) await ctx.addInitScript(() => { let kept = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } }); });
+  if (process.env.BROWSER) { const grant = ctx.grantPermissions.bind(ctx); ctx.grantPermissions = (names, o) => grant(names.filter((n) => !n.startsWith('clipboard')), o); }
   await ctx.route(SITE + '**', (r) => {
     const path = new URL(r.request().url()).pathname.slice(1);
     const cors = { 'access-control-allow-origin': '*' };

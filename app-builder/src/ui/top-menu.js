@@ -31,7 +31,7 @@ export function menuButton(name, label, title, fill, { atEnd = false } = {}) {
     current = { menu, button, hide };
     menu.style.translate = '';
     const { left, right } = menu.getBoundingClientRect();
-    const over = Math.max(0, right - innerWidth + 6); // kept on the screen, where the bar has wrapped
+    const over = Math.max(0, right - document.documentElement.clientWidth + 6); // kept on the screen, where the bar has wrapped (innerWidth grows on a phone when something sticks out)
     menu.style.translate = `${left - over < 6 ? 6 - left : -over}px`;
     (menu.querySelector('[aria-checked=true]') || all()[0] || menu).focus();
   }

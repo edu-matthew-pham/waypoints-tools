@@ -4,7 +4,7 @@
 import { isReadyMade, titleOf } from './ready-made.js';
 import { DEVICES, THEMES } from './project.js';
 import { EXTENSIONS, enabledExtensions } from './extensions.js';
-import { screenMap, linkSummary, mapProblems } from './map.js';
+import { screenMap, linkSummary, mapProblems, menuSays } from './map.js';
 import { eventText } from './event-text.js';
 import { isOwn } from './supabase.js';
 import { allSheets } from './functions.js';
@@ -101,9 +101,10 @@ export function buildAppSpec(project, { embedHtml = {}, extraLines = [] } = {}) 
       for (const l of map.links) {
         out.push(`- **${nameById.get(l.from) || l.from}** → **${nameById.get(l.to) || l.to}**: ${linkSummary(l)}`);
       }
-    } else {
+    } else if (!map.menus.length) {
       out.push('_No navigation transitions between screens yet._');
     }
+    for (const t of menuSays(map)) out.push(`- ${t}`);
     if (probs.length) {
       out.push('', '**Navigation notes:**');
       for (const p of probs) out.push(`- ${p}`);

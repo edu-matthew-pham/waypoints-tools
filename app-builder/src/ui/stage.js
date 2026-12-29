@@ -211,8 +211,9 @@ export class Stage {
         if ((e.target === this.el || e.target.classList.contains('choice')) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
       });
       this.el.addEventListener('keyup', (e) => { if (!typing(e.target)) this.on.key?.(e.key, false); });
-      this.el.addEventListener('focusin', () => this.el.classList.add('kb-focus'));
+      this.el.addEventListener('focusin', (e) => { this.focused = e.target; this.el.classList.add('kb-focus'); });
       this.el.addEventListener('focusout', (e) => {
+        this.focused = null;
         if (this.el.contains(e.relatedTarget)) return;
         // A clicked button that goes away (Go to screen redraws the stage) takes the focus with it, so keys would stop
         // reaching the app until it was clicked again (21 Dec 2026: a reaction timer's Start, then Space). If the focus
@@ -367,6 +368,8 @@ export class Stage {
     this.extras?.drawn();
     this.grips?.drawn();
     this.#applySelection();
+    // Safari and Firefox say nothing when what had the focus is removed (Chrome sends focusout, above)
+    if (this.focused && !this.focused.isConnected) { this.focused = null; if (document.activeElement === document.body || !document.activeElement) this.el.focus({ preventScroll: true }); }
   }
 
   // the keyboard goes to this thing's own control: the first box to fix in a form
