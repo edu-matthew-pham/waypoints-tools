@@ -58,7 +58,11 @@ const START=`# Plan Set lists
 
 ## Saved
 - rehearsals: day, place
+  - Tue 9 Feb, Music room
+  - Tue 16 Feb, School hall
 - songs: title, key, minutes
+  - River Road, G, 4
+  - Paper Boats, D, 3
 `;
 const withNew=t=>t.includes('## Screen New rehearsal')?t:t.replace('- Tap a rehearsal: goes to Set list\n','- Tap a rehearsal: goes to Set list\n- Button New rehearsal: goes to New rehearsal\n').replace('## Screen Set list',`## Screen New rehearsal
 - Box: Day
@@ -69,13 +73,14 @@ const withNew=t=>t.includes('## Screen New rehearsal')?t:t.replace('- Tap a rehe
 const AGREED=withNew(START);
 // The whole reader: one line, one thing on a screen
 function readPlan(text){
-  const p={screens:[],saved:{}};let at=null;
+  const p={screens:[],saved:{},rows:{}};let at=null,last='';
   for(const raw of text.split('\n')){const l=raw.trim();let m;
     if(m=l.match(/^##\s*Screen\s+(.+)/i)){at={name:m[1].trim(),items:[]};p.screens.push(at)}
     else if(/^##\s*Saved/i.test(l))at='saved';
     else if(/^#/.test(l))at=null;
     else if(at&&(m=l.match(/^-\s*(.+)/))){const [a,...r]=m[1].split(':'),b=r.join(':').trim();
-      if(at==='saved')p.saved[a.trim()]=b.split(',').map(x=>x.trim()).filter(Boolean);
+      if(at==='saved'&&/^\s/.test(raw)){if(last)p.rows[last].push(m[1].split(',').map(x=>x.trim()))}
+      else if(at==='saved'){p.rows[last=a.trim()]=[];p.saved[last]=b.split(',').map(x=>x.trim()).filter(Boolean)}
       else{const k=a.trim().match(/^(List|Button|Tap|Box|Choice|Words)\b\s*(.*)/i),find=(re)=>[...b.matchAll(re)].map(x=>x[1].trim());
         const kind=k?k[1].toLowerCase():'words';
         at.items.push({kind,name:k?(k[2]||b):m[1],note:b,go:find(/goes to ([^,]+)/gi)[0],save:find(/saves to ([^,]+)/gi),remove:find(/removes from ([^,]+)/gi)})}}}
@@ -104,10 +109,10 @@ function flow(p,small){
   const arcs=all.map(q=>{const f=q.b>q.a,y=f?up:up+H,h=(f?-1:1)*(12+28*Math.abs(q.b-q.a)),x1=X(q.a)+(f?24:-24),x2=X(q.b)+(f?-24:24);
     return `<path d="M${x1} ${y}C${x1} ${y+h*1.1} ${x2} ${y+h*1.1} ${x2} ${y+(f?-4:4)}" fill="none" stroke="var(--blue)" stroke-width="2.5" marker-end="url(#ah)"/>|<text x="${(x1+x2)/2}" y="${y+h*.83+(f?-6:17)}" text-anchor="middle">${E(q.by.join(' or ')).replace(/\|/g,'')}</text>`}).map(a=>a.split('/>|')).reduce((o,[l,t])=>[o[0]+l+'/>',o[1]+t],['','']).join('');
   const w=n*(W+G)-G+16;
-  return `<div class="scroll"><div class="flow" style="width:${w}px;height:${up+H+dn}px"><svg width="${w}" height="${up+H+dn}" role="img" aria-label="How people move between the screens"><defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--blue)"/></marker></defs>${arcs}</svg>${p.screens.map((s,i)=>`<div class="scr" data-s="${E(s.name)}" style="left:${i*(W+G)+8}px;top:${up}px;width:${W}px;height:${H}px${small?';border-radius:10px;padding:6px;display:grid;place-items:center;text-align:center':''}"><b ${small?'style="margin:0;font-size:15px"':''}>${E(s.name)}</b>${small?'':s.items.map(rough).join('')}</div>`).join('')}</div></div>`}
-function rough(i){
+  return `<div class="scroll"><div class="flow" style="width:${w}px;height:${up+H+dn}px"><svg width="${w}" height="${up+H+dn}" role="img" aria-label="How people move between the screens"><defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--blue)"/></marker></defs>${arcs}</svg>${p.screens.map((s,i)=>`<div class="scr" data-s="${E(s.name)}" style="left:${i*(W+G)+8}px;top:${up}px;width:${W}px;height:${H}px${small?';border-radius:10px;padding:6px;display:grid;place-items:center;text-align:center':''}"><b ${small?'style="margin:0;font-size:15px"':''}>${E(s.name)}</b>${small?'':s.items.map(i=>rough(i,p)).join('')}</div>`).join('')}</div></div>`}
+function rough(i,p){
   if(i.kind==='button'||i.kind==='tap')return `<button class="w" data-go="${E(i.go||'')}">${E(i.kind==='tap'?'Tap '+i.name:i.name)}${i.go?' →':''}</button>`;
-  if(i.kind==='list')return `<div class="w">${E(i.name)}<small>${E(i.note)}</small></div><div class="w"><small>${E(i.note)}</small></div>`;
+  if(i.kind==='list'){const r=p.rows[i.name]||[];return (r.length?r.slice(0,2):[[i.name,i.note],['',i.note]]).map(x=>`<div class="w">${E(x[0])}<small>${E(x.slice(1).join(', '))}</small></div>`).join('')}
   return `<div class="w">${E(i.name)}${i.kind==='choice'?' ▾':''}${i.kind==='box'?'<small>type here</small>':''}</div>`}
 const stores=p=>`<div class="store">${Object.entries(p.saved).map(([t,c])=>{const u=usesOf(p,t),dd=a=>a.length?a.map(E).join('<br>'):'Nothing yet';return `<div><h4>${E(t)}</h4>${c.map(E).join(', ')}<dl><dt>Goes in from</dt><dd>${dd(u.put)}</dd><dt>Shows on</dt><dd>${dd(u.show)}</dd><dt>Taken out by</dt><dd>${dd(u.out)}</dd></dl></div>`}).join('')}</div>`;
 const PROMPT=()=>`Help me plan an app before anyone builds it. Don't write any code or the app yet.
@@ -118,7 +123,7 @@ First, ask me up to three short questions, one message, only about things that w
 
 Think about it in this order: what people do on each screen, how they move between screens, then what has to be saved for that to work. Start with the fewest screens that do the job.
 
-Write the plan in one code block, exactly like this example, using only these kinds of line:
+Write the plan in one code block, exactly like this example, using only these kinds of line. Under each saved thing, add two made-up examples:
 
 # Plan Borrowed books
 ## Screen Books
@@ -133,9 +138,11 @@ Write the plan in one code block, exactly like this example, using only these ki
 - Button Remove: removes from books, goes to Books
 ## Saved
 - books: title, who
+  - The Lost Kite, Priya
+  - Night Train, Tom
 
-If this chat can draw a flow chart or show a web page, also show me the screens and how they join up. Then ask what I'd change. Each time I change something, send the whole plan again. Don't build the app until I paste the building instructions.`;
-const T=['Your idea','Plan with your AI','See it','Build and check'];
+If this chat can draw a flow chart or show a web page, also show me the screens and how they join up. Then ask what I'd change. Each time I change something, send the whole plan again. Don't build the app yet. I'll come back with the screens made, and ask you to add the logic.`;
+const T=['Your idea','Plan with your AI','See it','Get real screens','Add the logic'];
 const V=[
 ()=>`<h2>Tell it what you want</h2><p>This is the Create with text / AI window. There’s one new choice at the bottom.</p>
 <label for="idea"><b>What should the app do?</b></label><textarea id="idea" rows="4">${E(st.idea)}</textarea>
@@ -154,10 +161,14 @@ const V=[
 <div class="row" role="group" aria-label="Show"><button data-view="screens" aria-pressed="${st.view==='screens'}">Screens</button><button data-view="saved" aria-pressed="${st.view==='saved'}">What’s saved</button></div>
 ${st.view==='screens'?flow(p):stores(p)}
 ${g.length?`<div class="gap"><p><b>Worth sorting out first</b></p>${g.map(x=>`<p>${E(x)}</p>`).join('')}${asked?'':'<button data-ask>Ask the AI to add a New rehearsal screen</button>'}</div>`:'<p><b>Nothing’s missing that App Builder can see.</b> Is it what you had in mind?</p>'}
-<div class="row"><button class="go" data-to="3">Looks right, build it</button><button data-reset>Start this plan again</button></div>
+<div class="row"><button class="go" data-to="3">Looks right, make these screens</button><button data-reset>Start this plan again</button></div>
 <details id="lines"><summary>The words behind the picture</summary><p class="m">You’d normally just ask the AI for changes. You can also change a line here, and the picture follows.</p><textarea class="code" id="plan" rows="18" spellcheck="false" aria-label="The plan in words">${E(st.plan)}</textarea></details>`},
+()=>`<h2>Your screens are real now</h2><p>App Builder makes a starter app from the plan, with no AI. The screens, the example rows and the buttons between screens all work. Saving, removing and adding up come next.</p>
+<img src="/*MAP*/" alt="App Builder’s Map tab, with the four screens and arrows between them" width="880" height="760" style="width:100%;max-width:880px;height:auto;border:1px solid var(--line);border-radius:12px"><p class="m">This is the real App Builder with the band example opened in it. It uses the version of the plan with the New rehearsal screen.</p>
+<p>You can move things around, change the colours or rename a button before going on.</p>
+<div class="row"><button class="go" data-to="4">Add the logic with my AI</button><button data-self>I’ll write the events myself</button></div><p id="self" class="m" aria-live="polite"></p>`,
 ()=>{const f=st.fixed?FACTS.second:FACTS.first,c=compare(readPlan(AGREED),f),no=c.filter(x=>!x[0]);return `<h2>${no.length?`${no.length} things from your plan are missing`:'Everything in your plan is there'}</h2>
-<p>“Looks right, build it” copies today’s building instructions with your plan inside. You paste them into the same chat, and bring the app back as you do now. App Builder then checks it against the plan.</p>
+<p>“Add the logic with my AI” copies your starter app, the plan and the building instructions. The AI sends the app back with its events filled in, and App Builder checks that against the plan. In this example, the AI left two things out.</p>
 <ul class="ck">${[...c].sort((a,b)=>a[0]-b[0]).map(([ok,w])=>`<li class="${ok?'':'no'}"><i>${ok?'There':'Missing'}</i><span>${E(w)}</span></li>`).join('')}</ul>
 <div class="row">${no.length?'<button class="go" data-fix>Copy what’s missing, and paste the new reply</button>':'<button class="go" disabled>Make the app</button><button data-unfix>Back to the first reply</button>'}</div>
 <h3>What it can’t tell you</h3><p>It sees that a screen, a button or a saved detail is there. It can’t tell whether a sum is right. This example’s total adds up the songs from every rehearsal, not just the one you opened, and the check misses it. You’d still try the app yourself.</p>
@@ -169,6 +180,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.view){st.view=d.view;draw()}
   if('ask'in d){st.plan=withNew(st.plan);draw()}
   if('reset'in d){st.plan=START;draw()}
+  if('self'in d)$('#self').textContent='This opens the Events tab, with the moves between screens already there.';
   if('fix'in d){st.fixed=true;draw()}if('unfix'in d){st.fixed=false;draw()}
   if('just'in d)$('#just').textContent='This copies today’s prompt, and the AI writes the app straight away. Good for small ideas.';
   if(d.go!==undefined){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('lit',s.dataset.s===d.go));$('.scr.lit')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',inline:'center',block:'nearest'})}

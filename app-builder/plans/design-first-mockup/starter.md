@@ -3,7 +3,19 @@
 - event text: 3
 - size: phone
 - table rehearsals: day, place (remembered)
+
+  | day | place |
+  | --- | --- |
+  | Tue 9 Feb | Music room |
+  | Tue 16 Feb | School hall |
+
 - table songs: title, key, minutes (remembered)
+
+  | title | key | minutes |
+  | --- | --- | --- |
+  | River Road | G | 4 |
+  | Paper Boats | D | 3 |
+
 
 # Screen Rehearsals
 

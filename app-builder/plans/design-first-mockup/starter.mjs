@@ -6,7 +6,7 @@ const src = readFileSync(new URL('page.html', import.meta.url), 'utf8');
 const js = src.slice(src.lastIndexOf('<script>') + 8, src.indexOf("if(typeof document!=='undefined')")).replace('/*FACTS*/', '0');
 const { AGREED, readPlan, linksOf, compare } = new Function(js.trim().replace(/^\{/, '') + ';return { AGREED, readPlan, linksOf, compare }')();
 const p = readPlan(AGREED), name = (s) => s.replace(/[^\w ]/g, '').split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join(''), out = ['# App Set lists', '', '- event text: 3', '- size: phone'];
-for (const [t, cols] of Object.entries(p.saved)) out.push(`- table ${t}: ${cols.join(', ')} (remembered)`);
+for (const [t, cols] of Object.entries(p.saved)) { out.push(`- table ${t}: ${cols.join(', ')} (remembered)`); if (p.rows[t].length) out.push('', ...[cols, cols.map(() => '---'), ...p.rows[t]].map((r) => `  | ${r.join(' | ')} |`), ''); }
 for (const s of p.screens) {
   const events = []; let y = 24; out.push('', `# Screen ${s.name}`, '');
   const put = (line, h) => { out.push(`${line}; x: 24; y: ${y}; width: 342; height: ${h}`); y += h + 10; };
