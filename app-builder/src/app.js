@@ -8,6 +8,7 @@ import { S, screen, hooks, SUPABASE } from './state.js';
 import { renderSide } from './panels/side.js';
 import { initDesign } from './views/design.js';
 import { tableFormNote } from './ui/table-form.js';
+import { viewSwitch } from './ui/screen-text.js';
 import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
 import { initMap } from './views/map.js';
@@ -174,7 +175,7 @@ const madeApp = async (p, opts, { fromPlan, piece } = {}, said = 'Made a new app
   if (fromPlan || piece) setTab('map');
   notify(piece ? `“${piece}” is in. Press Run to try it.` : fromPlan ? 'Your screens are ready to try. The app you had is in File › Recent.' : said);
 };
-Object.assign(hooks, { commit, refresh, select, notify, setTab, madeApp, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
+Object.assign(hooks, { commit, refresh, select, notify, setTab, madeApp, guided: () => !!tutorial, openSupabase: () => { S.selId = SUPABASE; S.designView = 'design'; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {
@@ -747,8 +748,9 @@ function renderTabs() {
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
       onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
   els.design.hidden = S.tab !== 'design';
-  const note = S.tab === 'design' && tableFormNote();
-  els.above.replaceChildren(...(note ? [note] : [])); els.above.hidden = !note;
+  const views = S.tab === 'design' && viewSwitch(), note = S.tab === 'design' && tableFormNote(), on = els.above.contains(document.activeElement) && document.activeElement.dataset.ab;
+  els.above.replaceChildren(...[views, note].filter(Boolean)); els.above.hidden = !views && !note;
+  if (on && on.startsWith('as:')) els.above.querySelector(`[data-ab="${on}"]`)?.focus({ preventScroll: true });
   els.events.hidden = S.tab !== 'events';
   els.run.hidden = S.tab !== 'run';
   els.map.hidden = S.tab !== 'map';
@@ -780,7 +782,7 @@ function refresh(source) {
 
 document.addEventListener('keydown', (e) => {
   if (S.playing || !history) return;
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || design.typing(e);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(e.shiftKey ? 1 : -1); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o' && !e.shiftKey) { e.preventDefault(); openFile(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey && Object.keys(drives).length) saveMenuAt(document.querySelector('[data-ab=save]')); else saveFile({ as: e.shiftKey }); return; }

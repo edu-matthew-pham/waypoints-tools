@@ -124,6 +124,18 @@ export function renameObject(screen, from, to, project) {
   }
 }
 
+// A Text input made into a Dropdown, or back: events that read or set what's in it go on doing that
+const HOLDS = { input: ['text', 'setText'], dropdown: ['value', 'setChoice'] };
+export function kindChanged(project, screen, name, was, now) {
+  const from = HOLDS[was], to = HOLDS[now];
+  if (!from || !to) return;
+  const word = (src) => rewrite(src, (t) => (t === `${name}.${from[0]}` ? `${name}.${to[0]}` : t));
+  eachCard([screen], word);
+  const fix = (events) => eachItem(events, (item, entry) => { eachExpr(item, entry, word); if (item.type === from[1] && item.target === name) item.type = to[1]; });
+  fix(screen.events);
+  if (!project.screens.some((s) => s !== screen && s.objects.some((x) => x.name === name))) wholeAppSheets(project).forEach(fix);
+}
+
 export function renameGroup(project, from, to) {
   const g = (project.groups || []).find((x) => x.name === from);
   if (!g) return;

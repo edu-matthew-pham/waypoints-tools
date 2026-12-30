@@ -437,7 +437,8 @@ export class Stage {
     this.fitBox = box;
     this.maxHeight = maxHeight;
     this.maxScale = maxScale;
-    new ResizeObserver(() => this.#applyScale()).observe(box);
+    // on the next frame: fitting the screen changes the box's own height, and Safari reports a loop when that's done straight away
+    new ResizeObserver(() => requestAnimationFrame(() => this.#applyScale())).observe(box);
     addEventListener('resize', () => this.#applyScale());
     this.#applyScale();
   }

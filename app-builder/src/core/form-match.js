@@ -9,7 +9,7 @@ import { computedIn } from './computed.js';
 import { functionsOf, paramNames } from './functions.js';
 import { BOX_KINDS, NOT_SAVED, columnOf } from './form-row.js';
 import { isOnline } from './online-source.js';
-import { isTable } from './project.js';
+import { addObject, isTable, sizeOf } from './project.js';
 import { nameProblem } from './rename.js';
 import { stepNames } from '../../../event-core/computed.js';
 
@@ -100,10 +100,12 @@ export function missedBoxes(project, only = null) {
 }
 
 // ---- a table from a whole form ----
+const hasButton = (screen) => screen.objects.some((o) => o.kind === 'button');
 // The boxes of a screen that nothing saves or reads yet, or [] when it isn't a form: fewer than two, or no button to save with
+// (labels say it's a form too, and then making the table adds the button)
 export function looseForm(project, screen) {
   const all = boxes(screen);
-  if (all.some(({ i }) => columnOf(i.savesTo)) || !screen.objects.some((o) => o.kind === 'button')) return [];
+  if (all.some(({ i }) => columnOf(i.savesTo)) || (!hasButton(screen) && all.some(({ o, i }) => !labelOf(o, i)))) return [];
   const used = usedInEvents(project, screen), at = all.map(({ i }) => panelId(screen, i)), loose = all.filter(({ o, i }, n) => !i.savesTo && !used(o.name) && at[n] === at[0]);
   return loose.length > 1 ? loose : [];
 }
@@ -119,7 +121,7 @@ export function tablePlan(project, screen) {
     const own = freeName(namesFor(o, i)[0] || `column${n + 1}`, names); names.push(own);
     return { o, i, keep: !looksUp(o, i), name: own, type: columnType(o.kind, i) };
   });
-  return { name: freeName(name, taken), columns, button: saveButton(screen) };
+  return { name: freeName(name, taken), columns, button: saveButton(screen), adds: !hasButton(screen) };
 }
 // the button that most likely saves it: called Save or something like it, or the only one. Not one that has a job already
 function saveButton(screen) {
@@ -136,7 +138,16 @@ export function planProblem(project, { name, columns }) {
   return '';
 }
 // remember: keep its rows between visits, as people expect of what they saved
-export function makeTable(project, { name, columns, button }, { remember = true } = {}) {
+// addTo: the screen to put a Save button on, when it has no button
+export function makeTable(project, { name, columns, button, addTo = null }, { remember = true } = {}) {
+  if (addTo && !button) {
+    const last = columns.map((c) => c.i).sort((a, b) => a.y + a.h - b.y - b.h).at(-1), { obj, inst } = addObject(addTo, 'button', sizeOf(project, addTo), 'SaveButton');
+    if (!addTo.objects.some((o) => o.name === 'SaveButton')) obj.name = 'SaveButton';
+    Object.assign(inst, { text: 'Save', x: last.x, y: last.y + last.h + 14, w: last.w, h: 46 }); obj.behaviours = [newBehaviour('checksForm')];
+    if (last.parent) { inst.parent = last.parent; if (last.tab) inst.tab = last.tab; }
+    if (!last.parent && inst.y + 70 > sizeOf(project, addTo).h) addTo.height = Math.min(3000, inst.y + 70);
+    button = obj;
+  }
   project.variables.push({ name, table: { fields: columns.filter((c) => c.keep).map((c) => ({ name: c.name, type: c.type })) }, value: [], ...(remember ? { remember: true } : {}) });
   for (const c of columns) c.i.savesTo = c.keep ? `${name}.${c.name}` : NOT_SAVED;
   if (button) (button.behaviours ||= []).push({ ...newBehaviour('savesForm'), table: name, then: 'new' });

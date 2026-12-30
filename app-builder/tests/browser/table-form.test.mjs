@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { page, openApp, loadProject, close } from './helpers.mjs';
 import { readEventText } from '../../src/core/event-text-read.js';
 import { checkProject } from '../../src/core/project.js';
+import { HIRES } from './hires.mjs';
 
 after(close);
 const app = (text) => { const r = readEventText(text); assert.deepEqual(r.errors, []); return checkProject(r.project); };
 const shot = async (p, name) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}-${name}.png` }); };
-export const HIRES = `# App Tool hire\n- size: phone\n- table tools: name\n\n  | name |\n  |---|\n  | Floor sander |\n  | Ladder |\n\n- table hires: tool, hiredBy, days (number), dueBack, status\n\n  | tool | hiredBy | days | dueBack | status |\n  |---|---|---|---|---|\n  | Floor sander | Priya | 2 |  | Out |\n  | Ladder | Tom | 5 |  | Back |\n  | Ladder | Mei | 1 |  | Out |\n  | Ladder | Sam | 3 |  | Out |\n\n# Screen Hires\n\n- HiresCards: cards; x: 24; y: 24; width: 342; height: 400; shows: hires\n`;
+
 
 for (const [view, name] of [[[1300, 860], 'laptop'], [[390, 800], 'phone']]) test(`a form for a table, its two questions, and using it (${name})`, async () => {
   const p = await page({ view }); await openApp(p); p.setDefaultTimeout(6000);

@@ -85,7 +85,7 @@ function splitTop(s, sep) {
 // The same for an object's line, where text is written as JSON: "6\" ruler; red" is one piece, and so is "say “a; b”".
 // Text opened with a straight quote ends at the next straight one with no \ before it. A quote that never ends that way
 // (a tablet's "Go”) is split as above.
-function splitQuoted(s, sep) {
+export function splitQuoted(s, sep) {
   const out = [];
   let depth = 0, quote = '', start = 0;
   for (let i = 0; i < s.length; i++) {
