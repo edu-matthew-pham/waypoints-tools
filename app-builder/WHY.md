@@ -39,6 +39,16 @@ An AI could probably write good assembly language too, but few people could read
 
 App Builder's format keeps the outline of every app the same. It doesn't make the names, or the way the work is split up, any more alike than in web pages.
 
+## Beside Airtable (agreed 31 December 2026)
+Both keep records in tables with kinds of column and computed columns. The difference is where you start.
+
+- **Airtable starts from the data.** The table is the main thing, the screens are built around it, and it lives on their service.
+- **App Builder starts from the app.** You design the screens, and the table sits behind them. You can read how it all works as text, and take the whole app with you.
+
+So App Builder borrows good ideas for tables without trying to become Airtable. **The test for a new table feature: does it help someone make an app, or only manage data?** A summary row passes, for example, because people using the app would see it.
+
+What that gives up is what Airtable does well: many people sharing live data, backups and permissions. App Builder hands those to a service made for them, such as Supabase, instead of building its own.
+
 ## What each part is for
 
 | Part | What it's good for |
@@ -69,11 +79,11 @@ How they work is in `README.md` › Computed values. These are the reasons. A ta
 
 The idea is well proven: spreadsheets do it, and so do web frameworks such as Vue and React. What's different here is that the formula sits in plain view beside its answers, and you only use it where it helps.
 
-**On their own, they don't make an app shorter.** The tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and steps. What they save is having to remember to work everything out again after each change. The 70 lines left are:
+**On their own, they don't make an app shorter.** The tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and steps. What they save is having to remember to work everything out again after each change. The 70 lines left were:
 
 | Lines | What they do | What would shorten them |
 |---|---|---|
-| 36 | Fill in, save and remove a hire, and move between screens | Behaviours for standard jobs (an idea below) |
+| 36 | Fill in, save and remove a hire, and move between screens | The form behaviours, live since 2.78.0 |
 | 16 | Put new totals on the screen, and choose which rows each list shows | Words that update themselves, and lists that show certain rows (ideas below) |
 | 7 | Work out the days late | Nothing: this is the rule itself |
 | 11 | Mostly the "count up to" date | Nothing planned |
@@ -82,12 +92,13 @@ Two things to keep in mind about that count:
 - **Some of the extra lines are there on purpose.** The days late sum was squeezed into one line, and is now a function of seven. Squeezed again it would take two, and the app would be about 83 lines, not 88.
 - **A function used in several places does much of the same job.** The old app already had one, `UpdateHires()`, that worked everything out, and it only had to be run in two places. The new app still uses a function for days late, because the form needs it too. What a computed value adds is that nobody has to remember to run it. That matters more in an app where the same data changes in many places, and not much in a small tidy one like this.
 
-An early estimate said this app could drop from 79 lines to 9. That needed all of those ideas, not only computed values, and it left out the formulas you write in place of the events. Counting those, a fairer guess with everything built is about 35 to 40 lines in all, from 81.
+An early estimate said this app could drop from 79 lines to 9. That was too hopeful. It needed every idea on this page, and it left out the lines you write in place of the events.
+
+**The form behaviours saved more, but mostly in apps that are mostly forms.** They took the tool hire app's 70 lines down to 42, counting their own lines. Café costs went from 248 to 215, and bakery hours from 70 to 63 (`README.md` › A form for one row). So with both, the tool hire app is 60 lines, formulas included, where it started at 81.
 
 ## Ideas, not agreed
 - **Words on screen that update themselves.**
 - **A list that shows only certain rows,** as a setting on the list.
-- **Behaviours for standard jobs:** a form that fills in, saves and removes a record, and a button or list that opens a screen.
 - **An order to try things in:** can a value be computed? If not, is there a behaviour? If not, write an event.
 
 ## Parked
