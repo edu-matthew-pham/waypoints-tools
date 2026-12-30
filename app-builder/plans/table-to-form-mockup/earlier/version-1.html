@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- An older version, kept for its ideas. Not to be built from -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up a form in a grid</title>
+<meta name="claude:search" content="A clickable mock-up of App Builder, using a made-up tool hire app. A form is set up in a grid with one line for each box: its label, the kind of box and whether it must be filled in. The form shows beside or under the grid as it changes. The grid can start from a table, from boxes already on the screen, or blank. After the form is made, adding a column to the table offers to add its box too.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e8f0fe,#22304f);--red:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1000px;margin:auto;padding:18px 12px 60px}
+h1{font-size:24px;line-height:1.15;margin:0 4px 12px}h2{font-size:17px;margin:0 0 6px}p{margin:0}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px}
+nav button{min-height:48px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600;font-size:15px;line-height:1.2}
+nav [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+#say{margin:14px 4px}
+.app{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;align-items:center;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;min-height:44px;padding:0 16px}.bar button:disabled{opacity:.45}
+.in{padding:10px;display:grid;gap:10px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.soft{color:var(--soft);font-size:14px}
+.ctl{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px;font-size:16px}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}.btn.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.top label{font-size:14px;color:var(--soft)}.top .ctl{color:var(--ink);margin-top:3px}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed}
+.grid th{font-size:13px;line-height:1.2;font-weight:600;color:var(--soft);text-align:left;padding:4px 3px;vertical-align:bottom}
+.grid th:nth-child(3),.grid td.c{width:62px;text-align:center}.grid th:nth-child(4),.grid td.x{width:44px}
+.grid tbody{border-top:1px solid var(--line)}.grid td{padding:8px 3px 0}.grid tr.more td{padding:4px 3px 10px;font-size:14px;color:var(--soft)}
+.grid tbody.on{background:var(--tint)}
+.c input{width:24px;height:24px;accent-color:#1f5fd6;vertical-align:middle}
+.x button{width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--soft);border-radius:8px}
+.more b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.opts{display:grid;gap:6px;margin-top:6px}.opts .ctl{color:var(--ink)}
+.menu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bad{color:var(--red)}
+.fld{display:block;margin-bottom:12px;font-weight:600;font-size:15px}.fld .ctl{font-weight:400;margin-top:4px}.fld em{color:var(--red);font-style:normal}.fld.tog,.tick{display:flex;gap:10px;align-items:center;font-weight:600;min-height:36px}.tick{font-weight:400}.fld input[type=checkbox]{width:22px;height:22px;accent-color:#1f5fd6}.fld input[type=range]{width:100%;height:32px;accent-color:#1f5fd6}
+fieldset.fld{border:0;padding:0;margin-inline:0}fieldset legend{padding:0}
+.save{display:block;width:100%;border:0;background:var(--fill);color:#fff;border-radius:10px;font-weight:600;min-height:46px}
+.scroll{overflow-x:auto}.data{border-collapse:collapse;width:100%;font-size:15px}.data th,.data td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}.fx{font:italic 600 14px Georgia,serif;color:light-dark(#0b6b3a,#7fdca6)}
+.note{border-radius:10px;padding:12px;background:var(--tint);margin-top:10px}
+#toast{min-height:22px;margin-top:8px}
+@media(max-width:480px){.grid select[data-k=kind]{padding:6px 0 6px 4px;font-size:15px}.grid th:nth-child(1){width:33%}.grid th:nth-child(3),.grid td.c{width:54px}.grid th:nth-child(4),.grid td.x{width:40px}.x button{width:36px}}
+@media(min-width:800px){.in{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}#data{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Setting up a form in a grid</h1>
+<nav id="nav" aria-label="Where to start"></nav>
+<p id="say" aria-live="polite"></p>
+<div class="app">
+  <div class="bar"><span>Tool hire</span><button id="undo">Undo</button></div>
+  <div class="in">
+    <section class="card" id="grid" aria-label="Grid"></section>
+    <section class="card" id="form" aria-label="The form"></section>
+    <section class="card" id="data" aria-label="Table"></section>
+  </div>
+</div>
+<p class="soft" style="margin:12px 4px">A mock-up with a made-up app. None of this is built yet. The kinds of box, their options and Must be filled in are ones App Builder has now. The grid is new.</p>
+</main>
+<script>
+{
+const $=(i)=>document.getElementById(i), esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const KINDS=[['Text input',[['text','Text'],['long','A long answer'],['number','A number'],['date','A date'],['time','A time']]],['Choices',[['dropdown','Dropdown'],['ticklist','Tick list'],['toggle','Toggle'],['slider','Slider']]]];
+const TOOLS=['Floor sander','Hedge trimmer','Ladder'];
+const HIRES=()=>({name:'hires',cols:[{n:'tool',link:'tools'},{n:'hiredBy'},{n:'days',num:1},{n:'dueBack'},{n:'status'},{n:'cost',f:'days * 12'}],rows:[['Floor sander','Priya Nair',2,'2027-01-04','Out',24],['Ladder','Tom Adler',5,'2027-01-02','Back',60],['Hedge trimmer','Mei Tan',1,'2027-01-06','Out',12],['Ladder','Sam Okoro',3,'2027-01-09','Out',36]]});
+const camel=(w)=>{const p=String(w).split(/[^A-Za-z0-9]+/).filter(Boolean).map((x)=>x.toLowerCase());return p.map((x,i)=>i?x[0].toUpperCase()+x.slice(1):x).join('');};
+const words=(n)=>{const w=n.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();return w[0].toUpperCase()+w.slice(1);};
+// a first guess at the kind of box, from the column and what's in it already
+function guess(t,c){
+  const vals=t.rows.map((r)=>r[t.cols.indexOf(c)]).filter((v)=>v!==''&&v!=null), different=[...new Set(vals)];
+  const line={label:words(c.n),col:c.n,must:false,opts:'',from:''};
+  if(c.link)return{...line,kind:'dropdown',from:c.link,why:`${c.n} comes from the ${c.link} table`};
+  if(c.num)return{...line,kind:'number',why:'the column holds numbers'};
+  if(vals.length&&vals.every((v)=>/^\d{4}-\d\d-\d\d$/.test(v)))return{...line,kind:'date',why:'every value there is a date'};
+  if(vals.length>3&&different.length<=vals.length/2)return{...line,kind:'dropdown',opts:different.join(', '),why:'the same few values repeat'};
+  return{...line,kind:'text'};
+}
+const START=[
+ {name:'From a table',say:'hires is a table already. Each column gets a line, with a first guess at its box. Change anything, and the form follows.',make(){const t=HIRES();return{table:t,screen:'Hire',lines:t.cols.filter((c)=>!c.f).map((c)=>guess(t,c))};}},
+ {name:'From boxes on the screen',say:'The form was laid out first, and nothing is saved yet. The same grid opens with its boxes in it, and makes the table.',make:()=>({table:null,tname:'hires',screen:'Hire',lines:[{label:'Tool',kind:'text',must:true,opts:'',from:'',box:1},{label:'Hired by',kind:'text',must:true,opts:'',from:'',box:1},{label:'Days',kind:'number',must:false,opts:'',from:'',box:1}]})},
+ {name:'Blank',say:'Nothing yet. Write a label on each line, as you would for the questions in Google Forms. The form and its table are made together.',make:()=>({table:null,tname:'hires',screen:'Hire',lines:[{label:'',kind:'text',must:false,opts:'',from:''}]})}];
+let at=0,s,past=[],open=-1;
+const colOf=(l)=>l.col||camel(l.label), tname=()=>s.table?s.table.name:s.tname;
+const start=(i)=>{at=i;past=[];open=-1;s={...START[i].make(),made:false};draw();};
+const keep=()=>past.push(JSON.stringify(s));
+const change=(fn)=>{keep();fn();draw();};
+const kindSelect=(l,i)=>`<select class="ctl" data-k="kind" data-i="${i}" aria-label="Kind of box for ${esc(l.label||'line '+(i+1))}">${KINDS.map(([g,o])=>`<optgroup label="${g}">${o.map(([v,w])=>`<option value="${v}"${v===l.kind?' selected':''}>${w}</option>`).join('')}</optgroup>`).join('')}</select>`;
+const picks=(l)=>l.from==='tools'?TOOLS:l.opts.split(',').map((x)=>x.trim()).filter(Boolean);
+function problem(){
+  const used=s.lines.filter((l)=>l.label.trim());
+  if(!used.length)return'Write a label for at least one box.';
+  if(!s.table&&!/^[A-Za-z]\w*$/.test(s.tname))return'Give the table a name with no spaces.';
+  const seen=new Set();for(const l of used){const c=colOf(l);if(!c)return`“${l.label}” needs a letter or number in it.`;if(seen.has(c))return`Two boxes would save to ${c}. Change one label.`;seen.add(c);}
+  const none=used.find((l)=>['dropdown','ticklist'].includes(l.kind)&&!picks(l).length);
+  return none?`${none.label} needs some options.`:'';
+}
+function savesTo(l){
+  const c=colOf(l);if(!c)return'';
+  const there=s.table?.cols.some((x)=>x.n===c);
+  return `Saves to <b>${esc(tname())}.${esc(c)}</b>${s.table&&!there?', a new column':''}`;
+}
+function drawGrid(){
+  const comp=s.table?.cols.filter((c)=>c.f)||[];
+  $('grid').innerHTML=`<h2>${s.made?'Change the form':'Set up the form'}</h2>
+  <div class="top"><label>Screen name<input class="ctl" data-k="screen" value="${esc(s.screen)}"></label><label>Table name<input class="ctl" data-k="tname" value="${esc(tname())}"${s.table?' disabled':''} autocapitalize="none" spellcheck="false"></label></div>
+  <table class="grid"><thead><tr><th>Label</th><th>Kind of box</th><th>Must be filled in</th><th><span hidden>More</span></th></tr></thead>
+  ${s.lines.map((l,i)=>`<tbody class="${open===i?'on':''}"><tr><td><input class="ctl" data-k="label" data-i="${i}" value="${esc(l.label)}" aria-label="Label ${i+1}" placeholder="Label"></td><td>${kindSelect(l,i)}</td><td class="c"><input type="checkbox" data-k="must" data-i="${i}"${l.must?' checked':''} aria-label="${esc(l.label||'Line '+(i+1))} must be filled in"></td><td class="x"><button data-do="more" data-i="${i}" aria-expanded="${open===i}" aria-label="More for ${esc(l.label||'line '+(i+1))}">⋯</button></td></tr>
+  <tr class="more"><td colspan="4"><span data-saves="${i}">${savesTo(l)}</span>${l.why?`<br>Picked because ${esc(l.why)}`:''}
+  ${['dropdown','ticklist'].includes(l.kind)?`<div class="opts"><label>Options from<select class="ctl" data-k="from" data-i="${i}"><option value="">Ones I type</option><option value="tools"${l.from?' selected':''}>The tools table</option></select></label>${l.from?'':`<label>Options, with commas between<input class="ctl" data-k="opts" data-i="${i}" value="${esc(l.opts)}" placeholder="Out, Back"></label>`}</div>`:''}
+  ${open===i?`<div class="menu"><button class="btn" data-do="up" data-i="${i}"${i?'':' disabled'}>Move up</button><button class="btn" data-do="down" data-i="${i}"${i<s.lines.length-1?'':' disabled'}>Move down</button><button class="btn" data-do="cut" data-i="${i}">Take off the form</button></div>`:''}</td></tr></tbody>`).join('')}</table>
+  <div class="acts"><button class="btn" data-do="add">+ Add a box</button></div>
+  ${comp.map((c)=>`<p class="soft" style="margin-top:12px"><b>${c.n}</b> has no box. It works itself out: <span class="fx">fx</span> ${c.f}</p>`).join('')}
+  <p class="bad" id="bad" role="alert" style="margin-top:12px"></p>
+  ${s.made?'':`<div class="acts"><button class="btn go" data-do="make" id="go">${at===1?'Make the table':at===2?'Make the form and its table':'Make the form'}</button></div>`}`;
+  soft();
+}
+function field(l,i){
+  const lab=`${esc(l.label)}${l.must?' <em aria-label="must be filled in">*</em>':''}`, a=`class="ctl" data-f="${i}"`;
+  if(l.kind==='long')return`<label class="fld">${lab}<textarea ${a} rows="3"></textarea></label>`;
+  if(l.kind==='dropdown')return`<label class="fld">${lab}<select ${a}><option value="">Choose…</option>${picks(l).map((o)=>`<option>${esc(o)}</option>`).join('')}</select></label>`;
+  if(l.kind==='ticklist')return`<fieldset class="fld"><legend>${lab}</legend>${picks(l).map((o)=>`<label class="tick"><input type="checkbox" data-t="${i}" value="${esc(o)}">${esc(o)}</label>`).join('')}</fieldset>`;
+  if(l.kind==='toggle')return`<label class="fld tog"><input type="checkbox" data-f="${i}">${lab}</label>`;
+  if(l.kind==='slider')return`<label class="fld">${lab}<input type="range" data-f="${i}" min="0" max="10" value="0"></label>`;
+  return`<label class="fld">${lab}<input ${a} type="${l.kind}"></label>`;
+}
+function drawForm(){
+  $('form').innerHTML=`<p class="soft">${s.made?'The form, working. Try it.':'How the form will look'}</p><h2 style="font-size:20px;margin:4px 0 12px">${esc(s.screen||'Form')}</h2>${s.lines.map((l,i)=>l.label.trim()?field(l,i):'').join('')||'<p class="soft" style="margin-bottom:12px">Boxes show here as you write their labels.</p>'}<button class="save" data-do="save">Save</button><p id="toast" role="status"></p>`;
+}
+function drawData(){
+  const t=s.table;$('data').hidden=!t;if(!t)return;
+  const loose=s.made?t.cols.filter((c)=>!c.f&&!s.lines.some((l)=>colOf(l)===c.n)):[];
+  $('data').innerHTML=`<h2>The ${esc(t.name)} table</h2><div class="scroll" tabindex="0" role="region" aria-label="Rows"><table class="data"><thead><tr>${t.cols.map((c)=>`<th>${esc(c.n)}${c.f?' <span class="fx">fx</span>':''}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r)=>`<tr>${t.cols.map((c,n)=>`<td>${esc(r[n]??'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${t.cols.length}" class="soft">No rows yet. Fill in the form and press Save.</td></tr>`}</tbody></table></div>
+  ${loose.map((c)=>`<div class="note"><p><b>${esc(c.n)}</b> has no box on the ${esc(s.screen)} form.</p><div class="acts"><button class="btn go" data-do="box" data-c="${esc(c.n)}">Add its box</button><button class="btn" data-do="leave" data-c="${esc(c.n)}">Leave it off</button></div></div>`).join('')}
+  ${s.made?`<div class="acts"><button class="btn" data-do="col"${t.cols.some((c)=>c.n==='notes')?' disabled':''}>+ Column (notes)</button></div><p class="soft" style="margin-top:12px">Next would be choosing how these records are shown, as in <a style="color:var(--blue)" href="https://claude.ai/artifact/SDXs5gXYvhqqJTgQkRdrae">the first mock-up</a>.</p>`:''}`;
+  for(const c of loose)if(s.left?.includes(c.n))$('data').querySelector(`[data-c="${c.n}"]`)?.closest('.note').remove();
+}
+// after typing: what depends on it, without redrawing the box being typed in
+function soft(){const p=problem();$('bad').textContent=p&&(s.lines.some((l)=>l.label.trim())||s.lines.length>1)?p:'';if($('go'))$('go').disabled=!!p;s.lines.forEach((l,i)=>{const e=document.querySelector(`[data-saves="${i}"]`);if(e)e.innerHTML=savesTo(l);});}
+function draw(){
+  $('nav').innerHTML=START.map((x,i)=>`<button data-at="${i}" aria-pressed="${i===at}">${x.name}</button>`).join('');
+  $('say').textContent=s.made?'Made. Fill in the form and save it, or add a column to the table and see what’s offered.':START[at].say;
+  $('undo').disabled=!past.length;drawGrid();drawForm();drawData();
+}
+function make(){
+  s.lines=s.lines.filter((l)=>l.label.trim());
+  for(const l of s.lines){l.col=colOf(l);delete l.why;}
+  if(!s.table)s.table={name:s.tname,cols:[],rows:[]};
+  for(const l of s.lines)addCol(l);
+  s.made=true;open=-1;
+}
+function addCol(l){if(!s.table.cols.some((c)=>c.n===l.col)){s.table.cols.push({n:l.col,num:['number','slider'].includes(l.kind)});for(const r of s.table.rows)r.push('');}}
+function save(){
+  const say=(m,bad)=>{$('toast').textContent=m;$('toast').className=bad?'bad':'soft';};
+  if(!s.made)return say(`Press ${$('go').textContent} first, then this works.`);
+  const val=(l,i)=>{const e=document.querySelector(`[data-f="${i}"]`);return l.kind==='ticklist'?[...document.querySelectorAll(`[data-t="${i}"]:checked`)].map((x)=>x.value).join(', '):l.kind==='toggle'?(e.checked?'Yes':'No'):e.value;};
+  const got={},miss=[];s.lines.forEach((l,i)=>{if(!l.label.trim())return;got[colOf(l)]=val(l,i);if(l.must&&!got[colOf(l)])miss.push(l.label);});
+  if(miss.length)return say(`${miss.join(' and ')} must be filled in.`,true);
+  keep();s.table.rows.push(s.table.cols.map((c)=>c.f?(Number(got.days)||0)*12:got[c.n]??''));drawForm();drawData();$('undo').disabled=false;
+  $('toast').textContent='Saved as a new row.';$('toast').className='soft';
+}
+document.addEventListener('click',(e)=>{
+  const n=e.target.closest('[data-at]');if(n)return start(+n.dataset.at);
+  if(e.target.closest('#undo')){s=JSON.parse(past.pop());open=-1;return draw();}
+  const b=e.target.closest('[data-do]');if(!b)return;const i=+b.dataset.i,c=b.dataset.c,swap=(j)=>change(()=>{[s.lines[i],s.lines[j]]=[s.lines[j],s.lines[i]];open=j;});
+  ({more(){open=open===i?-1:i;drawGrid();document.querySelector(`[data-do=more][data-i="${i}"]`).focus();},up(){swap(i-1);},down(){swap(i+1);},cut(){change(()=>{s.lines.splice(i,1);open=-1;if(s.made)(s.left||=[]).push(b.closest('tbody').querySelector('b')?.textContent.split('.')[1]);});},
+    add(){change(()=>s.lines.push({label:'',kind:'text',must:false,opts:'',from:''}));const all=document.querySelectorAll('[data-k=label]');all[all.length-1].focus();},
+    make(){if(!problem()){change(make);scrollTo({top:0});}},save,
+    col(){change(()=>{s.table.cols.push({n:'notes'});for(const r of s.table.rows)r.push('');});},
+    box(){change(()=>{const col=s.table.cols.find((x)=>x.n===c);s.lines.push(c==='notes'?{label:'Notes',col:c,kind:'long',must:false,opts:'',from:''}:guess(s.table,col));});},
+    leave(){change(()=>(s.left||=[]).push(c));}})[b.dataset.do]();
+});
+let typed=null;
+document.addEventListener('focusin',()=>{typed=null;});
+document.addEventListener('input',(e)=>{
+  const k=e.target.dataset.k;if(!k||e.target.tagName==='SELECT'||k==='must')return;
+  if(typed!==e.target){keep();typed=e.target;$('undo').disabled=false;}
+  if(k==='screen'||k==='tname')s[k]=e.target.value;else s.lines[+e.target.dataset.i][k]=e.target.value;
+  soft();drawForm();
+});
+document.addEventListener('change',(e)=>{
+  const k=e.target.dataset.k;if(!['kind','from','must'].includes(k))return;
+  const i=+e.target.dataset.i;change(()=>{const l=s.lines[i];l[k]=k==='must'?e.target.checked:e.target.value;if(k!=='must')delete l.why;});document.querySelector(`[data-k="${k}"][data-i="${i}"]`).focus();
+});
+// once it's made, a new line's column is added when its label is finished
+document.addEventListener('focusout',(e)=>{if(!s.made||e.target.dataset.k!=='label')return;const l=s.lines[+e.target.dataset.i];if(l&&!l.col&&!problem()){l.col=colOf(l);addCol(l);drawData();soft();}});
+start(0);
+}
+</script>
+</body>
+</html>

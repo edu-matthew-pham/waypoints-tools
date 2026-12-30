@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- An older version, kept for its ideas. Not to be built from -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules in App Builder</title>
+<meta name="claude:search" content="A clickable mock-up of a Rules page for App Builder, using a tool hire app. Rules live in table columns that work themselves out, words that stay up to date, lists that show some rows, and behaviours. Four tabs: Plan, Rules, Design and Events. Change a blank or the day and everything keeps up. Blue and white, phone size.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#12151d);--panel:light-dark(#fff,#1b202b);--line:light-dark(#d9dde6,#343b4a);--ink:light-dark(#1c2333,#eef1f7);--soft:light-dark(#565e70,#aab3c5);--blue:light-dark(#3563e9,#8fabff);--fill:light-dark(#3563e9,#3f68e0);--tint:light-dark(#e8eefd,#243056);--amber:light-dark(#7a4d00,#ffd27a);--amberbg:light-dark(#fff2d1,#3b2f12);--code:light-dark(#f0f2f7,#232936);--ok:light-dark(#dff5e6,#17392a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.in,main{max-width:720px;margin:auto;padding-inline:16px}
+.bar{display:flex;align-items:baseline;gap:10px;padding-top:12px}
+.bar b{font-size:17px}.bar span{color:var(--soft);font-size:14px}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:none;min-height:46px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+nav [aria-current]{color:var(--blue);border-color:var(--blue)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:9px;background:#e09a00;margin-left:6px}
+main{padding-block:20px 110px}
+h1{font-size:26px;line-height:1.15;margin:0 0 6px;text-wrap:balance}
+h2{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
+h3{font-size:15px;margin:16px 0 6px}
+p{margin:0 0 10px}.soft{color:var(--soft)}.small{font-size:14px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rule+.rule{border-top:1px solid var(--line)}
+.rule>button{display:flex;gap:12px;width:100%;text-align:left;border:0;background:none;padding:14px 16px;align-items:flex-start}
+.rule>button:focus-visible{outline-offset:-3px}
+.rule .w{flex:1;font-size:18px;line-height:1.35;font-weight:600}
+.rule.plain .w{font-size:16px;font-weight:400}
+.rule .n{display:block;font-size:14px;font-weight:400;color:var(--soft);margin-top:3px}
+.chev{flex:none;width:10px;height:10px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);margin:6px 4px 0}
+[aria-expanded=true] .chev{transform:rotate(225deg);margin-top:11px}
+.body{padding:0 16px 16px}
+.step{background:var(--code);border-radius:8px;padding:8px 10px;margin-top:6px;font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.step i{display:block;font:600 13px/1.4 system-ui,sans-serif;color:var(--amber);margin-bottom:2px}
+.step.hl{background:var(--tint);box-shadow:inset 0 0 0 2px var(--blue)}
+.btn{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 16px;font-weight:600;text-align:center}
+.main{background:var(--fill);border-color:var(--fill);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.link{border:0;background:none;color:var(--blue);font-weight:600;padding:10px 0;min-height:44px;text-align:left}
+.note{border:1px dashed var(--soft);border-radius:12px;padding:12px 14px;margin-top:28px;font-size:14px;color:var(--soft)}
+.note b{color:var(--ink)}.note p:last-child{margin:0}
+.look{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.look p{color:var(--ink)}
+.flag{color:var(--amber)!important;font-weight:600!important}
+textarea,input[type=number]{width:100%;background:var(--panel);border:1px solid var(--soft);border-radius:10px;padding:10px 12px;font-size:16px}
+label{font-weight:600;display:block;margin:12px 0 6px}
+.does{padding:14px 16px}.does+.does{border-top:1px solid var(--line)}.does p{margin:2px 0 0}
+.does .link{padding-bottom:0;min-height:36px}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.ev>b{display:block}
+.cm{background:var(--amberbg);border-radius:8px;padding:8px 12px;margin-top:10px;font-size:15px}
+.tag{display:block;width:100%;text-align:left;border:0;background:var(--tint);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:14px;min-height:44px}
+.tag b{color:var(--blue)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0}
+.seg button{flex:1;border:0;background:var(--panel);min-height:44px;font-weight:600;padding:6px}
+.seg [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.edit{display:flex;gap:8px;align-items:center;margin-top:8px;font-family:system-ui,sans-serif}
+.edit input{width:96px}.edit label{margin:0}
+.steps{display:flex;gap:6px;padding:0;margin:0 0 18px;list-style:none;font-size:14px}
+.steps li{flex:1;border-top:4px solid var(--line);padding-top:6px;color:var(--soft)}
+.steps .on{border-color:var(--blue);color:var(--ink);font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--code);border-radius:10px;padding:12px;font:14px/1.5 system-ui,sans-serif;max-height:300px;overflow:auto;margin:0}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.me,.ai{border-radius:14px;padding:10px 14px;margin-bottom:10px;width:fit-content;max-width:88%}
+.me{background:var(--fill);color:#fff;margin-left:auto}.ai{background:var(--code)}
+.ai p:last-child{margin:0}
+.txt{max-height:none;background:var(--panel);border:1px solid var(--line);font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin-top:10px}.txt b{color:var(--blue)}.nt{font-weight:600}.fold{color:var(--soft)}.st{background:var(--code)}
+.was{color:var(--soft);text-decoration:line-through}
+.cmp{padding:14px 16px}.cmp p{margin:0}.cmp .now{font-size:18px;font-weight:600;margin-top:6px}
+select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--soft);border-radius:10px;padding:9px 12px;font:inherit;font-size:16px;color:inherit}
+input[type=text]{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--soft);border-radius:10px;padding:9px 12px;font-size:16px}
+.vals{padding:14px 16px 0;font-size:18px;line-height:1.35;font-weight:600}
+.vals+button{padding-top:0!important}.vals+button .n{font-size:14px!important}
+input.val{display:inline-block;width:4.2em!important;min-height:44px;font-size:18px!important;font-weight:700;color:var(--blue);background:var(--tint)!important;border:2px solid var(--blue)!important;padding:4px 8px!important;margin:0 4px}
+.says{font-size:18px;line-height:3.1}.says input,.says select{line-height:1.4;height:46px;vertical-align:middle;margin:0 2px}.look textarea{color:var(--ink)}.says select,.says input[type=text]{width:auto;display:inline-block;max-width:100%}
+.parts{margin:4px 0 12px;display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px 12px;font-size:15px}
+.parts dt{color:var(--soft)}.parts dd{margin:0}.parts .by{grid-column:1/-1;font-weight:600;font-size:14px;color:var(--blue);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}.parts .by:first-child{border:0;padding-top:0}
+.ev .parts{background:var(--tint);border-radius:8px;padding:12px;margin:8px 0 0}
+summary{min-height:44px;padding:10px 0;font-weight:600;color:var(--blue);cursor:pointer}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:4px 0}.check input{width:22px;height:22px;accent-color:var(--fill)}
+.good{background:var(--ok);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+#toast{position:fixed;inset:auto 16px 16px;max-width:460px;margin:auto;background:#1c2333;color:#fff;border:1px solid #56607a;border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:3}
+#toast[hidden]{display:none}
+#toast{pointer-events:none}#toast button{pointer-events:auto;border:0;background:none;color:#a9bdff;font-weight:700;min-height:44px;padding:0 12px}
+.top{margin-top:0}.w.plain{font-size:16px!important;font-weight:400!important}
+.nm{display:block;font-size:14px;color:var(--blue);margin-bottom:2px}
+.says{font-size:17px;line-height:3;margin:0}.says select{margin:0}
+.now{background:var(--panel);border:2px solid var(--blue);border-radius:14px;padding:14px 16px}.now p{margin:4px 0 0;font-size:15px}
+.now dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin:8px 0}.now dt{font-size:14px;color:var(--soft)}.now dd{margin:0;font-size:28px;font-weight:700;line-height:1.1}
+.step.cond{font-weight:600}.step.in{margin-left:14px}
+.ev.by{border-color:var(--blue)}.who{font-size:14px;color:var(--soft);margin:0 0 4px}
+.inl{border:0;background:none;color:var(--blue);font-weight:600;padding:8px 0;text-align:left}
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:3px;margin:12px 0 6px}.split span{background:var(--fill)}.split i{background:var(--soft)}
+.cap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px;font-size:14px}
+#ed{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px}
+.auto{background:var(--tint);border-radius:8px;padding:8px 10px;margin-top:8px!important}.lit{background:var(--tint)}.lit .step{background:var(--panel)}
+.day{display:flex;align-items:center;gap:4px;font-weight:600;margin:0!important;font-size:16px!important}.day label{margin:0}.day .val{width:3.6em!important}
+nav button{padding:0 4px}.txt b{color:var(--blue)}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div class="bar"><b>Late hires</b><span>App Builder mock-up</span></div>
+<nav id="tabs" aria-label="Parts of the app"></nav>
+</div></header>
+<main id="main"></main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+// What's still written by hand, as it is in the app today
+const HAND=[
+ {place:'Hires',plain:'Count up to starts as today',text:`## Screen starts\n### countUpTo == ""\n- countUpTo = today()\n### Always\n- CountUpToInput.text = countUpTo`},
+ {place:'Hires',plain:'Remember the date you pick, or go back to today',text:`## CountUpToInput.text changed\n- countUpTo = CountUpToInput.text\n### countUpTo == ""\n- countUpTo = today()`},
+ {place:'Hires',plain:'Open a hire from Late hires',text:`## LateHiresCards.item clicked\n- hireId = LateHiresCards.clickedItem.id\n- Go to Hire`},
+ {place:'Hires',plain:'Open a hire from Returned late',text:`## ReturnedLateCards.item clicked\n- hireId = ReturnedLateCards.clickedItem.id\n- Go to Hire`},
+ {place:'Hires',plain:'Open a hire from Other hires',text:`## OtherHiresCards.item clicked\n- hireId = OtherHiresCards.clickedItem.id\n- Go to Hire`},
+ {place:'Hires',plain:'Start a new hire',note:'An id of 0 means a new hire',text:`## NewHireButton clicked\n- hireId = 0\n- Go to Hire`},
+ {place:'Hire',plain:'Fill in the boxes, and hide Remove on a new hire',text:`## Screen starts\n### For each row in hires where row.id == hireId\n- ToolInput.text = row.tool\n- WhoInput.text = row.who\n- DueBackInput.text = row.dueBack\n- ReturnedOnInput.text = row.returnedOn\n### hireId == 0\n- Hide RemoveButton`},
+ {place:'Hire',plain:'Save a new hire, or update the one you opened',text:`## SaveButton clicked\n### SaveButton.ChecksForm.passed == true\n#### hireId == 0\n- Add row to hires: id = if(count(hires) == 0, 1, max(hires, "id") + 1), tool = ToolInput.text, who = WhoInput.text, dueBack = DueBackInput.text, returnedOn = ReturnedOnInput.text\n#### For each row in hires where row.id == hireId\n- hires[index].tool = ToolInput.text\n- hires[index].who = WhoInput.text\n- hires[index].dueBack = DueBackInput.text\n- hires[index].returnedOn = ReturnedOnInput.text\n#### Always\n- Go to Hires`},
+ {place:'Hire',plain:'Remove a hire',text:`## RemoveButton clicked\n- Remove rows from hires where row.id == hireId\n- Go to Hires`},
+ {place:'Hire',plain:'Go back without saving',text:`## BackButton clicked\n- Go to Hires`}];
+
+const $=q=>document.querySelector(q);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const btn=(a,v,t,c='btn')=>`<button type="button" class="${c}" data-a="${a}" data-v="${v}">${t}</button>`;
+const seg=(a,l,o,v)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([k,t])=>`<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div>`;
+const step=t=>`<div class="step ${/^#/.test(t)?'cond':''}">${esc(t)}</div>`;
+const and=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' and '+x.at(-1);
+const fresh=()=>({tab:'rules',open:'fee',look:'cards',hl:null,day:6,r:{fee:15,cap:null,plus:0,over:0,
+ totals:[{id:'lateToday',name:'Late today',how:'count',of:'Late hires'},{id:'totalLateFees',name:'Total late fees',how:'fees',of:'all'}],
+ need:{Tool:true,Who:true,'Due back':true},ask:false}});
+let s=fresh(),undo=null;
+const LISTS=['Late hires','Returned late','Other hires'];
+
+// The app itself: these three columns work themselves out
+const HIRES=[{who:'Priya',tool:'Hedge trimmer',due:3},{who:'Tom',tool:'Floor sander',due:10},{who:'Ana',tool:'Tile cutter',due:1,back:4}];
+const row=h=>{const to=h.back&&h.back<=s.day?h.back:s.day,out=!(h.back&&h.back<=s.day),d=Math.max(0,to-h.due+(s.r.plus?1:0)),f=s.r.cap==null?d*s.r.fee:Math.min(s.r.cap,d*s.r.fee);return {...h,out,d,f,list:d>s.r.over?(out?LISTS[0]:LISTS[1]):LISTS[2]};};
+const totalOf=t=>{const x=HIRES.map(row).filter(h=>t.of==='all'||h.list===t.of);return t.how==='count'?x.length:'$'+x.reduce((a,h)=>a+h.f,0);};
+// How each one would be written
+const COLS=()=>[
+ {id:'days',name:'daysLate',f:`max(0, daysBetween(dueBack, if(returnedOn == "", countUpTo, returnedOn))${s.r.plus?' + 1':''})`},
+ {id:'fee',name:'lateFee',f:s.r.cap==null?'daysLate * feePerDay':`min(${s.r.cap}, daysLate * feePerDay)`},
+ {id:'lists',name:'list',f:`if(daysLate > ${s.r.over}, if(returnedOn == "", "Late hires", "Returned late"), "Other hires")`}];
+const totalF=t=>{const src=t.of==='all'?'hires':`filter(hires, "list", "${t.of}")`;return t.how==='count'?`{count(${src})}`:`{asMoney(sum(${src}, "lateFee"))}`;};
+const camel=n=>n.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join('');
+
+const needs=()=>Object.entries(s.r.need).filter(x=>x[1]).map(x=>({Tool:'a tool',Who:'a name','Due back':'a due date'}[x[0]]));
+function rulesNow(){
+ const r=s.r,o=r.over?`it’s more than ${plural(r.over,'day')} late`:'it’s late';
+ return [
+  ['Working things out',[
+   {id:'days',name:'Days late',say:`Count the days from the due date to the day it comes back${r.plus?', and count the due date too':''}. If it’s still out, count up to today.`,kind:'Column that works itself out'},
+   {id:'fee',name:'Late fee',say:`$${r.fee} for each day late${r.cap==null?'':`, but never more than $${r.cap}`}.`,kind:'Column that works itself out'}]],
+  ['Sorting',[{id:'lists',name:'Which list a hire goes in',say:`Late hires if ${o} and still out. Returned late if ${o} and back. Everything else goes in Other hires.`,kind:'Column, and lists that only show some rows'}]],
+  ['Adding up',r.totals.map(t=>({id:t.id,total:t,name:t.name,say:(t.how==='count'?(t.of==='all'?'How many hires there are':'How many hires are in '+t.of):'Add up the late fees for '+(t.of==='all'?'every hire':t.of))+'.',kind:'Words that stay up to date'}))],
+  ['Filling in and saving',[
+   {id:'form',name:'The Hire form',say:`Show the hire you opened. Save keeps it, and Remove deletes it${r.ask?' after asking you first':''}.`,kind:'New behaviour on the form'},
+   {id:'need',name:'Before a hire is saved',say:needs().length?`It needs ${and(needs())}.`:'Nothing has to be filled in.',kind:'Behaviours App Builder has today'}]],
+  ['Getting around',[{id:'opens',name:'Opening a hire',say:'Tapping a hire opens it. New hire opens a blank form. Back goes to Hires.',kind:'New behaviour on lists and buttons'}]]];
+}
+const flat=()=>rulesNow().flatMap(g=>g[1]);
+const opts=(o,v)=>o.map(([k,t])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('');
+const num=(k,v,l)=>`<input class="val" id="b-${k}" data-b="${k}" type="number" inputmode="decimal" min="0" max="999" value="${v}" aria-label="${l}">`;
+const tick=(k,on,t)=>`<label class="check"><input type="checkbox" id="b-${k}" data-b="${k}" ${on?'checked':''}> <span>${t}</span></label>`;
+const sel=(k,o,v,l)=>`<select id="b-${k}" data-b="${k}" aria-label="${l}">${opts(o,v)}</select>`;
+function blanks(x){
+ const r=s.r,t=x.total;
+ if(x.id==='days')return tick('plus',r.plus,'Count the due date as a late day too');
+ if(x.id==='fee')return `<p class="says"><b>Days late</b> times $${num('fee',r.fee,'Dollars for each day')}</p>${tick('capon',r.cap!=null,'Never more than an amount')}${r.cap==null?'':`<p class="says">Never more than $${num('cap',r.cap,'Most it can be, in dollars')}</p>`}`;
+ if(x.id==='lists')return `<p class="says">A hire is late after more than ${num('over',r.over,'Days late before it counts')} days</p>`;
+ if(x.id==='need')return Object.entries(r.need).map(([k,v])=>tick('need-'+k.replace(' ','_'),v,k)).join('');
+ if(x.id==='form')return tick('ask',r.ask,'Ask before removing a hire');
+ if(x.id==='opens')return '<p class="soft">Nothing to fill in here in this mock-up. In App Builder you’d pick which screen to open.</p>';
+ return `<p class="says">${sel('how-'+t.id,[['count','How many hires'],['fees','Add up the late fees']],t.how,'What to add up')} ${sel('of-'+t.id,[['all','for every hire'],...LISTS.map(g=>[g,'in '+g])],t.of,'Which hires')}</p>${t.extra?`<div class="row">${btn('deltotal',t.id,'Remove this total')}</div>`:''}`;
+}
+function ruleHtml(x){
+ const open=s.open===x.id;
+ return `<div class="rule"><button type="button" data-a="open" data-v="${x.id}" aria-expanded="${open}"><span class="w"><span class="nm">${esc(x.name)}</span>${esc(x.say)}<span class="n">${x.kind}</span></span><span class="chev"></span></button>
+ ${open?`<div class="body">${blanks(x)}<div class="row">${btn('see',x.id,'Show me where it lives')}</div></div>`:''}</div>`;
+}
+function today(){
+ return `<div class="now"><p class="day"><label for="b-day">Your app on</label><input class="val" id="b-day" data-b="day" type="number" inputmode="numeric" min="1" max="31" value="${s.day}"> May</p><div aria-live="polite"><dl>${s.r.totals.map(t=>`<div><dt>${esc(t.name)}</dt><dd>${totalOf(t)}</dd></div>`).join('')}</dl>${HIRES.map(row).map(h=>`<p>${h.who}’s ${h.tool.toLowerCase()}: <b>${h.list}</b>${h.d?`, ${plural(h.d,'day')}, $${h.f}`:''}</p>`).join('')}</div></div>`;
+}
+function rules(){
+ const sg=seg('look','Show the rules as',[['cards','Fill in the blanks'],['text','As event text']],s.look);
+ if(s.look==='text')return `<h1>The rules this app follows</h1>${sg}<p class="soft">Each rule is one line on the thing it’s about. There’s no second copy anywhere.</p><pre class="txt" tabindex="0">${ruleText()}</pre>
+ <div class="note"><p>The bold parts would be new. App Builder reads the rest today. The new wording is a first suggestion.</p></div>`;
+ return `<h1>The rules this app follows</h1>${sg}${today()}
+ ${rulesNow().map(([g,xs])=>`<h2>${g}</h2><div class="list">${xs.map(ruleHtml).join('')}</div>${g==='Adding up'?`<div class="row">${btn('addtotal','','+ Add another total')}</div>`:''}`).join('')}
+ <h2>Written by hand</h2><div class="list"><div class="does"><b>The Count up to date</b><p>It starts as today, and goes back to today if you clear it.</p>${btn('tab','events','See its 9 lines','link')}</div></div>
+ <div class="note"><p><b>Try these:</b></p><p>1. Change the day at the top. Everything keeps up.<br>2. Change the $15, or tick Never more than an amount.<br>3. Press Show me where it lives.<br>4. Look at Events to see what’s left.</p></div>`;
+}
+function ruleText(){
+ const N=x=>`<b>${esc(x)}</b>`,r=s.r,o=[];
+ o.push(`- variable feePerDay = ${r.fee}\n- table hires: tool, who, dueBack, returnedOn`);
+ o.push(COLS().map(c=>N(`  - column ${c.name} = ${c.f}`)).join('\n'));
+ o.push('# Screen Hires\n\n'+[['LateHiresCards',0],['ReturnedLateCards',1],['OtherHiresCards',2]].map(([n,i])=>`- ${n}: cards; shows: hires; ${N(`only: list == "${LISTS[i]}"`)}\n${N('  - behaviour OpensScreen; screen: Hire')}`).join('\n'));
+ o.push(r.totals.map(t=>`- ${camel(t.name)}Text: text "${esc(t.name)}: ${N(totalF(t))}"`).join('\n'));
+ o.push(`- NewHireButton: button "New hire"\n${N('  - behaviour OpensScreen; screen: Hire; row: new')}`);
+ o.push('# Screen Hire\n\n'+`- HireForm: container\n${N(`  - behaviour EditsRow; table: hires; askBeforeRemoving: ${r.ask?'yes':'no'}`)}\n`+['Tool','Who','Due back'].map(k=>`- ${camel(k)}Input: text input; in: HireForm`+(r.need[k]?'\n  - behaviour MustBeFilledIn':'')).join('\n')+'\n- ReturnedOnInput: text input; in: HireForm');
+ o.push(`- DaysLateText: text "Days late: ${N('{HireForm.daysLate}')}"\n- LateFeeText: text "Late fee: ${N('{asMoney(HireForm.lateFee)}')}"`);
+ o.push(`- SaveButton: button "Save"; in: HireForm\n  - behaviour ChecksForm; within: HireForm`);
+ return o.join('\n\n');
+}
+const part=(ids,name,lines)=>`<div class="does ${ids.includes(s.hl)?'lit':''}" ${ids.map(i=>`data-p="${i}"`).join(' ')}><b>${esc(name)}</b>${lines.map(l=>`<div class="step">${esc(l)}</div>`).join('')}${btn('goto',ids[0],'Its rule','link')}</div>`;
+function design(){
+ const rows=HIRES.map(row);
+ return `<h1>Where the rules live</h1><p class="soft">These are the same rules as on the Rules page. Change one there and it changes here.</p>
+ <h2>Your hires, on ${s.day} May</h2><div class="list">${rows.map(h=>`<div class="does"><b>${h.tool}</b><p class="small soft">You type: ${h.who}, due ${h.due} May${h.out?', still out':`, back ${h.back} May`}</p><p class="auto">Works itself out: ${plural(h.d,'day')} late, $${h.f}, ${h.list}</p></div>`).join('')}</div>
+ <h2>Columns that work themselves out</h2><div class="list">${COLS().map(c=>part([c.id],c.name,[c.f])).join('')}</div>
+ <h2>On the Hires screen</h2><div class="list">${LISTS.map((l,i)=>part(['lists'],l,['Only shows rows where list == "'+l+'"'])).join('')}${s.r.totals.map(t=>part([t.id],t.name,[`${t.name}: ${totalF(t)}`])).join('')}${part(['opens'],'The three lists, New hire and Back',['Opens a screen'])}</div>
+ <h2>On the Hire screen</h2><div class="list">${part(['form'],'The form',['Edits a row of hires'+(s.r.ask?', and asks before removing':'')])}${part(['need'],'The boxes and Save',[(Object.keys(s.r.need).filter(k=>s.r.need[k]).join(', ')||'Nothing')+': Must be filled in','Save: Checks form'])}</div>`;
+}
+// Lines of events in three saved apps, sorted by hand: data, form, opening screens, still by hand
+const APPS=[['Tool hire',79,34,22,14,9],['Café menu costs',248,99,45,28,76],['Bakery hours',70,19,13,2,36]];
+function events(){
+ return `<h1>What’s left to write</h1><p>This app has 79 lines of events today. With the rules, it would have 9.</p>
+ ${[0,1].map(i=>`<div class="ev"><p class="who">${HAND[i].plain}</p>${HAND[i].text.split('\n').map(step).join('')}</div>`).join('')}
+ <h2>Would it help other apps as much?</h2><p class="soft small">Not always. Blue is what the rules would cover in each app.</p>
+ <div class="list">${APPS.map(([n,t,a,b,c,h])=>`<div class="does"><b>${n}</b><div class="split" role="img" aria-label="${n}: ${t-h} of ${t} lines covered"><span style="flex:${t-h}"></span><i style="flex:${h}"></i></div><p>${Math.round(100*(t-h)/t)}% covered, ${h} of ${t} lines left by hand</p><p class="small soft">Working out and showing data ${a}. Forms ${b}. Opening screens ${c}.</p></div>`).join('')}</div>
+ <div class="note"><p>The bakery is mostly staff clocking on and off with a PIN. That’s a set of steps, so it still needs events.</p><p>I sorted the lines by reading them, so treat these as good estimates.</p></div>`;
+}
+function plan(){
+ return `<h1>What the app is for</h1><p>A hire shop wants to know what’s late, who has it, and what they owe.</p>${today()}<h2>What it does for you</h2><div class="list">${[['Late today','lateToday','Which tools should be back by now but aren’t.'],['Late fee','fee','What each late hire owes.'],['Total late fees','totalLateFees','Everything you’re owed.']].map(([n,id,t])=>`<div class="does"><b>${n}</b><p>${t}</p>${btn('goto',id,'See the rule for this','link')}</div>`).join('')}</div>`;
+}
+function render(focus){
+ $('#tabs').innerHTML=[['plan','Plan'],['rules','Rules'],['design','Design'],['events','Events']].map(([v,t])=>`<button type="button" data-a="tab" data-v="${v}" ${s.tab===v?'aria-current="page"':''}>${t}</button>`).join('');
+ $('#main').innerHTML=({plan,rules,design,events})[s.tab]()+`<div class="row" style="justify-content:center">${btn('reset','','Start the mock-up again','link')}</div>`;
+ if(focus)$(focus)?.focus({preventScroll:true});
+}
+const top0=()=>scrollTo(0,0);
+const to=q=>{const e=$(q);if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-$('header').offsetHeight-12);};
+let timer;
+function toast(t,u){undo=u||null;const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${u?btn('undo','','Undo',''):''}`;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{e.hidden=true},7000);}
+const snap=()=>JSON.stringify({r:s.r,day:s.day});
+function setBlank(k,el){
+ const r=s.r,u=snap();let m;
+ if(['fee','cap','over','day'].includes(k)){const v=parseFloat(el.value),lo=k==='day'?1:0,hi=k==='day'?31:999;if(!(v>=lo&&v<=hi)){render();return toast(`Type a number from ${lo} to ${hi}.`);}if(k==='day')s.day=Math.floor(v);else r[k]=k==='over'?Math.floor(v):v;}
+ else if(k==='capon')r.cap=el.checked?40:null;
+ else if(k==='plus')r.plus=el.checked?1:0;
+ else if(k==='ask')r.ask=el.checked;
+ else if(m=k.match(/^need-(.+)$/))r.need[m[1].replace('_',' ')]=el.checked;
+ else if(m=k.match(/^(how|of)-(.+)$/))r.totals.find(t=>t.id===m[2])[m[1]]=el.value;
+ render(el.type==='number'?null:'#'+CSS.escape('b-'+k));
+ if(k!=='day'&&snap()!==u)toast('Changed everywhere it’s used.',u);
+}
+const act={
+ tab(v){s.tab=v;s.hl=null;render(`[data-a=tab][data-v=${v}]`);top0();},
+ open(v){s.open=s.open===v?null:v;render(`[data-a=open][data-v=${v}]`);},
+ goto(v){s.tab='rules';s.look='cards';s.open=v;s.hl=null;render(`[data-a=open][data-v=${v}]`);to(`.rule:has([data-a=open][data-v=${v}])`);},
+ look(v){s.look=v;render(`[data-a=look][data-v=${v}]`);},
+ see(v){s.tab='design';s.hl=v;render();to(`[data-p=${v}]`);},
+ addtotal(){const u=snap(),used=s.r.totals.map(t=>t.name),name=used.includes('Still to collect')?'New total '+[2,3,4,5,6,7,8,9,10,11,12].find(i=>!used.includes('New total '+i)):'Still to collect',c=camel(name),id=c[0].toLowerCase()+c.slice(1);s.r.totals.push({id,name,how:'fees',of:'Late hires',extra:true});s.open=id;render();to(`.rule:has([data-v=${id}])`);toast('Added.',u);},
+ deltotal(id){const u=snap();s.r.totals=s.r.totals.filter(t=>t.id!==id);render();toast('Removed.',u);},
+ undo(){if(!undo)return;Object.assign(s,JSON.parse(undo));$('#toast').hidden=true;undo=null;render();},
+ reset(){s=fresh();render();top0();}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a!=='undo')$('#toast').hidden=true;act[b.dataset.a](b.dataset.v);});
+document.addEventListener('change',e=>{const k=e.target.dataset?.b;if(k)setBlank(k,e.target);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('input.val'))e.target.blur();});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({v:3,s}));
+const start=d=>{if(d?.v===3)s=d.s;render();};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

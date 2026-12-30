@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The agreed mock-up for Make a form, Text view and Objects -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One screen, three ways to edit it</title>
+<meta name="claude:search" content="A clickable mock-up of App Builder, using a made-up tool hire app. One switch, always in sight, goes between Design, Objects and Text view of the same screen, and what is picked stays picked. A button makes a working form from a table and asks a plain question or two about it. Objects has one line for each box to fill in, like a Google Form in a table. Text view picks out the words that are meant to be changed and offers what fits there. The form shows beside Objects and Text view on a computer.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e8f0fe,#22304f);--red:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1180px;margin:auto;padding:18px 12px 60px}
+h1{font-size:24px;line-height:1.15;margin:0 4px 8px}h2{font-size:17px;margin:0}p{margin:0}
+[hidden]{display:none!important}
+.soft{color:var(--soft);font-size:14px}.bad{color:var(--red)}
+#say{margin:0 4px 14px}
+.app{border:1px solid var(--line);border-radius:14px;overflow:clip}
+.bar{display:flex;align-items:center;gap:6px;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;min-height:44px;padding:0 16px}.bar button:disabled{opacity:.45}.bar select{min-height:44px;max-width:130px;border:0;border-radius:8px;background:#174bb0;color:#fff;padding:0 6px;font-weight:600}.bar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center}
+.tabs button{min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:22px;background:none;font-weight:600}.tabs [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.tabs label{margin-left:auto;font-size:14px;color:var(--soft);display:flex;gap:6px;align-items:center}.tabs select{width:auto;color:var(--ink)}
+.in{padding:10px;display:grid;gap:10px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ctl{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px;font-size:16px;color:var(--ink)}
+input[type=color].ctl{padding:4px;max-width:72px}input[type=checkbox]{width:24px;height:24px;accent-color:#1f5fd6;margin:0}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}.btn.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:end}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.head h2{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button,.seg button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-weight:600;font-size:15px}.chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+.seg{display:flex;gap:6px}.seg button{border-radius:9px}
+.row{display:grid;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.row.on{background:var(--tint);box-shadow:-6px 0 0 var(--tint),6px 0 0 var(--tint)}
+.row.all{border-top:0;border-bottom:2px solid var(--line)}
+.nm{border:0;background:none;text-align:left;padding:4px 0;min-height:44px;font-weight:600;overflow-wrap:anywhere}.nm small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.f{display:block;font-size:13px;color:var(--soft)}.f>span{display:block;margin-bottom:2px}.f.tick{display:flex;gap:8px;align-items:center;min-height:44px}.f.tick>span{margin:0}
+.more{grid-column:1/-1;border-radius:9px;padding:4px 0 6px;font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+#txt{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px;font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;min-height:300px;overflow-wrap:anywhere}
+.lines{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}.lines li{border-left:4px solid var(--red);padding:2px 0 2px 10px}.lines code{overflow-wrap:anywhere;font-size:14px}
+#stage{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#inner{position:absolute;left:0;top:0;width:360px;transform-origin:0 0}
+.ob{position:absolute}.ob.off>div{opacity:.35}.ob .hit{position:absolute;inset:-3px;border:0;padding:0;background:none;border-radius:8px;cursor:pointer}
+.ob.sel .hit{outline:3px solid var(--blue)}.drag .ob.sel .hit{touch-action:none;cursor:grab}.ob.chk .hit{outline:2px dashed light-dark(#a15c00,#ffc46b)}.ob.chk.sel .hit{outline:3px solid var(--blue)}
+#ask{scroll-margin:90px 0;position:absolute;z-index:2;left:16px;width:328px;background:var(--panel);border:2px solid var(--blue);border-radius:12px;padding:12px}#ask:before{content:'';position:absolute;top:-9px;left:28px;width:14px;height:14px;background:var(--panel);border:2px solid var(--blue);border-width:2px 0 0 2px;transform:rotate(45deg)}
+#ask p,.ask p{font-weight:600;font-size:16px}#ask .acts,.ask .acts{margin-top:8px}.ask{border-left:4px solid var(--blue);padding:4px 0 4px 10px;margin:4px 0 8px}
+details.rest{margin-top:12px;border-top:1px solid var(--line)}details.rest summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--blue)}details.rest summary:before{content:'▸';margin-right:8px}details.rest[open] summary:before{content:'▾'}
+#ed{position:relative}#ed pre{position:absolute;inset:0;margin:0;border:1px solid transparent;padding:10px;font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft);pointer-events:none;overflow:hidden;z-index:0}#ed mark{background:light-dark(#e3ecfb,#22304a);color:inherit;border-radius:4px}#ed #txt{position:relative;z-index:1;background:none;resize:none;overflow:hidden;color:transparent;caret-color:var(--ink)}#ed #txt::selection{background:rgb(60 120 240/.35)}
+#ed{background:var(--panel);border-radius:8px}#ed u,.key u{color:var(--ink);text-decoration:underline 2px light-dark(#1f5fd6,#8fb2ff);text-underline-offset:4px}#ed u.need,.key u.need{text-decoration:none;color:light-dark(#7a4500,#ffd79a);background:light-dark(#ffe9c2,#4a3410);outline:2px dashed light-dark(#a15c00,#ffc46b);border-radius:2px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-bottom:10px}
+#pickbar{position:sticky;top:62px;z-index:2;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;min-height:58px}#pickbar b{display:block;font-size:14px;margin-bottom:2px}#pickbar .opts{display:flex;gap:6px;overflow-x:auto;padding:4px}#pickbar .opts button{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-weight:600;font-size:15px}#pickbar .opts [aria-pressed=true]{background:var(--fill);color:#fff}
+.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) 44px 32px;gap:4px 5px;align-items:center;padding:8px 0}.line.top{padding:0 0 6px;font-size:13px;font-weight:600;color:var(--soft);align-items:end;line-height:1.2}.line .f>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.line .f.tick{justify-content:center}.line>button{border:0;background:none;min-height:44px;border-radius:8px;font-size:16px}
+.thing .f.sub{padding-bottom:10px}.offer{padding-bottom:10px}.offer:empty{display:none}
+.thing{border-top:1px solid var(--line)}.thing.on{background:var(--tint);box-shadow:-6px 0 0 var(--tint),6px 0 0 var(--tint)}.thing .in2{padding:2px 0 12px}
+.live label,.live fieldset{display:block;font-weight:600;font-size:15px;border:0;padding:0;margin:0}.live .ctl{height:42px;min-height:42px;margin-top:4px;font-weight:400}.live textarea.ctl{height:calc(100% - 26px)}.live{height:100%}.live button{width:100%;height:100%;border:0;border-radius:10px;color:#fff;font-weight:600}
+#toast{min-height:22px;margin:10px 4px 0;font-weight:600}
+.tag{position:absolute;right:4px;top:-2px;z-index:1;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border-radius:7px;background:light-dark(#fff0d6,#4a3410);color:light-dark(#7a4500,#ffd79a);pointer-events:none}
+.w{height:100%;overflow:hidden}.w b{display:block;font-size:15px;line-height:20px;margin-bottom:4px}.w i{font-style:normal;display:flex;align-items:center;justify-content:space-between;height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;color:var(--soft)}.w.long i{height:calc(100% - 24px);align-items:start;padding-top:8px}
+.w.bt{display:flex;align-items:center;justify-content:center;border-radius:10px;color:#fff;font-weight:600}.w.cd{border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg)}.w.cd p{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:14px}.w.cd strong{display:block;font-size:15px}
+.w.xx{border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--soft)}
+#side:has([data-do=form]){display:flex;flex-direction:column}#table:has([data-do=form]){order:-1}#table:has([data-do=form]) .card{margin:0 0 10px!important}
+@media(max-width:480px){.bar span{display:none}.bar{padding-left:6px}.bar select{flex:1;max-width:none}.line select.ctl{padding:6px 2px 6px 6px;font-size:16px}}
+@media(max-width:999px){.row{grid-template-columns:minmax(0,1fr) 84px 76px}.row.kind{grid-template-columns:repeat(2,minmax(0,1fr))}.row.kind .nm{grid-column:1/-1}.row.top,.wideonly{display:none}.two #side,.two #side:has([data-do=form]){display:contents}.two #stage,.two #toast{display:none}.two #panel{order:2}.two #table{order:1}.two #table .card{margin-top:0!important}.two #table:has([data-do=table]){order:3}.row:not(.kind) .f.tick{flex-direction:column;gap:2px;align-items:start;font-size:13px}.row:not(.kind) .f.tick>span{order:-1}}
+@media(min-width:1000px){.in{grid-template-columns:minmax(0,1fr) 320px}.in.bare{grid-template-columns:minmax(0,1fr)}.in.two{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}.in.two #side{order:2;position:sticky;top:72px}#side{width:100%;max-width:440px;margin:0 auto}.row{grid-template-columns:var(--cols)}.row .f>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.row .fields .f>span{position:static;clip-path:none;width:auto;height:auto}.fields{grid-template-columns:repeat(3,minmax(0,1fr))}#props .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.in:not(.two) .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.row.top{padding:0 0 4px;border:0;font-size:13px;font-weight:600;color:var(--soft);align-items:end}}
+</style>
+</head>
+<body>
+<main>
+<h1>One screen, three ways to edit it</h1>
+<p id="say" aria-live="polite"></p>
+<div class="app" id="app">
+  <div class="bar"><span>Tool hire</span><select id="screen" aria-label="Screen"></select><button id="undo">Undo</button><button id="run">Run ▶</button></div>
+  <div class="tabs" id="tabs"><button data-tab="design">Design</button><button data-tab="objects">Objects</button><button data-tab="text">Text view</button></div>
+  <div class="in" id="in">
+    <section id="side" aria-label="The screen"><div id="stage"><div id="inner"></div></div><p id="toast" role="status"></p><div id="table"></div></section>
+    <section class="card" id="panel"></section>
+  </div>
+</div>
+<p class="soft" style="margin:12px 4px">A mock-up with a made-up app. None of this is built yet. The settings, and the wording of the text, are ones App Builder has now. New are the questions, the highlights and choices in Text view, More, a Label for a Dropdown, changing a box’s kind, Objects, Text view for one screen beside Design, and making a form from a table.</p>
+</main>
+<script>
+{
+const $=(i)=>document.getElementById(i),esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const KINDS={text:'Text','text input':'Text input',dropdown:'Dropdown',button:'Button',cards:'Cards'};
+const OTHER=['tick list','toggle','slider','image','table','list','container','box','gallery','chart','progress'];
+const TABLES={tools:{cols:['name'],rows:[['Floor sander'],['Hedge trimmer'],['Ladder']]},hires:{cols:['tool','hiredBy','days','dueBack','status'],rows:[['Floor sander','Priya Nair',2,'2027-01-04','Out'],['Ladder','Tom Adler',5,'2027-01-02','Back'],['Hedge trimmer','Mei Tan',1,'2027-01-06','Out'],['Ladder','Sam Okoro',3,'2027-01-09','Out']]}};
+const TAKES=[['','Text'],['long','A long answer'],['number','A number'],['date','A date'],['time','A time']];
+// ---------- the settings: every object's, then each kind's own ----------
+const num=(key,label)=>({key,label,type:'num'}),SHARED=[num('x','X'),num('y','Y'),num('width','Width'),num('height','Height'),{key:'hidden',label:'Visible at start',type:'shown',all:1}];
+SHARED[2].all=1;SHARED[3].all=1;
+const must={key:'must',label:'Must be filled in',type:'must',all:1},saves={key:'savesTo',label:'Saves to',type:'saves'},colour={key:'colour',label:'Colour',type:'colour',all:1},words={key:'t',label:'Text',type:'words'};
+const OWN={text:[words,{...num('size','Size'),all:1},colour],'text input':[{key:'label',label:'Label',type:'line'},{key:'takes',label:'What people type',type:'takes',all:1},must,saves],dropdown:[{key:'options',label:'Options',type:'options'},must,saves],button:[words,colour],cards:[{key:'shows',label:'Shows',type:'shows'}]};
+const own=(o)=>OWN[o.k]||[];
+// an object is its name, kind, words and settings in order, as in App Builder's text, so nothing in it can be lost
+const ob=(n,k,t,s,b=[])=>({n,k,t,s:Object.entries(s).map(([a,c])=>[a,typeof c==='number'||['yes','no','hires','tools'].includes(c)?String(c):JSON.stringify(c)]),b});
+const get=(o,key)=>{const f=o.s.find((x)=>x[0]===key);if(!f)return'';try{return String(JSON.parse(f[1]));}catch{return f[1];}};
+const put=(o,key,val)=>{const f=o.s.find((x)=>x[0]===key);if(val===''||val==null){o.s=o.s.filter((x)=>x[0]!==key);return;}if(f)f[1]=val;else o.s.push([key,val]);};
+const BIG=['x','y','width','height'];
+function read(o,f){if(f.type==='lab')return scr().o[labelAt(o)]?.t??'';if(f.type==='words')return o.t;if(f.type==='must')return o.b.some((x)=>/MustBeFilledIn/.test(x));if(f.type==='shown')return get(o,'hidden')!=='yes';if(f.type==='options')return get(o,'shows')?`=${get(o,'shows')}`:get(o,'options');return get(o,f.key);}
+function write(o,f,v){
+  if(f.type==='lab'){const t=scr().o[labelAt(o)];if(t){t.t=v;delete t.typed;}return;}
+  delete o.typed;
+  if(f.type==='words')o.t=v;else if(f.type==='must'){o.b=o.b.filter((x)=>!/MustBeFilledIn/.test(x));if(v)o.b.unshift('  - behaviour MustBeFilledIn');}
+  else if(f.type==='shown')put(o,'hidden',v?'':'yes');
+  else if(f.type==='options')put(o,'options',v?JSON.stringify(v):'""');
+  else if(f.type==='num'){const n=Math.round(Number(v));if(v!==''&&Number.isFinite(n))put(o,f.key,String(f.key==='width'||f.key==='height'?Math.max(20,n):n));}
+  else if(f.type==='shows')put(o,f.key,v);else put(o,f.key,v===''?'':JSON.stringify(v));
+}
+const START=()=>({at:0,made:false,tables:structuredClone(TABLES),screens:[{n:'Hires',o:[ob('HiresHeading','text','Tool hire',{x:16,y:14,width:328,height:34,size:24,bold:'yes'}),ob('ListText','text','Everything hired out',{x:16,y:56,width:328,height:26}),ob('HireCards','cards','',{x:16,y:92,width:328,height:316,shows:'hires',titleField:'tool',bodyField:'hiredBy'}),ob('NewHireButton','button','New hire',{x:16,y:422,width:158,height:46,colour:'#1f5fd6'}),ob('PrintButton','button','Print the list',{x:186,y:422,width:158,height:46,colour:'#4a5568'})]}]});
+let places=false,s=START(),tab='design',full=false,more=false,run=false,kind='',sel=-1,open=-1,past=[],typed=null;
+const scr=()=>s.screens[s.at],real=()=>scr().o.filter((o)=>!o.raw);
+const keep=()=>past.push(JSON.stringify(s)),fresh=()=>{const c=scr();c.text=null;if(c.bad?.length)c.bad=readText(make()).bad;};
+const change=(fn)=>{keep();fn();fresh();draw();};
+// ---------- as text ----------
+const line=(o)=>o.raw!==undefined?[o.raw]:[o.typed??`- ${o.n}: ${o.k}${o.t||['text','button'].includes(o.k)?' '+JSON.stringify(o.t):''}${o.s.filter(([a])=>places||!BIG.includes(a)).map(([a,b])=>`; ${a}: ${b}`).join('')}`,...o.b];
+const make=()=>[`# Screen ${scr().n}`,'',...scr().o.flatMap(line)].join('\n');
+function parts(t){const out=[];let cur='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='\\'&&q){cur+=c+(t[++i]??'');continue;}if(c==='"')q=!q;if(c===';'&&!q){out.push(cur);cur='';}else cur+=c;}out.push(cur);return out.map((x)=>x.trim()).filter(Boolean);}
+function readText(text){
+  const c=scr(),got={n:c.n,o:[],bad:[]};let last=null;
+  text.split('\n').forEach((t,i)=>{
+    const old=(n)=>c.o.find((o)=>o.n===n)||c.mem?.[n];
+    const no=(m)=>{got.bad.push({n:i+1,t,m});const o=old(t.match(/^\s*-\s*(\w+)/)?.[1]);if(o&&!got.o.some((x)=>x.n===o.n)){last={...structuredClone(o),typed:t,b:[]};got.o.push(last);}else got.o.push({raw:t});};
+    if(!t.trim())return;let m=t.match(/^#\s*Screen\s+(.+)$/);if(m){got.n=m[1].trim();return;}
+    if(/^\s*\/\//.test(t))return got.o.push({raw:t});
+    if(/^#/.test(t))return no('Events go in Events. This is only what’s on the screen.');
+    if(/^\s+- behaviour \w/.test(t))return last?void last.b.push(t):no('A behaviour goes under the object it’s for.');
+    m=t.match(/^\s*- ([A-Za-z]\w*)\s*:\s*(.+)$/);if(!m)return no('Write it as a name, a colon and the kind of object, such as NotesInput: text input; label: "Notes"');
+    const [first,...rest]=parts(m[2]),k=first.match(/^([a-z ]+?)\s*(".*")?$/);
+    if(!k||!(KINDS[k[1]]||OTHER.includes(k[1])))return no(`“${first.split('"')[0].trim()}” isn’t a kind of object. Use text, text input, dropdown, button or cards, or another App Builder has.`);
+    if(got.o.some((o)=>o.n===m[1]))return no(`There’s already an object called ${m[1]}.`);
+    const set=[];for(const x of rest){const p=x.match(/^(\w+)\s*:\s*([\s\S]+)$/);if(!p)return no(`“${x}” needs a name and a colon, such as width: 200`);if(BIG.includes(p[1])&&!/^-?\d+(\.\d+)?$/.test(p[2]))return no(`${p[1]} needs a number.`);set.push([p[1],p[2]]);}
+    const w=old(m[1]);let words='';try{words=k[2]?JSON.parse(k[2]):'';}catch{return no('The words need a " at each end.');}
+    last={n:m[1],k:k[1],t:words,s:set,b:[]};if(w?.check)Object.assign(last,{check:w.check});
+    // where it goes and how big, if the text doesn't say
+    if(!get(last,'x'))put(last,'x',w?.s?get(w,'x'):'16');if(!get(last,'y'))put(last,'y',w?.s?get(w,'y'):String(Math.max(0,...got.o.concat(c.o).filter((o)=>!o.raw).map((o)=>+get(o,'y')+ +get(o,'height')))+12));
+    if(!get(last,'width'))put(last,'width',w?.s&&get(w,'width')||'328');if(!get(last,'height'))put(last,'height',w?.s&&w.k===last.k&&get(w,'height')||{'text input':'66',text:'28',dropdown:'42',button:'46'}[last.k]||'120');
+    got.o.push(last);
+  });
+  return got;
+}
+function take(text){const c=scr();c.mem={...c.mem};for(const o of c.o)if(!o.raw)c.mem[o.n]=structuredClone(o);const g=readText(text);Object.assign(c,{n:g.n,o:g.o,bad:g.bad,text});if(sel>=c.o.length)sel=-1;}
+// ---------- in plain words ----------
+// a Dropdown's label is the Text just above it, so people see one thing with a label, as for a Text input
+const labelAt=(o)=>o.k==='dropdown'?scr().o.findIndex((t)=>t.k==='text'&&get(t,'x')===get(o,'x')&&+get(o,'y')-(+get(t,'y')+ +get(t,'height'))>=0&&+get(o,'y')-(+get(t,'y')+ +get(t,'height'))<12):-1;
+const says=(o)=>o.k==='dropdown'?scr().o[labelAt(o)]?.t||'No label':o.k==='text input'?get(o,'label')||'No label':o.k==='cards'?`Rows from ${get(o,'shows')}`:o.t||o.n;
+const FEW={text:['t'],'text input':['label','takes','must'],dropdown:['lab','options','must'],button:['t','colour'],cards:['shows']};
+const lab={key:'lab',label:'Label',type:'lab'};
+const few=(o)=>(FEW[o.k]||[]).map((k)=>k==='lab'?labelAt(o)<0?null:lab:own(o).find((f)=>f.key===k)).filter(Boolean);
+const rest=(o)=>[...own(o).filter((f)=>!(FEW[o.k]||[]).includes(f.key)),...SHARED];
+const question=(o)=>o.k==='dropdown'?`Is ${says(o)} a list to choose from?`:`Is ${says(o)} always a date?`;
+const answers=(i)=>`<div class="acts"><button class="btn go" data-do="right" data-i="${i}">Yes</button><button class="btn" data-do="plain" data-i="${i}">No, they type it</button></div>`;
+const ask=(o,i)=>o.check?`<div class="ask"><p>${esc(question(o))}</p>${answers(i)}</div>`:'';
+const settings=(o,i)=>`<div class="fields">${few(o).map((f)=>ctl(o,i,f)).join('')}</div><details class="rest"${more?' open':''}><summary>More</summary><p class="soft" style="margin-bottom:8px">Its name in events is ${esc(o.n)}.</p><div class="fields">${rest(o).map((f)=>ctl(o,i,f)).join('')}</div><div class="acts"><button class="btn" data-do="cut" data-i="${i}">Delete</button></div></details>`;
+// the one question showing in Design, and the room made for it under its box while it's there
+const ASK=122,asking=()=>run||tab!=='design'?-1:scr().o.findIndex((o)=>o.check);
+const gap=(o)=>{const q=scr().o[asking()];return q&&+get(o,'y')>=+get(q,'y')+ +get(q,'height')?ASK+14:0;};
+// ---------- the screen ----------
+function look(o){
+  const k=o.k,v=(x)=>esc(get(o,x)),hint={date:'dd/mm/yyyy',time:'--:--',number:'0'}[get(o,'takes')]||'',star=read(o,must)?' *':'';
+  if(k==='text')return`<div class="w" style="font-size:${+get(o,'size')||16}px;font-weight:${get(o,'bold')==='yes'?700:400};line-height:1.3;${/^#\w{6}$/.test(get(o,'colour'))?`color:${v('colour')}`:''}">${esc(o.t)}</div>`;
+  if(k==='text input')return`<div class="w${get(o,'takes')==='long'?' long':''}">${get(o,'label')?`<b>${v('label')}${star}</b>`:''}<i>${hint}</i></div>`;
+  if(k==='dropdown')return`<div class="w"><i>${esc((get(o,'shows')?s.tables[get(o,'shows')]?.rows[0][0]:get(o,'options').split(',')[0])||'Choose one')}${star}<span>▾</span></i></div>`;
+  if(k==='button')return`<div class="w bt" style="background:${/^#\w{6}$/.test(get(o,'colour'))?v('colour'):'#1f5fd6'}">${esc(o.t)}</div>`;
+  if(k==='cards'){const t=s.tables[get(o,'shows')];return`<div class="w cd">${t?t.rows.map((r)=>`<p><strong>${esc(r[0])}</strong>${esc(r[1]??'')}</p>`).join(''):'Choose a table'}</div>`;}
+  return`<div class="w xx">${esc(k)}</div>`;
+}
+const at=(o)=>`left:${+get(o,'x')}px;top:${+get(o,'y')+gap(o)}px;width:${+get(o,'width')}px;height:${+get(o,'height')}px`;
+function drawStage(){
+  const o=scr().o;$('inner').className=tab==='design'&&!run?'drag':'';
+  if(run){$('inner').innerHTML=o.map((x,i)=>x.raw!==undefined||get(x,'hidden')==='yes'?'':`<div class="ob" style="${at(x)}">${live(x,i)}</div>`).join('');return fit();}
+  const q=asking();
+  $('inner').innerHTML=o.map((x,i)=>x.raw!==undefined?'':`<div class="ob${i===sel?' sel':''}${x.check?' chk':''}${get(x,'hidden')==='yes'?' off':''}" data-ob="${i}" style="${at(x)}">${x.check&&i!==q&&tab==='design'?'<span class="tag">?</span>':''}<div style="height:100%" inert>${look(x)}</div><button class="hit" data-hit="${i}" aria-pressed="${i===sel}" aria-label="${esc(x.n)}, ${esc(x.k)}"></button></div>`).join('')||'<div style="padding:20px"><p class="soft">An empty screen.</p></div>';
+  if(q>=0){const x=o[q];$('inner').insertAdjacentHTML('beforeend',`<div id="ask" role="group" aria-label="A question about this box" style="top:${+get(x,'y')+ +get(x,'height')+10}px"><p>${esc(question(x))}</p>${answers(q)}</div>`);}
+  fit();
+}
+// the app running: real boxes to fill in
+function live(o,i){
+  const k=o.k,star=read(o,must)?' *':'',a=`class="ctl" data-in="${i}"`;
+  if(k==='text input'){const t=get(o,'takes');return`<div class="live"><label style="height:100%">${esc(get(o,'label'))}${star}${t==='long'?`<textarea ${a}></textarea>`:`<input ${a} type="${t||'text'}">`}</label></div>`;}
+  if(k==='dropdown'){const list=get(o,'shows')?s.tables[get(o,'shows')].rows.map((r)=>r[0]):get(o,'options').split(',').map((x)=>x.trim());return`<div class="live"><select ${a} style="margin:0" aria-label="${esc(says(o))}">${list.map((x)=>`<option>${esc(x)}</option>`).join('')}</select></div>`;}
+  if(k==='button')return`<div class="live"><button data-press="${i}" style="background:${/^#\w{6}$/.test(get(o,'colour'))?esc(get(o,'colour')):'#1f5fd6'}">${esc(o.t)}</button></div>`;
+  if(k==='cards')return look(o).replace('class="w cd"','class="w cd" style="overflow:auto" tabindex="0" role="region" aria-label="Rows"');
+  return look(o);
+}
+function press(i){
+  const o=scr().o[i],b=o.b.join('\n'),opens=b.match(/OpensForm; screen: (\w+)/),saves=/SavesForm/.test(b);$('toast').textContent='';
+  if(opens){const n=s.screens.findIndex((c)=>c.n===opens[1]);if(n>=0){s.at=n;draw();scrollTo({top:$('app').offsetTop});}return;}
+  if(!saves)return void($('toast').textContent=`${o.t} does nothing in this mock-up.`);
+  const got={},miss=[];document.querySelectorAll('[data-in]').forEach((e)=>{const x=scr().o[+e.dataset.in],to=get(x,'savesTo').split('.')[1];if(to)got[to]=e.value;if(read(x,must)&&!e.value)miss.push(says(x));});
+  if(miss.length)return void($('toast').textContent=`${miss.join(' and ')} must be filled in.`);
+  const [,name]=b.match(/table: (\w+)/),then=b.match(/then: (\w+)/)?.[1],t=s.tables[name];t.rows.push(t.cols.map((c)=>got[c]??''));
+  const home=s.screens.findIndex((c)=>c.n===then);if(home>=0)s.at=home;draw();$('toast').textContent=home>=0?'Saved. It’s at the bottom of the list.':`Saved to the ${name} table, which now has ${t.rows.length} ${t.rows.length===1?'row':'rows'}.`;const c=document.querySelector('.cd');if(c)c.scrollTop=1e4;scrollTo({top:$('app').offsetTop});
+}
+function fit(){const w=$('stage').clientWidth;if(!w)return;const z=Math.min(1.15,w/360),end=Math.max(300,...real().map((o)=>+get(o,'y')+gap(o)+ +get(o,'height')),asking()<0?0:+get(scr().o[asking()],'y')+ +get(scr().o[asking()],'height')+ASK+14)+20;$('inner').style.transform=`translateX(${Math.max(0,(w-360*z)/2)}px) scale(${z})`;$('stage').style.height=end*z+'px';$('stage').dataset.z=z;}
+addEventListener('resize',fit);
+// ---------- one setting, the same wherever it's shown ----------
+function ctl(o,i,f,label){
+  const v=o==='all'?null:read(o,f),a=`data-f="${f.key}" data-i="${i}"`,name=`aria-label="${esc(f.label)}${o==='all'?' for all of these':''}"`,set=o==='all'?kindRows().map((x)=>read(x.o,f)):[],same=o==='all'&&set.every((x)=>x===set[0]),val=o==='all'?(same?set[0]:''):v;
+  if(o==='all'&&!f.all)return'<span class="f wideonly"></span>';
+  const wrap=(x,tick)=>`<label class="f${tick?' tick':''}">${tick?x:''}<span>${esc(f.label)}</span>${tick?'':x}</label>`,sel1=(list)=>`<select class="ctl" ${a} ${name}>${o==='all'&&!same?'<option value="" selected disabled>Mixed</option>':''}${list.map(([x,w])=>`<option value="${esc(x)}"${(o!=='all'||same)&&x===val?' selected':''}>${esc(w)}</option>`).join('')}</select>`;
+  if(['must','shown'].includes(f.type))return wrap(`<input type="checkbox" ${a} ${name}${(o==='all'?same&&set[0]:v)?' checked':''}${o==='all'&&!same?' data-mixed':''}>`,true);
+  if(f.type==='num')return wrap(`<input class="ctl" inputmode="numeric" ${a} ${name} value="${esc(val)}"${o==='all'&&!same?' placeholder="Mixed"':''}>`);
+  if(f.type==='takes')return wrap(sel1(TAKES));
+  if(f.type==='saves')return wrap(sel1([['','Nothing'],...Object.entries(s.tables).filter(([n])=>n!=='tools').flatMap(([n,t])=>t.cols.map((c)=>[`${n}.${c}`,`${n}.${c}`]))]));
+  if(f.type==='shows')return wrap(sel1(Object.keys(s.tables).map((x)=>[x,`${x} table`])));
+  if(f.type==='colour')return wrap(`<input type="color" class="ctl" ${a} ${name} value="${/^#\w{6}$/.test(val)?esc(val):'#172033'}">`);
+  if(f.type==='options'&&v?.[0]==='=')return wrap(`<input class="ctl" value="The ${esc(v.slice(1))} table" disabled ${name}>`);
+  return wrap(`<input class="ctl" ${a} ${name} value="${esc(val)}">`);
+}
+const kindRows=()=>scr().o.map((o,i)=>({o,i})).filter(({o})=>o.raw===undefined&&(!kind||o.k===kind));
+const badList=()=>scr().bad?.length?`<ul class="lines">${scr().bad.map((b)=>`<li><b>Line ${b.n}</b> <code>${esc(b.t.trim())}</code><br>${esc(b.m)}</li>`).join('')}</ul>`:'';
+function drawList(){
+  const all=real(),kinds=[...new Set(all.map((o)=>o.k))];if(kind&&!kinds.includes(kind))kind='';
+  const f=kind?own({k:kind}):SHARED,rows=kindRows(),wide=['words','line','options'],cols=`minmax(130px,1.2fr) ${f.map((x)=>wide.includes(x.type)?'minmax(90px,1.4fr)':['must','shown','colour'].includes(x.type)?'72px':['takes','saves','shows'].includes(x.type)?'minmax(96px,1.1fr)':'minmax(56px,.6fr)').join(' ')}`;
+  const onPhone=(x)=>kind||['width','hidden'].includes(x.key);
+  const cells=(o,i)=>f.map((x)=>onPhone(x)?ctl(o,i,x):`<span class="wideonly">${ctl(o,i,x)}</span>`).join('');
+  $('list').style.setProperty('--cols',cols);
+  $('list').innerHTML=`<div class="chips" role="group" aria-label="Which objects"><button data-kind="" aria-pressed="${!kind}">All ${all.length}</button>${kinds.map((k)=>`<button data-kind="${k}" aria-pressed="${k===kind}">${KINDS[k]||k} ${all.filter((o)=>o.k===k).length}</button>`).join('')}</div>
+  ${f.length?'':`<p class="soft">This mock-up doesn’t have ${esc(kind)} settings.</p>`}
+  <div class="row top"><span>Name</span>${f.map((x)=>`<span>${esc(x.label)}</span>`).join('')}</div>
+  ${rows.length>1&&f.some((x)=>x.all)?`<div class="row all${kind?' kind':''}"><b class="nm" style="display:flex;align-items:center">Change all ${rows.length}</b>${cells('all','all')}</div>`:''}
+  ${rows.map(({o,i})=>`<div class="row${kind?' kind':''}${i===sel?' on':''}" data-row="${i}"><button class="nm" data-do="open" data-i="${i}" aria-expanded="${open===i}">${esc(o.n)} ${open===i?'▴':'▾'}<small>${KINDS[o.k]||esc(o.k)}${o.typed?' · its line in Text view needs fixing':''}</small></button>${cells(o,i)}${o.check||open===i?`<div class="more">${ask(o,i)}${open===i?`<div class="fields">${[...(kind?SHARED:own(o)),...(kind?[]:SHARED.filter((x)=>!['width','hidden'].includes(x.key)).map((x)=>({...x,phone:1})))].map((x)=>x.phone&&!narrow()?'':ctl(o,i,x)).join('')}</div><div class="acts"><button class="btn" data-do="cut" data-i="${i}">Delete</button></div>`:''}</div>`:''}</div>`).join('')}
+  <div class="acts"><label class="soft">Add an object<select class="ctl" id="add"><option value="">Choose…</option>${Object.entries(KINDS).map(([k,w])=>`<option value="${k}">${w}</option>`).join('')}</select></label></div>`;
+  for(const e of document.querySelectorAll('[data-mixed]'))e.indeterminate=true;
+}
+const narrow=()=>matchMedia('(max-width:999px)').matches;
+matchMedia('(max-width:999px)').addEventListener('change',()=>draw());
+const camel=(w)=>String(w).split(/[^A-Za-z0-9]+/).filter(Boolean).map((x,i)=>i?x[0].toUpperCase()+x.slice(1).toLowerCase():x.toLowerCase()).join('');
+const saver=()=>real().find((o)=>o.b.some((x)=>/SavesForm/.test(x))),into=()=>saver()?.b.join('\n').match(/table: (\w+)/)?.[1];
+const isBox=(o)=>['text input','dropdown'].includes(o.k);
+// a box on a form that isn't saved yet: the offer App Builder makes now
+function offer(o){const t=into(),c=camel(says(o));if(!t||!isBox(o)||get(o,'savesTo')||says(o)==='No label'||!/^[a-z]/.test(c))return'';const there=s.tables[t].cols.includes(c);return`<p class="soft">${there?`It looks like it belongs in <b>${t}.${c}</b>.`:`${t} has no <b>${c}</b> column yet.`}</p><button class="btn" style="margin-top:4px" data-do="column" data-i="${scr().o.indexOf(o)}">${there?'Yes, save it there':`Add a ${c} column`}</button>`;}
+const kindCell=(o,i)=>isBox(o)?`<label class="f"><span>Kind</span><select class="ctl" data-kindof="${i}" aria-label="Kind for ${esc(says(o))}"><optgroup label="Text input">${TAKES.map(([v,w])=>`<option value="${v}"${o.k==='text input'&&get(o,'takes')===v?' selected':''}>${w}</option>`).join('')}</optgroup><optgroup label="Choices"><option value="dropdown"${o.k==='dropdown'?' selected':''}>Dropdown</option></optgroup></select></label>`:`<span class="soft">${KINDS[o.k]||esc(o.k)}</span>`;
+function drawThings(){
+  const o=scr().o,labels=new Set(o.filter((x)=>x.raw===undefined).map(labelAt)),first=(x)=>x.k==='dropdown'?labelAt(x)<0?null:lab:own(x).find((f)=>['label','t'].includes(f.key));
+  $('list').innerHTML=`<div class="line top"><span>Label or text</span><span>Kind</span><span style="text-align:center">Must be filled in</span><span></span></div>`+o.map((x,i)=>x.raw!==undefined||labels.has(i)?'':`<div class="thing${i===sel?' on':''}" data-row="${i}"><div class="line">${first(x)?ctl(x,i,first(x)):`<b>${esc(says(x))}</b>`}${kindCell(x,i)}${isBox(x)?ctl(x,i,must):'<span></span>'}<button data-do="open" data-i="${i}" aria-expanded="${open===i}" aria-label="More for ${esc(says(x))}">${open===i?'▴':'▾'}</button></div>${x.k==='dropdown'?`<div class="sub f">${ctl(x,i,own(x)[0])}</div>`:''}${x.typed?'<p class="bad" style="padding-bottom:10px">Its line in Text view needs fixing.</p>':''}${ask(x,i)}<div class="offer" data-offer="${i}">${offer(x)}</div>${open===i?`<div class="in2"><p class="soft" style="margin-bottom:8px">Its name in events is ${esc(x.n)}.</p><div class="fields">${[...few(x).filter((f)=>!['label','lab','t','takes','must','options'].includes(f.key)),...rest(x)].map((f)=>ctl(x,i,f)).join('')}</div><div class="acts"><button class="btn" data-do="cut" data-i="${i}">Delete</button></div></div>`:''}</div>`).join('')+'<div class="acts"><button class="btn go" data-do="box">+ Add a box</button></div>';
+}
+const offerCard=()=>{const card=cards();$('table').innerHTML=card?`<div class="card" style="margin-top:10px">${card}</div>`:'';};
+const reoffer=()=>document.querySelectorAll('[data-offer]').forEach((e)=>{const o=scr().o[+e.dataset.offer];if(o)e.innerHTML=offer(o);});
+const free=(n)=>{let x=2,m=n;while(scr().o.some((o)=>o.n===m))m=n+x++;return m;};
+// a new box goes above the Save button, which moves down to make room
+function addBox(){
+  const c=scr(),b=saver(),h=82;let y=b?+get(b,'y'):Math.max(48,...real().map((o)=>+get(o,'y')+ +get(o,'height')))+12;
+  if(b)for(const o of real())if(+get(o,'y')>=y)put(o,'y',String(+get(o,'y')+h));
+  const n=ob(free('NewInput'),'text input','',{x:16,y,width:328,height:66});n.fresh=1;const at=b?c.o.indexOf(b):c.o.length;c.o.splice(at,0,n);sel=at;open=-1;
+}
+function toDropdown(i){const o=scr().o,p=o[i],y=+get(p,'y'),n=p.n.replace(/Input$/,'');const t=ob(free(`${n}Text`),'text',get(p,'label')||'Label',{x:+get(p,'x'),y,width:+get(p,'width'),height:24,bold:'yes'}),d=ob(free(`${n}Picker`),'dropdown','',{x:+get(p,'x'),y:y+28,width:+get(p,'width'),height:42,options:'Option 1, Option 2'},p.b);if(get(p,'savesTo'))put(d,'savesTo',JSON.stringify(get(p,'savesTo')));o.splice(i,1,t,d);sel=i+1;open=-1;}
+function toInput(i,takes=''){const o=scr().o,p=o[i],l=labelAt(p),t=o[l],n=ob(free(p.n.replace(/Picker$/,'Input')),'text input','',{x:+get(p,'x'),y:+get(t??p,'y'),width:+get(p,'width'),height:66,label:t?.t||'Label'},p.b);if(takes)put(n,'takes',JSON.stringify(takes));if(get(p,'savesTo'))put(n,'savesTo',JSON.stringify(get(p,'savesTo')));o[i]=n;if(t)o.splice(l,1);sel=o.indexOf(n);open=-1;}
+const cards=()=>{ // under the screen: what App Builder offers for it
+  if(run)return'';
+  if(s.at===0&&!s.made)return'<p>The <b>hires</b> table has 5 columns and no form yet.</p><div class="acts"><button class="btn go" data-do="form">Make a form for this table</button></div>';
+  const loose=real().filter((o)=>isBox(o)&&!get(o,'savesTo')&&says(o)!=='No label');
+  if(!saver()&&loose.length&&s.at)return`<p><b>${loose.length===1?'This box isn’t':`These ${loose.length} boxes aren’t`} saved anywhere yet.</b></p><div class="acts"><button class="btn go" data-do="table">Make a table from them</button></div>`;
+  return'';
+};
+function makeTable(){
+  let n=camel(scr().n)||'records';while(s.tables[n])n+='2';const t=s.tables[n]={cols:[],rows:[]};
+  for(const o of real())if(isBox(o)&&!get(o,'savesTo')&&says(o)!=='No label'){let c=camel(says(o))||'column';while(t.cols.includes(c))c+='2';t.cols.push(c);put(o,'savesTo',JSON.stringify(`${n}.${c}`));}
+  const y=Math.max(...real().map((o)=>+get(o,'y')+ +get(o,'height')))+16;scr().o.push(ob(free('SaveButton'),'button','Save',{x:16,y,width:328,height:46,colour:'#1f5fd6'},['  - behaviour ChecksForm',`  - behaviour SavesForm; table: ${n}; then: new; adds: yes`]));
+}
+function drawPanel(){
+  if(tab==='design'){const o=scr().o[sel];$('panel').setAttribute('aria-label','Properties');
+    $('panel').innerHTML=o?`<div class="head"><h2>${esc(says(o))} <span class="soft">${KINDS[o.k]||esc(o.k)}</span></h2></div>${asking()===sel?'':ask(o,sel)}<div class="offer" data-offer="${sel}">${offer(o)}</div>${settings(o,sel)}`:'<h2>Properties</h2><p class="soft" style="margin-top:6px">Tap something on the screen to change it. Once it’s picked, drag it to move it.</p><div class="acts"><button class="btn" data-do="box">+ Add a box</button></div>';return;}
+  $('panel').setAttribute('aria-label','Objects');
+  if(tab==='text'){$('panel').setAttribute('aria-label','Text view');$('panel').innerHTML=`<div class="head"><h2>The ${esc(scr().n)} screen as text</h2><button class="btn" data-do="copy">Copy for an AI chat</button></div><p class="soft" id="copied" role="status" style="margin-bottom:8px">Change it, and the screen and Objects follow.</p><p class="key"><span><u>Underlined</u> is yours to change</span><span><u class="need">Dashed box</u> still needs filling in</span></p><div id="pickbar" role="group" aria-label="What fits here" aria-live="polite"></div><div id="ed"><pre aria-hidden="true"></pre><textarea id="txt" aria-label="This screen as text" spellcheck="false" autocapitalize="none" autocorrect="off">${esc(scr().text??=make())}</textarea></div><div id="lines" aria-live="polite">${badList()}</div><div class="acts"><button class="btn go" data-do="textBox">+ Add a box</button><button class="btn" data-do="places" aria-pressed="${places}">${places?'Hide':'Show'} sizes and positions</button></div>`;return grow();}
+  $('panel').innerHTML=`<div class="head"><h2>On the ${esc(scr().n)} screen</h2><button class="btn" data-do="full" aria-pressed="${full}">${full?'Fewer settings':'All settings'}</button></div><div id="list"></div>${scr().bad?.length?'<p class="soft" style="margin-top:12px">Some lines in Text view need fixing. Nothing you typed is lost.</p>'+badList():''}`;
+  if(full)drawList();else drawThings();
+}
+const grow=()=>{const t=$('txt');t.style.height='auto';t.style.height=t.scrollHeight+4+'px';shade();};
+// what's picked, picked out in the text: its line, what's under it, and a Dropdown's label above
+function shade(){
+  const e=document.querySelector('#ed pre'),o=scr().o[sel],t=$('txt').value.split('\n');let on=new Set();
+  if(o&&o.raw===undefined)for(const x of [o,scr().o[labelAt(o)]]){if(!x)continue;let i=t.findIndex((l)=>new RegExp(`^\\s*-\\s*${x.n}\\b`).test(l));if(i<0)continue;on.add(i);while(/^\s+- behaviour/.test(t[i+1]||''))on.add(++i);}
+  e.innerHTML=t.map((l,i)=>{const x=paint(l);return on.has(i)?`<mark>${x}</mark>`:x;}).join('\n')+'\n';bar();
+}
+// the parts of a line people are meant to change, and where each starts and ends
+const MINE={t:'Words',label:'Label',takes:'What people type',options:'Options',savesTo:'Saves to',shows:'Shows',colour:'Colour',kind:'Kind',screen:'Screen name'};
+function spots(l){
+  let m=l.match(/^(#\s*Screen\s+)(.+)$/);if(m)return[{key:'screen',a:m[1].length,b:l.length,v:m[2]}];
+  m=l.match(/^(\s*- \w+\s*:\s*)(text input|dropdown|text|button|cards)(\s*)("(?:[^"\\]|\\.)*")?/);if(!m)return[];
+  const out=[],k=m[2],at=m[1].length;if(['text input','dropdown'].includes(k))out.push({key:'kind',a:at,b:at+k.length,v:k,k});
+  if(m[4])out.push({key:'t',a:m[0].length-m[4].length,b:m[0].length,v:m[4],k});
+  const re=/;\s*(\w+)\s*:\s*("(?:[^"\\]|\\.)*"|[^;"]+)/g;re.lastIndex=m[0].length;let x;
+  while(x=re.exec(l))if(MINE[x[1]]){const b=x.index+x[0].length;out.push({key:x[1],a:b-x[2].length,b,v:x[2],k});}
+  for(const o of out)o.need=o.v==='""'||(o.key==='options'&&o.v==='"Option 1, Option 2"');
+  return out;
+}
+const paint=(l)=>{let h='',i=0;for(const o of spots(l)){h+=esc(l.slice(i,o.a))+`<u${o.need?' class="need"':''}>${esc(l.slice(o.a,o.b))}</u>`;i=o.b;}return h+esc(l.slice(i));};
+const lineAt=()=>{const t=$('txt'),from=t.value.lastIndexOf('\n',t.selectionStart-1)+1,to=t.value.indexOf('\n',from);return{from,l:t.value.slice(from,to<0?undefined:to),at:t.selectionStart-from};};
+const uncat=(v)=>{try{return JSON.parse(v);}catch{return v;}};
+// what fits where the cursor is: choices to tap, or a word on what to type
+let bits=[];
+function bar(){
+  const e=$('pickbar');if(!e)return;const t=$('txt'),{from,l,at}=lineAt(),all=spots(l),o=all.find((x)=>at>=x.a&&at<=x.b),needs=t.value.split('\n').flatMap((x,n)=>spots(x).filter((y)=>y.need).map((y)=>({y,n})));bits=[];
+  const but=(w,go,on)=>`<button data-bit="${bits.push(go)-1}"${on===undefined?'':` aria-pressed="${on}"`}>${esc(w)}</button>`,put1=(v)=>()=>swapIn(from+o.a,from+o.b,v),obj=scr().o[sel],tbl=into();
+  let says1='',opts='';
+  if(o&&document.activeElement===t){
+    says1=MINE[o.key];const v=uncat(o.v);
+    if(o.key==='takes')opts=TAKES.filter(([x])=>x).map(([x,w])=>but(w,put1(JSON.stringify(x)),x===v)).join('');
+    else if(o.key==='savesTo'){const c=obj&&says(obj)!=='No label'?camel(says(obj)):'';opts=(tbl&&/^[a-z]/.test(c)&&!s.tables[tbl].cols.includes(c)?but(`Add a ${c} column`,()=>{s.tables[tbl].cols.push(c);s.tables[tbl].rows.forEach((r)=>r.push(''));swapIn(from+o.a,from+o.b,JSON.stringify(`${tbl}.${c}`),true);}):'')+Object.entries(s.tables).filter(([n])=>n!=='tools').flatMap(([n,x])=>x.cols.map((y)=>but(`${n}.${y}`,put1(JSON.stringify(`${n}.${y}`)),`${n}.${y}`===v))).join('');}
+    else if(o.key==='shows')opts=Object.keys(s.tables).map((x)=>but(`${x} table`,put1(x),x===v)).join('');
+    else if(o.key==='kind'&&obj&&isBox(obj))opts=['text input','dropdown'].map((x)=>but(KINDS[x],()=>{if(x===obj.k)return;change(()=>x==='dropdown'?toDropdown(sel):toInput(sel));caretTo(sel);},x===v)).join('');
+    else if(o.key==='colour')opts=[['Blue','#1f5fd6'],['Green','#1b7f4b'],['Red','#b3261e'],['Grey','#4a5568']].map(([w,x])=>but(w,put1(JSON.stringify(x)),x===v)).join('');
+    else says1+=o.key==='options'?': type them between the quotes, with commas':o.key==='screen'?': type its name':': type the words between the quotes';
+  }else if(document.activeElement===t&&obj&&obj.raw===undefined&&all.length){
+    const has=(k)=>all.some((x)=>x.key===k),add=(k,v)=>()=>{const end=from+l.length;swapIn(end,end,`; ${k}: ${v}`,false,k);};
+    if(isBox(obj)){says1='Add to this line';if(obj.k==='text input'&&!has('label'))opts+=but('Label',add('label','""'));if(obj.k==='text input'&&!has('takes'))opts+=but('What people type',add('takes','"number"'));if(!has('savesTo'))opts+=but('Saves to',add('savesTo','""'));if(!read(obj,must))opts+=but('Must be filled in',()=>{const end=from+l.length;swapIn(end,end,'\n  - behaviour MustBeFilledIn');});if(!opts)says1='Tap an underlined part to change it';}
+  }
+  const n=needs.length;if(!says1)says1=n?'':'Tap an underlined part to see what fits there';
+  e.innerHTML=`${says1?`<b>${esc(says1)}</b>`:''}${opts?`<div class="opts">${opts}</div>`:''}${n&&!opts?`<div class="opts">${but(`${n} still needed: go to ${n===1?'it':'the next'}`,()=>{const pos=needs.map(({y,n:i})=>t.value.split('\n').slice(0,i).reduce((a,x)=>a+x.length+1,0)+y.a+1),next=pos.find((x)=>x>t.selectionStart)??pos[0];t.focus();const q=needs[pos.indexOf(next)].y;t.setSelectionRange(next,next+Math.max(0,q.v.length-2));caret();shade();show();})}</div>`:''}`;
+}
+// puts a choice into the text, as if it had been typed
+function swapIn(a,b,v,cols,key){const t=$('txt');keep();const next=t.value.slice(0,a)+v+t.value.slice(b);t.value=next;take(next);const at=key?a+v.length-1:a+(v[0]==='"'?1:0);t.focus();t.setSelectionRange(at,at);$('undo').disabled=false;typed=null;caret();grow();$('lines').innerHTML=badList();drawStage();offerCard();}
+function caretTo(i){const t=$('txt'),at=t.value.search(new RegExp(`- ${scr().o[i].n}\\b`));t.focus();t.setSelectionRange(at+2,at+2);caret();shade();}
+document.addEventListener('mousedown',(e)=>{if(e.target.closest('[data-bit]'))e.preventDefault();}); // the cursor stays in the text
+function caret(){const t=$('txt');if(!t)return;const all=t.value.split('\n');let i=t.value.slice(0,t.selectionStart).split('\n').length-1;while(i>0&&/^\s+- behaviour/.test(all[i]))i--;const nm=all[i].match(/^\s*-\s*(\w+)/)?.[1];let n=scr().o.findIndex((o)=>o.n&&o.n===nm);const of=scr().o.findIndex((x)=>x.raw===undefined&&labelAt(x)===n);if(n>=0&&of>=0)n=of;if(n!==sel){pick(n);shade();}else bar();}
+document.addEventListener('selectionchange',()=>{if(document.activeElement?.id==='txt')caret();});
+function draw(){
+  const guesses=real().filter((o)=>o.check).length;
+  $('say').textContent=run?(s.at?'The app is running. Fill in the form and press Save.':s.made?'The app is running. Press New hire to try the form.':'The app is running.')
+    :!s.made&&!s.at?'The hires table has no form yet. Press the button to make one, from any of the three views.'
+    :guesses?`The form is made, and it works already. ${guesses===1?'One quick question':`${guesses} quick questions`} about it, on the box itself.`
+    :tab==='text'?'The same screen in App Builder’s own text. The words you’re meant to change are underlined. Tap one to see what fits there.'
+    :tab==='objects'?(full?'Everything at once, for those who want it. Pick a kind for its own settings, or change every line together.':'One line for each thing on this screen. Fill it in like a table, and the screen follows. Press Enter in a label for the next one.')
+    :!real().length?'An empty screen. Press + Add a box, here or in Objects.'
+    :s.at&&!saver()?'These boxes aren’t kept anywhere yet. Press Make a table from them, below, and this is a working form.'
+    :s.at?'That’s the form done. Press Run to try it. Tap a box if you’d like to change it.':'This is the list people see first. New hire opens the form.';
+  $('undo').disabled=!past.length||run;$('run').textContent=run?'Stop':'Run ▶';$('tabs').hidden=$('panel').hidden=run;$('toast').textContent='';for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab);
+  $('screen').innerHTML=s.screens.map((c,i)=>`<option value="${i}"${i===s.at?' selected':''}>${esc(c.n)}</option>`).join('')+'<option value="new">+ Screen</option>';$('screen').disabled=run;
+  $('in').className='in'+(tab!=='design'&&!run?' two':'')+(run?' bare':'');
+  const card=cards();$('table').innerHTML=card?`<div class="card" style="margin-top:10px">${card}</div>`:'';
+  drawPanel();drawStage();
+}
+function form(){
+  const o=[ob('HireHeading','text','Hire',{x:16,y:14,width:328,height:34,size:24,bold:'yes'})];let y=60;const add=(x,h)=>{put(x,'y',String(y));o.push(x);y+=h;};
+  add(ob('ToolText','text','Tool',{x:16,y:0,width:328,height:24,bold:'yes'}),28);add(ob('ToolPicker','dropdown','',{x:16,y:0,width:328,height:42,shows:'tools',field:'name',savesTo:'hires.tool'}),58);
+  add(ob('HiredByInput','text input','',{x:16,y:0,width:328,height:66,label:'Hired by',savesTo:'hires.hiredBy'}),82);
+  add(ob('DaysInput','text input','',{x:16,y:0,width:328,height:66,label:'Days',takes:'number',savesTo:'hires.days'}),82);
+  add({...ob('DueBackInput','text input','',{x:16,y:0,width:328,height:66,label:'Due back',takes:'date',savesTo:'hires.dueBack'}),check:1},82);
+  add(ob('StatusText','text','Status',{x:16,y:0,width:328,height:24,bold:'yes'}),28);add({...ob('StatusPicker','dropdown','',{x:16,y:0,width:328,height:42,options:'Out, Back',savesTo:'hires.status'}),check:1},62);
+  add(ob('SaveButton','button','Save',{x:16,y:0,width:328,height:46,colour:'#1f5fd6'},['  - behaviour ChecksForm','  - behaviour SavesForm; table: hires; then: Hires; adds: yes']),0);
+  const b=s.screens[0].o.find((x)=>x.n==='NewHireButton');if(b&&!b.b.length)b.b.push('  - behaviour OpensForm; screen: Hire'); // the button for it is there already
+  if(s.screens[0].text)s.screens[0].text=null;
+  s.screens.push({n:'Hire',o});s.at=s.screens.length-1;s.made=true;sel=open=-1;kind='';
+}
+function addObject(k){const c=scr(),base={text:'New',"text input":'New',dropdown:'New',button:'New',cards:'New'}[k],end={text:'Text','text input':'Input',dropdown:'Picker',button:'Button',cards:'Cards'}[k];let n=base+end,x=2;while(c.o.some((o)=>o.n===n))n=base+end+x++;
+  const y=Math.max(0,...real().map((o)=>+get(o,'y')+ +get(o,'height')))+12,h={text:28,'text input':66,dropdown:42,button:46,cards:180}[k];
+  c.o.push(ob(n,k,k==='text'||k==='button'?'New':'',{x:16,y,width:328,height:h,...(k==='text input'?{label:'New'}:k==='dropdown'?{options:'Option 1, Option 2'}:k==='cards'?{shows:'hires'}:{})}));sel=open=c.o.length-1;if(kind&&kind!==k)kind='';}
+const seen=()=>{const q=document.getElementById('ask');if(q){q.scrollIntoView({block:narrow()?'center':'nearest'});q.querySelector('button').focus({preventScroll:true});}else if(tab==='design')$('app').scrollIntoView({block:'start'});};
+function show(){const e=sel<0?null:tab==='design'?document.querySelector(`[data-ob="${sel}"]`):tab==='text'?document.querySelector('#ed mark'):document.querySelector(`[data-row="${sel}"]`);if(e){const r=e.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight)e.scrollIntoView({block:'center'});}else if($('app').getBoundingClientRect().top<0)scrollTo({top:$('app').offsetTop});}
+const pick=(i)=>{sel=i;document.querySelectorAll('.ob').forEach((e)=>e.classList.toggle('sel',+e.dataset.ob===i));document.querySelectorAll('[data-row]').forEach((e)=>e.classList.toggle('on',+e.dataset.row===i));};
+let drag=null,moved=false;
+document.addEventListener('click',(e)=>{
+  const g=(q)=>e.target.closest(q);let b;
+  if(g('#undo')){s=JSON.parse(past.pop());sel=open=-1;return draw();}
+  if(g('#run')){run=!run;if(run&&s.made)s.at=0;sel=-1;return draw();}
+  if(b=g('[data-bit]'))return bits[+b.dataset.bit]();
+  if(b=g('[data-press]'))return press(+b.dataset.press);
+  if(b=g('[data-tab]')){tab=b.dataset.tab;open=-1;draw();b.focus();show();return;}
+  if(b=g('[data-kind]')){kind=b.dataset.kind;open=-1;draw();document.querySelector(`[data-kind="${kind}"]`).focus();return;}
+  if(b=g('[data-hit]')){if(moved){moved=false;return;}let i=+b.dataset.hit;const of=full&&tab!=='design'?-1:scr().o.findIndex((x)=>x.raw===undefined&&labelAt(x)===i);if(of>=0)i=of;if(tab==='design'){sel=sel===i?-1:i;more=false;draw();document.querySelector(`[data-hit="${i}"]`).focus({preventScroll:true});return;}
+    if(tab==='objects'){if(kind&&scr().o[i].k!==kind)kind='';sel=i;draw();}else{pick(i);shade();}show();return;}
+  if(!(b=g('[data-do]')))return;const i=+b.dataset.i;
+  ({form(){change(form);seen();},open(){open=open===i?-1:i;more=false;sel=i;draw();document.querySelector(`[data-do=open][data-i="${i}"]`).focus();},
+    full(){full=!full;open=-1;draw();document.querySelector('[data-do=full]').focus();},
+    right(){change(()=>{delete scr().o[i].check;});seen();},
+    plain(){change(()=>{const p=scr().o[i];if(p.k==='dropdown')toInput(i);else{delete p.check;put(p,'takes','');}});seen();},
+    box(){change(addBox);const e=document.querySelector(`[data-f="label"][data-i="${sel}"]`);e.placeholder='Label';e.focus();e.scrollIntoView({block:'center'});},
+    places(){places=!places;fresh();for(const c of s.screens)c.text=null;draw();document.querySelector('[data-do=places]').focus();},
+    textBox(){change(()=>{addBox();const o=scr().o[sel];put(o,'label','""');if(saver())put(o,'savesTo','""');});const t=$('txt'),at=t.value.indexOf('"',t.value.indexOf(`- ${scr().o[sel].n}:`))+1;t.focus();t.setSelectionRange(at,at);caret();shade();show();},
+    column(){change(()=>{const o=scr().o[i],t=s.tables[into()],c=camel(says(o));if(!t.cols.includes(c)){t.cols.push(c);for(const r of t.rows)r.push('');}put(o,'savesTo',JSON.stringify(`${into()}.${c}`));});},
+    table(){change(makeTable);},
+    cut(){change(()=>{scr().o.splice(i,1);sel=open=-1;});},
+    async copy(){const w=`This is one screen of an App Builder app, in its event text. Change it as I ask, and give me back the whole text in the same style.\n\n${scr().text}`;try{await navigator.clipboard.writeText(w);$('copied').textContent='Copied. Paste it into your AI chat, say what to change, then paste its answer over the text here.';}catch{$('txt').focus();$('txt').select();$('copied').textContent='The browser wouldn’t copy it. The text is selected, so copy it from there.';}}})[b.dataset.do]();
+});
+document.addEventListener('toggle',(e)=>{if(e.target.className==='rest')more=e.target.open;},true);
+const fieldOf=(o,key)=>key==='lab'?lab:[...own(o),...SHARED].find((f)=>f.key===key);
+document.addEventListener('focusin',(e)=>{typed=null;if(e.target.id==='txt')setTimeout(bar);const i=e.target.dataset?.i;if(tab==='objects'&&i!==undefined&&i!=='all'){let n=+i;const of=scr().o.findIndex((x)=>x.raw===undefined&&labelAt(x)===n);if(of>=0&&!full)n=of;if(n!==sel)pick(n);}});
+document.addEventListener('input',(e)=>{
+  const t=e.target,first=()=>{if(typed!==t){keep();typed=t;$('undo').disabled=false;}};
+  if(t.id==='txt'){first();take(t.value);caret();grow();$('lines').innerHTML=badList();drawStage();offerCard();return;}
+  const f=t.dataset.f;if(!f||t.tagName==='SELECT'||t.type==='checkbox'||t.dataset.i==='all')return;
+  first();const o=scr().o[+t.dataset.i];write(o,fieldOf(o,f),t.value);fresh();drawStage();
+});
+document.addEventListener('change',(e)=>{
+  const t=e.target;if(t.dataset.kindof){const i=+t.dataset.kindof,o=scr().o[i];change(()=>{delete o.check;if(t.value==='dropdown')toDropdown(i);else if(o.k==='dropdown')toInput(i,t.value);else write(o,fieldOf(o,'takes'),t.value);});document.querySelector(`[data-kindof="${sel}"]`)?.focus();return;}
+  if(t.id==='screen'){if(t.value==='new'){keep();let n='New screen',x=2;while(s.screens.some((c)=>c.n===n))n=`New screen ${x++}`;s.screens.push({n,o:[]});s.at=s.screens.length-1;}else s.at=+t.value;sel=open=-1;kind='';return draw();}
+  if(t.dataset.in)return;
+  if(t.id==='add'){if(t.value)change(()=>addObject(t.value));return;}
+  const f=t.dataset.f,i=t.dataset.i;if(!f)return;const v=t.type==='checkbox'?t.checked:t.value;
+  if(i==='all'){if(t.value===''&&t.type!=='checkbox'&&f!=='takes')return;change(()=>{for(const{o}of kindRows())write(o,fieldOf(o,f),v);});}
+  else if(t.tagName==='SELECT'||t.type==='checkbox')change(()=>write(scr().o[+i],fieldOf(scr().o[+i],f),v));
+  else{const o=scr().o[+i];if(o.fresh&&f==='label'&&t.value.trim()){const c=camel(t.value);if(/^[a-z]/.test(c)){o.n='';o.n=free(c[0].toUpperCase()+c.slice(1)+'Input');delete o.fresh;fresh();}}if(['label','lab'].includes(f)){reoffer();const card=cards();$('table').innerHTML=card?`<div class="card" style="margin-top:10px">${card}</div>`:'';}if(fieldOf(scr().o[+i],f).type==='num')t.value=get(scr().o[+i],f);return;}
+  document.querySelector(`[data-f="${f}"][data-i="${i}"]`)?.focus();
+});
+// moving what's picked in Design
+document.addEventListener('pointerdown',(e)=>{moved=false;const h=e.target.closest?.('[data-hit]');if(!h||tab!=='design'||+h.dataset.hit!==sel)return;const o=scr().o[sel];drag={x:e.clientX,y:e.clientY,ox:+get(o,'x'),oy:+get(o,'y'),was:JSON.stringify(s),z:+$('stage').dataset.z};h.setPointerCapture(e.pointerId);});
+document.addEventListener('pointermove',(e)=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;const o=scr().o[sel],to=(v)=>String(Math.round(v/4)*4);put(o,'x',to(Math.max(0,Math.min(360-get(o,'width'),drag.ox+dx/drag.z))));put(o,'y',to(Math.max(0,drag.oy+dy/drag.z)));document.querySelector(`[data-ob="${sel}"]`).style.cssText=at(o);});
+const drop=()=>{if(!drag)return;const d=drag;drag=null;if(moved){past.push(d.was);delete scr().o[sel].typed;fresh();draw();}};
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+document.addEventListener('keydown',(e)=>{if(e.key==='Enter'&&tab==='objects'&&!full&&['label','lab'].includes(e.target.dataset?.f)){e.preventDefault();const all=[...document.querySelectorAll('.line [data-f=label],.line [data-f=lab]')],n=all[all.indexOf(e.target)+1],was=e.target;if(n){n.focus();n.select();}else if(was.value.trim()){was.blur();document.querySelector('#list [data-do=box]').click();}return;}const d={ArrowUp:['y',-4],ArrowDown:['y',4],ArrowLeft:['x',-4],ArrowRight:['x',4]}[e.key];if(!d||tab!=='design'||+(e.target.dataset?.hit??-9)!==sel)return;e.preventDefault();change(()=>{const o=scr().o[sel];delete o.typed;put(o,d[0],String(Math.max(0,+get(o,d[0])+d[1])));});document.querySelector(`[data-hit="${sel}"]`).focus({preventScroll:true});});
+draw();
+}
+</script>
+</body>
+</html>
