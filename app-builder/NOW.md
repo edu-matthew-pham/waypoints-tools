@@ -61,7 +61,7 @@ The automatic tests pass for all of these. What's missing is the real thing.
 
 ## Next
 
-**Text view, then Objects** (`plans/table-to-form-plan.md`). After that nothing is agreed. On the coverage map, the batches left are **Movement** and **People**. Plan it first for Site Builder is next in its own plan.
+**Text view and Objects** (`plans/table-to-form-plan.md`) are built, in pull request 119. After that nothing is agreed. On the coverage map, the batches left are **Movement** and **People**. Plan it first for Site Builder is next in its own plan.
 
 ## Ideas, not agreed
 

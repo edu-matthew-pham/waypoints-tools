@@ -5,7 +5,7 @@ Quotes are Matthew's words. Anything called a suggestion is an assistant's, not 
 
 | Plan | Status |
 |---|---|
-| `table-to-form-plan.md` | **Approved.** Make a form is live (2.86.0), Text view is pull request 119, Objects isn't started |
+| `table-to-form-plan.md` | **Approved.** Make a form is live (2.86.0), Text view and Objects are built, in pull request 119 |
 | `filters-plan.md` | **Not approved.** Mock-up only |
 | `rules-in-the-sheet/PLAN.md` | **Not approved.** Mock-up only |
 | `pdf-plan.md` | **Not approved.** Plan and mock-up only |
