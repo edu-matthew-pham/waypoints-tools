@@ -446,7 +446,7 @@ function oldValueForms(src, ctx) {
 const KIND_WORDS = Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c.id]).sort((a, b) => b[0].length - a[0].length);
 import { messageNames } from "./embed-bridge.js";
 
-const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed', 'rearrange on phones': 'phones', fit: 'fit' };
+const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed', 'rearrange on phones': 'phones', 'undo after removing': 'undo', fit: 'fit' };
 const yes = (v) => /^(yes|on|true)$/i.test(v.trim());
 
 function splitSections(lines) {

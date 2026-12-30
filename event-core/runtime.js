@@ -28,7 +28,7 @@
 //   exprEnv(ctx)                            what formulas see (add to super's)
 //   shownIn(parent, child)                  is a child shown inside its parent (a tab that isn't open: no)
 //   reportsUnheard(occ)                     report a click no event listens for (hooks.onUnheard)
-//   changed(name), clockMoved(ms), leavingScreen(), dropped(instanceId), handled(occ)   call super where it has one
+//   changed(name), clockMoved(ms), leavingScreen(), dropped(instanceId), happening(occ), handled(occ)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
 import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION, CALL, RETURN, NAME_IT } from './events.js';
@@ -707,6 +707,7 @@ export class EventRuntime {
           break;
         }
         const occ = this.queue.shift();
+        this.happening(occ);
         this.#runBoth(occ);
         this.handled(occ);
         this.#applyPending();
@@ -718,6 +719,8 @@ export class EventRuntime {
 
   // the events for something that happened have run, and a screen they asked for hasn't opened yet: what a tool does after them
   handled(occ) {}
+  // just before its events run
+  happening(occ) {}
   // Run the events for something that happens as part of that, now rather than next, even if a screen change is waiting
   runNow(name, occ = {}) {
     const waiting = this.pendingScreen;

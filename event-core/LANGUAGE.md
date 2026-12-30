@@ -325,6 +325,16 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`OpensForm; screen: HirePanel`** opens a form in it. The same setting names a screen, since both answer "where is the form?". A second setting for panels was turned down.
 - **There's no event for closing it.** A form has `saved`. One can be added if real apps need it.
 
+**Undo after removing (from 2.82.0).** One line of the app:
+
+```text
+- undo after removing: on
+```
+
+- **A setting of the app, not an action.** Every place that removes something would need the action, and the one that was forgotten is the one that loses someone's work.
+- **It undoes a whole tap:** the row, and whatever else that tap's events did to variables, lists and tables. Undoing only the row would leave a total wrong, or a job in two tables.
+- **Only what a person did.** What a timer or `Screen starts` removes isn't offered.
+
 ## Getting around (App Builder, from 2.42.0)
 ```text
 # Screen Home

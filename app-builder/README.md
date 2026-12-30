@@ -437,6 +437,26 @@ A Container with **Pop-up panel** ticked (`popup: yes`) opens over the screen, f
 
 **In the code:** `src/ui/stage-panel.js` places it and looks after the keyboard. *pop-up panels* in `src/core/runtime.js` joins it to forms.
 
+### Undo after removing (2.82.0; an app setting)
+Tick **Undo after removing** in the app's Properties (click an empty part of the screen), or write `- undo after removing: on`. It's there when the app has a list or a table, and off to begin with. When someone removes something, the app says so with an **Undo** button.
+
+- **It shows for 8 seconds,** and longer while the mouse or keyboard is on it. Ctrl or ⌘ and Z does the same, when nobody is typing.
+- **It covers every way of removing:** Remove, Remove every row where, Clear, Removes what's open, or OK in a Confirm. If your events show a toast, Undo goes beside those words.
+- **It undoes the whole tap,** so a job that moved to `finished` goes back, and so does the total. It doesn't go back to another screen, or change what's in boxes.
+- **Only the last tap that removed something.** Once anything it would put back has changed, it's taken away, so it never undoes someone's later work.
+- **Not offered** for what a timer or a screen starting removes, or rows from a Google Sheet, which an app can't remove.
+- **Rows kept in Supabase** go back as the same row, by the same id. That's worked out from the code and hasn't been tried with a real project.
+
+**Our own code, not a library** (measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 1 KB | An app's rows are never changed in place, so remembering which ones were there is enough |
+| The browser's undo | nothing | Only for typing in a box |
+| Immer 11.2 (MIT) | 7 KB | Records changes so they can be reversed, but every change to a table would have to go through it |
+
+**In the code:** `src/core/undo-removing.js` has the rules, *Undo after removing* in `src/core/runtime.js` does it, and `#offerUndo` in `src/player.js` shows it.
+
 ### A Dropdown people type in (2.80.0; Level 4)
 For a list too long to scroll, such as customers. In a Dropdown's Properties, under *A long list*, tick **People type to find one** (`search: yes`), and any more columns to show and search (`also: "suburb, phone"`). A Dropdown without it is the browser's own list, as before.
 
@@ -1130,6 +1150,10 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.82.0 (31 Dec 2026):** Undo after removing. See *Undo after removing*, under Behaviours.
+
+- **Undo after removing**, in the app's Properties. After someone removes something, Undo shows for 8 seconds, and puts back everything that tap changed.
 
 **2.81.0 (31 Dec 2026):** pop-up panels, for a form or details over the screen. See *Pop-up panels*, under Behaviours.
 
