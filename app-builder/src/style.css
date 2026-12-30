@@ -2275,3 +2275,57 @@ select.step-join { padding: 2px 6px; }
 .own-note { display: block; font-size: 11px; font-weight: 500; color: #33594f; }
 .item.own .it-name { flex: 1; }
 .computed-dlg .chip.name-step { background: #dff4ee; border-color: #8fcdbd; color: #0b5a4a; }
+
+/* what just happened (ui/history-view.js): one recording under the preview, as a list or a trace table */
+.view-events { flex-wrap: wrap; }
+.past { flex: 1 0 100%; min-width: 0; max-width: 100%; position: sticky; bottom: 0; z-index: 6; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; box-shadow: 0 -4px 16px rgba(16, 24, 40, .1); }
+.past-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.past-open { display: flex; align-items: baseline; gap: 8px; flex: 1 1 auto; min-width: 0; border: 0; background: none; padding: 5px 4px; text-align: left; border-radius: 6px; font-size: 14px; }
+.past-open strong { flex: none; }
+.past-open .arrow { color: var(--muted); }
+.past-latest { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.past-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.past-tools[hidden] { display: none; }
+.past.shut .past-open { width: 100%; }
+.past-top .btn { padding: 4px 10px; font-size: 13px; }
+.past-gap { flex: 1; }
+.past-views { display: flex; gap: 4px; }
+.past-body { margin-top: 8px; font-size: 13px; }
+.past-body > p { margin: 4px 0; }
+.past-list, .past-list ul { list-style: none; margin: 0; padding: 0; }
+.past-list, .past-scroll { height: min(270px, 36vh); overflow: auto; }
+.past-moment { border-top: 1px solid var(--line); }
+.past-moment:first-child { border-top: 0; }
+.past-head { display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: none; padding: 7px 4px; text-align: left; font-weight: 600; border-radius: 6px; }
+.past-head .ttl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.past-head .num { flex: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 20px; text-align: center; }
+.past-head .arrow { color: var(--muted); }
+.past-list ul { padding: 0 0 8px 28px; }
+.past-line > button, .past-line > div { display: flex; gap: 7px; width: 100%; border: 0; background: none; padding: 3px 6px; text-align: left; border-radius: 6px; font-weight: 400; }
+.past-line > button:hover, .past-head:hover { background: var(--accent-soft); }
+.past-line .mark { flex: none; width: 14px; text-align: center; color: var(--muted); }
+.past-line .said { min-width: 0; overflow-wrap: anywhere; }
+.past-line small, .past-line .from { color: var(--muted); }
+.past-line code { font-size: 12.5px; }
+.past-line.check .yes, .past-line.check.yes .mark { color: #1c7a43; }
+.past-line.check .no { color: var(--ink); }
+.past-line.problem { color: var(--bad); }
+.past-line.none { color: #7a4b00; }
+.past-sub { color: var(--muted); font-size: 12px; padding: 5px 6px 0; }
+.past-table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.past-table th, .past-table td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; white-space: nowrap; }
+.past-table thead th { background: var(--bg); font-weight: 600; white-space: nowrap; }
+.past-table .groups th { font-weight: 400; color: var(--muted); font-size: 12px; }
+.past-table th.worked { font-style: italic; }
+.past-table tr > :first-child { position: sticky; left: 0; background: var(--panel); min-width: 230px; max-width: 330px; white-space: normal; z-index: 1; }
+.past-table thead { position: sticky; top: 0; z-index: 2; }
+.past-table thead tr > * { background: var(--bg); }
+.past-table tbody td { color: var(--muted); }
+.past-table tbody td.chg { background: #fff3c4; color: var(--ink); font-weight: 600; }
+.past-table .past-head { padding: 0; }
+.past-table .step > th { padding: 0 0 0 14px; font-weight: 400; }
+.past-table .step .past-line { list-style: none; }
+.es .ev.found { outline: 3px solid var(--accent); outline-offset: 2px; }
+.past button:focus-visible, .past-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 600px) { .past-table tr > :first-child { min-width: 150px; max-width: 150px; } }
+@media (max-width: 1100px) { .view-events { flex-wrap: nowrap; } .past { flex: none; } }

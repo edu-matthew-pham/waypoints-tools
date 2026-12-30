@@ -17,7 +17,7 @@ import { forgetCopies } from './online-loader.js';
 export const rememberStore = (base = S.storeKey) => localStore(base);
 
 export class Runner extends Player {
-  constructor(stageHost, { problems, flash, falseAt, onScreen } = {}) {
+  constructor(stageHost, { problems, flash, falseAt, onScreen, history } = {}) {
     super(stageHost, {
       store: () => rememberStore(), // the key is read at each start
       google, signIn: true, checkRules: rulesProblem, // the maker tries it here, on App Builder's own address
@@ -29,7 +29,7 @@ export class Runner extends Player {
         if (occ?.name === 'clicked' && occ.object) this.#note(`${occ.object} was clicked, but \u201c${itemText('cond', c, S.project?.screens || [])}\u201d was false, so that event\u2019s actions didn\u2019t run.`);
       },
       onUnheard: (occ) => this.#note(`Nothing happens when ${occ.object} is clicked: no event starts with "${occ.object} is clicked".`),
-      onScreen,
+      onScreen, history,
       onDraw: (rt) => this.#show(rt),
       onStop: () => showNow(null),
     });

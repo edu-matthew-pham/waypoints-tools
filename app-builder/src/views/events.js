@@ -20,6 +20,8 @@ import { nestLevels, TEXT_LEVELS } from '../core/sheet-hints.js';
 import { createEventTextEditor, buildSnippetPalette } from '../ui/event-text-editor.js';
 import { createCodePartEditor } from '../ui/code-part-editor.js';
 import { appTests } from '../edu/app-tests.js';
+import { History } from '../edu/history.js';
+import { historyView } from '../ui/history-view.js';
 
 export function initEvents(root) {
   // the app's own tests (Tests tab): how many pass, shortly after each edit; click to see them
@@ -171,9 +173,21 @@ export function initEvents(root) {
   const problems = h('div', { class: 'problems' });
   let active = false, auto = true, timer = 0, pickCancel = null;
 
-  const runner = new Runner(stageHost, { problems, flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) });
+  // What just happened: everything the running app did, to look back through (a list, or a trace table)
+  let jumping = false;
+  const history = new History({ onChange: () => past.draw() });
+  const past = historyView(history, { notify: hooks.notify, onOpen: (at) => {
+    jumping = true; // only the sheet changes: the app, and its history, carry on
+    if (at.screen) S.screenId = at.screen;
+    S.sheet = at.sheet; S.sheetView = 'blocks';
+    try { hooks.refresh(); } finally { jumping = false; }
+    const row = sheet.querySelector(`.ev[data-id="${CSS.escape(at.id)}"]`);
+    row?.scrollIntoView({ block: 'center' }); row?.classList.add('found');
+    setTimeout(() => row?.classList.remove('found'), 2500);
+  } });
+  const runner = new Runner(stageHost, { history, problems, flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) });
   const restart = () => { if (active) { cancelPick(); runner.start(S.project, S.screenId); } };
-  const later = () => { clearTimeout(timer); if (auto) timer = setTimeout(restart, 250); };
+  const later = () => { if (jumping) return; clearTimeout(timer); if (auto) timer = setTimeout(restart, 250); };
 
   const autoBox = h('input', { type: 'checkbox', checked: true, onchange: (e) => { auto = e.target.checked; } });
   const modeBtn = h('button', { class: 'seg', type: 'button', 'aria-pressed': 'true' });
@@ -200,9 +214,9 @@ export function initEvents(root) {
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
         h('label', { class: 'check-inline' }, autoBox, 'Restart when I edit')),
       banner, stageHost,
-      problems));
+      problems), past.el);
 
-  runner.stage.fitTo(root.querySelector('.preview-col'), () => innerHeight - 200);
+  runner.stage.fitTo(root.querySelector('.preview-col'), () => Math.max(220, innerHeight - 200 - (past.el.classList.contains('shut') ? 0 : past.el.offsetHeight - 30)));
   sheet.addEventListener('sheetchange', () => hooks.commit('sheet'));
   sheet.addEventListener('pickobject', (e) => beginPick(e.detail));
 
