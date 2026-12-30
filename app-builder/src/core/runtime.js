@@ -25,6 +25,7 @@ import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
+import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
 import { doesMore, editBoxes, found, nextSort } from './table-view.js';
@@ -251,7 +252,7 @@ export class Runtime extends EventRuntime {
     const props = { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? kind.props.w, h: d.h ?? kind.props.h, text: d.text ?? kind.props.text, visible: d.visible !== false };
     for (const [k, v] of Object.entries(kind.extra || {})) props[k] = d[k] ?? v;
     if (d.filterMode) props.filterMode = d.filterMode;
-    if (od.kind === 'table') for (const k of ['headings', 'dates']) if (d[k]) props[k] = d[k];
+    if (od.kind === 'table') for (const k of ['headings', 'dates', 'summary']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
     if (d.parent) props.parent = d.parent;
@@ -347,6 +348,8 @@ export class Runtime extends EventRuntime {
   // ---------- Cards you design (core/cards.js) ----------
   // What's inside a Cards object as the screen opens is the pattern: it comes off the screen, and each row showing gets
   // copies of it, kept with that row for as long as it's there (so what someone typed on a card stays on it).
+  // what someone typed or picked is new for a Text that names it, though nothing the app keeps has changed
+  fire(name, about) { if (name === 'changed' && this.liveNow?.length) this.changed(); return super.fire(name, about); }
   get allInstances() { this.#dealCards(); return super.allInstances; }
   instancesOf(name) { this.#dealCards(); return super.instancesOf(name); }
   // the cards of one Cards object: { keys: [one for each row showing], height }, or null when it has no pattern
@@ -362,6 +365,12 @@ export class Runtime extends EventRuntime {
     const gone = new Set([...this.decks.values()].flatMap((d) => d.parts));
     for (const o of this.objects.values()) o.instances = o.instances.filter((i) => !gone.has(i));
     for (const i of gone) this.byId.delete(i.id);
+    // and each Text whose own words are worked out
+    this.liveNow = [];
+    if (!this.screen) return;
+    if (!this.liveOn) { this.liveOn = new Map(); this.wordsSet = wordsSetByEvents(this.project); }
+    if (!this.liveOn.has(this.screen.id)) this.liveOn.set(this.screen.id, liveTexts(this.project, this.screen, this.wordsSet));
+    for (const name of this.liveOn.get(this.screen.id)) for (const inst of this.objects.get(name)?.instances || []) { inst.pattern = fromRowOf('text', { ...inst.props }); this.liveNow.push(inst); }
   }
   // A card's formula can call a function that changes a variable. While the cards are being worked out, that doesn't start them
   // again, and once they're done it doesn't count as a change since: otherwise it would never end.
@@ -372,7 +381,7 @@ export class Runtime extends EventRuntime {
   }
   #deal() {
     if (this.dealtFor !== this.objects) this.#findPatterns();
-    if (!this.decks.size || this.dealtAt === this.version) return;
+    if ((!this.decks.size && !this.liveNow.length) || this.dealtAt === this.version) return;
     for (const [id, deck] of this.decks) {
       const cards = this.byId.get(id);
       if (!cards) { for (const h of deck.hands) for (const i of h.parts) this.#takeOff(i); this.decks.delete(id); continue; }
@@ -397,6 +406,7 @@ export class Runtime extends EventRuntime {
       }
       for (const h of hands) for (const inst of h.parts) this.#fromRow(inst);
     }
+    for (const inst of this.liveNow) if (this.byId.has(inst.id)) this.#fromRow(inst);
     this.dealtAt = this.version;
   }
   #newHand(cards, deck, of) {
@@ -417,7 +427,7 @@ export class Runtime extends EventRuntime {
   }
   // what comes from the row, put in when its answer is new
   #fromRow(inst) {
-    const { row, index } = inst.card, ctx = { picked: new Map([[inst.object, [inst]]]), loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }], clicked: null, fn: null };
+    const { row, index } = inst.card || {}, ctx = { picked: new Map([[inst.object, [inst]]]), loop: inst.card ? [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] : [], clicked: null, fn: null };
     inst.worked ||= {};
     for (const [prop, work] of inst.pattern) {
       try {

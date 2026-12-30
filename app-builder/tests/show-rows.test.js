@@ -8,7 +8,7 @@ import { lookOver } from '../src/core/look-over.js';
 import { renameField } from '../src/core/rename.js';
 import { Runtime } from '../src/core/runtime.js';
 import { addRowsScreen, firstRows, gridOf, lookOf, lookStops, unshownTable, useGrid, useLook } from '../src/core/show-rows.js';
-import { headingsOf, headingText, shownAs } from '../src/core/table-view.js';
+import { headingsOf, headingText, shownAs, summaryValue } from '../src/core/table-view.js';
 
 const app = (text) => { const { project, errors } = readEventText(text); assert.deepEqual(errors, []); return checkProject(project); };
 const TABLE = `- table hires: tool, who, days (number), dueBack, cost (number, computed)\n\n  | tool | who | days | dueBack |\n  |---|---|---|---|\n  | Saw | Ana | 2 | 2027-01-04 |\n  | Drill | Tom | 5 | 2027-01-09 |\n`;
@@ -87,4 +87,16 @@ for (const look of ['stack', 'table']) test(`a screen for a form’s rows (${loo
   rt.typeInto(one('ToolInput').id, 'Nope'); click('BackButton'); assert.equal(rt.tableOf('hires')[0].tool, 'Saw'); assert.equal(rt.screen.name, 'Hires');
   rt.itemClick(one(list).id, 0); rt.tick(); click('RemoveButton'); assert.equal(rt.tableOf('hires').length, 0); assert.equal(rt.screen.name, 'Hires');
   assert.deepEqual(rt.errors, []);
+});
+
+test('a summary row: for the rows showing, with blanks left out, and wrong ones said', () => {
+  const rows = [{ days: 2, tool: 'Saw' }, { days: 5, tool: '' }, { days: null, tool: 'Drill' }];
+  assert.deepEqual(['Total', 'Average', 'Count', 'Biggest', 'Smallest'].map((k) => summaryValue(k, rows, 'days')), ['7', '3.5', '2', '5', '2']); assert.equal(summaryValue('Total', [rows[2]], 'days'), '–'); assert.equal(summaryValue('Count', rows, 'tool'), '2');
+  const p = APP('HireTable: table; summary: "days: total, tool: Count"'), [, s, o, i] = at(p);
+  assert.equal(i.summary, 'days: Total, tool: Count'); assert.equal(eventText(app(eventText(p))), eventText(p)); assert.deepEqual(lookOver(p).filter((x) => /summary/.test(x.message)), []);
+  const grid = gridOf(p, s, o, i); assert.equal(grid.find((r) => r.name === 'days').sum, 'Total');
+  grid.find((r) => r.name === 'tool').on = false; useGrid(p, s, o, i, grid); assert.equal(i.summary, 'days: Total');
+  renameField(p, 'hires', 'days', 'length'); assert.equal(i.summary, 'length: Total');
+  assert.match(lookOver(APP('HireTable: table; summary: "who: Total"')).map((x) => x.message).join(), /who isn’t a number column/);
+  assert.match(JSON.stringify(readEventText('# App A\n\n# Screen B\n\n- T: table; summary: "days: Sum"\n').errors), /Total, Average, Count/);
 });

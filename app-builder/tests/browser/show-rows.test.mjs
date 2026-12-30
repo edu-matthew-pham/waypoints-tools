@@ -46,3 +46,21 @@ test('my own design keeps its look, and events are never left with nothing', asy
   assert.equal(await p.evaluate(() => window.__app.S.project.screens[0].objects[0].kind), 'repeater');
   assert.deepEqual(p.errors, []);
 });
+
+test('a summary row for the rows showing, and a Text that keeps its total', async () => {
+  const p = await page(); await openApp(p); p.setDefaultTimeout(6000);
+  await loadProject(p, app(`# App Hire\n- size: phone\n- computed totalDays = sum(hires, "days")\n- table hires: tool, days (number)\n\n  | tool | days |\n  |---|---|\n  | Saw | 2 |\n  | Drill | 5 |\n\n# Screen Hires\n\n- TotalText: text "{totalDays} days in all"; x: 24; y: 10; width: 342; height: 32\n- HireTable: table; x: 24; y: 50; width: 342; height: 300; shows: hires; search: yes; edits: "days"\n- NameInput: text input; label: "Name"; x: 24; y: 370; width: 342; height: 66\n- HiText: text "Hi {NameInput.text}!"; x: 24; y: 450; width: 342; height: 32\n`));
+  await p.evaluate(() => { const { S } = window.__app; S.selId = S.project.screens[0].objects[1].instances[0].id; window.__app.setTab('design'); });
+  const ab = (n) => p.locator(`[data-ab="${n}"]`), foot = (s) => p.locator(`${s} tfoot`);
+  await p.locator('.stage.design').getByText('7 days in all').waitFor();
+  await ab('prop:summary').check(); assert.equal(await ab('sum:days').inputValue(), 'Total'); assert.deepEqual(await ab('sum:tool').locator('option').allTextContents(), ['None', 'Count']);
+  await ab('sum:tool').selectOption('Count'); await foot('.stage.design').getByText('Count2').waitFor(); await shot(p, 'summary');
+  await p.evaluate(() => window.__app.setTab('run'));
+  const run = p.locator('.stage:not(.design)');
+  assert.equal(await foot('.stage:not(.design)').innerText().then((t) => t.replace(/\s+/g, ' ').trim()), 'Count 2 Total 7'); await shot(p, 'summary-run');
+  await run.getByRole('searchbox').fill('drill'); await foot('.stage:not(.design)').getByText('Total5').waitFor();
+  await run.getByRole('searchbox').fill(''); await run.getByLabel('days, Saw').fill('10'); await run.getByLabel('days, Saw').press('Enter');
+  await run.getByLabel('Name', { exact: true }).fill('Mia'); await run.getByText('Hi Mia!').waitFor();
+  await run.getByText('15 days in all').waitFor(); await foot('.stage:not(.design)').getByText('Total15').waitFor();
+  assert.deepEqual(p.errors, []);
+});

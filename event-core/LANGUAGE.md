@@ -296,6 +296,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **Settings, not a new object or a behaviour.** It's still a Table, and a Table without them is as it was.
 - **`sorts` and `search` change what this Table is showing, not the table.** `Sort stock by count` still changes the table's own order, for everyone and every screen.
 - **`headings` and `dates` change how it looks (from 2.84.0).** `headings: "hiredBy: Hired by, dueBack: Due back"` gives a column's heading its words, with no commas in them, and a column left out shows its name. `dates: "words"` shows 2027-01-04 as 4 January 2027. Events still use the column's name and the date as it's kept.
+- **`summary` adds a row at the bottom (from 2.85.0),** for the rows showing: `summary: "days: Total, tool: Count"`. Total, Average, Biggest and Smallest are for number columns, and Count is for any.
 - **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
 - **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.
 
@@ -390,6 +391,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **It's one way.** The card follows the table. To change the table, write the event, `## Done switched` and `tasks[Done.index].done = Done.on`. Turned down: a tick that quietly writes to the table, as nothing in the text would say so.
 - **`Likes.index` is the row's place in the table, even when the cards are filtered,** and `Likes.row` is the row itself. So neither needs `indexOf`.
 - **The card is as tall as what's on it.** There's no card height to keep right. With no `x` or `y`, each thing goes under the last.
+- **A Text anywhere keeps itself up to date the same way (from 2.85.0):** `- TotalText: text "Total: {asMoney(totalCost)}"`, with no event. If an event sets that Text's words, the event is in charge, and its own stay as they're written. So do words with a slip in their `{ }`, or a random value. A Button's own words aren't worked out.
 - **A tap on a card's words or picture still chooses the card** (`SongCards.item clicked`). A tap on a button or a box doesn't.
 - Not allowed: Cards inside Cards, and dragging things off a card.
 
