@@ -33,7 +33,8 @@ import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
 import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
-import { BOX_KINDS, columnOf } from '../core/form-row.js';
+import { BOX_KINDS, NOT_SAVED, columnOf } from '../core/form-row.js';
+import { formNotes, matchOffer, tagBoxes } from '../ui/form-match.js';
 import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
@@ -114,7 +115,8 @@ export function initDesign(root) {
   const stageHost = h('div', { class: 'stage-host' });
   const title = h('div', { class: 'screen-title' });
   const props = h('div', { class: 'props' });
-  const stageCol = h('div', { class: 'stage-col' }, title, stageHost);
+  const notes = h('div', { class: 'form-notes', hidden: true });
+  const stageCol = h('div', { class: 'stage-col' }, title, stageHost, notes);
   root.append(stageCol, props);
 
   const stage = new Stage(stageHost, {
@@ -156,7 +158,7 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen(), turned);
-  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); tagBoxes(stage, S.project, screen()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
   addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
   // the Starting text box takes the same thing as the Text input itself
@@ -189,6 +191,9 @@ export function initDesign(root) {
     ].filter(Boolean);
   }
 
+  // suggestions are for people making their own app: a lesson says what to match itself
+  const offers = () => !S.locked && !S.rf?.custom && (!S.rf || S.rf.tables);
+  function renderNotes() { const found = offers() ? formNotes(S.project, screen(), S.selId, { commit: hooks.commit, remember: !S.rf || !!S.rf.remember, saves: !S.rf || !!S.rf.behaviours }) : []; notes.replaceChildren(...found); notes.hidden = !found.length; }
   function renderProps(light) {
     const hit = S.selId && findInstance(screen(), S.selId);
     if (S.selId === SUPABASE) { if (!light) props.replaceChildren(h('h3', {}, 'Properties'), ...supabaseProps()); return; }
@@ -728,8 +733,9 @@ export function initDesign(root) {
       const tables = S.project.variables.filter(isTable), names = tables.flatMap((v) => v.table.fields.filter((f) => !f.computed).map((f) => `${v.name}.${f.name}`)), now = inst.savesTo || '';
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Saves to'),
         h('select', { class: 'ctl', 'data-ab': 'prop:savesTo', onchange: (e) => { if (e.target.value) inst.savesTo = e.target.value; else delete inst.savesTo; hooks.commit(); } },
-          h('option', { value: '' }, 'Nothing'), names.map((n) => h('option', { value: n, selected: n === now }, n)), now && !names.includes(now) ? h('option', { value: now, selected: true }, `${now} (not there any more)`) : null)));
-      if (inst.savesTo && !screen().objects.some((o) => behaviourOf(o, 'savesForm')?.table === columnOf(inst.savesTo)?.[0])) extra.push(h('p', { class: 'muted small' }, 'Give a button the behaviour Saves a form, and pressing it saves this box.'));
+          h('option', { value: '' }, 'Nothing'), h('option', { value: NOT_SAVED, selected: now === NOT_SAVED }, 'Don’t save this box'), names.map((n) => h('option', { value: n, selected: n === now }, n)), now && now !== NOT_SAVED && !names.includes(now) ? h('option', { value: now, selected: true }, `${now} (not there any more)`) : null)));
+      if (offers()) extra.push(matchOffer(S.project, screen(), obj, inst, hooks.commit));
+      if (columnOf(inst.savesTo) && !screen().objects.some((o) => behaviourOf(o, 'savesForm')?.table === columnOf(inst.savesTo)?.[0])) extra.push(h('p', { class: 'muted small' }, 'Give a button the behaviour Saves a form, and pressing it saves this box.'));
     }
 
     const sc = screen();
@@ -976,7 +982,7 @@ export function initDesign(root) {
   }
 
   return {
-    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); if (source !== 'settings') renderProps(); }, // 'settings': typed in that form, which keeps itself right
+    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderNotes(); if (source !== 'settings') renderProps(); }, // 'settings': typed in that form, which keeps itself right
     select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); },
     onKey,
   };

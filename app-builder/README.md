@@ -385,6 +385,19 @@ Three apps made by AI were built again with it, in `tests/fixtures/forms`. `test
 
 **In the code:** `src/core/form-row.js` has the rules for boxes and columns. The section *one row on a form* in `src/core/runtime.js` does the opening and saving.
 
+### Matching boxes to columns (2.83.0; Level 4)
+Design suggests where each box on a form saves. It only suggests: a box saves nowhere until someone says yes, and after that, renaming the box or its label changes nothing.
+
+- **A column that fits** has the same name as the box, without the `Input` or `Box` on the end. If App Builder named the box, such as `Input3`, its label is used. `CustomerName` also fits `customers.name`.
+- **No column yet:** it offers to add one, as a Number for a Slider or a box that takes numbers, a List for a Tick list, and Text for the rest. Rows already there have it empty. A Google Sheet's columns are changed in the sheet, so none is offered.
+- **Which table:** the one the form's other boxes save to, or its Save button's. A form with neither is only matched when just one table fits.
+- **Boxes that aren't saved** are listed under the screen when others on the same form are, and each box has a tag with its column or *not saved*. A box that an event or formula reads isn't listed. A pop-up panel is a form of its own. After an AI makes an app, the same check is in what App Builder tells it to look at.
+- **Don't save this box** is `savesTo: "nothing"` in event text. With no `savesTo`, nobody has decided yet.
+- **A table from a whole form** starts with a column for each box, to change or untick, and is remembered between visits. It can set up the Save button too.
+- **Lessons don't get the suggestions,** as a lesson says what to match.
+
+**In the code:** `src/core/form-match.js` has the rules, and `src/ui/form-match.js` shows them.
+
 ### A Table that does more (2.79.0; Level 4)
 Three settings on a Table, all off to begin with. A Table without them is drawn and saved as it was.
 
@@ -1150,6 +1163,12 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.83.0 (31 Dec 2026):** a form's boxes are matched to columns for you to say yes to. See *Matching boxes to columns*, under Behaviours.
+
+- **On a box,** App Builder offers the column that fits its name or label, or a new column when there isn't one.
+- **Under the screen,** it lists boxes nobody saves, on a form where others are saved. It also offers to make a table from a whole form.
+- **`savesTo: "nothing"`** says a box isn't meant to be saved, such as a search.
 
 **2.82.1 (31 Dec 2026):** under **What people type**, plain text is called **Text**, as it is on a table's column. It was called Words. Saved apps and event text are the same.
 
