@@ -160,7 +160,7 @@ function swapKind(project, screen, obj, inst, kind) {
   const to = obj.name.replace(new RegExp(`${was}(\\d*)$`), `${COMPONENTS[kind].base}$1`);
   if (to !== obj.name) renameObject(screen, obj.name, freeOn(screen, to), project);
 }
-const freeOn = (screen, name) => { let n = name; for (let k = 2; screen.objects.some((o) => o.name === n); k++) n = name + k; return n; };
+export const freeOn = (screen, name) => { let n = name; for (let k = 2; screen.objects.some((o) => o.name === n); k++) n = name + k; return n; };
 
 // ---- a screen to see them on ----
 // A form that saves to a table nothing shows yet: the table's name, or ''
@@ -170,7 +170,7 @@ export function unshownTable(project, screen) {
   if (save.instances.some((i) => i.parent) || screen.objects.some((o) => o.instances.some((i) => isPopup(o.kind, i)))) return ''; // a pop-up form is already beside its rows
   return project.screens.some((s) => s.objects.some((o) => COMPONENTS[o.kind]?.category !== 'Choices' && o.instances.some((i) => i.source === table.name))) ? '' : table.name;
 }
-const one = (w) => (/ies$/i.test(w) ? w.slice(0, -3) + 'y' : /(ss|us)$/i.test(w) ? w : w.replace(/s$/i, ''));
+export const oneOf = (w) => (/ies$/i.test(w) ? w.slice(0, -3) + 'y' : /(ss|us)$/i.test(w) ? w : w.replace(/s$/i, ''));
 
 // A screen before the form, with the rows, a button for a new one, and the form set up to open, save and remove them
 export function addRowsScreen(project, form, tableName, look) {
@@ -179,20 +179,25 @@ export function addRowsScreen(project, form, tableName, look) {
   const screen = newScreen(name), put = (kind, called, set, on = screen) => { const made = addObject(on, kind, sizeOf(project, on), called); made.obj.name = freeOn({ objects: on.objects.filter((o) => o !== made.obj) }, called); Object.assign(made.inst, set); return made; };
   project.screens.splice(project.screens.indexOf(form), 0, screen);
   const opens = () => [{ ...newBehaviour('opensForm'), screen: form.name }];
-  put('button', `New${cap(one(tableName))}Button`, { x, y: 24, w, h: 46, text: `New ${wordsOf(one(tableName)).toLowerCase()}` }).obj.behaviours = opens();
+  put('button', `New${cap(oneOf(tableName))}Button`, { x, y: 24, w, h: 46, text: `New ${wordsOf(oneOf(tableName)).toLowerCase()}` }).obj.behaviours = opens();
   const list = put(look === 'table' ? 'table' : 'repeater', cap(tableName) + (look === 'table' ? 'Table' : 'Cards'), { x, y: 86, w, h: size.h - 110, source: tableName });
   list.obj.behaviours = opens();
   if (look === 'table') Object.assign(list.inst, { sorts: true, search: true, dates: 'words' });
   useGrid(project, screen, list.obj, list.inst, firstRows(project, table), look);
+  behaviourOf(form.objects.find((o) => behaviourOf(o, 'savesForm')), 'savesForm').then = name;
+  addBackAndRemove(project, form, tableName, name);
+  return { screen, id: list.inst.id };
+}
+// Back and Remove, under a form's Save button. then: the screen its rows are on
+export function addBackAndRemove(project, form, tableName, then) {
+  const put = (called, set) => { const made = addObject(form, 'button', sizeOf(project, form), called); made.obj.name = freeOn({ objects: form.objects.filter((o) => o !== made.obj) }, called); Object.assign(made.inst, set); return made; };
   const save = form.objects.find((o) => behaviourOf(o, 'savesForm')), at = save.instances[0];
-  behaviourOf(save, 'savesForm').then = name;
   // Back and Remove go under everything on the form, side by side
   const low = Math.max(...form.objects.filter((o) => !o.everyScreen).flatMap((o) => o.instances.map((i) => i.y + i.h))) + 12, half = Math.max(90, Math.floor((at.w - 12) / 2));
   if (low + 46 + 12 > sizeOf(project, form).h) form.height = low + 46 + 24;
   if (!form.objects.some((o) => o.kind === 'button' && /^(back|cancel|close)\b/i.test(o.instances[0].text))) {
-    const back = put('button', 'BackButton', { x: at.x, y: low, w: half, h: 46, text: 'Back' }, form);
+    const back = put('BackButton', { x: at.x, y: low, w: half, h: 46, text: 'Back' });
     form.events.push({ id: `e${back.inst.id}`, else: false, conds: [{ type: 'onClicked', target: back.obj.name }], actions: [{ type: 'goBack' }], children: [] });
   }
-  if (!form.objects.some((o) => behaviourOf(o, 'removesRow'))) put('button', 'RemoveButton', { x: at.x + half + 12, y: low, w: half, h: 46, text: 'Remove' }, form).obj.behaviours = [{ ...newBehaviour('removesRow'), table: tableName, then: name }];
-  return { screen, id: list.inst.id };
+  if (!form.objects.some((o) => behaviourOf(o, 'removesRow'))) put('RemoveButton', { x: at.x + half + 12, y: low, w: half, h: 46, text: 'Remove' }).obj.behaviours = [{ ...newBehaviour('removesRow'), table: tableName, then }];
 }

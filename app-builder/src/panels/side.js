@@ -4,6 +4,7 @@ import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { insideLayout, isContainerKind, tabNames } from '../core/components.js';
 import { hasSides, SIDES } from '../core/behaviours.js';
+import { canOfferForm, formFor } from '../ui/table-form.js';
 import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView, tableFields } from '../core/project.js';
 import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
@@ -759,7 +760,7 @@ function tableSection() {
       h('div', { class: 'start-head' }, isOnline(v) ? 'Example rows (edit), for designing and tests' : 'Starting rows (edit)'),
       grid,
       ...columns.map((i) => problemOf(i.label)).filter((p, i, all) => p && all.indexOf(p) === i).map((p) => h('p', { class: 'computed-bad', 'data-ab': 'computed-bad' }, p)),
-      h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn),
+      h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn, canOfferForm(v) ? h('button', { class: 'btn small', type: 'button', 'data-ab': `make-form:${v.name}`, title: 'A screen with a box for each column, to add and change its rows', onclick: () => { if (S.tab !== 'design') hooks.setTab('design'); formFor(v.name); } }, 'Make a form') : null),
       jsonOpen.has(v.name) ? jsonView(v) : null,
       h('div', { class: 'tbl-live', 'data-now-table': v.name }, liveTable(v.name)));
   });

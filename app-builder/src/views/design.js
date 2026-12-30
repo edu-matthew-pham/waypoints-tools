@@ -38,6 +38,7 @@ import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js'
 import { behaviourProps } from '../ui/behaviour-props.js';
 import { BOX_KINDS, NOT_SAVED, columnOf } from '../core/form-row.js';
 import { formNotes, matchOffer, tagBoxes } from '../ui/form-match.js';
+import { tagAsk } from '../ui/table-form.js';
 import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
@@ -161,7 +162,7 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen(), turned);
-  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); tagBoxes(stage, S.project, screen()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); tagBoxes(stage, S.project, screen()); tagAsk(stage); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
   addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
   // the Starting text box takes the same thing as the Text input itself
@@ -598,6 +599,8 @@ export function initDesign(root) {
       const ticks = obj.kind === 'ticklist';
       // a Tick list that fits its options goes on fitting them
       const refit = (fn) => { const count = () => dropdownOptions(inst, bound?.value, fields).length, fitted = ticks && inst.h === ticksHeight(inst.label, count()); fn(); if (fitted) inst.h = ticksHeight(inst.label, count()); };
+      if (!ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above the box)'),
+        h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Your suburb', 'data-ab': 'prop:label', onchange: (e) => { changeLabel(inst, e.target.value); hooks.commit(); } })));
       if (ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above them)'),
         h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Which clubs?', 'data-ab': 'prop:label', onchange: (e) => { refit(() => { inst.label = e.target.value.trim(); }); hooks.commit(); } })));
       if (!inst.source) {
