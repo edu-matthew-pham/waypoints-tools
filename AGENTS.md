@@ -6,20 +6,18 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.86.0 and Site Builder 0.74.9. The lessons run their own copy, App Builder 2.70.0.
+**Live:** App Builder 2.88.0 and Site Builder 0.74.9. The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
-| **Text view and Objects view,** beside Design: a screen as text, and as a list to fill in | Pull request 119, `claude/project-thread-lpwqc5` (App Builder 2.88.0) | **Approved, and both are built.** Check that every GitHub test passed, fix any that failed, then merge. The pull request says what's untested |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
-If they aren't on `main` yet, they're in pull request 121, on the branch `claude/project-thread-xfekh2`. The rules plan is also on `claude/project-thread-qthlnu`.
 
-**Next:** get pull request 119 live. After that nothing is agreed, so ask him.
+**Next:** nothing is agreed, so ask Matthew.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.
