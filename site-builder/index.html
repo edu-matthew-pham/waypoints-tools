@@ -1204,387 +1204,387 @@ ${o.replace(/<\/script/gi,"<\\/script")}
 `+r+`
 `:r+`
 `}var nr={background:"color","background-color":"color",color:"color","border-color":"color","font-size":"font-size","border-radius":"border-radius",opacity:"opacity"},cp=e=>typeof e=="string"&&e.trim().length>0&&e.length<=100&&!/[;{}\\!]|\/\*|(var|env|attr|url|src|image|image-set)\s*\(/i.test(e),pp=(e,t)=>`--${e}-${t}`,ul=(e,t)=>cp(t)&&!(/^(font-size|border-radius)$/.test(e)&&/\s/.test(t.trim()))&&(globalThis.CSS?.supports(nr[e],t)??!0),dl=e=>{let t=/^var\(\s*(--[\w-]+)\s*,\s*([\s\S]+?)\s*\)$/.exec(e);return t&&{variable:t[1],start:t[2]}},Dr=(e,t)=>xt.test(t||"")&&lp(e||"","."+t)?.at(-1)||null,up=e=>lp(e||"",".x")!==null,nh=(e,t,n)=>Dr(e,t)?.decls.findLast(o=>o.name===n),OC=(e,t,n)=>dl(nh(e,t,n)?.value||"")?.variable===pp(t,n);function LC(e,t){return[...new Set((Dr(e,t)?.decls||[]).map(n=>n.name))].filter(n=>{if(!Object.hasOwn(nr,n))return!1;let o=nh(e,t,n),r=dl(o.value);return r?r.variable===pp(t,n)&&ul(n,r.start):ul(n,o.value)})}var H0=(e,t,n)=>{let o=nh(e,t,n)?.value||"";return dl(o)?.start??o};function oh(e,t){let n=e||"";for(let o of t)if(o.type==="classStyle"&&Object.hasOwn(nr,o.property)){let r=nh(n,o.target.value,o.property);r&&!dl(r.value)&&cp(r.value)&&(n=th(n,r,`var(${pp(o.target.value,o.property)}, ${r.value})`))}return n}var mt=e=>e?.type==="changeClass"&&e.operation==="match",sn=e=>e?.type==="changeClass"&&typeof e.stateClass=="string"?e.stateClass.split(" ").filter(Boolean):[],Wi=e=>[...new Set((e.events||[]).flatMap(t=>t.actions).filter(t=>["add","toggle","match"].includes(t.operation)).flatMap(sn))],_0=e=>typeof e.html=="string"?[]:[...Ee(e)].map(t=>t.node).filter(t=>t.type==="app"&&t.props.app),Rr=(e,t)=>_0(t).map(n=>{let o=(e.apps||[]).find(r=>r.slug===n.props.app);return{node:n,app:o,name:n.props.title||o?.name||"App",messages:o?.messages}}).filter(n=>n.messages),hl=(e,t,n)=>Rr(e,t).find(o=>o.node.id===n),W0=e=>{let t=new Set(_0(e).map(n=>n.props.app));return typeof e.html=="string"?[]:[...Ee(e)].flatMap(({node:n})=>n.type==="form"&&!n.props.google?.page?(n.props.fields||[]).filter(o=>o.from&&t.has(o.from.app)):[])},si=e=>!!e.events?.length||W0(e).length>0,rh=e=>e.app+"."+e.message,PC=(e,t)=>{let n=W0(t);return[...new Map(n.map(r=>[rh(r.from),r.from]))].flatMap(([r,{app:s,message:i}])=>Rr(e,t).filter(a=>a.app.slug===s&&a.messages.sends.includes(i)).map(a=>({app:dp(t,a.node),name:a.name,message:i,from:r,choices:Object.hasOwn(a.messages.choices,i)?a.messages.choices[i]:[],count:n.filter(c=>rh(c.from)===r).length})))},U0=(e,t)=>W0(e).some(n=>n.from.app===t.props.app)||(e.events||[]).some(n=>n.conds[0].type==="appSends"&&n.conds[0].target===t.id||n.actions.some(o=>o.type==="send"&&o.target===t.id)),IC=(e,t)=>t.type==="actionButton"&&(e.events||[]).some(n=>n.conds[0].type==="pressedAny"&&vt(t.props.classes).includes(n.conds[0].target));function dp(e,t){let n=new Set;for(let{node:o}of Ee(e))if(o.props.anchor&&n.add(o.props.anchor),o.type==="html")for(let r of Zt(o.props.html||""))r.attrs.id&&n.add(r.attrs.id);for(let o of _0(e)){if(!U0(e,o))continue;let r="app-"+o.props.app,s=r,i=2;for(;n.has(s);)s=r+"-"+i++;if(o===t||o.id===t.id)return s;n.add(s)}return""}var jo=(e,t=200)=>typeof e=="string"&&e.length>0&&e.length<=t,V0=e=>jo(e)&&xt.test(e),_i=(e,t)=>e&&typeof e=="object"&&!Array.isArray(e)&&Object.keys(e).every(n=>t.includes(n)),NC=e=>_i(e,["kind","value"])&&(e.kind==="part"?jo(e.value):e.kind==="class"&&V0(e.value)),DC=e=>e?.type==="pressed"?_i(e,["type","target","name"])&&jo(e.target)&&(e.name===void 0||jo(e.name)):e?.type==="pressedAny"?_i(e,["type","target"])&&V0(e.target):e?.type==="appSends"&&_i(e,["type","target","message","name"])&&jo(e.target)&&jo(e.message)&&(e.name===void 0||jo(e.name)),RC=e=>e?.type==="send"?_i(e,["type","target","message","value","name"])&&jo(e.target)&&jo(e.message)&&(e.value===void 0||jx(e.value)!==void 0)&&(e.name===void 0||jo(e.name)):mt(e)?_i(e,["type","operation","stateClass","choices"])&&V0(e.stateClass)&&Array.isArray(e.choices)&&e.choices.length>0&&e.choices.every(t=>Array.isArray(t)&&t.length===2&&jo(t[0],1e3)&&NC(t[1]))&&new Set(e.choices.map(t=>t[0])).size===e.choices.length:e?.type==="classStyle"?LD(e):null,LD=e=>_i(e,["type","target","property","value","choices"])&&NC(e.target)&&e.target.kind==="class"&&Object.hasOwn(nr,e.property)&&(e.value===void 0||cp(e.value))&&(e.choices===void 0||e.value===void 0&&Array.isArray(e.choices)&&e.choices.length>0&&e.choices.every(t=>Array.isArray(t)&&t.length===2&&jo(t[0],1e3)&&cp(t[1]))&&new Set(e.choices.map(t=>t[0])).size===e.choices.length);function jC(e,t,n){let o=t.target.value;return up(e.customCss)?OC(e.customCss,o,t.property)||n("Class "+o+" needs a "+t.property+" line in Your CSS that this event can change."):n("Your CSS has something to fix before an event can change a look."),{...t,variable:pp(o,t.property),keys:[]}}function FC(e,t,n,o,r,s){if(n.type==="pressedAny"){let a=r({kind:"class",value:n.target});return(!a.length||a.some(c=>c.node.type!=="actionButton"||!c.node.props.text.trim()))&&s("Every part with class "+n.target+" must be an Action button with a label."),{buttonClass:n.target,count:a.length,keys:a.map(c=>c.node.id)}}let i=hl(e,t,n.target);return!i||!i.messages.sends.includes(n.message)?(s((i?.name||n.name||"That app")+" no longer sends param "+n.message+". Pick another."),{keys:[]}):{app:dp(t,i.node),appName:i.name,message:n.message,choices:Object.hasOwn(i.messages.choices,n.message)?i.messages.choices[n.message]:[],keys:[n.target+" "+n.message]}}function PD(e,t,n){let o=new Set,r=[n];for(;r.length;){let s=r.pop();if(s===t)return!0;if(!o.has(s)){o.add(s);for(let i of e.events)if(i.conds[0].type==="appSends"&&i.conds[0].target===s)for(let a of i.actions)a.type==="send"&&r.push(a.target)}}return!1}function BC(e,t,n,o,r){let s=hl(e,t,n.target);(!s||!s.messages.listens.includes(n.message))&&r((s?.name||n.name||"That app")+" no longer gets param "+n.message+". Pick another."),o.type==="appSends"&&PD(t,o.target,n.target)&&r("An app can\u2019t be sent something because of its own message: it could go round for ever.");let i=s&&Object.hasOwn(s.messages.choices,n.message)?s.messages.choices[n.message]:[];return n.value!==void 0&&i.length&&!i.includes(String(n.value))&&r("Param "+n.message+" can have the values "+i.join(", ")+"."),{...n,app:s?dp(t,s.node):"",appName:s?.name||"",allowed:i,keys:[]}}function zC(e,t,n,o,r){let s=e.choices.map(([i,a])=>{let c=t(a);return c.length||r("Pick the part to mark for value "+i+"."),{value:i,target:a,htmlId:a.kind==="part"&&c.length?n(c[0].node):"",keys:c.map(l=>l.node.id)}});return o(e.stateClass)&&r("That class is already a target, or one of Site Builder\u2019s own. Type another name."),{...e,choices:s,keys:[...new Set(s.flatMap(i=>i.keys))]}}var hp=e=>"js/"+e.file.replace(/\.html$/,"")+".js";function q0(e,t){return[...or(e,t).filter(n=>!n.errors.length).map(n=>({id:n.row.id,...n.start?n.start.app?{app:n.start.app,message:n.start.message,choices:n.start.choices}:{buttonClass:n.start.buttonClass,count:n.start.count}:{buttonId:n.buttonId},actions:n.actions.map(o=>o.type==="siteValue"?{type:o.type,name:o.name,op:o.op,value:o.value}:o.type==="resetSite"?{type:o.type}:o.type==="classStyle"?{type:o.type,className:o.target.value,property:o.property,variable:o.variable,...o.choices?{choices:o.choices}:o.value===void 0?{}:{value:o.value}}:o.operation==="clear"?{type:o.type,htmlId:o.htmlId,className:o.target.kind==="class"?o.target.value:"",count:o.keys.length,operation:o.operation,classes:o.classes}:o.type==="send"?{type:"send",app:o.app,appName:o.appName,message:o.message,allowed:o.allowed,...o.value===void 0?{}:{value:o.value}}:mt(o)?{type:"match",stateClass:o.stateClass,choices:o.choices.map(r=>({value:r.value,htmlId:r.htmlId,className:r.target.kind==="class"?r.target.value:"",count:r.keys.length}))}:o.type==="disclosure"?{type:o.type,htmlId:o.htmlId,count:1,startOpen:o.startOpen,label:o.name||o.htmlId}:{type:o.type,htmlId:o.htmlId,className:o.target.kind==="class"?o.target.value:"",count:o.keys.length,stateClass:o.stateClass,operation:o.operation,starting:o.starting})})),...PC(e,t).map((n,o)=>({id:"fill-"+(o+1),app:n.app,message:n.message,choices:n.choices,actions:[{type:"fill",from:n.from,appName:n.name,count:n.count}]}))]}function sh(e,t){let n=q0(e,t);return`// Page events. Each button runs its actions in order.
-`+`function bindPageEvents(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow, frameOf = el => el } = {}) {\r
-  const bound = new Map(), listeners = [], styled = new Set();\r
-  const uniqueId = id => {\r
-    const found = Array.from(doc.querySelectorAll('[id]')).filter(el => el.id === id);\r
-    return found.length === 1 ? found[0] : null;\r
-  };\r
-  function listen(el, type, handler) {\r
-    el.addEventListener(type, handler);\r
-    listeners.push(() => el.removeEventListener(type, handler));\r
-  }\r
-  // ---- Apps in the page. Each one gets a private channel when it says it's ready, and only named, plain values go down it.\r
-  const apps = new Map();\r
-  function appWith(id) {\r
-    if (!apps.has(id)) apps.set(id, { el: uniqueId(id), port: null, ready: false, incoming: [], outgoing: [], frame: null });\r
-    return apps.get(id);\r
-  }\r
-  function connect(app) {\r
-    const there = app.el && windowOf(app.el);\r
-    if (!there) return;\r
-    const frame=frameOf(app.el);\r
-    if(frame && frame!==app.frame){\r
-      app.frame=frame;\r
-      listen(frame,'load',()=>{ if(app.frame===frame) connect(app); });\r
-    }\r
-    if (app.port) app.port.close();\r
-    const channel = new MessageChannel();\r
-    app.port = channel.port1;\r
-    app.ready = false;\r
-    const port=app.port;\r
-    port.onmessage = e => {if(app.port===port) heard(app,e.data);};\r
-    there.postMessage({ type: 'app-player:connect', version: 1 }, '*', [channel.port2]);\r
-  }\r
-  function allowed(data, name, choices) {\r
-    const v=data?.value;\r
-    return data?.name===name && (typeof v==='number' ? Number.isFinite(v) : typeof v==='boolean' || typeof v==='string'&&v.length<=1000) && (!choices.length||choices.includes(String(v)));\r
-  }\r
-  function rate(times) {\r
-    const now=Date.now();\r
-    while(times.length&&times[0]<=now-1000)times.shift();\r
-    if(times.length>=20)return false;\r
-    times.push(now);return true;\r
-  }\r
-  function heard(app,data) {\r
-    if(data?.type==='ready'){app.ready=data.version===1;return;}\r
-    if(!app.ready)return;\r
-    if(data?.type==='rate-limit'){\r
-      for(const row of rows)if(row.app&&appWith(row.app)===app&&bound.has(row.id))onChange({id:row.id,times:bound.get(row.id).times,results:['Too many messages from this app. Some were dropped.']});\r
-      return;\r
-    }\r
-    const listening=rows.filter(row=>row.app&&appWith(row.app)===app&&bound.has(row.id)&&allowed(data,row.message,row.choices||[]));\r
-    if(!listening.length)return;\r
-    if(!rate(app.incoming)){\r
-      for(const row of listening)onChange({id:row.id,times:bound.get(row.id).times,results:['Too many messages from this app. Some were dropped.']});\r
-      return;\r
-    }\r
-    for(const row of listening)run(row.id,String(data.value));\r
-  }\r
-  function changeSection(button, action, open) {\r
-    const section = action.nodes[0];\r
-    if (!open && section.contains(doc.activeElement)) button.focus();\r
-    section.hidden = !open;\r
-    // Restore the author's inline display when reopening, even if their CSS\r
-    // otherwise overrides the browser's hidden rule.\r
-    if (open) {\r
-      if (action.display) section.style.setProperty('display', action.display, action.priority);\r
-      else section.style.removeProperty('display');\r
-    } else section.style.setProperty('display', 'none', 'important');\r
-    button.setAttribute('aria-expanded', String(open));\r
-  }\r
-  function updatePressed(binding) {\r
-    if (binding.buttons.length === 1 && binding.actions.length === 1 && binding.actions[0].operation === 'toggle') {\r
-      const action = binding.actions[0];\r
-      const count = action.nodes.filter(el => el.classList.contains(action.stateClass)).length;\r
-      binding.button.setAttribute('aria-pressed', count === 0 ? 'false' : count === action.nodes.length ? 'true' : 'mixed');\r
-    }\r
-  }\r
-  function apply(id, index) {\r
-    const binding = bound.get(id), action = binding?.actions[index];\r
-    if (!action) return;\r
-    if (action.type === 'siteValue') {\r
-      doc.siteValues.change(action.name, action.op, action.value);\r
-      binding.results.push('Site.' + action.name + ' is now ' + doc.siteValues.now.get(action.name));\r
-    } else if (action.type === 'resetSite') {\r
-      doc.siteValues.reset();\r
-      binding.results.push('Every site value is back to its start');\r
-    } else if (action.type === 'classStyle') {\r
-      const each = action.choices?.find(c => c[0] === binding.value);\r
-      const css = action.choices ? each?.[1] : action.value === undefined ? binding.value : action.value;\r
-      // One plain colour, size or number, never anything that loads a file. A sent value is checked here, as it can be anything\r
-      const size = action.property === 'font-size' || action.property === 'border-radius';\r
-      const check = size || action.property === 'opacity' ? action.property : 'color';\r
-      const plain = typeof css === 'string' && css.length <= 100 && !/[;{}\\\\!]|\\/\\*|(var|env|attr|url|src|image|image-set)\\s*\\(/i.test(css) &&\r
-        !(size && /\\s/.test(css.trim())) && doc.defaultView.CSS.supports(check, css);\r
-      if (!plain) { binding.results.push((css === undefined ? 'No ' + action.property + ' for ' + binding.value : css + ' isn\u2019t right for ' + action.property) + ', so nothing changed'); return; }\r
-      doc.documentElement.style.setProperty(action.variable, css);\r
-      styled.add(action.variable);\r
-      binding.results.push('Set class ' + action.className + ' ' + action.property + ' to ' + css);\r
-    } else if (action.operation === 'clear') {\r
-      let count = 0;\r
-      for (const el of action.nodes) {\r
-        const off = action.classes.filter(c => el.classList.contains(c) && !given.get(el).has(c));\r
-        if (off.length) { el.classList.remove(...off); count++; }\r
-      }\r
-      binding.results.push('Cleared classes on ' + count + (count === 1 ? ' part' : ' parts'));\r
-    } else if (action.type === 'fill') {\r
-      // Fills in a form's box with what the app sent. The visitor can still change it\r
-      let count = 0;\r
-      for (const el of action.nodes) {\r
-        const said = binding.value.trim(), option = el.tagName === 'SELECT' && Array.from(el.options).find(o => o.value && o.value.trim().toLowerCase() === said.toLowerCase());\r
-        if (el.tagName === 'SELECT' ? !option : el.type === 'number' && (!said || !Number.isFinite(Number(said)))) continue;\r
-        el.value = option ? option.value : said;\r
-        el.dispatchEvent(new Event('change', { bubbles: true }));\r
-        count++;\r
-      }\r
-      binding.results.push(count ? action.appName + ' filled in the form: ' + binding.value : binding.value + ' doesn\u2019t fit the form, so nothing was filled in');\r
-    } else if (action.type === 'send') {\r
-      const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;\r
-      const data={name:action.message,value};\r
-      if(!app.ready)binding.results.push(action.appName+' isn\u2019t ready yet. Try again in a moment');\r
-      else if(!allowed(data,action.message,action.allowed||[]))binding.results.push('Not sent: param '+action.message+' cannot have value '+value);\r
-      else if(!rate(app.outgoing))binding.results.push('Too many messages to this app. Some were dropped.');\r
-      else {app.port.postMessage(data);binding.results.push('Sent to '+action.appName+': param '+action.message+', value '+value);}\r
-    } else if (action.type === 'match') {\r
-      const chosen = action.choices.find(c => c.value === binding.value);\r
-      // Any other value matches nothing, so nothing stays marked\r
-      for (const c of action.choices) if (c !== chosen) for (const el of c.nodes) el.classList.remove(action.stateClass);\r
-      if (!chosen) { binding.results.push('Nothing matches ' + binding.value + ': class ' + action.stateClass + ' is off'); return; }\r
-      for (const el of chosen.nodes) el.classList.add(action.stateClass);\r
-      binding.results.push('Added class ' + action.stateClass + ' for ' + chosen.value + ': ' + chosen.nodes.length + (chosen.nodes.length === 1 ? ' part' : ' parts'));\r
-    } else if (action.type === 'disclosure') {\r
-      const open = action.nodes[0].hidden;\r
-      changeSection(binding.button, action, open);\r
-      binding.results.push((action.label || action.htmlId) + (open ? ' shown' : ' hidden'));\r
-    } else {\r
-      const add = action.operation === 'add' || (action.operation === 'toggle' && !action.nodes.every(el => el.classList.contains(action.stateClass)));\r
-      for (const name of action.stateClass.split(' ')) {\r
-        for (const el of action.nodes) el.classList.toggle(name, add);\r
-        const count = action.nodes.filter(el => el.classList.contains(name)).length;\r
-        binding.results.push(count + ' of ' + action.nodes.length + ' with class ' + name);\r
-      }\r
-    }\r
-  }\r
-  const nodesOf = t => t.type === 'fill' ? Array.from(doc.querySelectorAll('[data-filled-by]')).filter(el => el.getAttribute('data-filled-by') === t.from) : t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));\r
-  const whole = t => t.nodes.length === t.count && t.nodes.every(el => el);\r
-  // The classes each part came with, before any event ran. Clear classes leaves these\r
-  const given = new Map(Array.from(doc.querySelectorAll('[class]'), el => [el, new Set(el.classList)]));\r
-  const bare = a => a.type === 'siteValue' || a.type === 'resetSite' || a.type === 'send' || a.type === 'classStyle';\r
-  for (const row of rows) {\r
-    const buttons = row.app ? [] : row.buttonClass ? Array.from(doc.getElementsByClassName(row.buttonClass)) : [uniqueId(row.buttonId)];\r
-    if (row.buttonClass && buttons.length !== row.count) continue;\r
-    if (buttons.some(b => !b || b.tagName !== 'BUTTON' || b.type !== 'button' || !(b.hidden || b.disabled))) continue;\r
-    const button = buttons[0];\r
-    const actions = row.actions.map(a => bare(a) ? a : a.type === 'match'\r
-      ? { ...a, choices: a.choices.map(c => ({ ...c, nodes: nodesOf(c) })) } : { ...a, nodes: nodesOf(a) });\r
-    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : !bare(a) && !whole(a))) continue;\r
-    if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || !['SECTION', 'DIV'].includes(a.nodes[0].tagName) || a.nodes[0].contains(button)))) continue;\r
-    if (actions.some(a => a.operation === 'toggle' && a.nodes.some(el => el.classList.contains(a.stateClass) !== a.starting[0]))) continue;\r
-    const binding = { button, buttons, actions, value: '', results: [], times: 0 };\r
-    bound.set(row.id, binding);\r
-    for (const action of actions) if (action.operation === 'clear') for (const el of action.nodes) if (!given.has(el)) given.set(el, new Set());\r
-    for (const action of actions) if (action.type === 'disclosure') {\r
-      const section = action.nodes[0];\r
-      action.display = section.style.getPropertyValue('display');\r
-      action.priority = section.style.getPropertyPriority('display');\r
-      button.setAttribute('aria-controls', section.id);\r
-      changeSection(button, action, action.startOpen);\r
-    }\r
-    updatePressed(binding);\r
-    for (const b of buttons) {\r
-      listen(b, 'click', () => run(row.id, b.textContent.trim()));\r
-      b.hidden = false;\r
-      b.disabled = false;\r
-    }\r
-    if (row.app) appWith(row.app);\r
-    for (const a of actions) if (a.type === 'send') appWith(a.app);\r
-  }\r
-  // value: the button's words, or what the app sent\r
-  function run(id, value) {\r
-    const binding = bound.get(id);\r
-    binding.value = value;\r
-    binding.results = [];\r
-    if (dispatch) dispatch(id);\r
-    else binding.actions.forEach((_, index) => apply(id, index));\r
-    for (const other of bound.values()) updatePressed(other); // Clear classes can change what another button shows\r
-    if (binding.results.length) {\r
-      binding.times++;\r
-      onChange({ id, times: binding.times, results: binding.results.slice() });\r
-    }\r
-  }\r
-  if (apps.size) {\r
-    listen(host, 'message', e => {\r
-      if (e.data === 'app-player:ready') for (const app of apps.values()) if (app.el && windowOf(app.el) === e.source) connect(app);\r
-    });\r
-    for (const app of apps.values()) connect(app); // one that was ready before this ran\r
-  }\r
-  function escape(event) {\r
-    if (event.key !== 'Escape' || event.isComposing) return false;\r
-    // Inner disclosures take precedence when nested.\r
-    const open = [];\r
-    for (const [id, binding] of bound) for (const action of binding.actions) {\r
-      if (action.type === 'disclosure' && !action.nodes[0].hidden &&\r
-          (binding.button === event.target || action.nodes[0].contains(event.target))) open.push({id,binding,action});\r
-    }\r
-    open.sort((a,b) => a.action.nodes[0].contains(b.action.nodes[0]) ? 1 : -1);\r
-    if (!open.length) return false;\r
-    const {id,binding,action} = open[0];\r
-    changeSection(binding.button, action, false);\r
-    binding.button.focus();\r
-    event.preventDefault();\r
-    event.stopPropagation();\r
-    onChange({ id, times: binding.times, results: [(action.label || action.htmlId) + ' hidden'] });\r
-    return true;\r
-  }\r
-  listen(doc, 'keydown', escape);\r
-  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const name of styled) doc.documentElement.style.removeProperty(name); for (const app of apps.values()) if (app.port) app.port.close(); } };\r
+`+`function bindPageEvents(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow, frameOf = el => el } = {}) {
+  const bound = new Map(), listeners = [], styled = new Set();
+  const uniqueId = id => {
+    const found = Array.from(doc.querySelectorAll('[id]')).filter(el => el.id === id);
+    return found.length === 1 ? found[0] : null;
+  };
+  function listen(el, type, handler) {
+    el.addEventListener(type, handler);
+    listeners.push(() => el.removeEventListener(type, handler));
+  }
+  // ---- Apps in the page. Each one gets a private channel when it says it's ready, and only named, plain values go down it.
+  const apps = new Map();
+  function appWith(id) {
+    if (!apps.has(id)) apps.set(id, { el: uniqueId(id), port: null, ready: false, incoming: [], outgoing: [], frame: null });
+    return apps.get(id);
+  }
+  function connect(app) {
+    const there = app.el && windowOf(app.el);
+    if (!there) return;
+    const frame=frameOf(app.el);
+    if(frame && frame!==app.frame){
+      app.frame=frame;
+      listen(frame,'load',()=>{ if(app.frame===frame) connect(app); });
+    }
+    if (app.port) app.port.close();
+    const channel = new MessageChannel();
+    app.port = channel.port1;
+    app.ready = false;
+    const port=app.port;
+    port.onmessage = e => {if(app.port===port) heard(app,e.data);};
+    there.postMessage({ type: 'app-player:connect', version: 1 }, '*', [channel.port2]);
+  }
+  function allowed(data, name, choices) {
+    const v=data?.value;
+    return data?.name===name && (typeof v==='number' ? Number.isFinite(v) : typeof v==='boolean' || typeof v==='string'&&v.length<=1000) && (!choices.length||choices.includes(String(v)));
+  }
+  function rate(times) {
+    const now=Date.now();
+    while(times.length&&times[0]<=now-1000)times.shift();
+    if(times.length>=20)return false;
+    times.push(now);return true;
+  }
+  function heard(app,data) {
+    if(data?.type==='ready'){app.ready=data.version===1;return;}
+    if(!app.ready)return;
+    if(data?.type==='rate-limit'){
+      for(const row of rows)if(row.app&&appWith(row.app)===app&&bound.has(row.id))onChange({id:row.id,times:bound.get(row.id).times,results:['Too many messages from this app. Some were dropped.']});
+      return;
+    }
+    const listening=rows.filter(row=>row.app&&appWith(row.app)===app&&bound.has(row.id)&&allowed(data,row.message,row.choices||[]));
+    if(!listening.length)return;
+    if(!rate(app.incoming)){
+      for(const row of listening)onChange({id:row.id,times:bound.get(row.id).times,results:['Too many messages from this app. Some were dropped.']});
+      return;
+    }
+    for(const row of listening)run(row.id,String(data.value));
+  }
+  function changeSection(button, action, open) {
+    const section = action.nodes[0];
+    if (!open && section.contains(doc.activeElement)) button.focus();
+    section.hidden = !open;
+    // Restore the author's inline display when reopening, even if their CSS
+    // otherwise overrides the browser's hidden rule.
+    if (open) {
+      if (action.display) section.style.setProperty('display', action.display, action.priority);
+      else section.style.removeProperty('display');
+    } else section.style.setProperty('display', 'none', 'important');
+    button.setAttribute('aria-expanded', String(open));
+  }
+  function updatePressed(binding) {
+    if (binding.buttons.length === 1 && binding.actions.length === 1 && binding.actions[0].operation === 'toggle') {
+      const action = binding.actions[0];
+      const count = action.nodes.filter(el => el.classList.contains(action.stateClass)).length;
+      binding.button.setAttribute('aria-pressed', count === 0 ? 'false' : count === action.nodes.length ? 'true' : 'mixed');
+    }
+  }
+  function apply(id, index) {
+    const binding = bound.get(id), action = binding?.actions[index];
+    if (!action) return;
+    if (action.type === 'siteValue') {
+      doc.siteValues.change(action.name, action.op, action.value);
+      binding.results.push('Site.' + action.name + ' is now ' + doc.siteValues.now.get(action.name));
+    } else if (action.type === 'resetSite') {
+      doc.siteValues.reset();
+      binding.results.push('Every site value is back to its start');
+    } else if (action.type === 'classStyle') {
+      const each = action.choices?.find(c => c[0] === binding.value);
+      const css = action.choices ? each?.[1] : action.value === undefined ? binding.value : action.value;
+      // One plain colour, size or number, never anything that loads a file. A sent value is checked here, as it can be anything
+      const size = action.property === 'font-size' || action.property === 'border-radius';
+      const check = size || action.property === 'opacity' ? action.property : 'color';
+      const plain = typeof css === 'string' && css.length <= 100 && !/[;{}\\\\!]|\\/\\*|(var|env|attr|url|src|image|image-set)\\s*\\(/i.test(css) &&
+        !(size && /\\s/.test(css.trim())) && doc.defaultView.CSS.supports(check, css);
+      if (!plain) { binding.results.push((css === undefined ? 'No ' + action.property + ' for ' + binding.value : css + ' isn\u2019t right for ' + action.property) + ', so nothing changed'); return; }
+      doc.documentElement.style.setProperty(action.variable, css);
+      styled.add(action.variable);
+      binding.results.push('Set class ' + action.className + ' ' + action.property + ' to ' + css);
+    } else if (action.operation === 'clear') {
+      let count = 0;
+      for (const el of action.nodes) {
+        const off = action.classes.filter(c => el.classList.contains(c) && !given.get(el).has(c));
+        if (off.length) { el.classList.remove(...off); count++; }
+      }
+      binding.results.push('Cleared classes on ' + count + (count === 1 ? ' part' : ' parts'));
+    } else if (action.type === 'fill') {
+      // Fills in a form's box with what the app sent. The visitor can still change it
+      let count = 0;
+      for (const el of action.nodes) {
+        const said = binding.value.trim(), option = el.tagName === 'SELECT' && Array.from(el.options).find(o => o.value && o.value.trim().toLowerCase() === said.toLowerCase());
+        if (el.tagName === 'SELECT' ? !option : el.type === 'number' && (!said || !Number.isFinite(Number(said)))) continue;
+        el.value = option ? option.value : said;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        count++;
+      }
+      binding.results.push(count ? action.appName + ' filled in the form: ' + binding.value : binding.value + ' doesn\u2019t fit the form, so nothing was filled in');
+    } else if (action.type === 'send') {
+      const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;
+      const data={name:action.message,value};
+      if(!app.ready)binding.results.push(action.appName+' isn\u2019t ready yet. Try again in a moment');
+      else if(!allowed(data,action.message,action.allowed||[]))binding.results.push('Not sent: param '+action.message+' cannot have value '+value);
+      else if(!rate(app.outgoing))binding.results.push('Too many messages to this app. Some were dropped.');
+      else {app.port.postMessage(data);binding.results.push('Sent to '+action.appName+': param '+action.message+', value '+value);}
+    } else if (action.type === 'match') {
+      const chosen = action.choices.find(c => c.value === binding.value);
+      // Any other value matches nothing, so nothing stays marked
+      for (const c of action.choices) if (c !== chosen) for (const el of c.nodes) el.classList.remove(action.stateClass);
+      if (!chosen) { binding.results.push('Nothing matches ' + binding.value + ': class ' + action.stateClass + ' is off'); return; }
+      for (const el of chosen.nodes) el.classList.add(action.stateClass);
+      binding.results.push('Added class ' + action.stateClass + ' for ' + chosen.value + ': ' + chosen.nodes.length + (chosen.nodes.length === 1 ? ' part' : ' parts'));
+    } else if (action.type === 'disclosure') {
+      const open = action.nodes[0].hidden;
+      changeSection(binding.button, action, open);
+      binding.results.push((action.label || action.htmlId) + (open ? ' shown' : ' hidden'));
+    } else {
+      const add = action.operation === 'add' || (action.operation === 'toggle' && !action.nodes.every(el => el.classList.contains(action.stateClass)));
+      for (const name of action.stateClass.split(' ')) {
+        for (const el of action.nodes) el.classList.toggle(name, add);
+        const count = action.nodes.filter(el => el.classList.contains(name)).length;
+        binding.results.push(count + ' of ' + action.nodes.length + ' with class ' + name);
+      }
+    }
+  }
+  const nodesOf = t => t.type === 'fill' ? Array.from(doc.querySelectorAll('[data-filled-by]')).filter(el => el.getAttribute('data-filled-by') === t.from) : t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));
+  const whole = t => t.nodes.length === t.count && t.nodes.every(el => el);
+  // The classes each part came with, before any event ran. Clear classes leaves these
+  const given = new Map(Array.from(doc.querySelectorAll('[class]'), el => [el, new Set(el.classList)]));
+  const bare = a => a.type === 'siteValue' || a.type === 'resetSite' || a.type === 'send' || a.type === 'classStyle';
+  for (const row of rows) {
+    const buttons = row.app ? [] : row.buttonClass ? Array.from(doc.getElementsByClassName(row.buttonClass)) : [uniqueId(row.buttonId)];
+    if (row.buttonClass && buttons.length !== row.count) continue;
+    if (buttons.some(b => !b || b.tagName !== 'BUTTON' || b.type !== 'button' || !(b.hidden || b.disabled))) continue;
+    const button = buttons[0];
+    const actions = row.actions.map(a => bare(a) ? a : a.type === 'match'
+      ? { ...a, choices: a.choices.map(c => ({ ...c, nodes: nodesOf(c) })) } : { ...a, nodes: nodesOf(a) });
+    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : !bare(a) && !whole(a))) continue;
+    if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || !['SECTION', 'DIV'].includes(a.nodes[0].tagName) || a.nodes[0].contains(button)))) continue;
+    if (actions.some(a => a.operation === 'toggle' && a.nodes.some(el => el.classList.contains(a.stateClass) !== a.starting[0]))) continue;
+    const binding = { button, buttons, actions, value: '', results: [], times: 0 };
+    bound.set(row.id, binding);
+    for (const action of actions) if (action.operation === 'clear') for (const el of action.nodes) if (!given.has(el)) given.set(el, new Set());
+    for (const action of actions) if (action.type === 'disclosure') {
+      const section = action.nodes[0];
+      action.display = section.style.getPropertyValue('display');
+      action.priority = section.style.getPropertyPriority('display');
+      button.setAttribute('aria-controls', section.id);
+      changeSection(button, action, action.startOpen);
+    }
+    updatePressed(binding);
+    for (const b of buttons) {
+      listen(b, 'click', () => run(row.id, b.textContent.trim()));
+      b.hidden = false;
+      b.disabled = false;
+    }
+    if (row.app) appWith(row.app);
+    for (const a of actions) if (a.type === 'send') appWith(a.app);
+  }
+  // value: the button's words, or what the app sent
+  function run(id, value) {
+    const binding = bound.get(id);
+    binding.value = value;
+    binding.results = [];
+    if (dispatch) dispatch(id);
+    else binding.actions.forEach((_, index) => apply(id, index));
+    for (const other of bound.values()) updatePressed(other); // Clear classes can change what another button shows
+    if (binding.results.length) {
+      binding.times++;
+      onChange({ id, times: binding.times, results: binding.results.slice() });
+    }
+  }
+  if (apps.size) {
+    listen(host, 'message', e => {
+      if (e.data === 'app-player:ready') for (const app of apps.values()) if (app.el && windowOf(app.el) === e.source) connect(app);
+    });
+    for (const app of apps.values()) connect(app); // one that was ready before this ran
+  }
+  function escape(event) {
+    if (event.key !== 'Escape' || event.isComposing) return false;
+    // Inner disclosures take precedence when nested.
+    const open = [];
+    for (const [id, binding] of bound) for (const action of binding.actions) {
+      if (action.type === 'disclosure' && !action.nodes[0].hidden &&
+          (binding.button === event.target || action.nodes[0].contains(event.target))) open.push({id,binding,action});
+    }
+    open.sort((a,b) => a.action.nodes[0].contains(b.action.nodes[0]) ? 1 : -1);
+    if (!open.length) return false;
+    const {id,binding,action} = open[0];
+    changeSection(binding.button, action, false);
+    binding.button.focus();
+    event.preventDefault();
+    event.stopPropagation();
+    onChange({ id, times: binding.times, results: [(action.label || action.htmlId) + ' hidden'] });
+    return true;
+  }
+  listen(doc, 'keydown', escape);
+  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const name of styled) doc.documentElement.style.removeProperty(name); for (const app of apps.values()) if (app.port) app.port.close(); } };
 }`+`
 
 const events = `+JSON.stringify(n,null,2)+`;
 
 bindPageEvents(document, events);
-`}function ih(e,t,{Observer:n=MutationObserver}={}){let o=[],r=new Set;for(let s of t){let c=function(d){a=d;for(let h of i){let y=h===a;h.classList.contains("chosen")!==y&&h.classList.toggle("chosen",y),h.getAttribute("aria-pressed")!==String(y)&&h.setAttribute("aria-pressed",String(y))}},l=function(){let d=i.filter(h=>h.classList.contains("chosen"));c(d.find(h=>h!==a)||d[0]||null)},i=Array.from(e.querySelectorAll('button[type="button"].'+s)).filter(d=>!r.has(d)),a=null,u=new n(l);l();for(let d of i){let h=()=>c(d);r.add(d),d.addEventListener("click",h),u.observe(d,{attributes:!0,attributeFilter:["class","aria-pressed"]}),o.push(()=>d.removeEventListener("click",h)),d.hidden=!1,d.disabled=!1}o.push(()=>u.disconnect())}return{dispose:()=>o.forEach(s=>s())}}var fp=e=>Zo(e).length>0;function mp(e){let t=new Set((e?.pages||[]).map(o=>o.file.replace(/\.html$/,""))),n="one-chosen";for(;t.has(n);)n+="-buttons";return`js/${n}.js`}function ah(e){let t=`function bindOneChosen(doc, names, { Observer = MutationObserver } = {}) {\r
-  const stops = [], taken = new Set();\r
-  for (const name of names) {\r
-    const buttons = Array.from(doc.querySelectorAll('button[type="button"].' + name)).filter(b => !taken.has(b));\r
-    let now = null;\r
-    // Only what's different is changed, so this never sets itself off\r
-    function choose(button) {\r
-      now = button;\r
-      for (const b of buttons) {\r
-        const on = b === now;\r
-        if (b.classList.contains('chosen') !== on) b.classList.toggle('chosen', on);\r
-        if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));\r
-      }\r
-    }\r
-    // A page event can choose one too, by adding class chosen to it. The newest one wins\r
-    function look() {\r
-      const marked = buttons.filter(b => b.classList.contains('chosen'));\r
-      choose(marked.find(b => b !== now) || marked[0] || null);\r
-    }\r
-    const observer = new Observer(look);\r
-    look();\r
-    for (const b of buttons) {\r
-      const press = () => choose(b);\r
-      taken.add(b);\r
-      b.addEventListener('click', press);\r
-      observer.observe(b, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });\r
-      stops.push(() => b.removeEventListener('click', press));\r
-      b.hidden = false;\r
-      b.disabled = false;\r
-    }\r
-    stops.push(() => observer.disconnect());\r
-  }\r
-  return { dispose: () => stops.forEach(stop => stop()) };\r
+`}function ih(e,t,{Observer:n=MutationObserver}={}){let o=[],r=new Set;for(let s of t){let c=function(d){a=d;for(let h of i){let y=h===a;h.classList.contains("chosen")!==y&&h.classList.toggle("chosen",y),h.getAttribute("aria-pressed")!==String(y)&&h.setAttribute("aria-pressed",String(y))}},l=function(){let d=i.filter(h=>h.classList.contains("chosen"));c(d.find(h=>h!==a)||d[0]||null)},i=Array.from(e.querySelectorAll('button[type="button"].'+s)).filter(d=>!r.has(d)),a=null,u=new n(l);l();for(let d of i){let h=()=>c(d);r.add(d),d.addEventListener("click",h),u.observe(d,{attributes:!0,attributeFilter:["class","aria-pressed"]}),o.push(()=>d.removeEventListener("click",h)),d.hidden=!1,d.disabled=!1}o.push(()=>u.disconnect())}return{dispose:()=>o.forEach(s=>s())}}var fp=e=>Zo(e).length>0;function mp(e){let t=new Set((e?.pages||[]).map(o=>o.file.replace(/\.html$/,""))),n="one-chosen";for(;t.has(n);)n+="-buttons";return`js/${n}.js`}function ah(e){let t=`function bindOneChosen(doc, names, { Observer = MutationObserver } = {}) {
+  const stops = [], taken = new Set();
+  for (const name of names) {
+    const buttons = Array.from(doc.querySelectorAll('button[type="button"].' + name)).filter(b => !taken.has(b));
+    let now = null;
+    // Only what's different is changed, so this never sets itself off
+    function choose(button) {
+      now = button;
+      for (const b of buttons) {
+        const on = b === now;
+        if (b.classList.contains('chosen') !== on) b.classList.toggle('chosen', on);
+        if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+      }
+    }
+    // A page event can choose one too, by adding class chosen to it. The newest one wins
+    function look() {
+      const marked = buttons.filter(b => b.classList.contains('chosen'));
+      choose(marked.find(b => b !== now) || marked[0] || null);
+    }
+    const observer = new Observer(look);
+    look();
+    for (const b of buttons) {
+      const press = () => choose(b);
+      taken.add(b);
+      b.addEventListener('click', press);
+      observer.observe(b, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+      stops.push(() => b.removeEventListener('click', press));
+      b.hidden = false;
+      b.disabled = false;
+    }
+    stops.push(() => observer.disconnect());
+  }
+  return { dispose: () => stops.forEach(stop => stop()) };
 }`,n=[...new Set(e.pages.flatMap(Zo))];return`// One chosen: pressing a button in one of these classes marks it, and clears the others.
 ${t}
 
 bindOneChosen(document, ${JSON.stringify(n)});
 `}function lh(e,{windowOf:t=r=>r.contentWindow,frameOf:n=r=>r,changed:o=()=>{}}={}){let r=e.defaultView,s=e.documentElement,i=[],a=null;function c(b,k,T,A=!1){b.addEventListener(k,T,A),i.push(()=>b.removeEventListener(k,T,A))}let l=b=>Array.from(b.querySelectorAll(".row"),k=>new Set(Array.from(k.children,T=>T.offsetTop)).size);function u(){let{part:b,lines:k}=a,T=(x,I)=>(b.style.setProperty("--words",x),b.style.setProperty("--columns",I),b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1&&l(b).every((C,R)=>C<=k[R])),A=null;for(let x of b.clientWidth>=640?["auto",2]:["auto"]){if(!T(1,x))continue;let I=1,C=3;for(let R=0;R<7;R++){let D=(I+C)/2;T(D,x)?I=D:C=D}(!A||I>A.size*1.05)&&(A={size:I,columns:x})}A||={size:1,columns:"auto"},T(A.size,A.columns)}function d(b){let k=t(b.el),T=n(b.el);if(T&&T!==b.frame&&(b.frame=T,c(T,"load",()=>{a?.apps.includes(b)&&b.frame===T&&d(b)})),!k)return;let A=new MessageChannel,x=A.port1;b.port=x,x.onmessage=({data:I})=>{!a?.apps.includes(b)||b.port!==x||(I?.type==="escape"&&f(),I?.type==="shape"&&I.wide===!0&&a.part===b.el.parentElement&&h())},k.postMessage({type:"app-player:screen",version:1,fills:a.part===b.el.parentElement},"*",[A.port2])}function h(){a.hint||(a.hint=e.createElement("p"),a.hint.className="turn-hint",a.hint.textContent="Turn your phone sideways to make it bigger.",a.button.after(a.hint))}function y(b,k){let T=b.classList.contains("app-part");a={part:b,button:k,isApp:T,top:r.scrollY,left:r.scrollX,behind:[],above:[],apps:[],lines:l(b),hint:null};for(let A=b;A!==e.body;A=A.parentElement){for(let x of A.parentElement.children)x!==A&&!x.hasAttribute("inert")&&(x.setAttribute("inert",""),a.behind.push(x));A.parentElement.classList.add("holds-full-screen"),a.above.push(A.parentElement)}s.classList.add("has-full-screen"),b.classList.add("fills-screen"),b.setAttribute("role","dialog"),b.setAttribute("aria-modal","true"),b.setAttribute("aria-label",k.dataset.name),k.textContent="Exit full screen",k.setAttribute("aria-label","Exit full screen: "+k.dataset.name),k.focus({preventScroll:!0}),o(!0),T||u(),a.apps=Array.from(b.querySelectorAll(".app-frame"),A=>({el:A,frame:null,port:null})),a.apps.forEach(d)}function f({focus:b=!0}={}){if(!a)return!1;let{part:k,button:T,top:A,left:x,behind:I,above:C,apps:R,hint:D}=a;a=null,D?.remove();for(let j of I)j.removeAttribute("inert");for(let j of C)j.classList.remove("holds-full-screen"),j.classList.length||j.removeAttribute("class");s.classList.remove("has-full-screen"),s.classList.length||s.removeAttribute("class"),k.classList.remove("fills-screen");for(let j of["role","aria-modal","aria-label"])k.removeAttribute(j);for(let j of["--words","--columns"])k.style.removeProperty(j);k.getAttribute("style")||k.removeAttribute("style"),T.textContent="Full screen",T.setAttribute("aria-label","Full screen: "+T.dataset.name);for(let{port:j}of R)j?.postMessage({type:"page"});return o(!1),r.scrollTo({top:A,left:x,behavior:"instant"}),b&&T.focus({preventScroll:!0}),!0}for(let b of e.querySelectorAll(".can-fill > .full-screen-button")){let k=b.parentElement,T=k.classList.contains("app-part")?k.querySelector(".app-frame")?.title:k.querySelector("h1, h2, h3")?.textContent;b.dataset.name=T?.trim()||"this part",b.setAttribute("aria-label","Full screen: "+b.dataset.name),b.hidden=!1,c(b,"click",()=>{a?a.button===b&&f():y(k,b)})}c(e,"keydown",b=>{b.key==="Escape"&&!b.isComposing&&f()&&(b.preventDefault(),b.stopPropagation())},!0);function g(){if(a){a.isApp||u();for(let b of a.apps)n(b.el)!==b.frame&&d(b)}}return c(r,"resize",g),{close:f,refit:g,isOpen:()=>!!a,dispose:()=>{f({focus:!1}),i.forEach(b=>b())}}}var ID=["app","section"],fl=(e,t)=>e?.props?.fill==="yes"&&ID.includes(e.type)&&(e.type!=="app"||!!Gt(t,e.props.app)),Ui=(e,t)=>typeof e.html!="string"&&[...Ee(e)].some(n=>fl(n.node,t)),gp='<button class="full-screen-button" type="button" hidden>Full screen</button>';function yp(e){let t=new Set((e?.pages||[]).map(o=>o.file.replace(/\.html$/,""))),n="full-screen";for(;t.has(n);)n+="-button";return`js/${n}.js`}function ch(){return`// Full screen buttons. The page still works without this file: the buttons just don\u2019t show.
-`+`function bindFullScreen(doc, { windowOf = (el) => el.contentWindow, frameOf = (el) => el, changed = () => {} } = {}) {\r
-  const win = doc.defaultView, root = doc.documentElement, listeners = [];\r
-  let now = null; // what's full screen, if anything is\r
-  function listen(el, type, handler, capture = false) {\r
-    el.addEventListener(type, handler, capture);\r
-    listeners.push(() => el.removeEventListener(type, handler, capture));\r
-  }\r
-\r
-  // ---- Words: as big as the window allows, in one column or two, whichever makes them bigger\r
-  const linesIn = (part) => Array.from(part.querySelectorAll('.row'), (row) => new Set(Array.from(row.children, (el) => el.offsetTop)).size);\r
-  function fitWords() {\r
-    const { part, lines } = now;\r
-    const fits = (size, columns) => {\r
-      part.style.setProperty('--words', size);\r
-      part.style.setProperty('--columns', columns);\r
-      return part.scrollHeight <= part.clientHeight + 1 && part.scrollWidth <= part.clientWidth + 1 &&\r
-        linesIn(part).every((n, i) => n <= lines[i]); // things side by side stay side by side\r
-    };\r
-    let best = null;\r
-    for (const columns of part.clientWidth >= 640 ? ['auto', 2] : ['auto']) {\r
-      if (!fits(1, columns)) continue;\r
-      let low = 1, high = 3;\r
-      for (let i = 0; i < 7; i++) {\r
-        const middle = (low + high) / 2;\r
-        if (fits(middle, columns)) low = middle; else high = middle;\r
-      }\r
-      if (!best || low > best.size * 1.05) best = { size: low, columns };\r
-    }\r
-    best ||= { size: 1, columns: 'auto' }; // too long even at its own size: one column, and it scrolls\r
-    fits(best.size, best.columns);\r
-  }\r
-\r
-  // ---- Apps: each one inside gets a private channel, to hear that it's full screen and to pass on Escape\r
-  function tell(app) {\r
-    const there = windowOf(app.el), frame = frameOf(app.el);\r
-    if (frame && frame !== app.frame) {\r
-      app.frame = frame;\r
-      listen(frame, 'load', () => { if (now?.apps.includes(app) && app.frame === frame) tell(app); });\r
-    }\r
-    if (!there) return;\r
-    const channel = new MessageChannel(), port = channel.port1;\r
-    app.port = port;\r
-    port.onmessage = ({ data }) => {\r
-      if (!now?.apps.includes(app) || app.port !== port) return;\r
-      if (data?.type === 'escape') close();\r
-      if (data?.type === 'shape' && data.wide === true && now.part === app.el.parentElement) suggestTurning();\r
-    };\r
-    there.postMessage({ type: 'app-player:screen', version: 1, fills: now.part === app.el.parentElement }, '*', [channel.port2]);\r
-  }\r
-  function suggestTurning() {\r
-    if (now.hint) return;\r
-    now.hint = doc.createElement('p');\r
-    now.hint.className = 'turn-hint'; // the CSS shows it only on a phone held upright\r
-    now.hint.textContent = 'Turn your phone sideways to make it bigger.';\r
-    now.button.after(now.hint);\r
-  }\r
-\r
-  function open(part, button) {\r
-    const isApp = part.classList.contains('app-part');\r
-    now = { part, button, isApp, top: win.scrollY, left: win.scrollX, behind: [], above: [], apps: [], lines: linesIn(part), hint: null };\r
-    // The rest of the page can't be seen, tabbed to or read out while it's covered\r
-    for (let el = part; el !== doc.body; el = el.parentElement) {\r
-      for (const other of el.parentElement.children) {\r
-        if (other !== el && !other.hasAttribute('inert')) { other.setAttribute('inert', ''); now.behind.push(other); }\r
-      }\r
-      el.parentElement.classList.add('holds-full-screen');\r
-      now.above.push(el.parentElement);\r
-    }\r
-    root.classList.add('has-full-screen');\r
-    part.classList.add('fills-screen');\r
-    part.setAttribute('role', 'dialog');\r
-    part.setAttribute('aria-modal', 'true');\r
-    part.setAttribute('aria-label', button.dataset.name);\r
-    button.textContent = 'Exit full screen';\r
-    button.setAttribute('aria-label', 'Exit full screen: ' + button.dataset.name);\r
-    button.focus({ preventScroll: true });\r
-    changed(true);\r
-    if (!isApp) fitWords();\r
-    now.apps = Array.from(part.querySelectorAll('.app-frame'), (el) => ({ el, frame: null, port: null }));\r
-    now.apps.forEach(tell);\r
-  }\r
-\r
-  function close({ focus = true } = {}) {\r
-    if (!now) return false;\r
-    const { part, button, top, left, behind, above, apps, hint } = now;\r
-    now = null;\r
-    hint?.remove();\r
-    for (const el of behind) el.removeAttribute('inert');\r
-    for (const el of above) { el.classList.remove('holds-full-screen'); if (!el.classList.length) el.removeAttribute('class'); }\r
-    root.classList.remove('has-full-screen');\r
-    if (!root.classList.length) root.removeAttribute('class');\r
-    part.classList.remove('fills-screen');\r
-    for (const name of ['role', 'aria-modal', 'aria-label']) part.removeAttribute(name);\r
-    for (const name of ['--words', '--columns']) part.style.removeProperty(name);\r
-    if (!part.getAttribute('style')) part.removeAttribute('style');\r
-    button.textContent = 'Full screen';\r
-    button.setAttribute('aria-label', 'Full screen: ' + button.dataset.name);\r
-    for (const { port } of apps) port?.postMessage({ type: 'page' });\r
-    changed(false);\r
-    win.scrollTo({ top, left, behavior: 'instant' }); // back to the same place on the page\r
-    if (focus) button.focus({ preventScroll: true });\r
-    return true;\r
-  }\r
-\r
-  for (const button of doc.querySelectorAll('.can-fill > .full-screen-button')) {\r
-    const part = button.parentElement;\r
-    const words = part.classList.contains('app-part') ? part.querySelector('.app-frame')?.title : part.querySelector('h1, h2, h3')?.textContent;\r
-    button.dataset.name = words?.trim() || 'this part';\r
-    button.setAttribute('aria-label', 'Full screen: ' + button.dataset.name);\r
-    button.hidden = false; // hidden in the HTML, so there's no dead button if this script doesn't load\r
-    listen(button, 'click', () => { if (!now) open(part, button); else if (now.button === button) close(); });\r
-  }\r
-  // Escape closes this before anything inside it hears the key\r
-  listen(doc, 'keydown', (e) => {\r
-    if (e.key === 'Escape' && !e.isComposing && close()) { e.preventDefault(); e.stopPropagation(); }\r
-  }, true);\r
-  function refit() {\r
-    if (!now) return;\r
-    if (!now.isApp) fitWords();\r
-    for (const app of now.apps) if (frameOf(app.el) !== app.frame) tell(app); // an app that has only just arrived\r
-  }\r
-  listen(win, 'resize', refit);\r
-  return { close, refit, isOpen: () => !!now, dispose: () => { close({ focus: false }); listeners.forEach((remove) => remove()); } };\r
+`+`function bindFullScreen(doc, { windowOf = (el) => el.contentWindow, frameOf = (el) => el, changed = () => {} } = {}) {
+  const win = doc.defaultView, root = doc.documentElement, listeners = [];
+  let now = null; // what's full screen, if anything is
+  function listen(el, type, handler, capture = false) {
+    el.addEventListener(type, handler, capture);
+    listeners.push(() => el.removeEventListener(type, handler, capture));
+  }
+
+  // ---- Words: as big as the window allows, in one column or two, whichever makes them bigger
+  const linesIn = (part) => Array.from(part.querySelectorAll('.row'), (row) => new Set(Array.from(row.children, (el) => el.offsetTop)).size);
+  function fitWords() {
+    const { part, lines } = now;
+    const fits = (size, columns) => {
+      part.style.setProperty('--words', size);
+      part.style.setProperty('--columns', columns);
+      return part.scrollHeight <= part.clientHeight + 1 && part.scrollWidth <= part.clientWidth + 1 &&
+        linesIn(part).every((n, i) => n <= lines[i]); // things side by side stay side by side
+    };
+    let best = null;
+    for (const columns of part.clientWidth >= 640 ? ['auto', 2] : ['auto']) {
+      if (!fits(1, columns)) continue;
+      let low = 1, high = 3;
+      for (let i = 0; i < 7; i++) {
+        const middle = (low + high) / 2;
+        if (fits(middle, columns)) low = middle; else high = middle;
+      }
+      if (!best || low > best.size * 1.05) best = { size: low, columns };
+    }
+    best ||= { size: 1, columns: 'auto' }; // too long even at its own size: one column, and it scrolls
+    fits(best.size, best.columns);
+  }
+
+  // ---- Apps: each one inside gets a private channel, to hear that it's full screen and to pass on Escape
+  function tell(app) {
+    const there = windowOf(app.el), frame = frameOf(app.el);
+    if (frame && frame !== app.frame) {
+      app.frame = frame;
+      listen(frame, 'load', () => { if (now?.apps.includes(app) && app.frame === frame) tell(app); });
+    }
+    if (!there) return;
+    const channel = new MessageChannel(), port = channel.port1;
+    app.port = port;
+    port.onmessage = ({ data }) => {
+      if (!now?.apps.includes(app) || app.port !== port) return;
+      if (data?.type === 'escape') close();
+      if (data?.type === 'shape' && data.wide === true && now.part === app.el.parentElement) suggestTurning();
+    };
+    there.postMessage({ type: 'app-player:screen', version: 1, fills: now.part === app.el.parentElement }, '*', [channel.port2]);
+  }
+  function suggestTurning() {
+    if (now.hint) return;
+    now.hint = doc.createElement('p');
+    now.hint.className = 'turn-hint'; // the CSS shows it only on a phone held upright
+    now.hint.textContent = 'Turn your phone sideways to make it bigger.';
+    now.button.after(now.hint);
+  }
+
+  function open(part, button) {
+    const isApp = part.classList.contains('app-part');
+    now = { part, button, isApp, top: win.scrollY, left: win.scrollX, behind: [], above: [], apps: [], lines: linesIn(part), hint: null };
+    // The rest of the page can't be seen, tabbed to or read out while it's covered
+    for (let el = part; el !== doc.body; el = el.parentElement) {
+      for (const other of el.parentElement.children) {
+        if (other !== el && !other.hasAttribute('inert')) { other.setAttribute('inert', ''); now.behind.push(other); }
+      }
+      el.parentElement.classList.add('holds-full-screen');
+      now.above.push(el.parentElement);
+    }
+    root.classList.add('has-full-screen');
+    part.classList.add('fills-screen');
+    part.setAttribute('role', 'dialog');
+    part.setAttribute('aria-modal', 'true');
+    part.setAttribute('aria-label', button.dataset.name);
+    button.textContent = 'Exit full screen';
+    button.setAttribute('aria-label', 'Exit full screen: ' + button.dataset.name);
+    button.focus({ preventScroll: true });
+    changed(true);
+    if (!isApp) fitWords();
+    now.apps = Array.from(part.querySelectorAll('.app-frame'), (el) => ({ el, frame: null, port: null }));
+    now.apps.forEach(tell);
+  }
+
+  function close({ focus = true } = {}) {
+    if (!now) return false;
+    const { part, button, top, left, behind, above, apps, hint } = now;
+    now = null;
+    hint?.remove();
+    for (const el of behind) el.removeAttribute('inert');
+    for (const el of above) { el.classList.remove('holds-full-screen'); if (!el.classList.length) el.removeAttribute('class'); }
+    root.classList.remove('has-full-screen');
+    if (!root.classList.length) root.removeAttribute('class');
+    part.classList.remove('fills-screen');
+    for (const name of ['role', 'aria-modal', 'aria-label']) part.removeAttribute(name);
+    for (const name of ['--words', '--columns']) part.style.removeProperty(name);
+    if (!part.getAttribute('style')) part.removeAttribute('style');
+    button.textContent = 'Full screen';
+    button.setAttribute('aria-label', 'Full screen: ' + button.dataset.name);
+    for (const { port } of apps) port?.postMessage({ type: 'page' });
+    changed(false);
+    win.scrollTo({ top, left, behavior: 'instant' }); // back to the same place on the page
+    if (focus) button.focus({ preventScroll: true });
+    return true;
+  }
+
+  for (const button of doc.querySelectorAll('.can-fill > .full-screen-button')) {
+    const part = button.parentElement;
+    const words = part.classList.contains('app-part') ? part.querySelector('.app-frame')?.title : part.querySelector('h1, h2, h3')?.textContent;
+    button.dataset.name = words?.trim() || 'this part';
+    button.setAttribute('aria-label', 'Full screen: ' + button.dataset.name);
+    button.hidden = false; // hidden in the HTML, so there's no dead button if this script doesn't load
+    listen(button, 'click', () => { if (!now) open(part, button); else if (now.button === button) close(); });
+  }
+  // Escape closes this before anything inside it hears the key
+  listen(doc, 'keydown', (e) => {
+    if (e.key === 'Escape' && !e.isComposing && close()) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  function refit() {
+    if (!now) return;
+    if (!now.isApp) fitWords();
+    for (const app of now.apps) if (frameOf(app.el) !== app.frame) tell(app); // an app that has only just arrived
+  }
+  listen(win, 'resize', refit);
+  return { close, refit, isOpen: () => !!now, dispose: () => { close({ focus: false }); listeners.forEach((remove) => remove()); } };
 }`+`
 
 bindFullScreen(document);
@@ -1594,64 +1594,64 @@ ${e.values.map(n=>"  "+JSON.stringify(n)).join(`,
 `)}
 ];
 
-function bindSiteValues(doc, values, key, store, onChange = () => {}) {\r
-  const now = new Map();\r
-  const from = v => v.keep ? store.kept : store.visit, slot = v => 'site.' + key + '.' + v.name;\r
-  function load(v) {\r
-    let saved;\r
-    try { const text = from(v).getItem(slot(v)); if (text !== null) saved = JSON.parse(text); } catch { /* storage blocked: it lasts for this page */ }\r
-    now.set(v.name, typeof saved === typeof v.start ? saved : v.start);\r
-  }\r
-  function save(v) { try { from(v).setItem(slot(v), JSON.stringify(now.get(v.name))); } catch { /* storage blocked */ } }\r
-  values.forEach(load);\r
-  // 'Site.found >= 6'\r
-  function passes(check) {\r
-    const [, name, op, text] = /^Site\\.(\\w+) (==|!=|>=|<=|>|<) (.*)$/.exec(check) || [];\r
-    if (!now.has(name)) return true;\r
-    const a = now.get(name), b = JSON.parse(text);\r
-    return op === '==' ? a === b : op === '!=' ? a !== b : op === '>=' ? a >= b : op === '<=' ? a <= b : op === '>' ? a > b : a < b;\r
-  }\r
-  function draw() {\r
-    const active = doc.activeElement, appeared = [];\r
-    for (const el of doc.querySelectorAll('[data-show-when]')) {\r
-      const show = passes(el.dataset.showWhen);\r
-      if (show && el.hasAttribute('data-off')) appeared.push(el);\r
-      el.toggleAttribute('data-off', !show);\r
-    }\r
-    for (const el of doc.querySelectorAll('[data-site-value]')) if (now.has(el.dataset.siteValue)) el.textContent = String(now.get(el.dataset.siteValue));\r
-    // A button that hides itself gives the keyboard to what took its place, or to the part it was in\r
-    if (active && active !== doc.body && active.closest('[data-off]')) {\r
-      const next = appeared.find(el => el.tagName === 'BUTTON') || appeared.find(el => el.parentElement === active.parentElement) || active.closest('[data-off]').parentElement;\r
-      if (next.tagName !== 'BUTTON') next.tabIndex = -1;\r
-      next.focus({ preventScroll: true });\r
-    }\r
-  }\r
-  function change(name, op, value) {\r
-    const v = values.find(v => v.name === name);\r
-    if (!v) return;\r
-    const next = op === '+=' ? now.get(name) + value : op === '-=' ? now.get(name) - value : value;\r
-    // 0.1 + 0.2 would show as 0.30000000000000004\r
-    now.set(name, typeof next === 'number' ? Math.round(next * 1e9) / 1e9 : next);\r
-    save(v); draw(); onChange(now);\r
-  }\r
-  function reset() { for (const v of values) { now.set(v.name, v.start); save(v); } draw(); onChange(now); }\r
-  // Another tab changed a value that's remembered\r
-  function heard(e) { const v = values.find(v => v.keep && slot(v) === e.key); if (v) { load(v); draw(); onChange(now); } }\r
-  const win = doc.defaultView;\r
-  win.addEventListener('storage', heard);\r
-  doc.siteValues = { now, change, reset, draw, dispose() { win.removeEventListener('storage', heard); delete doc.siteValues; } };\r
-  return doc.siteValues;\r
+function bindSiteValues(doc, values, key, store, onChange = () => {}) {
+  const now = new Map();
+  const from = v => v.keep ? store.kept : store.visit, slot = v => 'site.' + key + '.' + v.name;
+  function load(v) {
+    let saved;
+    try { const text = from(v).getItem(slot(v)); if (text !== null) saved = JSON.parse(text); } catch { /* storage blocked: it lasts for this page */ }
+    now.set(v.name, typeof saved === typeof v.start ? saved : v.start);
+  }
+  function save(v) { try { from(v).setItem(slot(v), JSON.stringify(now.get(v.name))); } catch { /* storage blocked */ } }
+  values.forEach(load);
+  // 'Site.found >= 6'
+  function passes(check) {
+    const [, name, op, text] = /^Site\\.(\\w+) (==|!=|>=|<=|>|<) (.*)$/.exec(check) || [];
+    if (!now.has(name)) return true;
+    const a = now.get(name), b = JSON.parse(text);
+    return op === '==' ? a === b : op === '!=' ? a !== b : op === '>=' ? a >= b : op === '<=' ? a <= b : op === '>' ? a > b : a < b;
+  }
+  function draw() {
+    const active = doc.activeElement, appeared = [];
+    for (const el of doc.querySelectorAll('[data-show-when]')) {
+      const show = passes(el.dataset.showWhen);
+      if (show && el.hasAttribute('data-off')) appeared.push(el);
+      el.toggleAttribute('data-off', !show);
+    }
+    for (const el of doc.querySelectorAll('[data-site-value]')) if (now.has(el.dataset.siteValue)) el.textContent = String(now.get(el.dataset.siteValue));
+    // A button that hides itself gives the keyboard to what took its place, or to the part it was in
+    if (active && active !== doc.body && active.closest('[data-off]')) {
+      const next = appeared.find(el => el.tagName === 'BUTTON') || appeared.find(el => el.parentElement === active.parentElement) || active.closest('[data-off]').parentElement;
+      if (next.tagName !== 'BUTTON') next.tabIndex = -1;
+      next.focus({ preventScroll: true });
+    }
+  }
+  function change(name, op, value) {
+    const v = values.find(v => v.name === name);
+    if (!v) return;
+    const next = op === '+=' ? now.get(name) + value : op === '-=' ? now.get(name) - value : value;
+    // 0.1 + 0.2 would show as 0.30000000000000004
+    now.set(name, typeof next === 'number' ? Math.round(next * 1e9) / 1e9 : next);
+    save(v); draw(); onChange(now);
+  }
+  function reset() { for (const v of values) { now.set(v.name, v.start); save(v); } draw(); onChange(now); }
+  // Another tab changed a value that's remembered
+  function heard(e) { const v = values.find(v => v.keep && slot(v) === e.key); if (v) { load(v); draw(); onChange(now); } }
+  const win = doc.defaultView;
+  win.addEventListener('storage', heard);
+  doc.siteValues = { now, change, reset, draw, dispose() { win.removeEventListener('storage', heard); delete doc.siteValues; } };
+  return doc.siteValues;
 }
 
-function startSiteValues(values, key) {\r
-  const off = document.createElement('style'), wait = document.createElement('style');\r
-  off.textContent = '[data-off] { display: none !important; }';\r
-  wait.textContent = '[data-show-when] { visibility: hidden; }';\r
-  document.head.append(off, wait);\r
-  const store = {};\r
-  try { store.visit = sessionStorage; store.kept = localStorage; } catch { /* storage blocked: values last for this page */ }\r
-  bindSiteValues(document, values, key, store);\r
-  document.addEventListener('DOMContentLoaded', () => { document.siteValues.draw(); wait.remove(); });\r
+function startSiteValues(values, key) {
+  const off = document.createElement('style'), wait = document.createElement('style');
+  off.textContent = '[data-off] { display: none !important; }';
+  wait.textContent = '[data-show-when] { visibility: hidden; }';
+  document.head.append(off, wait);
+  const store = {};
+  try { store.visit = sessionStorage; store.kept = localStorage; } catch { /* storage blocked: values last for this page */ }
+  bindSiteValues(document, values, key, store);
+  document.addEventListener('DOMContentLoaded', () => { document.siteValues.draw(); wait.remove(); });
 }
 
 startSiteValues(siteValues, ${JSON.stringify(e.valuesKey)});
