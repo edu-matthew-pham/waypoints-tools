@@ -22,12 +22,13 @@ export class Runner extends Player {
       store: () => rememberStore(), // the key is read at each start
       google, signIn: true, checkRules: rulesProblem, // the maker tries it here, on App Builder's own address
       keepMedia: keepNow, // drawings and photos go to the media store; a reference straight away
-      onEventRan: (id) => flash?.(id),
+      onEventRan: (id) => { this.#didRun(id); flash?.(id); },
       // the condition that stopped an event, marked on the sheet; for a click, said in words too
-      onCondFalse: (id, i, c, occ) => {
+      // (in a loop it can be false for one row and true for the next, so it waits to see whether the event ran at all)
+      onCondFalse: (id, i, c, occ) => this.#ifNotRun(id, () => {
         falseAt?.(id, i);
         if (occ?.name === 'clicked' && occ.object) this.#note(`${occ.object} was clicked, but \u201c${itemText('cond', c, S.project?.screens || [])}\u201d was false, so that event\u2019s actions didn\u2019t run.`);
-      },
+      }),
       onUnheard: (occ) => this.#note(`Nothing happens when ${occ.object} is clicked: no event starts with "${occ.object} is clicked".`),
       onScreen,
       onDraw: (rt) => this.#show(rt),
@@ -36,6 +37,20 @@ export class Runner extends Player {
     this.problemsEl = problems;
     this.noteEl = h('div', { class: 'ab-runnote', role: 'status', hidden: true });
   }
+  // What ran and what was false in this go. Everything a click leads to finishes before the look is taken.
+  ran = null;
+  falseNow = [];
+  #go() {
+    if (this.ran) return;
+    this.ran = new Set();
+    queueMicrotask(() => {
+      const { ran, falseNow } = this;
+      this.ran = null; this.falseNow = [];
+      for (const x of falseNow) if (!ran.has(x.id)) x.tell();
+    });
+  }
+  #didRun(id) { this.#go(); this.ran.add(id); }
+  #ifNotRun(id, tell) { this.#go(); this.falseNow.push({ id, tell }); }
   // a short note above the Problems while the app runs (it fades after a few seconds)
   #note(text) {
     if (!this.problemsEl) return;
