@@ -116,6 +116,13 @@ export class Player {
     this.toastEl = h('div', { class: 'ab-toast', role: 'status', 'aria-live': 'polite', hidden: true });
     this.dlgEl = h('div', { class: 'ab-dlg-wrap', hidden: true });
     this.toastTimer = null;
+    this.toastEl.addEventListener('pointermove', (e) => { this.onUndo = e.pointerType === 'mouse'; }); // not :hover, which stays on after a tap
+    this.toastEl.addEventListener('pointerleave', () => { this.onUndo = false; });
+    // Ctrl or Cmd and Z, while Undo is offered and nobody is typing
+    host.addEventListener('keydown', (e) => {
+      if (!this.undoShows || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || e.target.matches('input, textarea')) return;
+      e.preventDefault(); e.stopPropagation(); this.rt?.undoRemoving();
+    });
     this.accountEl = h('div', { hidden: true }); // who's signed in, for an app whose rows are in Supabase
     host.append(this.accountEl, this.hint, this.credits, this.toastEl, this.dlgEl);
     this.signInEl = null;
@@ -183,6 +190,7 @@ export class Player {
         synth: (cmd, data) => this.synth.handle(cmd, data),
         classify: (model, picture) => this.modelEngine.classify(model, picture),
         toast: (msg) => this.#showToast(msg),
+        offerUndo: (words) => this.#offerUndo(words),
         dialog: (req) => this.#showDialog(req),
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
@@ -308,6 +316,7 @@ export class Player {
     this.stage.clear(); // also turns a camera off
     closeSensors();
     clearTimeout(this.toastTimer);
+    this.undoShows = false;
     this.toastEl.hidden = true;
     this.dlgEl.hidden = true;
     this.dlgEl.replaceChildren();
@@ -360,10 +369,22 @@ export class Player {
   }
 
   #showToast(msg) {
+    if (this.undoShows) { this.toastEl.firstChild.textContent = msg; return; } // Undo stays for its whole time, beside what's said now
     clearTimeout(this.toastTimer);
     this.toastEl.textContent = msg;
     this.toastEl.hidden = false;
     this.toastTimer = setTimeout(() => { this.toastEl.hidden = true; }, 3200);
+  }
+  // Undo after removing: 8 seconds, and longer while someone is on it, by mouse or by keyboard
+  #offerUndo(words) {
+    clearTimeout(this.toastTimer);
+    const had = this.toastEl.contains(document.activeElement);
+    this.undoShows = words !== null; this.onUndo = false;
+    if (!this.undoShows) { this.toastEl.hidden = true; this.toastEl.replaceChildren(); if (had) this.focus(); return; }
+    this.toastEl.replaceChildren(h('span', {}, words), h('button', { type: 'button', class: 'ab-undo', onclick: () => this.rt?.undoRemoving() }, 'Undo'));
+    this.toastEl.hidden = false;
+    const wait = () => { clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => (this.onUndo || this.toastEl.contains(document.activeElement) ? wait() : this.rt?.dropUndo()), 8000); };
+    wait();
   }
 
   #showDialog({ kind, tag, message }) {
@@ -383,7 +404,7 @@ export class Player {
 
   download(file) { this.#download(file); }
   toast(words) { this.#showToast(words); }
-  quietToast() { this.toastEl.hidden = true; }
+  quietToast() { if (!this.undoShows) this.toastEl.hidden = true; }
   // a window over the app. Gives a function that closes it
   dialog(node) {
     this.dlgEl.replaceChildren(node); this.dlgEl.hidden = false;

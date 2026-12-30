@@ -30,6 +30,7 @@ import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screen
 import { doesMore, editBoxes, found, nextSort } from './table-view.js';
 import { playSize } from '../../../shared/app-size.js';
 import { linkKeys, sizeOf, tableColumns } from './project.js';
+import { BY_PEOPLE, canUndo, dataNow, toUndo } from './undo-removing.js';
 import { isOnline, isConnected, isSheet, readFormLink, sheetPage } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
 import { BOX_START, boxAfter, checksFrom } from './code-box.js';
@@ -620,8 +621,37 @@ export class Runtime extends EventRuntime {
     if (!to) this.reportError(null, `${inst.object}: there's no screen called "${name}"`);
     return to;
   }
+  // ---- Undo after removing (undo-removing.js) ----
+  happening(occ) {
+    this.said = null;
+    this.before = this.project.undo && BY_PEOPLE.has(occ.name) ? this.#data() : null;
+  }
+  #data() { return dataNow(this.globals, (name) => !!this.computed?.names.has(name) || (this.tables.has(name) && isSheet(this.#online(name)))); }
+  #offerUndo() {
+    const { before } = this; this.before = null;
+    if (!before) return;
+    const offer = toUndo(before, this.#data());
+    if (offer) { this.undoing = offer; this.hooks.offerUndo?.(this.said ?? offer.words); } // in the app's own words, if it said something
+    else if (this.undoing && !canUndo(this.undoing, this.globals)) this.dropUndo();
+  }
+  dropUndo() { if (this.undoing) { this.undoing = null; this.hooks.offerUndo?.(null); } }
+  undoRemoving() {
+    const offer = this.undoing; this.undoing = null; this.hooks.offerUndo?.(null);
+    if (!offer) return false;
+    if (!canUndo(offer, this.globals)) { this.toast('That has changed since, so it can’t be put back.'); return false; }
+    try {
+      for (const { name, was } of offer.changes) {
+        const back = (list) => { list.splice(0, list.length, ...was); };
+        if (this.tables.has(name)) this.tableChange(name, back); else if (Array.isArray(was)) this.listChange(name, back); else this.setVar(name, was);
+      }
+    } catch (e) { if (!(e instanceof ExprError)) throw e; this.toast(e.message); return false; }
+    this.toast('Put back');
+    return true;
+  }
+
+  handled(occ) { this.#afterTap(occ); this.#offerUndo(); }
   // After a tap's own events, which may have gone somewhere else: that counts, and this doesn't
-  handled(occ) {
+  #afterTap(occ) {
     // what a new form shows (Cards are left as they are: they aren't dealt out until something asks)
     if (occ.name === 'start') for (const { instances } of this.objects.values()) for (const inst of instances) {
       const table = columnOf(inst.props.savesTo)?.[0];
@@ -1235,7 +1265,7 @@ export class Runtime extends EventRuntime {
   sendToEmbed(inst, name, value) { this.hooks.sendToEmbed?.(inst.id, name, value); }
   synth(cmd, data) { this.hooks.synth?.(cmd, data); }
   classifyPicture(picture) { this.hooks.classify?.(this.project.model, picture); }
-  toast(message) { this.lastToast = String(message ?? ''); this.hooks.toast?.(this.lastToast); }
+  toast(message) { this.lastToast = this.said = String(message ?? ''); this.hooks.toast?.(this.lastToast); }
   askConfirm(tag, message) {
     this.pendingDialog = { kind: 'confirm', tag: String(tag || ''), message: String(message ?? '') };
     this.hooks.dialog?.(this.pendingDialog);
