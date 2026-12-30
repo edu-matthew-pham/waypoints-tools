@@ -28,6 +28,9 @@ These are defaults with reasons, not blanket rules.
 - **"Not now" usually means later,** not never.
 - **If a job grows or changes, stop and talk** rather than carrying on under an earlier yes.
 - **Plain, short language** in replies and docs. Text students read should sound like a teacher.
+- **Use the usual word for a setting, a type or a part, and one word for one thing everywhere.** Ask Matthew before making up a term or
+  swapping a standard one for a plainer one. "Plain language" is for explanations, not for names people already know. (31 Dec 2026: a box
+  said Words where a table's column said Text. Nobody had asked him.)
 - **Check a claim in the code before making it,** and say plainly what hasn't been tested.
 - An assistant's advice on licences, money or priorities is advice, not a decision. Label it that way in docs.
 

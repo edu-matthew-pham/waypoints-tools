@@ -32,7 +32,7 @@ features:
       text: 'Cards draws one card for every row of a table — showing a title, details, a picture, and an optional colour tag. Dropdown gives users a clean menu of choices from a list you type, a List variable, or a column in a table. For a long list, such as customers, tick “People type to find one” in its Properties.'
       template: kanban
     - title: Text input (labels and kinds)
-      text: 'A Text input can have a label above it, and it can take words, a long answer, a number, a date or a time (Level 3, under Properties › What people type). A number box gives you a real number, such as YearInput.value, so you can use it in maths straight away.'
+      text: 'A Text input can have a label above it, and it can take text, a long answer, a number, a date or a time (Level 3, under Properties › What people type). A number box gives you a real number, such as YearInput.value, so you can use it in maths straight away.'
     - title: Grid and 2D lists
       text: 'Turns a list of lists into a clickable grid of tiles (either text labels or on/off pads). When a tile is clicked, Grid.clickedRow and Grid.clickedCol tell you which row and column it was — handy for seating plans, board games, and beat pads.'
       template: grid-studio

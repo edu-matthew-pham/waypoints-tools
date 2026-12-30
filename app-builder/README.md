@@ -1151,6 +1151,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.82.1 (31 Dec 2026):** under **What people type**, plain text is called **Text**, as it is on a table's column. It was called Words. Saved apps and event text are the same.
+
 **2.82.0 (31 Dec 2026):** Undo after removing. See *Undo after removing*, under Behaviours.
 
 - **Undo after removing**, in the app's Properties. After someone removes something, Undo shows for 8 seconds, and puts back everything that tap changed.
