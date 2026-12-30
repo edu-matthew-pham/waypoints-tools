@@ -146,6 +146,7 @@ const CELLS = {
   exportCsv: ['{table}', 'Download as CSV'],
   printTable: ['{table}', 'Print {options}'],
   printShown: ['{target}', 'Print its rows {options}'],
+  nameValue: ['{name}', 'Set to {value}'],
   callFunction: ['{fn}', 'Call {args}'],
 
   // not about one thing: the section, then the label without it

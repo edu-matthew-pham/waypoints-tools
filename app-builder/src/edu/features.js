@@ -31,7 +31,7 @@ const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
   cond: ['forEachRow', 'onDayClicked', 'onScanned', 'onShaken', 'onSent', 'forEachResult', 'onCodeFinished', 'onCodeFailed', 'onBoxFinished', 'onBoxFailed', 'onEmbedSends', 'onPianoPlayed', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onAnswerPasted', 'onImported', 'onLocationFound', 'onSpeechFinished', 'onTableLoaded', 'onTableFailed'],
-  act: ['openEmail', 'openCall', 'openText', 'runBox', 'setIcon', 'setCalendarDate', 'setCalendarView', 'importCsv', 'importText', 'importAnswers', 'importData', 'findLocation', 'centreMap', 'sayAloud', 'stopSpeech', 'pauseSpeech', 'resumeSpeech', 'listenFor', 'copyPrompt', 'pasteAnswer', 'importPictures', 'exportPictures', 'tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableRemoveWhere', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setPianoInstrument', 'highlightNote', 'clearHighlights', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'printShown', 'refreshTable', 'openForm', 'openSheet'],
+  act: ['openEmail', 'openCall', 'openText', 'runBox', 'setIcon', 'setCalendarDate', 'setCalendarView', 'importCsv', 'importText', 'importAnswers', 'importData', 'findLocation', 'centreMap', 'sayAloud', 'stopSpeech', 'pauseSpeech', 'resumeSpeech', 'listenFor', 'copyPrompt', 'pasteAnswer', 'importPictures', 'exportPictures', 'tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableRemoveWhere', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setPianoInstrument', 'highlightNote', 'clearHighlights', 'setGridRows', 'callFunction', 'nameValue', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'printShown', 'refreshTable', 'openForm', 'openSheet'],
 };
 
 export const LEVELS = {
@@ -59,7 +59,7 @@ export function resolve(feat, extensions = null) {
   if (feat?.allow?.act) out.act = new Set(feat.allow.act.map(actionNow));
   // a lesson's allow-list that uses table entries shows the Tables section too
   const allowed = feat?.allow ? [...(feat.allow.cond || []), ...(feat.allow.act || [])] : [];
-  if (allowed.some((id) => (L4_ONLY.cond.includes(id) && !EXTENSIONS.code.cond.includes(id)) || (L4_ONLY.act.includes(id) && !['callFunction', 'setReturn'].includes(id)))) out.tables = true;
+  if (allowed.some((id) => (L4_ONLY.cond.includes(id) && !EXTENSIONS.code.cond.includes(id)) || (L4_ONLY.act.includes(id) && !['callFunction', 'nameValue', 'setReturn'].includes(id)))) out.tables = true;
   // ... one with a drag block shows Behaviours
   if (allowed.some((id) => BEHAVIOUR_LIST.some((b) => b.blocks.cond.includes(id) || b.blocks.act.includes(id)))) out.behaviours = true;
   // ... and one that calls functions shows the Functions section

@@ -86,3 +86,13 @@ App Builder now puts right a slip that can only mean one thing (`../../../README
 - **Still the AI's to fix:** functions it never wrote, `sends` and `listens` the wrong way round, and several actions after an If with nothing to say which are inside it. That last one is offered as a change.
 
 `run.mjs` now reads an app the way the window does, so later scores aren't quite alike with earlier ones. `gradeReply(reply, { strict: true })` reads it as it was written.
+
+## Computed values (App Builder 2.76.0, 30 Dec 2026)
+
+Two plans (late hires and the café), Haiku and Sonnet, one try each, with the instructions that ask for computed values.
+
+- **All four apps used them.** Three opened and passed every step of their plan first time.
+- **Hard-to-read formulas went from 7 to 2** beside the same models' earlier apps for these ideas.
+- **One didn't open:** Haiku's late hires named values inside a function (`until = …`), which only computed values could do.
+
+**Fixed in App Builder 2.77.0:** a function can name values too. The same saved reply, not a word changed, now opens and passes every step, so all four pass. The replies are in `replies/haiku-2.76.0` and `replies/sonnet-2.76.0`. Four apps is small, as before.

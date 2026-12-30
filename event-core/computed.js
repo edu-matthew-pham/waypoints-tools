@@ -13,8 +13,8 @@
 // with that name. A computed value only ever gives an answer: it can't change anything, read the screen or be random.
 // The engine (runtime.js) keeps the answers fresh with ComputedValues, below. No DOM in here.
 import { parse, evaluate, check, ExprError, isRecord, fieldOf, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS, COLLECTIONS } from './expr.js';
-import { allEvents, CALL, RETURN } from './events.js';
-import { findFunction, functionsOf } from './functions.js';
+import { allEvents, CALL, RETURN, NAME_IT } from './events.js';
+import { findFunction, functionsOf, ownNames } from './functions.js';
 import { meant } from './names.js';
 
 export const isComputed = (x) => !!x?.computed;
@@ -90,7 +90,7 @@ export function usesOf(project, item) {
     return walk;
   };
   const inFunction = (f) => {
-    const walk = walker(new Set(f.params), null);
+    const walk = walker(ownNames(f), null);
     for (const ev of allEvents(f.events)) for (const it of [...(ev.conds || []), ...(ev.actions || [])]) {
       for (const v of Object.values(it).flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : [x]))) if (typeof v === 'string') { try { walk(parse(v)); } catch { /* not a formula */ } }
       const called = it.type === CALL && findFunction(project, it.fn);
@@ -160,9 +160,12 @@ export function kindOf(project, item, seen = new Set()) {
   const ofFunction = (f) => {
     if (seen.has(`fn:${f.name}`)) return null;
     seen.add(`fn:${f.name}`);
-    const { kind } = inside(new Set(f.params), null);
+    const { kind, known } = inside(ownNames(f), null);
     let got = null;
-    for (const ev of allEvents(f.events)) for (const a of ev.actions || []) if (a.type === RETURN) got ??= tryKind(kind, { src: a.value, kind: 'value' });
+    for (const ev of allEvents(f.events)) for (const a of ev.actions || []) {
+      if (a.type === RETURN) got ??= tryKind(kind, { src: a.value, kind: 'value' });
+      if (a.type === NAME_IT && !known.has(a.name)) { const k = tryKind(kind, { src: a.value, kind: 'value' }); if (k) known.set(a.name, k); }
+    }
     seen.delete(`fn:${f.name}`);
     return got;
   };
@@ -214,7 +217,7 @@ function doesMore(project, name, seen = new Set()) {
   if (!f || seen.has(name)) return null;
   seen.add(name);
   for (const ev of allEvents(f.events)) for (const a of ev.actions || []) {
-    if (a.type !== RETURN && a.type !== CALL) return name;
+    if (![RETURN, CALL, NAME_IT].includes(a.type)) return name;
     if (a.type === CALL && doesMore(project, a.fn, seen)) return name;
   }
   return null;

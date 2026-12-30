@@ -800,6 +800,13 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) =>
       rt.setInstVar(inst, p.var, num(rt.instVar(inst, p.var)) + num(rt.evalExpr(p.value, c)))),
   },
+  // before setVar: when neither reads, a line in a function is taken as this one
+  nameValue: {
+    category: 'Functions', label: 'Name a value {name} = {value}', text: '{name} = {value}',
+    params: [{ name: 'name', type: 'newName' }, expr()],
+    help: 'Only inside a function. Works something out and gives it a name, so the lines below can use it. It lasts until the function ends, and nothing outside can see it. For something the app should remember, use a variable.',
+    run: (rt, ctx, p) => rt.nameValue(ctx, p.name, rt.evalExpr(p.value, ctx)),
+  },
   setVar: {
     category: 'Variables', label: 'Set variable {var} to {value}', text: '{var} = {value}',
     params: [{ name: 'var', type: 'variable' }, expr()],
@@ -1235,6 +1242,7 @@ export function defaultParams(entry, scope, preset = {}) {
         out[prm.name] = o?.vars[0] ?? '';
         break;
       }
+      case 'newName': out[prm.name] = ''; break;
       case 'operator': out[prm.name] = '='; break;
       case 'screen': out[prm.name] = scope.screens[0]?.id ?? ''; break;
       case 'showhide': out[prm.name] = 'show'; break;
@@ -1266,9 +1274,11 @@ export function defaultParams(entry, scope, preset = {}) {
   return out;
 }
 
+// each comparison in words, as Filter and an If in steps say them
+export const COMPARE_WORDS = [['=', 'is'], ['≠', 'is not'], ['<', 'is less than'], ['≤', 'is at most'], ['>', 'is greater than'], ['≥', 'is at least']];
 export const SORT_DIRS = [['up', 'A to Z, smallest first'], ['down', 'Z to A, biggest first']];
 export const FILTER_OPS = [
-  ['=', 'is'], ['≠', 'is not'], ['<', 'is less than'], ['≤', 'is at most'], ['>', 'is greater than'], ['≥', 'is at least'],
+  ...COMPARE_WORDS,
   ['contains', 'contains'], ['containsAll', 'contains all'],
 ];
 
@@ -1317,6 +1327,7 @@ const PARAM_HELP = {
   'setVar.value': 'The new value: a number, "text in quotes", or a calculation like score + 1.',
   'addTo.value': 'How much to add. ' + NUM_OR_CALC,
   'subtractFrom.value': 'How much to take away. ' + NUM_OR_CALC,
+  'nameValue.value': 'What the name stands for: a number, "text in quotes", or a calculation like price * qty.',
   'setReturn.value': 'What the function gives back: a number, "text in quotes", or a calculation like price * qty.',
   'onConfirmed.tag': 'The tag name used in Ask confirm / Ask input, e.g. "clear".',
   'showToast.message': 'The short message to flash at the bottom of the app.',

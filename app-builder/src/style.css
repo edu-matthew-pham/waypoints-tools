@@ -2257,3 +2257,21 @@ button.answer { cursor: pointer; color: #1d5236; font-weight: 600; text-align: l
 select.step-join { padding: 2px 6px; }
 .step-cond.bad .item { border-left-color: #c9473d; }
 .how .step-cond, .steps-sheet .ev-conds { gap: 6px; }
+
+/* A comparison: its sign in the colour signs have in a formula, then the words (ui/comparison.js) */
+.op-sign { display: inline-block; min-width: 1.1em; text-align: center; color: #1f5fd6; font-weight: 700; }
+.op-words { font-size: .86em; color: #475467; }
+.op-pick { position: relative; display: inline-flex; min-width: 0; max-width: 100%; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; }
+.op-face { flex: 1; min-width: 0; padding: 5px 24px 5px 8px; }
+.op-pick::after { content: ''; position: absolute; right: 9px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border: solid #5b6676; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.op-pick > select.ctl { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; cursor: pointer; }
+.op-pick:focus-within { outline: 2px solid var(--accent); }
+.op-pick.bad { border-color: #c9473d; }
+/* A value named just for these steps, in a function or a computed value: its own colour, so it never looks like a variable of the app */
+.es .item.act.own.own { background: #edf9f6; border-left-color: #0f8a72; }
+.item.own > .it-on { background: #c9ece3; }
+.item.own > .it-on .it-ic { color: #0b6b58; }
+.own-name { color: #0b6b58; font-weight: 700; }
+.own-note { display: block; font-size: 11px; font-weight: 500; color: #33594f; }
+.item.own .it-name { flex: 1; }
+.computed-dlg .chip.name-step { background: #dff4ee; border-color: #8fcdbd; color: #0b5a4a; }

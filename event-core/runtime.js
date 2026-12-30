@@ -31,9 +31,9 @@
 //   changed(name), clockMoved(ms), leavingScreen(), dropped(instanceId)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
-import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION, CALL, RETURN } from './events.js';
+import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION, CALL, RETURN, NAME_IT } from './events.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
-import { findFunction, functionsOf } from './functions.js';
+import { findFunction, functionsOf, localNames } from './functions.js';
 import { fieldValue } from './values.js';
 import { meant } from './names.js';
 import { ComputedValues, computedIn, isComputed, notChanged } from './computed.js';
@@ -518,7 +518,8 @@ export class EventRuntime {
           if (!l) throw new ExprError(`${n} only works inside a "For each" or "Repeat" event`);
           return n === 'LoopIndex' ? l.index : l.item;
         }
-        if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running
+        if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running, or a value it has named
+        if (ctx.fn && !this.globals.has(n) && localNames(ctx.fn.fn).has(n)) throw new ExprError(`${n} has no value yet: the line that names it hasn't run.`);
         return this.getVar(n);
       },
       owns: (n) => this.globals.has(n) || this.objects.has(n) || this.groups.has(n) || !!ctx.fn?.args.has(n),
@@ -610,6 +611,12 @@ export class EventRuntime {
     if (!ctx.fn) throw new ExprError('Set return value only works inside a function');
     ctx.fn.ret = isRecord(value) ? { ...value } : value;
     ctx.fn.returned = true;
+  }
+  // a value of the function's own: it lasts until the function ends, and starts again at the next call
+  nameValue(ctx, name, value) {
+    if (!ctx.fn) throw new ExprError('Name a value only works inside a function');
+    if (!name) throw new ExprError('Give this value a name');
+    ctx.fn.args.set(name, isRecord(value) ? { ...value } : value);
   }
   // in a function: does this condition or action mention an object this screen doesn't have?
   #absent(item, entry) {
@@ -905,7 +912,7 @@ export class EventRuntime {
       if (!entry) { this.reportError(ev.id, `Unknown action "${a.type}"`); continue; }
       if (ctx.fn && this.#absent(a, entry)) continue; // an object this screen doesn't have: skipped, quietly
       try {
-        if (this.computing && a.type !== RETURN && a.type !== CALL) throw new ExprError("A computed value uses this function, so it can only give an answer. It can't change anything.");
+        if (this.computing && ![RETURN, CALL, NAME_IT].includes(a.type)) throw new ExprError("A computed value uses this function, so it can only give an answer. It can't change anything.");
         entry.run(this, ctx, a);
         if (ctx.fn?.returned) return; // Return: the rest of the function is skipped
       } catch (e) {

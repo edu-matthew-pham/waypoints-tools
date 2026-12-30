@@ -8,6 +8,9 @@
 //   ## Always                       back out: what comes after the if
 //   - Return days                   the answer
 
+// days += x + 1 as the name's new value: days + (x + 1)
+export const changedBy = (name, sign, by) => `${name} ${sign} ${/^[\w.]+$/.test(by.trim()) ? by.trim() : `(${by.trim()})`}`;
+
 export function stepLines(steps, depth = 2, out = []) {
   let after = false; // an if has been written at this level, so a plain line would look as if it's inside it
   for (const s of steps) {
@@ -43,7 +46,7 @@ export function readSteps(lines) {
     const body = t.replace(/^-\s*/, '');
     if ((m = body.match(/^Return\s+(.+)$/i))) rows.push({ l, step: { return: m[1].trim() } });
     else if ((m = body.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/))) rows.push({ l, step: { set: m[1], to: m[2].trim() } });
-    else if ((m = body.match(/^([A-Za-z_]\w*)\s*([+-])=\s*(.+)$/))) rows.push({ l, step: { set: m[1], to: `${m[1]} ${m[2]} ${/^[\w.]+$/.test(m[3].trim()) ? m[3].trim() : `(${m[3].trim()})`}` } });
+    else if ((m = body.match(/^([A-Za-z_]\w*)\s*([+-])=\s*(.+)$/))) rows.push({ l, step: { set: m[1], to: changedBy(m[1], m[2], m[3]) } });
     else err('A step is a name for a value, like days = 3, or Return and the answer. Steps can\'t do anything else.');
   }
   const top = Math.min(2 + 98, ...rows.filter((r) => r.depth).map((r) => r.depth)); // every heading one # too deep reads as well

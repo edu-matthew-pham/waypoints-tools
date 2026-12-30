@@ -6,7 +6,7 @@ import { blockCells } from '../src/core/block-cells.js';
 
 const blocks = [...Object.entries(CONDITIONS), ...Object.entries(ACTIONS)];
 const params = (words) => [...words.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-const NAMES = ['object', 'variable', 'list', 'table', 'function', 'code'];
+const NAMES = ['object', 'variable', 'list', 'table', 'function', 'code', 'newName'];
 
 test('every blank in a block shows once in its cells', () => {
   for (const [type, entry] of blocks) assert.deepEqual(params(blockCells(type, entry).join(' ')), params(entry.label), type);

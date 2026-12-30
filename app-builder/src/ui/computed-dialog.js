@@ -3,9 +3,10 @@ import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { sheetIcon } from './target-icon.js';
 import { problemsIn, startAnswers } from '../core/computed.js';
-import { computedIn, formulasOf, hardToRead, inSteps, settleComputed, splitIntoSteps, stepNames, usesOf } from '../../../event-core/computed.js';
+import { allSteps, computedIn, formulasOf, hardToRead, inSteps, settleComputed, splitIntoSteps, stepNames, usesOf } from '../../../event-core/computed.js';
 import { fmt, highlight, isRecord } from '../../../event-core/expr.js';
 import { CHECKS, checkWords, needsValue, readChecks, writeChecks } from '../core/step-condition.js';
+import { comparison, comparisonLabel, comparisonPick } from './comparison.js';
 import { functionsOf, givesValue } from '../core/functions.js';
 
 const shown = (v) => (v === null || v === undefined || v === '' ? 'blank' : Array.isArray(v) ? (v.some(isRecord) ? `${v.length} row${v.length === 1 ? '' : 's'}` : fmt(v) || 'none') : isRecord(v) ? 'a row' : v === true ? 'yes' : v === false ? 'no' : fmt(v));
@@ -13,10 +14,13 @@ const FX = () => h('span', { class: 'fx', 'aria-hidden': 'true' }, 'fx');
 
 // a formula with the names it uses in colours: the same colour wherever that name is
 export function colours(project, item) {
-  const { own, outer } = usesOf(project, item), names = [...own, ...[...outer].filter((k) => k.startsWith('var:') || k.startsWith('rows:')).map((k) => k.slice(k.indexOf(':') + 1))];
-  return new Map([...new Set(names)].map((n, i) => [n, (i % 5) + 1]));
+  const { own, outer } = usesOf(project, item), mine = stepNames(item.computed), names = [...own, ...[...outer].filter((k) => k.startsWith('var:') || k.startsWith('rows:')).map((k) => k.slice(k.indexOf(':') + 1))];
+  return new Map([...[...new Set(names)].map((n, i) => [n, (i % 5) + 1]), ...[...mine].map((n) => [n, 'own'])]);
 }
-export const formulaWords = (src, hue = new Map()) => highlight(String(src)).map(([k, t]) => { const n = t.replace(/^row\./, '').split('.')[0]; return k === 'name' && hue.has(n) ? h('span', { class: `uses uses-${hue.get(n)}` }, t) : t; });
+export const formulaWords = (src, hue = new Map()) => highlight(String(src)).map(([k, t]) => { const n = t.replace(/^row\./, '').split('.')[0]; return k === 'name' && hue.has(n) ? h('span', { class: hue.get(n) === 'own' ? 'own-name' : `uses uses-${hue.get(n)}` }, t) : t; });
+
+// said under a step's name, the first time it's named: it isn't one of the app's variables
+const ownNote = (computed, step) => ([...allSteps(computed.steps)].find((s) => 'set' in s && s.set === step.set) === step ? h('small', { class: 'own-note' }, 'Just for these steps') : null);
 
 // a check for nothing, in words: returnedOn == "" reads as "returnedOn is empty"
 const inWords = (src) => String(src).replace(/\s*==\s*""(?!")/g, ' is empty').replace(/\s*!=\s*""(?!")/g, ' isn\u2019t empty');
@@ -93,9 +97,9 @@ export function openHow({ project, item, row = null, answers, onEdit }) {
       const read = readChecks(st.if), chip = gaveChip(st, ran.get(st) ? 'yes' : 'no');
       const block = (on, ...does) => h('div', { class: 'item cond trig cells' }, h('div', { class: 'it-on' }, sheetIcon('variables'), on), h('div', { class: 'it-do' }, does));
       if (!read) return block('Values', h('code', {}, formulaWords(inWords(st.if), hue)), chip);
-      return read.checks.flatMap((c, i) => [i ? h('span', { class: 'step-join' }, read.join) : null, block(h('span', {}, formulaWords(c.left, hue)), checkWords(c.how), needsValue(c.how) ? [' ', h('code', {}, formulaWords(c.right, hue))] : null, i === read.checks.length - 1 ? chip : null)]);
+      return read.checks.flatMap((c, i) => [i ? h('span', { class: 'step-join' }, read.join) : null, block(h('span', {}, formulaWords(c.left, hue)), comparison(c.how, checkWords(c.how)), needsValue(c.how) ? [' ', h('code', {}, formulaWords(c.right, hue))] : null, i === read.checks.length - 1 ? chip : null)]);
     },
-    act: (st) => ('note' in st ? h('div', { class: 'es-comment' }, st.note) : h('div', { class: 'item act cells' }, h('div', { class: 'it-on' }, sheetIcon('return' in st ? 'function' : 'variables'), 'return' in st ? 'Return' : st.set), h('div', { class: 'it-do' }, 'return' in st ? null : 'Set to ', h('code', {}, formulaWords(inWords(st.return ?? st.to), hue)), gaveChip(st)))),
+    act: (st) => ('note' in st ? h('div', { class: 'es-comment' }, st.note) : h('div', { class: 'item act cells' + ('set' in st ? ' own' : '') }, h('div', { class: 'it-on' }, sheetIcon('return' in st ? 'function' : 'named'), 'return' in st ? 'Return' : h('span', { class: 'it-name' }, st.set, ownNote(item.computed, st))), h('div', { class: 'it-do' }, 'return' in st ? null : 'Set to ', h('code', {}, formulaWords(inWords(st.return ?? st.to), hue)), gaveChip(st)))),
   };
   const body = h('div', { class: 'how', 'data-ab': 'how' },
     h('p', { class: 'how-answer' }, who ? h('span', { class: 'muted' }, `${who}: `) : null, h('strong', { 'data-ab': 'how-answer' }, problem ? 'no answer' : shown(value))),
@@ -192,10 +196,10 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
       cond: (s, list, i, at) => drawCondition(s, at, () => tools(list, i, at), tool, redraw),
       otherwise: (s) => h('span', { class: 'step-tools' }, tool('Take the Else out', '\u00d7', () => { delete s.else; redraw(); }, null, true)),
       act(s, list, i, at) {
-        const el = h('div', { class: ('note' in s ? 'es-comment' : 'item act cells') + ' step-line' });
+        const el = h('div', { class: ('note' in s ? 'es-comment' : 'item act cells' + ('set' in s ? ' own' : '')) + ' step-line' });
         if ('note' in s) el.append(h('input', { class: 'ctl', value: s.note, 'aria-label': 'Note', 'data-ab': at, oninput: (e) => { s.note = e.target.value; } }));
         else if ('return' in s) el.append(h('div', { class: 'it-on' }, sheetIcon('function'), 'Return'), h('div', { class: 'it-do' }, formula(s.return, 'The answer', at, (v) => { s.return = v; })));
-        else el.append(h('div', { class: 'it-on' }, sheetIcon('variables'), h('input', { class: 'ctl step-name', value: s.set, spellcheck: 'false', autocomplete: 'off', placeholder: 'name', 'aria-label': 'Name for this value', 'data-ab': at, oninput: (e) => { s.set = e.target.value.trim(); drawNames(); check(); } })), h('div', { class: 'it-do' }, h('span', {}, 'Set to'), formula(s.to, 'Its value', at + '-value', (v) => { s.to = v; })));
+        else el.append(h('div', { class: 'it-on' }, sheetIcon('named'), h('span', { class: 'it-name' }, h('input', { class: 'ctl step-name', value: s.set, spellcheck: 'false', autocomplete: 'off', placeholder: 'name', 'aria-label': 'Name for this value', 'data-ab': at, oninput: (e) => { s.set = e.target.value.trim(); drawNames(); check(); } }), ownNote(holder.computed, s))), h('div', { class: 'it-do' }, h('span', {}, 'Set to'), formula(s.to, 'Its value', at + '-value', (v) => { s.to = v; })));
         el.append(tools(list, i, at)); marks.set(s, el); return el;
       },
       foot: (list, place, at, noElse) => h('div', { class: 'step-add' },
@@ -246,9 +250,9 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
         what.value = c.left;
       };
       fill(); refills.set(what, fill);
-      const how = h('select', { class: 'ctl', 'aria-label': 'How to check it', 'data-ab': ab + '-how', onchange: () => { c.how = how.value; write(); redraw(needsValue(c.how) ? ab + '-with' : ab + '-how'); } }, CHECKS.map(([id, words]) => h('option', { value: id, selected: id === c.how }, words)));
+      const how = h('select', { class: 'ctl', 'aria-label': 'How to check it', 'data-ab': ab + '-how', onchange: () => { c.how = how.value; write(); redraw(needsValue(c.how) ? ab + '-with' : ab + '-how'); } }, CHECKS.map(([id, words]) => h('option', { value: id, selected: id === c.how }, comparisonLabel(id, words))));
       wrap.append(h('div', { class: 'item cond trig cells step-line' }, h('div', { class: 'it-on' }, sheetIcon('variables'), what),
-        h('div', { class: 'it-do' }, how, needsValue(c.how) ? formula(c.right, 'What to compare it with', ab + '-with', (v) => { c.right = v; s.if = d.checks.every((x) => x.left) ? writeChecks(d) : ''; }) : null),
+        h('div', { class: 'it-do' }, comparisonPick(how, CHECKS), needsValue(c.how) ? formula(c.right, 'What to compare it with', ab + '-with', (v) => { c.right = v; s.if = d.checks.every((x) => x.left) ? writeChecks(d) : ''; }) : null),
         checkTools(i, ab)));
     });
     wrap.append(h('button', { class: 'mini', type: 'button', 'data-ab': at + '-add-check', onclick: () => { d.checks.push({ left: '', how: 'empty', right: '' }); write(); redraw(`${at}-check-${d.checks.length - 1}`); } }, '+ Condition'));

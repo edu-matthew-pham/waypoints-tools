@@ -5,9 +5,10 @@ import { BEHAVIOURS } from './behaviours.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { computedIn, mapFormulas } from '../../../event-core/computed.js';
 import { isIdentifier } from './project.js';
+import { NAME_IT, allEvents } from '../../../event-core/events.js';
 import { eachCardFormula } from './cards.js';
 import { allScreensEvents, objectNames } from './shared.js';
-import { functionsOf, findFunction } from './functions.js';
+import { functionsOf, findFunction, localNames } from './functions.js';
 import { codesOf } from './code-parts.js';
 
 // The sheets whose objects are matched by name (any screen's): the All screens sheet and every function's body
@@ -214,6 +215,14 @@ export function renameParam(project, fnName, from, to) {
   }
 }
 
+// A value a function names for itself. Its uses inside the function follow, and so does every line that names it.
+export function renameLocal(events, from, to) {
+  eachItem(events, (item, entry) => {
+    if (item.type === NAME_IT && item.name === from) item.name = to;
+    eachExpr(item, entry, (src) => rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
+  });
+}
+
 // Add or remove a parameter. Calls get an empty box for a new one (flagged until filled); a removed one's value goes.
 export function addParam(project, fnName, name) {
   const f = findFunction(project, fnName);
@@ -234,6 +243,30 @@ export const functionNamesTaken = (project, except) => [
 ];
 // Names a parameter can't have: the function's other parameters, whole-app variables, objects, and the loop names
 export const paramNamesTaken = (project, fn, except) => [
-  ...fn.params.filter((n) => n !== except), ...codesOf(project).map((c) => c.name),
+  ...fn.params.filter((n) => n !== except), ...localNames(fn), ...codesOf(project).map((c) => c.name),
   ...project.variables.map((v) => v.name), ...objectNames(project), ...LOOP_NAMES,
 ];
+// Why a function can't use this name for a value, or ''. Naming the same value again is fine. scope: scopeFor(project, screen, fn)
+export const localNameProblem = (scope, name) => {
+  if (name && scope.params.includes(name)) return `${name} is given to ${scope.fn} when it's called. Pick another name for this value`;
+  if (name && scope.variables.includes(name)) return `${name} is already a variable of the app. Pick another name, or use Set variable to change it`;
+  return name ? nameProblem(name, [...scope.lists, ...scope.tables, ...scope.functions.map((f) => f.name), ...scope.codes, ...scope.objects.map((o) => o.name), ...LOOP_NAMES]) : 'Give this value a name';
+};
+// What's wrong with the values a function names, for its event sheet: [{ id, message }]
+export function localNotes(scope, events) {
+  const out = [], used = usedIn(events), said = new Set();
+  for (const ev of allEvents(events)) for (const a of ev.actions || []) {
+    if (a.type !== NAME_IT) continue;
+    const why = localNameProblem(scope, a.name);
+    if (why) out.push({ id: ev.id, message: `${why}.` });
+    else if (!used.has(a.name) && !said.has(a.name)) out.push({ id: ev.id, message: `${a.name} is named here, but nothing in ${scope.fn} uses it.` });
+    said.add(a.name);
+  }
+  return out;
+}
+// every plain name a function's formulas use
+export function usedIn(events) {
+  const used = new Set();
+  eachItem(events, (item, entry) => eachExpr(item, entry, (src) => rewrite(src, (t) => { used.add(t.split('.')[0]); return t; })));
+  return used;
+}

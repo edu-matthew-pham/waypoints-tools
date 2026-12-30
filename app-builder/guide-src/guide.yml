@@ -484,6 +484,9 @@ sections:
     blocks:
       - type: callFunction
         what: Runs a function, giving it any values it needs, such as text = Entry.text.
+      - type: nameValue
+        what: 'Inside a function, works something out and gives it a name, such as days = daysBetween(due, today()), so the lines below can use it.'
+        watch: 'The name is just for these steps: it starts again each time the function runs, and nothing outside can see it. For something the app should remember, use a variable.'
       - type: setReturn
         what: 'Inside a function, gives back a value, so a formula can use the function, like {Double()}.'
         watch: 'Return ends the function there, as in code: nothing after it runs. Put it last when everything should run first, or early to stop ("if the box is empty, Return").'

@@ -4,7 +4,7 @@ Updated 29 December 2026, Sydney time, against `main`. The code and `HANDOFF.md`
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge.
 
-**Live: Site Builder 0.74.3**, saved format 26. `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
+**Live: Site Builder 0.74.4**, saved format 26. `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
 If you start one that others need to know about, add a line here (what, which branch, what it changes) and take it out when it merges.
 
 **Merging.** Whoever merges second brings in `main`, rebuilds `index.html` and tests again. App Builder's text and AI code is built into `app-ai.js`, so a change there can mean rebuilding both.
