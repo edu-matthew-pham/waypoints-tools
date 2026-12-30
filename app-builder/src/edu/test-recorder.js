@@ -15,6 +15,13 @@ export function stepFor(rt, what, inst, value) {
   if (what === 'key') return value === ' ' ? 'Press Space' : /^\S+$/.test(value) ? `Press ${value}` : null;
   if (what === 'change') {
     if (inst.kind === 'input') return String(value).includes('"') ? { skip: 'text with " in it' } : `Type "${value}" in ${name}`;
+    if (inst.kind === 'table') {
+      const { edit, find } = value || {}, words = edit ? edit.text : find;
+      if (words === undefined) return { skip: `the order of ${name}` };
+      if (String(words).includes('"')) return { skip: 'text with " in it' };
+      const at = edit && (Number.isInteger(edit.row) ? edit.row : rt.viewItems(inst).indexOf(edit.row));
+      return edit ? `Type "${words}" in ${name} row ${at} ${edit.field}` : `Type "${words}" in ${name}`;
+    }
     if (inst.kind === 'toggle') return `Switch ${name} ${value ? 'on' : 'off'}`;
     if (inst.kind === 'dropdown' || inst.kind === 'menu') return `Choose "${value}" in ${name}`;
     if (inst.kind === 'ticklist') return `${value.on ? 'Tick' : 'Untick'} "${value.option}" in ${name}`;

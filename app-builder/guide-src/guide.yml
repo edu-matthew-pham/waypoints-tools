@@ -108,6 +108,9 @@ sections:
       - type: onCountedDown
         what: Runs once when an object with the CountsDown behaviour gets to 0.
         watch: It runs again if you set its seconds remaining and it counts down again.
+      - type: onEdited
+        what: Runs after someone changes a cell in a Table. The new value is in the table already. For what comes next, such as adding up again or noting the time.
+        watch: Give the Table a column people can change, in its Properties.
       - type: onReordered
         what: Runs after someone drags a row of something with the Reorders behaviour to a new place.
       - type: onToggled

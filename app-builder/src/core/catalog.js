@@ -285,6 +285,11 @@ export const CONDITIONS = {
     params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'grid'] })],
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
+  onEdited: {
+    category: 'Object', label: 'A cell in {target} is changed', text: '{target} edited', trigger: 'edited', object: 'target',
+    params: [obj({ kinds: ['table'] })],
+    help: 'Runs after someone changes a cell in a Table that has “People can change” ticked for a column. The new value is already in the table. Inside it, Stock.clickedItem is the row, as it is now.',
+  },
   onDayClicked: {
     category: 'Object', label: 'A day in {target} is clicked', text: '{target}.day clicked', trigger: 'dayClicked', object: 'target',
     params: [obj({ kinds: ['calendar'] })],

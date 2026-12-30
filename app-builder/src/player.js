@@ -8,6 +8,7 @@ import { menuLinks } from './ui/screen-items.js';
 import { Runtime } from './core/runtime.js';
 import { usesKeys, objectsUseKeys } from './core/catalog.js';
 import { sizeOf, tableColumns } from './core/project.js';
+import { doesMore } from './core/table-view.js';
 import { playSize } from '../../shared/app-size.js';
 import { rearranges } from './core/phone-layout.js';
 import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js';
@@ -329,6 +330,7 @@ export class Player {
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
+          ...(i.kind === 'table' && doesMore(i.props) ? rt.tableExtras(i) : {}),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
           : rt.ruleOf(i, 'flips') && !rt.isCard(i) ? { ...i.props, text: rt.sideShown(i) } : i.props })));

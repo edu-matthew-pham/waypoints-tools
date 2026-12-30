@@ -171,6 +171,7 @@ export function renameField(project, tableName, from, to) {
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.columns) i.columns = i.columns.split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.edits) i.edits = i.edits.split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
   eachSavesTo(project, (table, column) => (table === tableName && column === from ? `${table}.${to}` : null));
   for (const { events, objects } of sheets(project)) {
     eachItem(events, (item, entry) => {

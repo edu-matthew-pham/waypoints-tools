@@ -54,6 +54,7 @@ export const EXAMPLES = {
     [{ type: 'onShaken', target: 'RoomBit' }, 'RoomBit shaken'],
     [{ type: 'onSent', target: 'RoomBit' }, 'RoomBit sent'],
     [{ type: 'onItemClicked', target: 'Results' }, 'Results.item clicked'],
+    [{ type: 'onEdited', target: 'SongTable' }, 'SongTable edited'],
     [{ type: 'everyTick' }, 'Every tick'],
     [{ type: 'triggerOnce' }, 'Once while true'],
     [{ type: 'forEachRow', table: 'songs' }, 'For each row in songs'],

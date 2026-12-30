@@ -10,6 +10,7 @@ import { insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { growCard, wordsHeights } from './grow-cards.js';
 import { wireDrag } from './stage-drag.js';
+import { wireTable } from './stage-table.js';
 import { wireReorder } from './stage-reorder.js';
 import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
@@ -150,6 +151,7 @@ export class Stage {
       this.drags = wireDrag(this, spoken); // first, so a tap that drops something isn't also a click
       this.extras = wireBehaviours(this, spoken);
       this.grips = wireReorder(this);
+      wireTable(this);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -160,7 +162,7 @@ export class Stage {
         const row = e.target.closest('.lst-row');
         // on a card someone designed, a tap on its words or picture chooses the card; one on a button or a box is only for that
         const owner = row?.closest('.w');
-        if (w && row && (owner === w || !e.target.closest('button, input, select, textarea, label, a, audio, video'))) this.on.itemClick?.(owner.dataset.id, Number(row.dataset.index));
+        if (w && row && (owner === w ? !e.target.closest('.tbl-cell') : !e.target.closest('button, input, select, textarea, label, a, audio, video'))) this.on.itemClick?.(owner.dataset.id, Number(row.dataset.index));
         const cell = e.target.closest('.grd-cell');
         if (w && cell) this.on.gridClick?.(w.dataset.id, Number(cell.dataset.row), Number(cell.dataset.col));
       });
@@ -175,7 +177,7 @@ export class Stage {
       }, true);
       this.el.addEventListener('input', (e) => {
         const w = e.target.closest('.w');
-        if (!w) return;
+        if (!w || e.target.closest('.tbl')) return; // stage-table.js's
         const read = RENDER[this.nodes.get(w.dataset.id)?.kind]?.read;
         this.on.input?.(w.dataset.id, read ? read(e.target) : e.target.value);
       });

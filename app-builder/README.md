@@ -385,6 +385,37 @@ Three apps made by AI were built again with it, in `tests/fixtures/forms`. `test
 
 **In the code:** `src/core/form-row.js` has the rules for boxes and columns. The section *one row on a form* in `src/core/runtime.js` does the opening and saving.
 
+### A Table that does more (2.79.0; Level 4)
+Three settings on a Table, all off to begin with. A Table without them is drawn and saved as it was.
+
+| In Properties, People can | In event text | What it does |
+|---|---|---|
+| Tap a heading to sort | `sorts: yes` | Up, then down, then back to the table's own order |
+| Search the rows | `search: yes` | A box above the Table. Every word typed has to be somewhere in the row, in the columns showing |
+| Change *a column* | `edits: "count, supplier"` | The cells of that column are boxes: a number box, a date box when every date in the column is one, a list for a column linked to another table, or words |
+
+- **The sort and the search belong to that Table,** and are kept while the app is open, so they're still there after a visit to a form. The app's table keeps its order, and events see every row. `Print StockTable` prints what's showing.
+- **A change is kept when the cell is left, or on Enter,** which goes down a row. Escape puts back what was there. A number box doesn't take words.
+- **`## StockTable edited`** runs once the new value is in the table. `StockTable.clickedItem` is the row as it is now.
+- **It can't change** a computed column, a picture or sound, or the rows of a Google Sheet.
+- **A tap on a cell people can change doesn't choose its row,** so leave a column they can't change if a tap should open a form.
+- **While a heading's sort is on, Can be reordered has no grips,** as the order isn't the table's own.
+- **Students still build a sort or filter with events.** These are settings at Level 4, so the lessons that teach For each aren't changed.
+- **Tests:** `Type "saw" in StockTable` searches, and `Type "5" in StockTable row 0 count` changes a cell.
+
+**Our own code, not a library** (sizes measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 3 KB | Fits event text, tests, themes and an app saved as one file. Rows are drawn by the same code as before |
+| Tabulator 6.7 (MIT) | 107 KB | Does everything, with its own look, its own copy of the rows and its own keys, so each would have to be joined to ours |
+| TanStack Table 9.3 (MIT) | 33 KB | Only the sorting and filtering, which is the short part. We'd still draw the cells, boxes and focus |
+| Grid.js 6.2 (MIT) | 17 KB | No changing of cells, and no release since March 2024 |
+
+The browser has the boxes themselves (number, date, list), and those are used. Look again if apps need thousands of rows, columns people can drag, or groups: that's where a library would be worth its size.
+
+**In the code:** `src/core/table-view.js` has the rules, `src/ui/stage-table.js` listens, `writeTable` in `src/ui/component-ui.js` draws it, and *a Table people can sort, search and change* in `src/core/runtime.js` does it.
+
 ## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
 
 **The rules for a line are in [`event-core/LANGUAGE.md`](../event-core/LANGUAGE.md)**, the standard this and Site Builder follow. Read it before you add or
@@ -1053,6 +1084,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.79.0 (31 Dec 2026):** a Table people can sort, search and change. See *A Table that does more*, under Behaviours.
+
+- **People can**, in a Table's Properties: tap a heading to sort, search the rows, and change the columns you tick. All off until you choose them.
+- **`## StockTable edited`** runs after someone changes a cell.
 
 **2.78.0 (31 Dec 2026):** a form for one row of a table, with no events to write. See *A form for one row*, under Behaviours.
 

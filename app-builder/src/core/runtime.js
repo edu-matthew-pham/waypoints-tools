@@ -27,8 +27,9 @@ import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './beha
 import { cardHeight, fromRowOf } from './cards.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
+import { doesMore, editBoxes, found, nextSort } from './table-view.js';
 import { playSize } from '../../../shared/app-size.js';
-import { sizeOf } from './project.js';
+import { linkKeys, sizeOf, tableColumns } from './project.js';
 import { isOnline, isConnected, isSheet, readFormLink, sheetPage } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
 import { BOX_START, boxAfter, checksFrom } from './code-box.js';
@@ -63,6 +64,7 @@ export class Runtime extends EventRuntime {
     this.pendingDialog = null;
     this.codes = new Map();
     this.openRows = new Map(); // table -> its row that's open in a form. null: it has been removed since. Not there: none, so a form is for a new one
+    this.views = new Map(); // a Table's instance id -> what the person using it has asked for: { sort: { field, dir }, find: 'words' }
     this.sorts = new Map(); // online table -> the sorts to do again when new rows arrive: [[field, dir]]
   }
 
@@ -70,7 +72,7 @@ export class Runtime extends EventRuntime {
   // The page fetches the rows (online-loader.js) and says so with hooks.refreshTable. Without that (tests, trying an AI's
   // app), the example rows count as the ones that arrived, so "has loaded" still runs.
   start(screenId) {
-    this.sorts.clear();
+    this.sorts.clear(); this.views.clear();
     this.codes = new Map(); // a code part's name -> what it last gave: { result, problem, printed, busy, next }
     this.visited = []; this.visitedOpen = []; this.going = '';
     this.openRows = new Map(); this.opening = null;
@@ -933,6 +935,7 @@ export class Runtime extends EventRuntime {
       const now = new Set(inst.props.chosen);
       if (value?.on) now.add(value.option); else now.delete(value?.option);
       inst.props.chosen = tickedFrom([...now], this.optionsOf(inst));
+    } else if (inst.kind === 'table') { this.#useTable(inst, value); return;
     } else if (inst.kind === 'menu') { // the screen chosen; the one it's on already stays as it is
       const to = menuScreens(this.project, inst.props).find((s) => s.name === String(value));
       if (to && to.id !== this.screen.id) this.goTo(to.id);
@@ -1023,10 +1026,53 @@ export class Runtime extends EventRuntime {
     this.#openHere(inst, item);
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item } });
   }
-  // Reorders: may its rows be put in a new order now? Not when the order comes from a sheet or a database
+  // ---------- a Table people can sort, search and change (table-view.js) ----------
+  // The sort and the search are this Table's own, kept while the app is open, so they're still there after a visit to a form.
+  // The app's table keeps its order and all its rows, and events see all of them.
+  viewOf(inst) { return this.views.get(inst.id) || {}; }
+  editBoxesOf(inst) {
+    if (!inst.props.edits || inst.props.disabled) return {};
+    const { source } = inst.props, v = this.project.variables.find((x) => x.name === source && x.table);
+    return editBoxes(inst.props, v, tableColumns(this.project, inst.props), this.globals.get(source) || [], (name) => { const key = this.tables.get(name)?.[0]?.name; return key ? this.tableOf(name).map((r) => fmt(r[key] ?? '')).filter(Boolean) : []; });
+  }
+  // what's drawn as well as its rows
+  tableExtras(inst) {
+    const all = this.globals.get(inst.props.source) || [], at = new Map(all.map((r, i) => [r, i]));
+    return { view: this.viewOf(inst), boxes: this.editBoxesOf(inst), total: (this.#filtered(inst) || []).length, places: (this.viewItems(inst) || []).map((r) => at.get(r)) };
+  }
+  // value: { sort: 'due' }, { find: 'words' } or { edit: { row, field, text } }, where row is the row itself or its place among the ones showing
+  #useTable(inst, value) {
+    if (typeof value === 'string') value = { find: value };
+    if (value?.edit) { this.#editCell(inst, value.edit); return; }
+    const view = this.viewOf(inst), row = inst.selected != null && this.viewItems(inst)?.[inst.selected];
+    if (value?.sort !== undefined && inst.props.sorts) this.views.set(inst.id, { ...view, sort: nextSort(view.sort, value.sort) });
+    else if (value?.find !== undefined && inst.props.search) this.views.set(inst.id, { ...view, find: String(value.find) });
+    else return;
+    if (row) { const at = this.viewItems(inst).indexOf(row); inst.selected = at < 0 ? null : at; }
+    this.changed();
+  }
+  #editCell(inst, { row, field, text }) {
+    if (!this.editBoxesOf(inst)[field]) return;
+    const table = inst.props.source, again = () => { const view = this.viewOf(inst); this.views.set(inst.id, { ...view, again: (view.again || 0) + 1 }); this.changed(); }; // draws it, so the cell shows what's really there
+    if (Number.isInteger(row)) row = this.viewItems(inst)[row];
+    try {
+      const at = this.tableOf(table).indexOf(row);
+      if (at < 0) { this.toast('That row isn’t there any more, so nothing was changed.'); again(); return; }
+      const v = this.toField(table, field, text);
+      if (fmt(v ?? '') === fmt(row[field] ?? '')) { again(); return; }
+      this.tableChange(table, (rows) => { rows[at] = { ...rows[at], [field]: v }; });
+      const now = this.tableOf(table)[at];
+      this.fire('edited', { object: inst.object, instance: inst, clicked: { object: inst.object, index: this.viewItems(inst).indexOf(now), item: now } });
+    } catch (e) {
+      if (!(e instanceof ExprError)) throw e;
+      this.reportError(null, `${inst.object}: ${e.message}`);
+      again();
+    }
+  }
+  // Reorders: may its rows be put in a new order now? Not when the order comes from a sheet or a database, or from a tap on a heading
   canReorder(inst) {
     const name = inst.props.source;
-    return !!name && !!this.working(inst, 'reorders') && !inst.props.disabled && !isOnline(this.project.variables.find((v) => v.name === name)) && Array.isArray(this.globals.get(name));
+    return !!name && !(inst.props.sorts && this.viewOf(inst).sort) && !!this.working(inst, 'reorders') && !inst.props.disabled && !isOnline(this.project.variables.find((v) => v.name === name)) && Array.isArray(this.globals.get(name));
   }
   // from, to: places among the rows showing. With some filtered out, it goes beside the one it was put next to
   reorder(instanceId, from, to) {
@@ -1122,7 +1168,14 @@ export class Runtime extends EventRuntime {
     inst.selected = null;
     this.changed();
   }
+  // the rows an object is showing: what its filters leave, then what's been searched for, in the order chosen
   viewItems(inst) {
+    const items = this.#filtered(inst), p = inst?.props;
+    if (inst?.kind !== 'table' || !doesMore(p) || !Array.isArray(items) || !this.tables.has(p.source)) return items;
+    const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p)) : items;
+    return p.sorts && sort && this.fieldsOf(p.source).some((f) => f.name === sort.field) ? [...rows].sort(this.#order(p.source, sort.field, sort.dir)) : rows;
+  }
+  #filtered(inst) {
     const items = this.globals.get(inst?.props?.source);
     if (!Array.isArray(items)) return items;
     const entries = inst?.filters ? Object.entries(inst.filters) : [];

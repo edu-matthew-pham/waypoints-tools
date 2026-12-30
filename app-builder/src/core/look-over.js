@@ -8,12 +8,13 @@ import { cardProblems, onCard, wordsFrom } from './cards.js';
 import { check, parse } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
 import { formProblems } from './form-row.js';
+import { editProblems } from './table-view.js';
 import { isOnline } from './online-source.js';
 import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onTables(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -24,6 +25,7 @@ function fixedOrder(project) {
   }));
 }
 
+const onTables = (project) => objectsOf(project).filter(({ o }) => o.kind === 'table').flatMap(({ s, o }) => [...new Set(o.instances.flatMap((i) => editProblems(project, o, i)))].map((message) => ({ objectId: `${s.id}\0${o.name}`, message })));
 const onForms = (project) => formProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
 
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
@@ -130,7 +132,7 @@ function wrongColumns(project) {
       if (!names.includes(i.source)) { say(`${o.name} shows "${i.source}", but there's no list or table called that.${meant(i.source, names)}`, mendName(i.source, names, (n) => `shows: ${n}`)); continue; }
       const cols = tables.get(i.source);
       if (!cols) continue;
-      for (const col of [...COLUMNS.map((k) => i[k]), ...String(i.columns ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
+      for (const col of [...COLUMNS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
     }
   }
   // the same in a formula: filter(jobs, "naem", "Saw"), or Filter JobTable by "naem"

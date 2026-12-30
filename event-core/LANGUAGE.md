@@ -284,6 +284,20 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **Behaviours, not a Form object.** A box can go anywhere on the screen, and what isn't usual stays in events.
 - **Turned down:** separate ways to start a form for a new row and an old one. In Power Apps, forgetting which to use shows an empty form. Here, a row that was tapped is open, and anything else is new.
 
+**A Table people can sort, search and change (from 2.79.0).** Three settings on its own line, all off until they're written:
+
+```text
+- StockTable: table; x: 24; y: 80; width: 640; height: 400; shows: stock; sorts: yes; search: yes; edits: "count, supplier"
+
+## StockTable edited
+- stock[indexOf(stock, StockTable.clickedItem)].checked = today()
+```
+
+- **Settings, not a new object or a behaviour.** It's still a Table, and a Table without them is as it was.
+- **`sorts` and `search` change what this Table is showing, not the table.** `Sort stock by count` still changes the table's own order, for everyone and every screen.
+- **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
+- **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.
+
 ## Getting around (App Builder, from 2.42.0)
 ```text
 # Screen Home
