@@ -824,6 +824,8 @@ tab's preview and the Run tab), App Builder now says why, as it happens:
 
 - **A condition that was false** when its event was checked is marked on the sheet for a few seconds (red outline,
   *✗ false*, tooltip "False just now, so this event's actions didn't run").
+- In a loop, a condition can be false for one row and true for the next. The mark and the note are only for an event that ran for
+  no row at all (2.77.1).
 - **A note under the app** for a click: *Save was clicked, but "Variable minutes > 5" was false, so that event's
   actions didn't run.*, or *Nothing happens when Help is clicked: no event starts with "Help is clicked".* (buttons
   only: clicking a text or picture with no event is normal).
@@ -1122,6 +1124,8 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 - **Opens a form, Saves a form and Removes what's open** are behaviours. **Saves to**, on a box, is its column.
 - **`## SaveButton.SavesForm saved`** runs after it saves, and `SaveButton.ChecksForm.passed = false` stops it.
+
+**2.77.1 (30 Dec 2026):** the note under the preview, and the red outline on a condition, no longer say an event in a loop didn't run when it ran for one of the rows. They still say so when it ran for none. Saved apps don't change.
 
 **2.77.0 (30 Dec 2026):** a function can name values of its own, as the steps of a computed value can.
 
