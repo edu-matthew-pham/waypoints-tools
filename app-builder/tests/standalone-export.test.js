@@ -25,7 +25,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 690 KB since 2.78.0: about 11 KB for one row on a form (OpensForm, SavesForm, RemovesRow)
   // 700 KB since 2.79.0: about 8 KB for a Table people can sort, search and change
   // 715 KB since 2.81.0: about 14 KB for typing in a Dropdown to find one, and pop-up panels
-  assert.ok(shellHtml.length < 715_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 725 KB since 2.85.0: about 9 KB for a Text that keeps itself up to date, a Table's headings and its summary row
+  assert.ok(shellHtml.length < 725_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

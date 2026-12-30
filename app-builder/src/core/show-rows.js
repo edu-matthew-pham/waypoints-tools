@@ -9,7 +9,7 @@ import { columnOf } from './form-row.js';
 import { missedBoxes } from './form-match.js';
 import { heldText } from './input-kinds.js';
 import { renameObject } from './rename.js';
-import { headingsOf, headingText, namesOf } from './table-view.js';
+import { headingsOf, headingText, namesOf, summariesFor, summaryOf } from './table-view.js';
 
 export const LOOKS = [['stack', 'Cards, one under another'], ['grid', 'Cards, side by side'], ['short', 'Short list, one line each'], ['table', 'Table'], ['own', 'My own design']];
 const DOT = ' · ', EDGE = 12, GAP = 6;
@@ -60,7 +60,7 @@ export function lookOf(screen, obj, inst) {
 export function gridOf(project, screen, obj, inst) {
   const table = tableOf(project, inst.source);
   if (!table) return [];
-  const fields = table.table.fields.filter((f) => f.type !== 'sound'), heads = headingsOf(inst);
+  const fields = table.table.fields.filter((f) => f.type !== 'sound'), heads = headingsOf(inst), sums = summaryOf(inst);
   let on;
   if (obj.kind === 'table') on = (namesOf(inst.columns).length ? namesOf(inst.columns) : table.table.fields.map((f) => f.name)).map((name) => ({ name, label: '' }));
   else {
@@ -72,7 +72,7 @@ export function gridOf(project, screen, obj, inst) {
   }
   const known = on.filter((x) => fields.some((f) => f.name === x.name));
   return [...known.map((x) => ({ ...x, on: true })), ...fields.filter((f) => !known.some((x) => x.name === f.name)).map((f) => ({ name: f.name, label: '', on: false }))]
-    .map(({ name, label, on: showing }) => ({ name, label, on: showing, heading: heads[name] || '', computed: !!fields.find((f) => f.name === name).computed, picture: fields.find((f) => f.name === name).type === 'picture' }));
+    .map(({ name, label, on: showing }) => ({ name, label, on: showing, heading: heads[name] || '', sum: sums[name] || '', computed: !!fields.find((f) => f.name === name).computed, picture: fields.find((f) => f.name === name).type === 'picture' }));
 }
 
 // What to start from: the first two columns, and any numbers and dates, with a label where a value on its own wouldn't say what it is
@@ -91,6 +91,8 @@ export function useGrid(project, screen, obj, inst, rows, look = lookOf(screen, 
     inst.columns = names.join() === all.join() ? '' : names.join(', ');
     const heads = headingText(rows.filter((r) => all.includes(r.name)).map((r) => [r.name, r.heading]));
     if (heads) inst.headings = heads; else delete inst.headings;
+    const known = (r) => summariesFor(table.table.fields.find((f) => f.name === r.name)).includes(r.sum), sums = on.filter((r) => r.sum && known(r)).map((r) => `${r.name}: ${r.sum}`).join(', ');
+    if (sums) inst.summary = sums; else delete inst.summary;
     if (inst.edits) inst.edits = namesOf(inst.edits).filter((n) => names.includes(n)).join(', ');
     return true;
   }

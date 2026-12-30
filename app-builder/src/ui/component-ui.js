@@ -8,7 +8,7 @@ import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } fro
 import { heldText } from '../core/input-kinds.js';
 import { choicesOf } from '../core/pick-list.js';
 import { pickUi } from './stage-pick.js';
-import { doesMore, headingsOf, shownAs } from '../core/table-view.js';
+import { doesMore, headingsOf, shownAs, summaryOf, summaryValue } from '../core/table-view.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 import { codeBoxUi } from './code-box.js';
@@ -147,6 +147,12 @@ const setText = (inner, p) => { if (inner.textContent !== p.text) inner.textCont
 // read(el) turns a user's change on the element into the value the interpreter wants (default: el.value).
 // A Table people can sort, search or change. The search box stays the same element, so typing isn't interrupted, and a cell
 // someone is in the middle of changing keeps what they've typed, and the keyboard, when the rows are drawn again.
+// the Summary row, for the rows showing, or null (core/table-view.js)
+function summaryRow(p, rows, fields) {
+  const sums = summaryOf(p);
+  if (!rows.length || !fields.some((f) => sums[f])) return null;
+  return h('tfoot', {}, h('tr', { role: 'row', class: 'tbl-sums' }, fields.map((f) => h('td', { role: 'cell' }, sums[f] ? [h('small', {}, sums[f]), summaryValue(sums[f], rows, f)] : null))));
+}
 function writeTable(inner, p, rows, fields) {
   inner.classList.add('more');
   if (!inner._parts) {
@@ -191,7 +197,7 @@ function writeTable(inner, p, rows, fields) {
       tr._row = r;
       if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
       return tr;
-    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, words.trim() && total ? `Nothing here has “${words.trim()}”` : emptyWords(p, 'No rows yet')))])));
+    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, words.trim() && total ? `Nothing here has “${words.trim()}”` : emptyWords(p, 'No rows yet')))]), summaryRow(p, rows, fields)));
   inner._drawing = false;
   scroll.scrollTop = top; scroll.scrollLeft = left;
   if (!at) return;
@@ -365,7 +371,7 @@ export const RENDER = {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
       const more = doesMore(p); // people can sort, search or change it (core/table-view.js; ui/stage-table.js listens)
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.summary, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
       if (inner._key === key) return;
       inner._key = key;
       if (more) { writeTable(inner, p, rows, fields); return; }
@@ -384,7 +390,7 @@ export const RENDER = {
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;
           })
-          : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, emptyWords(p, 'No rows yet')))]))));
+          : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, emptyWords(p, 'No rows yet')))]), summaryRow(p, rows, fields))));
     },
   },
   // A space to draw on. The lines (colour, size, points) are kept here, on the page; the runtime keeps how many there

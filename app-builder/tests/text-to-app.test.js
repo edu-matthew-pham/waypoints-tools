@@ -41,7 +41,8 @@ test('a card’s words can have quotes and { } inside { }, as an event’s can',
 
 test('the check finds a formula people would see as it’s written', () => {
   const says = (...lines) => tryApp(app('- variable n = 1', '# Screen Home', ...lines)).problems.map((p) => p.message).join('\n');
-  assert.match(says('- Out: text "Score: {n}"'), /People would see "Score: \{n\}" as it's written.*Out\.text = /);
+  assert.equal(says('- Out: text "Score: {n}"'), '', 'a Text works it out (2.85.0)');
+  assert.match(says('- Out: button "Score: {n}"'), /People would see "Score: \{n\}" as it's written.*Out\.text = /);
   assert.match(says('- NameInput: text input; label: "Name {n}"'), /a label can't have \{ \} in it/);
   assert.equal(says('- Out: text "Score: {n}"', '## Screen starts', '- Out.text = "Score: {n}"'), '', 'an event sets it');
   assert.equal(says('- Out: text "Write it as {name}, with { } round it, or {{n}}"'), '', 'not a formula this app has');

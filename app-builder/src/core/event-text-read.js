@@ -31,6 +31,7 @@ import { NOT_SAVED, BOX_KINDS, columnOf, panelNamed } from './form-row.js';
 import { canBeNot, NAME_IT } from '../../../event-core/events.js';
 import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
+import { SUMMARIES } from './table-view.js';
 import { meant } from '../../../event-core/names.js';
 import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
 import { addObject, scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
@@ -671,6 +672,12 @@ function readProps(o, inst, parts, l, res) {
         break;
       }
       case 'dates': if (/^words$/i.test(unquote(val))) inst.dates = 'words'; else err('dates can be "words", for 4 January 2027. Leave it out to show them as they’re kept, 2027-01-04'); break;
+      case 'summary': {
+        const parts = unquote(val).split(',').filter((x) => x.trim()).map((x) => { const [, name, kind] = x.match(/^\s*([A-Za-z_]\w*)\s*:\s*(\w+)\s*$/) || []; return [name, Object.keys(SUMMARIES).find((k) => k.toLowerCase() === kind?.toLowerCase()), x.trim()]; });
+        const bad = parts.find(([, kind]) => !kind);
+        if (bad) err(`Write summary as a column and one of ${Object.keys(SUMMARIES).join(', ')}, such as summary: "days: Total, tool: Count". This isn’t one: ${bad[2]}`); else inst.summary = parts.map(([n, k]) => `${n}: ${k}`).join(', ');
+        break;
+      }
       case 'headings': { const bad = unquote(val).split(',').find((x) => x.trim() && !/^\s*[A-Za-z_]\w*\s*:\s*\S/.test(x)); if (bad) err(`Write headings as a column and its words, such as headings: "hiredBy: Hired by, dueBack: Due back", with no commas in the words. This isn’t one: ${bad.trim()}`); else inst.headings = unquote(val); break; }
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }

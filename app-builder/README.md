@@ -405,6 +405,7 @@ Design suggests where each box on a form saves. It only suggests: a box saves no
 - **The looks are ordinary cards.** Each column is a Text on a card you design, such as `Days: {row.days}`, and App Builder reads the look back from them. So nothing new is saved, a part's colour and size are kept, and a card with anything else on it is *My own design*.
 - **Changing to a Table, or back,** changes the object and its name (`HiresCards`, `HiresTable`). It isn't done when events use the object, or a part that would go, and it says so.
 - **Two settings on a Table,** left out until they're used: `headings: "hiredBy: Hired by, dueBack: Due back"`, and `dates: "words"` for 4 January 2027. A search finds a date written either way. Events still use the column's own name.
+- **Summary row at the bottom** (2.85.0) is `summary: "days: Total, tool: Count"`. It has Total, Average, Biggest and Smallest for a number column, and Count for any. It's for the rows showing, so a search or filter changes it, and blanks are left out.
 - **Show them on a screen?** is offered under a form whose Save button saves to a table that nothing shows. It adds a screen before the form, with the rows and a button for a new one. On the form it adds Back and Remove, and saving goes back to the rows. All of it is ordinary objects and behaviours, to change or delete.
 - **Lessons keep the simpler settings** they had.
 
@@ -1175,6 +1176,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.85.0 (31 Dec 2026):** totals people can see, with no event.
+
+- **A Text keeps itself up to date.** `Total: {asMoney(totalCost)}` in a Text's own words is worked out, as words on a card already were. Before, people saw the formula itself. If an event sets that Text's words, the event is in charge and nothing changes. Words with a slip in their `{ }`, or a random value, stay as they're written, and App Builder says so.
+- **Summary row** at the bottom of a Table: a Total, Average, Count, Biggest or Smallest under each column you choose, for the rows showing.
 
 **2.84.0 (31 Dec 2026):** choose how a table's rows are shown, and get a screen for them. See *Showing a table's rows*, under Behaviours.
 
