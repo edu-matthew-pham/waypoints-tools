@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- NOT APPROVED. A mock-up only: do not build it until Matthew says yes -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filters for Cards and Tables</title>
+<meta name="claude:search" content="A clickable mock-up of App Builder, using a made-up tool hire app. A list of hires has a filter set by the person who made the app, and filters that people using it switch on and off, together with a search. Run shows the app working. Design shows how it is set up by picking from lists. Text view shows the same screen as App Builder text.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e3ecfd,#22304f);--red:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1000px;margin:auto;padding:18px 12px 60px}
+h1{font-size:26px;line-height:1.15;margin:0 4px 6px}h2{font-size:18px;margin:0}h3{font-size:16px;margin:0}p{margin:0}
+[hidden]{display:none!important}
+.soft{color:var(--soft);font-size:14px}
+#say{margin:0 4px 14px;max-width:66ch}
+.app{border:1px solid var(--line);border-radius:14px;overflow:clip}
+.bar{display:flex;align-items:center;gap:6px;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;min-height:44px;padding:0 16px}.bar button:disabled{opacity:.45}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:none;font-weight:600}.tabs [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+#in{padding:10px;display:grid;gap:12px;align-items:start}
+#stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:100%;max-width:440px;margin:0 auto;display:grid;gap:12px;overflow:clip}
+#stage.fix{min-height:560px;align-content:start}
+#stage h2{font-size:22px}
+.ctl{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px;font-size:16px;color:var(--ink)}
+.lab{display:block;font-weight:600;font-size:15px}.lab .ctl{font-weight:400;margin-top:4px}
+.f{display:block;font-size:14px;color:var(--soft)}.f .ctl{margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pills button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);font-weight:600;font-size:15px}
+.pills [aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}.pills [aria-pressed=true]:before{content:'✓ '}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.sw input{appearance:none;width:48px;height:28px;margin:0;border-radius:14px;background:light-dark(#8791a5,#5d6880);position:relative;flex:none;cursor:pointer}
+.sw input:after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.sw input:checked{background:var(--fill)}.sw input:checked:after{left:23px}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}.tick input{width:24px;height:24px;margin:0;accent-color:#1f5fd6;flex:none}
+.count{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-weight:600}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}.btn.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.link{border:0;background:none;color:var(--blue);font-weight:600;min-height:44px;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+#rows{display:grid;gap:8px}
+.hire{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.hire strong{display:block}.late{color:var(--red);font-weight:600}
+.none{border:1px dashed var(--line);border-radius:10px;padding:22px 14px;text-align:center}.none b{display:block;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--line)}td .ctl{padding:4px 2px;font-size:16px}
+.hit{border-radius:10px;outline:2px dashed var(--line);outline-offset:5px;cursor:pointer}.hit.on{outline:3px solid var(--blue)}
+.sheet{position:absolute;inset:0;background:rgb(10 15 30/.5);display:flex;align-items:end;z-index:2}.sheet>div{background:var(--panel);width:100%;max-height:100%;overflow:auto;border-radius:14px 14px 0 0;padding:14px;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card section{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.seg button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-weight:600;padding:4px 8px}.seg [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+.cond{display:grid;grid-template-columns:.8fr 1.2fr 40px;gap:6px;margin-bottom:8px}.cond .ctl{padding-inline:6px 2px}.cond .val{grid-column:1/3}.cond .x{grid-column:3;grid-row:1}
+.x{border:0;background:none;font-size:20px;min-height:44px;border-radius:8px}
+.join{margin:0 0 8px;width:auto}
+.now{background:var(--tint);border-radius:9px;padding:9px 12px;margin-top:8px;font-size:15px}
+.col{border-top:1px solid var(--line)}.col:first-of-type{border-top:0}.col .two{padding:0 0 12px 34px;grid-template-columns:1.15fr 1fr}.col .two .ctl{padding-inline:6px 2px}.col.on{background:var(--tint);margin:0 -14px;padding:0 14px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--blue);cursor:pointer}summary:before{content:'▸';margin-right:8px}[open]>summary:before{content:'▾'}
+pre{margin:10px 0;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}pre span{display:block;padding-left:1.2em;text-indent:-1.2em;margin-bottom:8px}
+mark{background:light-dark(#ffe9c2,#4a3410);color:light-dark(#5e3500,#ffd79a);border-radius:3px}
+.mean{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:5;max-width:440px;margin:auto;background:#172033;color:#fff;border:1px solid #5d6880;border-radius:10px;padding:12px 14px;font-weight:600;text-align:center;font-size:15px}#toast:empty{visibility:hidden}
+@media(max-width:799px){.both #rows{max-height:210px;overflow:hidden;mask-image:linear-gradient(#000 60%,transparent)}}
+@media(min-width:800px){#in.both{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}#in.both #side{position:sticky;top:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Filters for Cards and Tables</h1>
+<p id="say" aria-live="polite"></p>
+<div class="app">
+  <div class="bar"><span>Tool hire</span><button id="undo">Undo</button><button id="run"></button></div>
+  <div class="tabs" id="tabs"><button id="t-design" data-view="design">Design</button><button id="t-text" data-view="text">Text view</button></div>
+  <div id="in"><div id="side"><div id="stage"></div><p id="toast" role="status"></p></div><div class="card" id="panel"></div></div>
+</div>
+<p class="soft" style="margin:12px 4px">A mock-up with a made-up app and made-up people. None of this is built yet.</p>
+</main>
+<script>
+{
+const $=(i)=>document.getElementById(i),esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const pad=(n)=>String(n).padStart(2,'0'),iso=(d)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const day=(n)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return iso(d);},today=day(0);
+const daysFrom=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const words=(d)=>new Date(d+'T12:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'});
+const COLS={tool:'text',type:'text',customer:'text',dueBack:'date',status:'text',daysLate:'number',late:'yesno'};
+const NAMES={tool:'Tool',type:'Type',customer:'Customer',dueBack:'Due back',status:'Status',daysLate:'Days late',late:'Late only'};
+const KINDS={text:[['buttons','Buttons'],['dropdown','Dropdown']],date:[['range','From and to']],number:[['range','From and to']],yesno:[['toggle','Toggle']]};
+const HOW={text:[['==','is'],['!=','is not'],['contains','contains'],['empty','is empty'],['notEmpty','is not empty']],date:[['==','is'],['<','is before'],['>','is after'],['empty','is empty']],number:[['==','is'],['>','is more than'],['<','is less than']],yesno:[['yes','is yes'],['no','is no']]};
+const bare=(h)=>['empty','notEmpty','yes','no'].includes(h);
+const SEED=[['Extension ladder','Ladders','Priya Nair',-3],['Floor sander','Power tools','Tom Adler',2],['Hedge trimmer','Garden','Sam Okoro',-1],['Step ladder','Ladders','Mei Tan',4],['Rotary hammer','Power tools','Sam Okoro',-6],['Lawn aerator','Garden','Priya Nair',0],['Circular saw','Power tools','Mei Tan',-8,1],['Leaf blower','Garden','Tom Adler',-2,1],['Tile cutter','Power tools','Priya Nair',6],['Roof ladder','Ladders','Tom Adler',-4,1]];
+const start=()=>({as:'cards',only:true,join:'and',rules:[{c:'status',h:'!=',v:'Returned'}],search:true,panel:false,empty:'No hires match',
+  by:{type:{on:true,k:'buttons',l:'Type'},customer:{on:true,k:'dropdown',l:'Customer'},late:{on:true,k:'toggle',l:'Late only'},dueBack:{on:false,k:'range',l:'Due'},status:{on:false,k:'buttons',l:'Status'},tool:{on:false,k:'dropdown',l:'Tool'},daysLate:{on:false,k:'range',l:'Days late'}},
+  rows:SEED.map(([tool,type,customer,n,back])=>({tool,type,customer,dueBack:day(n),status:back?'Returned':'Out'}))});
+let s=start(),run=true,view='design',past=[],q='',pick={},open=false,sel='',more=false;
+// ---------- which rows ----------
+const val=(r,c)=>c==='daysLate'?(r.status==='Returned'?0:Math.max(0,daysFrom(r.dueBack,today))):c==='late'?val(r,'daysLate')>0:r[c];
+const done=(r)=>bare(r.h)||r.v!=='';
+function test(row,{c,h,v}){
+  const a=val(row,c);
+  if(h==='yes')return a===true;if(h==='no')return a===false;if(h==='empty')return a==='';if(h==='notEmpty')return a!=='';
+  if(COLS[c]==='number'){const n=Number(v);return h==='=='?a===n:h==='>'?a>n:a<n;}
+  const x=String(a).toLowerCase(),y=String(v).toLowerCase();
+  return h==='=='?x===y:h==='!='?x!==y:h==='contains'?x.includes(y):h==='<'?x<y:x>y;
+}
+const rules=()=>s.only?s.rules.filter(done):[];
+const belong=()=>{const u=rules();return s.rows.filter((r)=>!u.length||u[s.join==='and'?'every':'some']((x)=>test(r,x)));};
+const on=()=>Object.keys(s.by).filter((c)=>s.by[c].on);
+const used=(c)=>{const p=pick[c];return Array.isArray(p)?p.length>0:p&&typeof p==='object'?!!(p.from||p.to):!!p;};
+const active=()=>on().filter(used);
+function showing(){
+  const want=s.search?q.toLowerCase().split(/\s+/).filter(Boolean):[];
+  return belong().filter((r)=>active().every((c)=>{const p=pick[c],a=val(r,c);
+    if(Array.isArray(p))return p.includes(a);
+    if(typeof p==='object'){const n=COLS[c]==='number'?Number:String;return(!p.from||a>=n(p.from))&&(!p.to||a<=n(p.to));}
+    return p===true?a===true:a===p;
+  })&&want.every((w)=>[r.tool,r.type,r.customer,words(r.dueBack),r.dueBack,r.status].join('\n').toLowerCase().includes(w)));
+}
+const choices=(c)=>[...new Set([...belong().map((r)=>r[c]),...[].concat(pick[c]||[])])].sort();
+const keep=()=>{past.push(JSON.stringify(s));if(past.length>80)past.shift();};
+const change=(fn)=>{keep();fn();for(const c of Object.keys(pick))if(!s.by[c].on)delete pick[c];if(!s.search)q='';draw();};
+// ---------- the app ----------
+function control(c){
+  const b=s.by[c],p=pick[c],l=esc(b.l||NAMES[c]);
+  if(b.k==='buttons')return`<div role="group" aria-label="${l}"><span class="lab">${l}</span><div class="pills">${choices(c).map((x,i)=>`<button id="p-${c}-${i}" data-pill="${c}" data-v="${esc(x)}" aria-pressed="${!!p?.includes(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+  if(b.k==='dropdown')return`<label class="lab">${l}<select class="ctl" id="p-${c}" data-drop="${c}"><option value="">All</option>${choices(c).map((x)=>`<option${x===p?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+  if(b.k==='toggle')return`<label class="sw"><input type="checkbox" role="switch" id="p-${c}" data-switch="${c}"${p?' checked':''}>${l}</label>`;
+  const t=COLS[c]==='date'?'type="date"':'inputmode="numeric"';
+  return`<div class="two">${[['from','from'],['to','to']].map(([e,w])=>`<label class="lab">${l} ${w}<input class="ctl" ${t} id="p-${c}-${e}" data-range="${c}" data-end="${e}" value="${esc(p?.[e])}"></label>`).join('')}</div>`;
+}
+const item=(r)=>{const i=s.rows.indexOf(r),n=val(r,'daysLate');
+  const due=r.status==='Returned'?'Returned':n?`<span class="late">${n} ${n===1?'day':'days'} late</span>`:r.dueBack===today?'Due today':`Due ${words(r.dueBack)}`;
+  if(s.as==='table')return`<tr><td>${esc(r.tool)}</td><td>${esc(r.customer)}</td><td>${due}</td><td><select class="ctl" id="st-${i}" data-status="${i}" aria-label="Status of ${esc(r.tool)}">${['Out','Returned'].map((x)=>`<option${x===r.status?' selected':''}>${x}</option>`).join('')}</select></td></tr>`;
+  return`<div class="hire"><div><strong>${esc(r.tool)}</strong>${esc(r.customer)}<br>${due}</div>${r.status==='Out'?`<button class="btn" id="bk-${i}" data-back="${i}" aria-label="${esc(r.tool)} is back">It’s back</button>`:''}</div>`;};
+const filtering=()=>active().length>0||!!q.trim();
+function drawRows(){
+  const all=belong(),now=showing(),any=on().length||s.search;
+  $('count').hidden=!any;
+  $('count').innerHTML=`<span role="status">Showing ${now.length} of ${all.length}</span>${filtering()?'<button class="link" id="clear" data-do="clear">Clear all</button>':''}`;
+  $('rows').innerHTML=now.length?(s.as==='table'?`<table><thead><tr><th>Tool</th><th>Customer</th><th>Due</th><th style="width:29%">Status</th></tr></thead><tbody>${now.map(item).join('')}</tbody></table>`:now.map(item).join('')):`<div class="none"><b>${esc(all.length?s.empty:'Nothing here yet')}</b>${all.length?`<span class="soft">${all.length} ${all.length===1?'hire is':'hires are'} hidden by what you’ve chosen above.</span>`:''}</div>`;
+  const f=$('fbtn');if(f)f.textContent=active().length?`Filters (${active().length})`:'Filters';
+  const c=$('closef');if(c)c.textContent=`Show ${now.length} ${now.length===1?'hire':'hires'}`;
+}
+function drawStage(){
+  const des=!run,w=(c,x)=>des?`<div class="hit${sel===c?' on':''}" data-hit="${c}"><div inert>${x}</div></div>`:x;
+  const box=s.search?w('search',`<label class="lab">Search<input class="ctl" type="search" id="q" value="${esc(q)}" placeholder="Tool or customer" autocomplete="off"></label>`):'';
+  const ctls=on().map((c)=>w(c,control(c))).join('');
+  $('stage').className=run?'fix':'';
+  $('stage').innerHTML=`<h2>Hires</h2>${box}${s.panel&&on().length?`<button class="btn" id="fbtn" data-do="filters"${des?' inert':''}>Filters</button>`:ctls}${w('list','<div class="count" id="count"></div><div id="rows"></div>')}${s.panel&&open&&run?`<div class="sheet"><div role="dialog" aria-modal="true" aria-label="Filters"><h2>Filters</h2>${ctls}<button class="btn go" id="closef" data-do="closef"></button></div></div>`:''}`;
+  drawRows();
+}
+// ---------- Design: the settings ----------
+const opts=(list,v)=>list.map(([x,w])=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(w)}</option>`).join('');
+const colOpts=(v)=>opts(Object.keys(COLS).map((c)=>[c,c]),v);
+function cond(r,i){
+  const t=COLS[r.c],a=`data-rule="${i}"`;let v='';
+  if(!bare(r.h)){
+    if(t==='text'&&r.h!=='contains')v=`<select class="ctl val" id="r${i}v" ${a} data-k="v" aria-label="Value">${r.v?'':'<option value="" selected disabled>Choose one</option>'}${opts([...new Set([...s.rows.map((x)=>x[r.c]),...(r.v?[r.v]:[])])].sort().map((x)=>[x,x]),r.v)}</select>`;
+    else v=`<input class="ctl val" id="r${i}v" ${a} data-k="v" aria-label="Value" ${t==='date'?'type="date"':t==='number'?'inputmode="numeric"':''} value="${esc(r.v)}" placeholder="Type a value">`;
+  }
+  return`<div class="cond"><select class="ctl" id="r${i}c" ${a} data-k="c" aria-label="Column">${colOpts(r.c)}</select><select class="ctl" id="r${i}h" ${a} data-k="h" aria-label="Condition">${opts(HOW[t],r.h)}</select><button class="x" id="r${i}x" data-do="cutrule" data-i="${i}" aria-label="Remove this condition">×</button>${v}</div>`;
+}
+function drawDesign(){
+  const n=belong().length;
+  $('panel').innerHTML=`<h2>Hires${s.as==='cards'?'Cards':'Table'}</h2><p class="soft">Shows rows from the hires table.</p>
+<section><h3>Filter</h3><p class="soft">Which rows belong on this screen? This is always on, and people don’t see it.</p>
+<div class="seg"><button id="all" data-do="all" aria-pressed="${!s.only}">All of them</button><button id="some" data-do="some" aria-pressed="${s.only}">Only some</button></div>
+${s.only?`<p style="font-weight:600;margin-bottom:6px">Show rows where</p>${s.rules.map((r,i)=>(i===1?`<select class="ctl join" id="join" aria-label="And, or">${opts([['and','and'],['or','or']],s.join)}</select>`:i?`<p class="soft" style="margin:0 0 8px 4px">${s.join}</p>`:'')+cond(r,i)).join('')}<button class="btn" id="addrule" data-do="addrule">+ Add a condition</button>`:''}
+<p class="now" role="status">${s.only&&s.rules.some((r)=>!done(r))?'Fill in the value to use that condition. ':''}${n===s.rows.length?`All ${n} rows belong here.`:`${n} of the ${s.rows.length} rows belong here now.`}</p></section>
+<section><h3>People can filter by</h3><p class="soft" style="margin-bottom:6px">Tick a column and its control goes on the screen.</p>
+<label class="tick${sel==='search'?' col on':''}"><input type="checkbox" id="search"${s.search?' checked':''}>Search the rows</label>
+${Object.keys(s.by).map((c)=>{const b=s.by[c],k=KINDS[COLS[c]];return`<div class="col${sel===c?' on':''}" id="col-${c}"><label class="tick"><input type="checkbox" id="by-${c}" data-by="${c}"${b.on?' checked':''}>${c}</label>${b.on?`<div class="two"><label class="f">Shown as<select class="ctl" id="k-${c}" data-kind="${c}"${k.length<2?' disabled':''}>${opts(k,b.k)}</select></label><label class="f">Label<input class="ctl" id="l-${c}" data-label="${c}" value="${esc(b.l)}"></label></div>`:''}</div>`;}).join('')}</section>
+<section style="padding-top:4px"><details id="more"${more?' open':''}><summary>More</summary><div style="display:grid;gap:12px">
+<label class="f">Show them as<select class="ctl" id="as">${opts([['cards','Cards'],['table','A Table']],s.as)}</select></label>
+<label class="f">Where the filters go<select class="ctl" id="where">${opts([['','On the screen'],['y','In a pop-up panel, behind a Filters button']],s.panel?'y':'')}</select></label>
+<label class="f">When nothing matches, say<input class="ctl" id="empty" value="${esc(s.empty)}"></label></div></details></section>`;
+}
+// ---------- Text view ----------
+const str=(x)=>JSON.stringify(x);
+const ruleText=(r)=>{const c='row.'+r.c;return r.h==='contains'?`contains(${c}, ${str(r.v)})`:r.h==='yes'?`${c} == true`:r.h==='no'?`${c} == false`:r.h==='empty'?`${c} == ""`:r.h==='notEmpty'?`${c} != ""`:`${c} ${r.h} ${COLS[r.c]==='number'?Number(r.v)||0:str(r.v)}`;};
+const cap=(c)=>c[0].toUpperCase()+c.slice(1);
+function drawText(){
+  const L='Hires'+(s.as==='cards'?'Cards':'Table'),u=rules(),m=(x)=>`<mark>${esc(x)}</mark>`,inP=s.panel&&on().length?'; in: FiltersPanel':'';
+  const lines=['- HiresHeading: text "Hires"'];
+  if(inP)lines.push('- FiltersButton: button "Filters"','- FiltersPanel: container; popup: yes');
+  for(const c of on()){const b=s.by[c],l=str(b.l||NAMES[c]),f=(x='')=>m(`filters: "${L}.${c}${x}"`),n=cap(c);
+    if(b.k==='range')for(const[e,g]of[['from','>='],['to','<=']])lines.push(`- ${n}${cap(e)}: text input; label: ${esc(str(`${b.l||NAMES[c]} ${e}`))}; takes: "${COLS[c]}"; ${f(' '+g)}${inP}`);
+    else lines.push(`- ${n}${{buttons:'Buttons',dropdown:'Dropdown',toggle:'Toggle'}[b.k]}: ${b.k==='buttons'?`tick list; label: ${esc(l)}; ${m('look: "buttons"')}`:b.k==='toggle'?`toggle ${esc(l)}`:`dropdown; label: ${esc(l)}`}; ${f()}${inP}`);}
+  lines.push(`- ${L}: ${s.as==='cards'?'cards':'table'}; shows: hires${u.length?' '+m('where '+u.map(ruleText).join(` ${s.join} `)):''}${s.search?'; '+(s.as==='cards'?m('search: yes'):'search: yes'):''}${s.as==='table'?'; edits: "status"':''}`);
+  $('panel').innerHTML=`<h2>The same screen, as text</h2><p class="soft">The new parts are highlighted. Sizes and positions are left out. You can’t type here in this mock-up, but it follows what you choose in Design.</p><pre>${['# Screen Hires',...lines].map((x)=>`<span>${x}</span>`).join('')}</pre>
+<ul class="mean"><li><b>where</b> is your filter. It’s the same word, meaning the same thing, as in “For each row in hires where …”.</li><li><b>filters</b> goes on the control and says which column it filters, the way “savesTo” says where a box saves.</li><li>With no options written, a control offers what’s in that column, and keeps up as rows change.</li><li>There are no events to write. A Filter line in your events still works, and a row has to pass that as well.</li></ul>`;
+}
+// ---------- drawing it all ----------
+const SAY={run:'This is the app running. Try the search and the filters together, then press “It’s back” on a hire. Press Stop to see how it’s set up.',design:'Change what’s ticked or picked and the screen changes with it. Then press Run to use it.',text:'What an AI would write, or what you’d edit yourself.'};
+function draw(){
+  const f=document.activeElement?.id;
+  $('say').textContent=run?SAY.run:SAY[view];$('run').textContent=run?'Stop ■':'Run ▶';$('undo').disabled=!past.length;
+  $('tabs').hidden=$('panel').hidden=run;$('in').className=run?'':'both';
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.view===view);
+  drawStage();if(!run)view==='design'?drawDesign():drawText();
+  if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
+}
+let timer;const toast=(t)=>{$('toast').textContent=t;clearTimeout(timer);if(t)timer=setTimeout(()=>{$('toast').textContent='';},5000);};
+const status=(i,v)=>{const r=s.rows[i],n=belong().includes(r);change(()=>{r.status=v;});toast(v==='Returned'?`${r.tool} is back${n&&!belong().includes(r)?', so it’s gone from this list':''}.`:`${r.tool} is out.`);};
+const DO={
+  clear(){pick={};q='';drawStage();($('q')||$('fbtn'))?.focus({preventScroll:true});},
+  filters(){open=true;drawStage();$('stage').querySelector('.sheet button,.sheet select,.sheet input')?.focus({preventScroll:true});},
+  closef(){open=false;drawStage();$('fbtn')?.focus({preventScroll:true});},
+  all(){change(()=>{s.only=false;});},some(){change(()=>{s.only=true;if(!s.rules.length)s.rules=[{c:'status',h:'==',v:''}];});},
+  addrule(){const has=s.rules.some((r)=>r.c==='daysLate');change(()=>{s.rules.push(has?{c:'type',h:'==',v:''}:{c:'daysLate',h:'>',v:'0'});});},
+  cutrule(b){change(()=>{s.rules.splice(+b.dataset.i,1);if(!s.rules.length)s.only=false;});}
+};
+document.addEventListener('click',(e)=>{
+  if(e.target.classList.contains('sheet'))return DO.closef();
+  const b=e.target.closest('button'),h=e.target.closest('[data-hit]');
+  if(b?.id==='run'){run=!run;open=false;sel='';toast('');draw();return scrollTo({top:0});}
+  if(b?.id==='undo'){if(past.length)s=JSON.parse(past.pop());toast('');return draw();}
+  if(b?.dataset.view){view=b.dataset.view;return draw();}
+  if(b?.dataset.pill){const c=b.dataset.pill,v=b.dataset.v,p=pick[c]||[];pick[c]=p.includes(v)?p.filter((x)=>x!==v):[...p,v];b.setAttribute('aria-pressed',pick[c].includes(v));toast('');return drawRows();}
+  if(b?.dataset.back)return status(+b.dataset.back,'Returned');
+  if(b?.dataset.do)return DO[b.dataset.do](b);
+  if(h&&!run){sel=h.dataset.hit;view='design';draw();(sel==='list'?$('panel'):$('col-'+sel)||$('search'))?.scrollIntoView({block:'center'});if(sel==='list')$('panel').scrollIntoView({block:'start'});}
+});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&open)DO.closef();});
+document.addEventListener('toggle',(e)=>{if(e.target.id==='more')more=e.target.open;},true);
+document.addEventListener('input',(e)=>{const t=e.target;if(t.id==='q'){q=t.value;toast('');drawRows();}else if(t.dataset.range){(pick[t.dataset.range]||={})[t.dataset.end]=t.value;drawRows();}});
+document.addEventListener('change',(e)=>{
+  const t=e.target,d=t.dataset;
+  if(d.drop){pick[d.drop]=t.value;drawRows();}
+  else if(d.switch){pick[d.switch]=t.checked;drawRows();}
+  else if(d.status)status(+d.status,t.value);
+  else if(d.rule)change(()=>{const r=s.rules[+d.rule],was=COLS[r.c];r[d.k]=t.value;if(d.k==='c'){r.v='';if(COLS[r.c]!==was)r.h=HOW[COLS[r.c]][0][0];}});
+  else if(t.id==='join')change(()=>{s.join=t.value;});
+  else if(t.id==='search')change(()=>{s.search=t.checked;});
+  else if(d.by)change(()=>{s.by[d.by].on=t.checked;sel=t.checked?d.by:'';});
+  else if(d.kind)change(()=>{s.by[d.kind].k=t.value;delete pick[d.kind];});
+  else if(d.label)change(()=>{s.by[d.label].l=t.value;});
+  else if(t.id==='as')change(()=>{s.as=t.value;});
+  else if(t.id==='where')change(()=>{s.panel=!!t.value;});
+  else if(t.id==='empty')change(()=>{s.empty=t.value||'Nothing matches';});
+});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s,run,view,past,q,pick}));
+const boot=(d)=>{if(d?.s)({s,run,view,past,q,pick}=d);draw();};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

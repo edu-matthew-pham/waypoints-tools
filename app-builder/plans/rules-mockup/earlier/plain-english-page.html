@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- An older version, kept for its ideas. Not to be built from -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules in plain English</title>
+<meta name="claude:search" content="A clickable mock-up of a summary page in App Builder, using a made-up tool hire app. Everything that works without events is listed as a plain sentence under Rules, with the events below. Each sentence opens to its text form and to the events that would do the same job, and its underlined parts can be changed. A box at the end turns a typed line of App Builder text into English.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e3ecfd,#22304f);--code:light-dark(#f3f5fa,#121722);--warn:light-dark(#ffe9c2,#4a3410);--warnink:light-dark(#5e3500,#ffd79a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:760px;margin:auto;padding:18px 12px 60px}
+h1{font-size:26px;line-height:1.15;margin:0 4px 6px}h2{font-size:20px;margin:0}h3{font-size:15px;margin:18px 0 6px;color:var(--soft)}p{margin:0}
+.soft{color:var(--soft);font-size:14px}
+main>p{margin:0 4px 14px;max-width:66ch}
+.app,.card{border:1px solid var(--line);border-radius:14px;overflow:clip;background:var(--panel)}
+.card{padding:14px;margin-top:16px}
+.bar{display:flex;align-items:center;gap:6px;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;min-height:44px;padding:0 14px}.bar button:disabled{opacity:.45}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:none;font-weight:600}.seg [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+#tabs{padding:8px 10px;border-bottom:1px solid var(--line)}
+#body{padding:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.row{border-top:1px solid var(--line)}
+.row>button[data-row]{display:grid;grid-template-columns:18px 1fr;gap:6px;width:100%;text-align:left;border:0;background:none;padding:11px 0;min-height:48px;align-items:start}
+.row>button[data-row]:before{content:'▸';color:var(--blue)}.row.on>button[data-row]:before{content:'▾'}
+.row b,.steps b{font-weight:650}
+.row.on{background:var(--tint);margin:0 -14px;padding:0 14px 14px}
+.tag{display:inline-block;background:var(--warn);color:var(--warnink);border-radius:6px;padding:0 7px;font-size:13px;font-weight:600;white-space:nowrap}
+.say{font-size:18px;line-height:2.1;margin:2px 0 10px}
+.b{position:relative;display:inline-block;font-weight:650;color:var(--blue);border-bottom:2px solid var(--blue);line-height:1.5;padding:2px 3px}
+.b:after{content:' ▾';font-size:12px}.b select{position:absolute;inset:-6px 0;width:100%;opacity:0;font-size:16px}
+.b:focus-within{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+.b.miss{border:2px dashed var(--blue);border-radius:6px}
+input.n{width:4.2em;min-height:40px;border:1px solid var(--blue);border-radius:8px;background:var(--panel);padding:2px 8px;font-weight:650;color:var(--blue);font-size:16px}
+h4{font-size:14px;margin:12px 0 4px;color:var(--soft)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre span{display:block;padding-left:1.2em;text-indent:-1.2em;min-height:.7em}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--blue);cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:before{content:'▸';margin-right:8px}[open]>summary:before{content:'▾'}
+.note{background:var(--warn);color:var(--warnink);border-radius:9px;padding:9px 12px;margin:10px 0 0;font-size:15px}
+.steps{list-style:none;padding:0;margin:0}.steps li{padding:3px 0}
+.why{display:block;font-weight:650}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}
+.events{border-top:6px solid var(--bg);margin:20px -14px 0;padding:16px 14px 0}
+.ctl{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px;font-size:16px}
+textarea.ctl{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+label.f{display:block;font-size:14px;color:var(--soft);margin-top:10px}label.f .ctl{margin-top:3px;color:var(--ink)}
+.out{background:var(--tint);border-radius:9px;padding:11px 12px;margin-top:10px;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:5;max-width:440px;margin:auto;background:#172033;color:#fff;border:1px solid #5d6880;border-radius:10px;padding:12px 14px;font-weight:600;text-align:center;font-size:15px}#toast:empty{visibility:hidden}
+</style>
+</head>
+<body>
+<main>
+<h1>Rules in plain English</h1>
+<p>Tap a sentence to see the text it’s made from and the events it saves. Then change an underlined part: the sentence, the text and the events all change together.</p>
+<div class="card" style="margin:0 0 16px"><h2>Which layout?</h2><div class="seg" id="lays" style="margin-top:8px"><button id="l-when" data-lay="when">Always and When…</button><button id="l-two" data-lay="two">Rules, then Events</button></div><p class="soft" id="layp" style="margin-top:6px"></p></div>
+<div class="app">
+  <div class="bar"><span>Tool hire</span><button id="undo">Undo</button><button id="copy">Copy</button></div>
+  <div class="seg" id="tabs"><button id="t-sum" data-tab="sum"></button><button id="t-text" data-tab="text">Text</button></div>
+  <div id="body"></div>
+</div>
+<div class="card"><h2>Turn a line of text into English</h2>
+<p class="soft">Fixed patterns, no AI. Pick a line or type your own, including the hard ones from your café and bakery test apps.</p>
+<label class="f">Lines to try<select class="ctl" id="pre"></select></label>
+<label class="f">Text<textarea class="ctl" id="src" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+<div class="out" id="out" aria-live="polite"></div></div>
+<div class="card"><h2>Try other names</h2><p class="soft">None of these is settled. Pick one to see it on the page above.</p>
+<div class="two"><label class="f">This page<select class="ctl" id="nPage"><option>Summary</option><option>How it works</option><option>Logic</option></select></label><label class="f" id="nSecL">The first section<select class="ctl" id="nSec"><option>Rules</option><option>Works by itself</option><option>Always on</option></select></label></div></div>
+<p class="soft" style="margin-top:14px">A mock-up: App Builder hasn’t changed. It’s your real tool hire test app, with two changes. Its three Filter lines are written as filters on the Cards, which aren’t built yet. Its four totals and fees are Texts that keep themselves up to date, which App Builder can do now.</p>
+<p id="toast" role="status"></p>
+</main>
+<script>
+{
+const BEH=[{"id":"draggable","name":"Draggable","settings":[{"name":"dropOn","label":"Drop on","type":"target","default":"","empty":["anywhere","Anywhere"]},{"name":"missed","label":"If it misses","type":"choice","default":"back","needs":"dropOn"},{"name":"lineUp","label":"Line up neatly where it lands","type":"yesno","default":true,"needs":"dropOn"}]},{"id":"countsDown","name":"CountsDown","settings":[{"name":"from","label":"Seconds to count down from","type":"number","default":30},{"name":"autoStart","label":"Start when the screen opens","type":"yesno","default":true},{"name":"show","label":"Show the number in its text","type":"yesno","default":true}]},{"id":"oneChosen","name":"OneChosen","settings":[{"name":"among","label":"Choose one from","type":"target","default":"","empty":["copies","Its own copies"]},{"name":"firstChosen","label":"Start with the first one chosen","type":"yesno","default":false}]},{"id":"movesWithKeys","name":"MovesWithKeys","settings":[{"name":"keys","label":"Keys","type":"choice","default":"both"},{"name":"directions","label":"It can go","type":"choice","default":"all"},{"name":"speed","label":"Speed, in pixels a second","type":"number","default":200},{"name":"showArrows","label":"Show arrows on the screen to press","type":"yesno","default":true}]},{"id":"staysInside","name":"StaysInside","settings":[{"name":"within","label":"Stay inside","type":"target","default":"","empty":["screen","The screen"]}]},{"id":"snapsToGrid","name":"SnapsToGrid","settings":[{"name":"within","label":"The grid is on","type":"target","default":"","empty":["screen","The screen"]},{"name":"width","label":"How wide each square is","type":"number","default":40},{"name":"height","label":"How high each square is","type":"number","default":40}]},{"id":"flips","name":"Flips","settings":[{"name":"onTap","label":"Turn over when tapped","type":"yesno","default":true}]},{"id":"reorders","name":"Reorders","settings":[]},{"id":"mustBeFilledIn","name":"MustBeFilledIn","settings":[{"name":"message","label":"What to say if it’s empty","type":"words","default":"","empty":"Fill this in."}]},{"id":"checksForm","name":"ChecksForm","settings":[{"name":"within","label":"Check the boxes in","type":"target","default":"","empty":["screen","The whole screen"]}]},{"id":"opensForm","name":"OpensForm","settings":[{"name":"screen","label":"The form is on","type":"screen","default":"","empty":["here","This screen"]}]},{"id":"savesForm","name":"SavesForm","settings":[{"name":"table","label":"Save to","type":"table","default":"","empty":["none","Choose a table"]},{"name":"then","label":"Then","type":"screen","default":"","empty":["here","Stay here, and keep it open"]},{"name":"adds","label":"It can add new ones","type":"yesno","default":true}]},{"id":"removesRow","name":"RemovesRow","settings":[{"name":"table","label":"Remove from","type":"table","default":"","empty":["none","Choose a table"]},{"name":"then","label":"Then","type":"screen","default":"","empty":["here","Stay here"]}]}];
+//CORE-START
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`),B=(s)=>`<b>${esc(s)}</b>`;
+const low=(s)=>s.replace(/([a-z0-9])([A-Z])/g,'$1 $2').toLowerCase(),cap=(s)=>s.replace(/^((?:<[^>]*>)*)([a-z])/,(m,a,c)=>a+c.toUpperCase());
+const list=(a,w='and')=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} ${w} ${a.at(-1)}`;
+// ---------- a formula, read into a tree ----------
+function parse(src){
+  const T=[],re=/\s*(?:("(?:[^"\\]|\\.)*")|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)|(==|!=|<=|>=|[-+*/%<>()[\],.&]))/y;
+  re.lastIndex=0;while(re.lastIndex<src.length){const at=re.lastIndex,m=re.exec(src);if(!m){if(!src.slice(at).trim())break;throw Error('?');}T.push(m[1]!=null?{s:JSON.parse(m[1])}:m[2]?{n:+m[2]}:m[3]?{w:m[3]}:{o:m[4]});}
+  let i=0;const P={or:1,and:2,'==':3,'!=':3,'<':3,'>':3,'<=':3,'>=':3,'&':4,'+':5,'-':5,'*':6,'/':6,'%':6};
+  const is=(o)=>T[i]?.o===o,eat=(o)=>{if(!is(o))throw Error(o);i++;};
+  const args=(end)=>{const a=[];while(!is(end)){a.push(ex(0));if(!is(end))eat(',');}i++;return a;};
+  function atom(){
+    const t=T[i++];if(!t)throw Error('end');let e;
+    if('s'in t)e={k:'str',v:t.s};else if('n'in t)e={k:'num',v:t.n};
+    else if(t.w)e=is('(')?(i++,{k:'call',f:t.w,a:args(')')}):{k:'name',v:t.w};
+    else if(t.o==='('){e=ex(0);eat(')');}else if(t.o==='[')e={k:'list',a:args(']')};else if(t.o==='-')e={k:'neg',e:atom()};else throw Error(t.o);
+    for(;;){if(is('[')){i++;const x=ex(0);eat(']');e={k:'at',e,i:x};}else if(is('.')){i++;const w=T[i++]?.w;if(!w)throw Error('.');e={k:'dot',e,p:w};}else return e;}
+  }
+  function ex(min){let l=atom();for(;;){const o=T[i]?.o??T[i]?.w,p=P[o];if(!p||p<=min)return l;i++;l={k:'bin',o,l,r:ex(p),p};}}
+  const e=ex(0);if(i<T.length)throw Error('left');return e;
+}
+// ---------- the tree, in English ----------
+const SAY={'+':'plus','-':'minus','*':'times','/':'divided by','&':'joined to','%':'left over after dividing by',and:'and',or:'or','==':'is','!=':'is not','<':'is less than','<=':'is at most','>':'is greater than','>=':'is at least'};
+const word=(w)=>B(/^[A-Z]/.test(w)?w:low(w)),blank0=(n)=>n.k==='str'&&n.v==='';
+const FN={
+  today:()=>'today',time:()=>'the time now',asDate:(a)=>`${a} as a date`,asMoney:(a)=>`${/ (plus|minus|times|divided) /.test(a)?`(${a})`:a} as money`,
+  daysBetween:(a,b)=>`the days from ${a} to ${b}`,minutesBetween:(a,b)=>`the minutes from ${a} to ${b}`,daysAgo:(a)=>`${a} days ago`,
+  count:(a)=>`how many are in ${a}`,length:(a)=>`the length of ${a}`,floor:(a)=>`${a} rounded down`,round:(a,b)=>b?`${a} rounded to ${b} decimal places`:`${a} rounded`,
+  indexOf:(a,b)=>`the place in ${a} of ${b}`,contains:(a,b)=>`${a} contains ${b}`,join:(a,b)=>`${a} joined with ${b}`,min:(a,b)=>`the smaller of ${a} and ${b}`,if:(a,b,c)=>`${b} if ${a}, otherwise ${c}`};
+const col=(n)=>n?.k==='str'?B(low(n.v)):en(n);
+function words(s){const out=[];let i=0;for(const m of s.matchAll(/\{([^{}]*)\}/g)){out.push(esc(s.slice(i,m.index)));let x;try{x=en(parse(m[1]));}catch{x=esc(m[0]);}out.push(`[${x}]`);i=m.index+m[0].length;}return`“${out.join('')}${esc(s.slice(i))}”`;}
+function en(n){
+  switch(n.k){
+    case'num':return esc(n.v);case'str':return n.v===''?'nothing':words(n.v);case'neg':return`minus ${en(n.e)}`;
+    case'list':return n.a.length?list(n.a.map(en)):'an empty list';
+    case'name':return n.v==='true'||n.v==='false'?n.v:word(n.v);
+    case'at':return`row ${en(n.i)} of ${en(n.e)}`;
+    case'dot':{
+      if(n.e.k==='name'){const o=n.e.v;if(o==='row'||o==='item')return B(low(n.p));if(/^[A-Z]/.test(o))return['text','value'].includes(n.p)?`what’s in ${B(o)}`:n.p==='clickedItem'?`the tapped row in ${B(o)}`:`${B(o)}’s ${low(n.p)}`;}
+      return`the ${B(low(n.p))} of ${en(n.e)}`;}
+    case'call':{
+      const f=n.f,a=n.a;
+      if(f==='max'&&a.length===2&&a[0].k==='num')return`${en(a[1])}, or ${en(a[0])} if that’s less`;
+      if(f==='count'&&a[0]?.f==='filter')return`how many rows of ${en(a[0].a[0])} have ${col(a[0].a[1])} ${en(a[0].a[2])}`;
+      if(f==='sum'&&a.length===2)return`${col(a[1])} added up for every row of ${en(a[0])}`;
+      if(f==='find'&&a.length===3)return`the row of ${en(a[0])} where ${col(a[1])} is ${en(a[2])}`;
+      if(FN[f])return FN[f](...a.map(en));
+      return`the answer from ${B(f)}${a.length?`, using ${list(a.map(en))}`:''}`;}
+    case'bin':{
+      if(n.p===3&&(n.o==='=='||n.o==='!=')&&blank0(n.r))return`${en(n.l)} is ${n.o==='!='?'not ':''}empty`;
+      const side=(x)=>x.k==='bin'&&x.p<n.p||n.p>4&&x.k==='call'&&x.a.length>1?`(${en(x)})`:en(x);return`${side(n.l)} ${SAY[n.o]} ${side(n.r)}`;}
+  }
+  throw Error(n.k);
+}
+// ---------- does it read awkwardly? ----------
+const kids=(n)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n:Object.values(n);
+const holes=(s)=>[...s.matchAll(/\{([^{}]*)\}/g)].map((m)=>{try{return parse(m[1]);}catch{return null;}});
+const any=(n,t)=>!!n&&typeof n==='object'&&(t(n)||(n.k==='str'?holes(n.v).some((x)=>any(x,t)):kids(n).some((x)=>any(x,t))));
+const deep=(n)=>!n||typeof n!=='object'?0:Math.max(0,...(n.k==='str'?holes(n.v):kids(n)).map(deep))+(n.k==='call'&&n.a.length||n.k==='at'?1:0);
+const own=(n)=>any(n,(x)=>x.k==='call'&&/^[A-Z]/.test(x.f));
+const awkward=(src)=>{let n;try{n=parse(src);}catch{return'';}
+  if(deep(n)>=3)return'It’s a formula inside a formula inside a formula. Splitting it into steps would help the English too.';
+  if(own(n))return'It says which function the answer comes from, not how the answer is worked out.';
+  if(any(n,(x)=>x.k==='at'))return'It’s correct, but “row … of …” is still code in disguise.';return'';};
+// ---------- a behaviour ----------
+const splitQ=(s)=>s.match(/(?:"(?:[^"\\]|\\.)*"|[^;"])+/g)?.map((x)=>x.trim()).filter(Boolean)||[];
+function readB(line){
+  const[head,...set]=splitQ(line.replace(/^\s*-?\s*behaviour\s+/i,'')),d=BEH.find((b)=>b.name.toLowerCase()===head?.toLowerCase());if(!d)return null;
+  const b={id:d.id};for(const s of d.settings)b[s.name]=s.default;
+  for(const p of set){const m=p.match(/^(\w+)\s*:\s*(.*)$/),s=m&&d.settings.find((x)=>x.name.toLowerCase()===m[1].toLowerCase());if(!s)return null;let v=m[2].replace(/^"(.*)"$/,'$1');b[s.name]=s.type==='yesno'?/^(yes|true)$/i.test(v):s.type==='number'?+v:s.empty&&Array.isArray(s.empty)&&v.toLowerCase()===s.empty[0]?'':v;}
+  return b;
+}
+function textB(b){const d=BEH.find((x)=>x.id===b.id);
+  return[`behaviour ${d.name}`,...d.settings.filter((s)=>!(s.needs&&!b[s.needs])&&!(s.type==='words'&&!b[s.name])).map((s)=>{const v=b[s.name];return`${s.name}: ${['target','table','screen'].includes(s.type)?v||s.empty[0]:s.type==='yesno'?(v?'yes':'no'):JSON.stringify(v)}`;})].join('; ');}
+// One pattern for each behaviour. who: the objects' names. button: is it on a button? put(setting, words): a blank, filled in
+const PAT={
+  draggable:(b,v,p)=>`${v('can be dragged','can be dragged')} ${p('dropOn',b.dropOn?`onto ${b.dropOn}`:'anywhere')}${b.dropOn?`. ${v('If it misses, it','If one misses, it')} ${p('missed',b.missed==='back'?'goes back to where it was':'stays where it’s dropped')}`:''}`,
+  countsDown:(b,v,p)=>`${v('counts','count')} down from ${p('from',b.from)} seconds, starting ${p('autoStart',b.autoStart?'when the screen opens':'when an event says')}`,
+  oneChosen:(b,v,p)=>`${v('lets','let')} people choose one of ${p('among',b.among||'its copies')}${b.firstChosen?', starting with the first':''}`,
+  movesWithKeys:(b,v,p)=>`${v('moves','move')} ${p('directions',{all:'every way',across:'left and right',upDown:'up and down'}[b.directions])} with ${p('keys',{both:'the arrow keys or W A S D',arrows:'the arrow keys',wasd:'W A S D'}[b.keys])}, at ${p('speed',b.speed)} pixels a second`,
+  staysInside:(b,v,p)=>`can’t go past the edges of ${p('within',b.within||'the screen')}`,
+  snapsToGrid:(b,v,p)=>`${v('lands','land')} on a grid over ${p('within',b.within||'the screen')}, in squares ${p('width',b.width)} wide and ${p('height',b.height)} high`,
+  flips:(b,v,p)=>`${v('turns','turn')} over ${p('onTap',b.onTap?'when tapped':'when an event says')}`,
+  reorders:(b,v)=>`${v('lets','let')} people drag its rows into a different order`,
+  mustBeFilledIn:(b)=>`must be filled in${b.message?`. If not, it says ${esc('“'+b.message+'”')}`:''}`,
+  checksForm:(b,v,p)=>`${v('checks','check')} the boxes ${p('within',b.within?`in ${b.within}`:'on the whole screen')}, and ${v('says','say')} what to fix`,
+  opensForm:(b,v,p,btn)=>`${v('opens','open')} ${btn?'an empty form':'the tapped row in the form'} on ${p('screen',b.screen||'this screen')}`,
+  savesForm:(b,v,p)=>`${v('saves','save')} the form to ${p('table',b.table||'choose a table',!b.table)}, then ${p('then',b.then==='new'?'stays here, ready for a new one':b.then?`goes to ${b.then}`:'stays here and keeps it open')}. It ${p('adds',b.adds?'can add new ones':'can only change ones already there')}`,
+  removesRow:(b,v,p)=>`${v('removes','remove')} the open row from ${p('table',b.table||'choose a table',!b.table)}, then ${p('then',b.then?`goes to ${b.then}`:'stays here')}`
+};
+const plain=(k,w)=>B(w);
+const sayB=(b,who,btn,put=plain)=>`${who.length?list(who.map(B)):'It'} ${PAT[b.id](b,(one,many)=>who.length>1?many:one,put,btn)}`;
+// The same, starting with the moment it happens
+const WHEN={
+  opensForm:(b,who,p,btn)=>btn?`when ${list(who.map(B),'or')} is pressed, an empty form opens on ${p('screen',b.screen||'this screen')}`:`when a row in ${list(who.map(B),'or')} is tapped, it opens in the form on ${p('screen',b.screen||'this screen')}`};
+const whenB=(b,who,btn,put=plain)=>WHEN[b.id]?WHEN[b.id](b,who,put,btn):`when ${list(who.map(B),'or')} is pressed, it ${PAT[b.id](b,(one)=>one,put,btn)}`;
+// ---------- a line of events ----------
+const val=(s)=>en(parse(s));
+const COND=[
+  [/^Screen starts$/,()=>'when the screen opens'],[/^Always$/,()=>'then, every time'],[/^Else$/,()=>'otherwise'],[/^Else if (.+)$/,(a)=>`otherwise, if ${val(a)}`],
+  [/^(\w+)\.item clicked$/,(a)=>`when a row in ${B(a)} is tapped`],[/^(\w+)\.SavesForm saved$/,(a)=>`when ${B(a)} has saved its form`],[/^(\w+)(?:\.text)? (clicked|changed)$/,(a,w)=>`when ${B(a)} ${w==='clicked'?'is pressed':'changes'}`],
+  [/^Dialog "(.+)" confirmed$/,(a)=>`when the question ${esc('“'+a+'”')} is answered`],[/^(not )?(\w+) contains (.+)$/,(n,a,v)=>`if ${B(a)} ${n?'doesn’t have':'has'} ${val(v)}`],
+  [/^Every (\d+) seconds$/,(a)=>`every ${a} seconds`],[/^For each row in (\w+)(?: where (.+))?$/,(a,w)=>`for each row in ${B(a)}${w?` where ${val(w)}`:''}`],[/^(.+)$/,(a)=>`if ${val(a)}`]];
+const ACT=[
+  [/^Go to (.+)$/,(a)=>`go to ${B(a)}`],[/^Toast (.+)$/,(a)=>`show a message: ${val(a)}`],[/^Return (.+)$/,(a)=>`the answer is ${val(a)}`],[/^(Show|Hide) (\w+)$/,(a,b)=>`${a.toLowerCase()} ${B(b)}`],
+  [/^Filter (\w+) by "(\w+)" (==|!=) (.+)$/,(a,c,o,v)=>`${B(a)} shows only rows where ${B(low(c))} ${SAY[o]} ${val(v)}`],
+  [/^Add row to (\w+): (.+)$/,(t,v)=>`add a row to ${B(t)}, with ${list(v.split(/,\s*(?=\w+ = )/).map((x)=>{const m=x.match(/^(\w+) = (.+)$/);return`${B(low(m[1]))} from ${val(m[2])}`;}))}`],
+  [/^Remove rows from (\w+) where (.+)$/,(t,w)=>`remove the rows of ${B(t)} where ${val(w)}`],[/^Clear (\w+)$/,(a)=>`empty ${B(a)}`],[/^Add (.+) to (\w+)$/,(v,a)=>`add ${val(v)} to ${B(a)}`],
+  [/^Sort (\w+)(?: by (\w+))?(: order = "down")?$/,(a,c,d)=>`sort ${B(a)}${c?` by ${B(low(c))}`:''}${d?', biggest first':''}`],[/^Prompt "(.+)": message = (.+)$/,(a,m)=>`ask for something to be typed: ${val(m)}`],
+  [/^Remove (.+)$/,(a)=>`remove ${val(a)}`],[/^([A-Z]\w*)\(\)$/,(a)=>`do ${B(a)}`],
+  [/^([A-Z]\w*)\.text = (.+)$/,(a,v)=>`${B(a)} shows ${val(v)}`],[/^(.+?) (=|\+=|-=) (.+)$/,(a,o,v)=>`${val(a)} ${{'=':'becomes','+=':'goes up by','-=':'goes down by'}[o]} ${val(v)}`]];
+const first=(tab,s)=>{for(const[re,f]of tab){const m=s.match(re);if(m)return f(...m.slice(1));}throw Error('no pattern');};
+function sayLine(raw){
+  const s=raw.trim();if(!s)return'';
+  try{
+    if(/^-?\s*behaviour /i.test(s)){const b=readB(s);return b?sayB(b,[],/on a button/.test(raw)):null;}
+    if(s.startsWith('//'))return esc(s.slice(2).trim());
+    if(/^#+ /.test(s))return first(COND,s.replace(/^#+ /,''));
+    const c=s.replace(/^-\s*/,'').match(/^computed (\w+) = (.+)$/);if(c)return`${B(low(c[1]))} is ${val(c[2])}`;
+    return first(ACT,s.replace(/^-\s*/,''));
+  }catch{return null;}
+}
+const steps=(text)=>text.split('\n').filter((l)=>l.trim()).map((l)=>[Math.max(0,(l.match(/^#+/)?.[0].length??0)-2),l]);
+// Lines under a heading, one level in: English steps for reading
+function sayEvents(text,from=2){let d=0;if(/- Return/.test(text))text=text.replace(/^(#+) Always$/gm,'$1 Else');return steps(text).map(([,l])=>{const h=l.match(/^#+/)?.[0].length;if(h)d=h-from;return{d:h?d:d+1,say:sayLine(l)};});}
+//CORE-END
+// ---------- the tool hire app ----------
+const start=()=>({fee:15,filters:{LateHiresCards:['==','late'],ReturnedLateCards:['==','returnedLate'],OtherHiresCards:['==','other']},
+  open:{id:'opensForm',screen:'Hire'},fresh:{id:'opensForm',screen:'Hire'},must:{id:'mustBeFilledIn',message:''},checks:{id:'checksForm',within:''},saves:{id:'savesForm',table:'hires',then:'Hires',adds:true},removes:{id:'removesRow',table:'hires',then:'Hires'}});
+let s=start(),tab='sum',on='',where='',lay='when',only=false,past=[],names=['Summary','Rules'],src='',wide=false;
+const CARDS=['LateHiresCards','ReturnedLateCards','OtherHiresCards'],BOX={ToolInput:'tool',WhoInput:'who',DueBackInput:'dueBack',ReturnedOnInput:'returnedOn'},MUST=['ToolInput','WhoInput','DueBackInput'];
+const STATUS=`## daysLate == 0\n- Return "other"\n## returnedOn == ""\n- Return "late"\n## Else\n- Return "returnedLate"`;
+const DETAILS=`## status == "late"\n- Return "{who}, due back {asDate(dueBack)}, days late: {daysLate}, late fee: {asMoney(lateFee)}"\n## status == "returnedLate"\n- Return "{who}, returned on {asDate(returnedOn)}, late fee: {asMoney(lateFee)}"\n## Else\n- Return "{who}, due back {asDate(dueBack)}"`;
+const DAYS=`// Count up to the return date, or to the chosen day if it's still out\n### dueBack == ""\n- Return 0\n### returnedOn == ""\n- Return max(0, daysBetween(dueBack, countUpTo))\n### Always\n- Return max(0, daysBetween(dueBack, returnedOn))`;
+const FORM='DaysLate(DueBackInput.text, ReturnedOnInput.text)';
+const TEXTS={LateTodayText:['Hires','Late today: {lateCount}'],TotalLateFeesText:['Hires','Total late fees: {asMoney(totalFees)}'],DaysLateText:['Hire',`Days late: {${FORM}}`],LateFeeText:['Hire',`Late fee: {asMoney(${FORM} * feePerDay)}`]};
+const EVENTS=[['Hires','Start counting up to today unless a date was already chosen','## Screen starts\n### countUpTo == ""\n- countUpTo = today()\n### Always\n- CountUpToInput.text = countUpTo'],
+  ['Hires','Work everything out again for the chosen date','## CountUpToInput.text changed\n- countUpTo = CountUpToInput.text\n### countUpTo == ""\n- countUpTo = today()'],
+  ['Hire','Leave without saving','## BackButton clicked\n- Go to Hires']];
+const work=(name,lines)=>`# Function ${name}()\n\n${lines}`;
+const each=(c,f)=>work('WorkOut'+cap(c),`## For each row in hires\n${f}`);
+const setCol=(c,text)=>each(c,text.split('\n').map((l)=>/^## /.test(l)?'### '+(l==='## Else'?'Else':(l===text.split('\n')[0]?'':'Else if ')+l.slice(3).replace(/^(\w+)/,'row.$1')):l.replace('- Return ',`- hires[index].${c} = `).replace(/\{(\w+)\}/g,'{row.$1}').replace(/\{(\w+)\((\w+)\)\}/g,'{$1(row.$2)}')).join('\n'));
+// the events, as App Builder's "Show the events" writes them (behaviour-events.js)
+const EV={
+  open:(b)=>CARDS.map((o)=>`## ${o}.item clicked\n- hiresOpen = indexOf(hires, ${o}.clickedItem)\n- Go to ${b.screen}`).join('\n\n'),
+  fresh:(b)=>`## NewHireButton clicked\n- hiresOpen = -1\n- Go to ${b.screen}`,
+  saves:(b)=>{const c=Object.entries(BOX);return['## Screen starts','### hiresOpen >= 0',...c.map(([o,x])=>`- ${o}.text = hires[hiresOpen].${x}`),'','## SaveButton clicked','### SaveButton.ChecksForm.passed == true','#### hiresOpen < 0',...(b.adds?[`- Add row to hires: ${c.map(([o,x])=>`${x} = ${o}.text`).join(', ')}`,...(b.then?[]:['- hiresOpen = count(hires) - 1'])]:['- Toast "Choose one first."']),'#### Else',...c.map(([o,x])=>`- hires[hiresOpen].${x} = ${o}.text`),...(!b.then?[]:['#### Always','- hiresOpen = -1',...(b.then==='new'?c.map(([o])=>`- ${o}.text = ""`):[`- Go to ${b.then}`])])].join('\n');},
+  removes:(b)=>`## Screen starts\n### hiresOpen < 0\n- Hide RemoveButton\n\n## RemoveButton clicked\n- Remove hires[hiresOpen]\n- hiresOpen = -1\n- ${b.then?`Go to ${b.then}`:'Hide RemoveButton'}`,
+  checks:()=>`## SaveButton clicked\n### ${MUST.map((o)=>`${o}.text == ""`).join(' or ')}\n- Toast "Fill this in."\n- SaveButton.ChecksForm.passed = false`
+};
+const SHOWN='This is what Show the events gives today. The behaviour does the job, so these events don’t run. They only show what it saves you.',PICT='No events run for this. These only show what you’d have to write without it.',HAND='App Builder can’t show the events for this one yet, so I wrote these for the mock-up. The behaviour also puts the message beside each box.';
+const AGAIN='You’d also have to run it at the start, and again each time a hire or the date changes.';
+const ch=(k,v)=>`${k}|${v}`;
+// a blank: a list to pick from, over the words. Only in an open line
+const pick=(id,shown,opts,v,label,miss)=>`<span class="b${miss?' miss':''}">${esc(shown)}<select id="${id}" data-set="${id}" aria-label="${esc(label)}">${opts.map(([x,w])=>`<option value="${esc(x)}"${x===String(v)?' selected':''}>${esc(w)}</option>`).join('')}</select></span>`;
+const OPT={screen:[['Hires','Hires'],['Hire','Hire']],table:[['hires','hires'],['','No table yet']],within:[['','on the whole screen']],adds:[['true','can add new ones'],['false','can only change ones already there']]};
+const then=(k)=>[['Hires','goes to Hires'],['Hire','goes to Hire'],['',k==='saves'?'stays here and keeps it open':'stays here'],...(k==='saves'?[['new','stays here, ready for a new one']]:[])];
+const putFor=(k)=>(set,w,miss)=>set==='within'?B(w):pick(`${k}-${set}`,w,set==='then'?then(k):OPT[set],s[k][set],BEH.find((b)=>b.id===s[k].id).settings.find((x)=>x.name===set).label,miss);
+function items(){
+  const out=[],add=(g,id,o)=>out.push({g,id,screens:[],...o});
+  // computed values
+  const comp=(id,say,text,events,o={})=>add('Computed values',id,{say:()=>say,text,events,why:`${PICT} ${AGAIN}`,go:o.go||`the ${id} column of hires`,...o});
+  const line=(c,f)=>`${B(low(c))} is ${val(f)}`,ret=(t)=>[...t.matchAll(/Return (.+)/g)].map((m)=>val(m[1]));
+  comp('daysLate',line('daysLate','DaysLate(dueBack, returnedOn)'),'- computed daysLate = DaysLate(dueBack, returnedOn)',each('daysLate','- hires[index].daysLate = DaysLate(row.dueBack, row.returnedOn)'),{awk:awkward('DaysLate(dueBack, returnedOn)')+' Its steps are below, with your comment first, which says why.',steps:['How DaysLate works it out',DAYS,3]});
+  comp('lateFee','',`- computed lateFee = daysLate * feePerDay\n- variable feePerDay = ${s.fee}`,each('lateFee','- hires[index].lateFee = row.daysLate * feePerDay'),{say:(o)=>`${line('lateFee','daysLate * feePerDay')}, which is ${o?`<input class="n" id="fee" inputmode="decimal" aria-label="Fee per day" value="${esc(s.fee)}">`:B(s.fee)}`});
+  comp('status',`${B('status')} is ${list(ret(STATUS),'or')}, worked out in 3 steps`,`# Computed hires.status\n${STATUS}`,setCol('status',STATUS),{steps:['Its steps, in English',STATUS,2],awk:'“returnedLate” is a word made up for the app. English can’t make it friendlier than the name it was given.'});
+  comp('details',`${B('details')} is one of 3 sentences, depending on ${B('status')}`,`# Computed hires.details\n${DETAILS}`,setCol('details',DETAILS),{steps:['Its steps, in English',DETAILS,2]});
+  comp('lateCount',line('lateCount','count(filter(hires, "status", "late"))'),'- computed lateCount = count(filter(hires, "status", "late"))',work('WorkOutLateCount','- lateCount = count(filter(hires, "status", "late"))'),{go:'lateCount in Variables'});
+  comp('totalFees',line('totalFees','sum(hires, "lateFee")'),'- computed totalFees = sum(hires, "lateFee")',work('WorkOutTotalFees','- totalFees = sum(hires, "lateFee")'),{go:'totalFees in Variables'});
+  // shown
+  for(const c of CARDS){const[o,v]=s.filters[c],w=(x)=>`${SAY[o==='=='?'==':'!=']} “${x}”`;
+    add('Shown on screen',c,{screens:['Hires'],say:(op)=>`${B(c)} shows ${B('hires')} where ${B('status')} ${op?pick(`f-${c}-0`,SAY[o],[['==','is'],['!=','is not']],o,'How to compare')+' '+pick(`f-${c}-1`,v,['late','returnedLate','other'].map((x)=>[x,x]),v,'Status'):`${SAY[o]} ${val(JSON.stringify(v))}`}`,
+      text:`- ${c}: cards; shows: hires where row.status ${o} "${v}"`,events:`## Screen starts\n- Filter ${c} by "status" ${o} "${v}"`,why:`${PICT} Your app has this Filter line in its events today. Filters on Cards aren’t built yet.`,go:c});}
+  for(const[t,[sc,w]]of Object.entries(TEXTS))add('Shown on screen',t,{screens:[sc],say:()=>`${B(t)} always says ${words(w)}`,text:`- ${t}: text ${JSON.stringify(w)}`,events:sc==='Hires'?`## Screen starts\n- ${t}.text = ${JSON.stringify(w)}\n\n## CountUpToInput.text changed\n- ${t}.text = ${JSON.stringify(w)}`:`## Screen starts\n- ${t}.text = ${JSON.stringify(w)}\n\n## DueBackInput.text changed\n- ${t}.text = ${JSON.stringify(w)}\n\n## ReturnedOnInput.text changed\n- ${t}.text = ${JSON.stringify(w)}`,why:PICT,go:t,
+    awk:t==='LateFeeText'||t==='DaysLateText'?awkward(JSON.stringify(w))+' If this sum had a name of its own, the sentence would be short.':''});
+  // behaviours
+  const beh=(k,who,scr,o={})=>add('Behaviours',k,{screens:[scr],say:(op)=>(lay==='when'&&k!=='must'?whenB:sayB)(s[k],who,k==='fresh',op?putFor(k):plain),text:who.map((w)=>`- ${w}\n  - ${textB(s[k])}`).join('\n'),events:s[k].table===''?'':EV[k==='must'?'checks':k](s[k]),why:SHOWN,go:list(who),many:who.length,...o});
+  beh('open',CARDS,'Hires');beh('fresh',['NewHireButton'],'Hires');
+  beh('must',MUST,'Hire',{why:HAND,ask:lay==='when'});beh('checks',['SaveButton'],'Hire',{why:HAND});
+  beh('saves',['SaveButton'],'Hire',{extra:`<h4>Its boxes</h4><p>${Object.entries(BOX).map(([o,c])=>`${B(o)} saves to ${B(low(c))}`).join('. ')}.</p>`});beh('removes',['RemoveButton'],'Hire');
+  return out;
+}
+const code=(t)=>`<pre>${t.split('\n').map((l)=>`<span>${esc(l)||' '}</span>`).join('')}</pre>`;
+const stepList=(t,from)=>`<ul class="steps">${sayEvents(t,from).map(({d,say})=>`<li style="padding-left:${Math.max(0,d)*18}px">${say?cap(say):'<span class="tag">No pattern for this line</span>'}</li>`).join('')}</ul>`;
+function rowHtml(x){
+  const o=on===x.id,edit=o&&/<select|<input/.test(x.say(true)),say=edit?B(cap(x.go.replace(/^the /,''))):cap(x.say(false));
+  return`<div class="row${o?' on':''}" id="r-${x.id}"><button id="b-${x.id}" data-row="${x.id}" aria-expanded="${o}"><span>${say}${x.awk&&!o?' <span class="tag">Awkward</span>':''}${x.ask&&!o?' <span class="tag">Fits neither</span>':''}</span></button>${o?`${edit?`<p class="say">${cap(x.say(true))}</p>${x.many>1?`<p class="soft">A change here is for all ${x.many}.</p>`:''}`:''}
+${x.ask?'<p class="note"><b>This one fits neither group neatly.</b> The rule is always there, but it’s only checked when SaveButton is pressed. I’ve put it under Always because it says what has to be true, not what happens.</p>':''}${x.awk?`<p class="note"><b>Awkward:</b> ${x.awk}</p>`:''}${x.steps?`<h4>${x.steps[0]}</h4>${stepList(x.steps[1],x.steps[2])}`:''}${x.extra||''}
+<h4>Its text</h4>${code(x.text)}${x.events?`<details id="d-ev"${wide?' open':''}><summary>Show the events</summary><p class="soft" style="margin-bottom:8px">${x.why}</p>${code(x.events)}</details>`:'<p class="note">Choose a table, and its events can be shown.</p>'}<button class="btn" id="go" data-go="${esc(x.go)}" style="margin-top:8px">Go to ${esc(x.go)}</button>`:''}</div>`;
+}
+function eventHtml([sc,c,t],i){
+  const id='e'+i,o=on===id,stale=i===1;
+  return`<div class="row${o?' on':''}"><button id="b-${id}" data-row="${id}" aria-expanded="${o}"><span><span class="why">${esc(c)}</span>${only?'':stepList(t,2)}</span></button>${o?`${only?stepList(t,2):''}${stale?'<p class="note"><b>This comment is out of date.</b> It was right when the event did all the working out. Now that computed values do it, the event only stores the date. A comment can go stale like this. The English under it can’t, but it can’t tell you why, either.</p>':''}<h4>Its text</h4>${code(`// ${c}\n${t}`)}<button class="btn" data-go="this event on ${sc}" style="margin-top:8px">Go to this event</button>`:''}</div>`;
+}
+function full(){
+  const x=(n)=>items().find((i)=>i.id===n),beh=(k)=>`  - ${textB(s[k])}`,ev=(sc)=>EVENTS.filter((e)=>e[0]===sc).map((e)=>`// ${e[1]}\n${e[2]}`).join('\n\n');
+  const card=(c)=>`${x(c).text}; titleField: "tool"; bodyField: "details"; layout: "stack"\n${beh('open')}`,T=(t)=>x(t).text;
+  const box=(o,l,d)=>`- ${o}: text input; label: "${l}"${d?'; takes: "date"':''}; savesTo: "hires.${BOX[o]}"${MUST.includes(o)?`\n${beh('must')}`:''}`;
+  return`# App Late hires
+
+- event text: 3
+- variable countUpTo = ""
+- variable feePerDay = ${s.fee}
+- computed lateCount = count(filter(hires, "status", "late"))
+- computed totalFees = sum(hires, "lateFee")
+- table hires: tool, who, dueBack, returnedOn, daysLate (computed), lateFee (computed), status (computed), details (computed) (remembered)
+  - computed daysLate = DaysLate(dueBack, returnedOn)
+  - computed lateFee = daysLate * feePerDay
+
+  | tool | who | dueBack | returnedOn |
+  |---|---|---|---|
+  | Hedge trimmer | Priya | 2027-05-03 |  |
+  | Floor sander | Tom | 2027-05-10 |  |
+
+# Computed hires.status
+${STATUS}
+
+# Computed hires.details
+${DETAILS}
+
+---
+
+# Screen Hires
+
+- HiresHeading: text "Hires"
+- CountUpToInput: text input; label: "Count up to"; takes: "date"
+${T('LateTodayText')}
+${T('TotalLateFeesText')}
+- LateHiresHeading: text "Late hires"
+${card('LateHiresCards')}
+- ReturnedLateHeading: text "Returned late"
+${card('ReturnedLateCards')}
+- OtherHiresHeading: text "Other hires"
+${card('OtherHiresCards')}
+- NewHireButton: button "New hire"
+${beh('fresh')}
+
+${ev('Hires')}
+
+---
+
+# Screen Hire
+
+- HireHeading: text "Hire"
+${box('ToolInput','Tool')}
+${box('WhoInput','Who')}
+${box('DueBackInput','Due back',1)}
+${box('ReturnedOnInput','Returned on',1)}
+${T('DaysLateText')}
+${T('LateFeeText')}
+- SaveButton: button "Save"
+${beh('checks')}
+${beh('saves')}
+- RemoveButton: button "Remove"
+${beh('removes')}
+- BackButton: button "Back"
+
+${ev('Hire')}
+
+---
+
+# Function DaysLate(dueBack, returnedOn)
+
+${DAYS}`;
+}
+//APP-END
+const $=(i)=>document.getElementById(i),strip=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent;};
+const seen=()=>items().filter((x)=>!where||!x.screens.length||x.screens.includes(where));
+const group=(all,g,skip)=>`<h3>${g}</h3>${all.filter((x)=>x.g===g&&x.id!==skip).map(rowHtml).join('')||'<p class="soft">None on this screen.</p>'}`;
+const onlyBtn=()=>`<div class="seg"><button id="only" data-only aria-pressed="${only}">Comments only</button></div>`,mine=(ev)=>ev.map(([e,i])=>eventHtml(e,i)).join('');
+const layTwo=(all,ev)=>`<h2>${esc(names[1])}</h2><p class="soft">These work without events. Colours, sizes and labels aren’t listed.</p>${['Computed values','Shown on screen','Behaviours'].map((g)=>group(all,g)).join('')}
+<div class="events"><div class="top"><h2>Events</h2>${onlyBtn()}</div><p class="soft" style="margin-bottom:8px">Everything else the app does. Some rules live here too, when they need steps, such as asking for a PIN.</p>${mine(ev)}</div>`;
+const layWhen=(all,ev)=>{const must=all.filter((x)=>x.id==='must');return`<h2>Always</h2><p class="soft">True all the time. Nothing has to happen first.</p>${group(all,'Computed values')}${group(all,'Shown on screen')}${must.length?`<h3>Must be true</h3>${must.map(rowHtml).join('')}`:''}
+<div class="events"><h2>When…</h2><p class="soft">Something happens, and the app does something about it.</p>${group(all,'Behaviours','must').replace('<h3>Behaviours</h3>','<h3>Ready-made, from behaviours</h3>')}<div class="top" style="margin-top:14px"><h3 style="margin:0">Your own events</h3>${onlyBtn()}</div>${mine(ev)}</div>`;};
+function draw(){
+  for(const b of $('lays').children)b.setAttribute('aria-pressed',b.dataset.lay===lay);
+  $('layp').textContent=lay==='when'?'Sorted by whether something has to happen first. Behaviours sit with your own events, under their own heading.':'Sorted by who does the work: App Builder does the rules, and you write the events.';
+  $('nSecL').hidden=lay==='when';
+  const f=document.activeElement?.id,box=$('body');$('undo').disabled=!past.length;$('t-sum').textContent=names[0];
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.tab===tab);
+  if(tab==='text')box.innerHTML=`<p class="soft" style="margin-bottom:10px">The whole app, with any changes you’ve made. Sizes and positions are left out.</p>${code(full())}`;
+  else{
+    const all=seen(),ev=EVENTS.map((e,i)=>[e,i]).filter(([e])=>!where||e[0]===where);
+    box.innerHTML=`<div class="seg" role="group" aria-label="Screen" style="margin:-4px 0 10px">${[['','Whole app'],['Hires','Hires'],['Hire','Hire']].map(([v,w])=>`<button id="w-${v}" data-where="${v}" aria-pressed="${where===v}">${w}</button>`).join('')}</div>
+${lay==='when'?layWhen(all,ev):layTwo(all,ev)}`;
+  }
+  if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
+}
+let timer;const toast=(t)=>{$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>{$('toast').textContent='';},3500);};
+const change=(fn)=>{past.push(JSON.stringify(s));fn();draw();toast('The sentence, text and events all changed.');};
+function summary(){
+  const h=(x)=>strip(cap(x)),I=items(),of=(g,f=()=>true)=>I.filter((x)=>x.g===g&&f(x)).map((x)=>'- '+h(x.say(false))),w=lay==='when',isM=(x)=>x.id==='must';
+  return[`${names[0]} of Tool hire`,'',w?'Always':names[1],'','Computed values',...of('Computed values'),'','Shown on screen',...of('Shown on screen'),...(w?['','Must be true',...of('Behaviours',isM),'','When…','','Ready-made, from behaviours',...of('Behaviours',(x)=>!isM(x)),'','Your own events']:['','Behaviours',...of('Behaviours'),'','Events']),
+    ...EVENTS.flatMap((e)=>['',`${e[1]} (${e[0]})`,...sayEvents(e[2]).map(({d,say})=>'  '.repeat(Math.max(0,d))+'- '+h(say||'?'))])].join('\n');}
+const TRY=[['Saves a form','- behaviour SavesForm; table: shifts; then: here; adds: no'],['Draggable','- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes'],['Moves with keys','- behaviour MovesWithKeys; keys: "both"; directions: "all"; speed: 120; showArrows: yes'],['Snaps to grid','- behaviour SnapsToGrid; within: Week; width: 98; height: 56'],['A simple sum','- computed lateFee = daysLate * feePerDay'],['A condition','### Else if staff[person].started == ""'],['Café: stock left','- ingredients[index].inStock = max(0, round(row.inStock - lineHowMany, 6))'],['Bakery: add up hours (hard)','- week[indexOf(week, find(week, "name", row.name))].hours += row.hours'],['Café: a percentage (hard)','- items[itemPlace].shareText = "{floor(shareTenths / 10)}.{shareTenths - floor(shareTenths / 10) * 10}%"'],['Bakery: no pattern yet','- Export Excel "week, shifts"']];
+function drawTry(){
+  const ls=src.split('\n').filter((l)=>l.trim());
+  $('out').innerHTML=ls.length?ls.map((l)=>{const e=sayLine(l),v=l.replace(/^\s*(-|#+)\s*/,'').replace(/^computed /,'').replace(/^Else if /,''),m=v.match(/^(.+?) (?:=|\+=|-=) (.+)$/),a=e&&!/behaviour/i.test(l)&&(m?awkward(m[2])||awkward(m[1]):awkward(v));return e?`<p>${cap(e)}</p>${a?`<p class="note"><b>Awkward:</b> ${a}</p>`:''}`:'<p>There’s no pattern for this line yet, so it would stay as text.</p>';}).join(''):'<p class="soft">The English appears here.</p>';
+}
+document.addEventListener('click',async(e)=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.row){on=on===d.row?'':d.row;wide=false;return draw();}
+  if(d.lay){lay=d.lay;on='';return draw();}
+  if(d.tab){tab=d.tab;return draw();}
+  if('where'in d){where=d.where;on='';return draw();}
+  if('only'in d){only=!only;return draw();}
+  if(d.go)return toast(`In App Builder, this would take you to ${d.go}.`);
+  if(b.id==='undo'){s=JSON.parse(past.pop());return draw();}
+  if(b.id==='copy'){try{await navigator.clipboard.writeText(tab==='text'?full():summary());toast(tab==='text'?'Copied the text.':'Copied the English, ready to paste into your AI chat.');}catch{toast('This browser didn’t allow copying.');}}
+});
+document.addEventListener('toggle',(e)=>{if(e.target.id==='d-ev')wide=e.target.open;},true);
+document.addEventListener('change',(e)=>{
+  const t=e.target,k=t.dataset.set;
+  if(k?.startsWith('f-')){const[,c,i]=k.split('-');change(()=>{s.filters[c][+i]=t.value;});}
+  else if(k){const[a,b]=k.split('-');change(()=>{s[a][b]=b==='adds'?t.value==='true':t.value;});}
+  else if(t.id==='fee'){const n=Number(t.value);if(t.value.trim()&&n>=0)change(()=>{s.fee=n;});else{draw();toast('The fee has to be a number.');}}
+  else if(t.id==='nPage'||t.id==='nSec'){names[t.id==='nPage'?0:1]=t.value;draw();}
+  else if(t.id==='pre'){src=TRY[+t.value][1];$('src').value=src;drawTry();}
+});
+document.addEventListener('input',(e)=>{if(e.target.id==='src'){src=e.target.value;drawTry();}});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s,tab,on,where,lay,only,past,names,src}));
+const boot=(d)=>{if(d?.s)({s,tab,on,where,lay,only,past,names,src}=d);else src=TRY[0][1];
+  $('pre').innerHTML=TRY.map(([n],i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('src').value=src;$('nPage').value=names[0];$('nSec').value=names[1];draw();drawTry();};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

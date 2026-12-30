@@ -11,7 +11,7 @@ audience for the lessons. Since 28 December it's also for businesses and adults 
 - **Release:** the number is in `src/version.js`. `README.md` › Versions says what each one added, and `NOW.md` says what's live, untested and next. https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
-  runs its own copy of App Builder, **2.56.1** (published 29 Dec). It's a separate copy, so it's behind this one until someone updates it.
+  runs its own copy of App Builder, **2.70.0** (published 29 Dec). It's a separate copy, so it's behind this one until someone updates it.
 
 ## Where it's up to
 **Read `NOW.md`.** It has what's live, what nobody has tried on a real device, and what's next. It's kept in one place so it can't disagree with itself.

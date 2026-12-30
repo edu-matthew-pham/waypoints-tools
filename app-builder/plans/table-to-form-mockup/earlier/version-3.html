@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- An older version, kept for its ideas. Not to be built from -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every object's settings in one list</title>
+<meta name="claude:search" content="A clickable mock-up of App Builder, using a made-up tool hire app. Beside Design there is an Objects view: one line for each object on the screen, with the settings they all share, such as width and visible at start. Narrowed to one kind, such as Text input, it shows that kind's own settings. The same list can be edited as App Builder's own text. It works on any screen, including a form made from a table with one button.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e8f0fe,#22304f);--red:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1180px;margin:auto;padding:18px 12px 60px}
+h1{font-size:24px;line-height:1.15;margin:0 4px 8px}h2{font-size:17px;margin:0}p{margin:0}
+[hidden]{display:none!important}
+.soft{color:var(--soft);font-size:14px}.bad{color:var(--red)}
+#say{margin:0 4px 14px}
+.app{border:1px solid var(--line);border-radius:14px;overflow:clip}
+.bar{display:flex;align-items:center;gap:6px;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;min-height:44px;padding:0 16px}.bar button:disabled{opacity:.45}
+.tabs{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center}
+.tabs button{min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:22px;background:none;font-weight:600}.tabs [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.tabs label{margin-left:auto;font-size:14px;color:var(--soft);display:flex;gap:6px;align-items:center}.tabs select{width:auto;color:var(--ink)}
+.in{padding:10px;display:grid;gap:10px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ctl{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px;font-size:16px;color:var(--ink)}
+input[type=color].ctl{padding:4px;max-width:72px}input[type=checkbox]{width:24px;height:24px;accent-color:#1f5fd6;margin:0}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}.btn.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:end}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.head h2{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button,.seg button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-weight:600;font-size:15px}.chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+.seg{display:flex;gap:6px}.seg button{border-radius:9px}
+.row{display:grid;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.row.on{background:var(--tint);box-shadow:-6px 0 0 var(--tint),6px 0 0 var(--tint)}
+.row.all{border-top:0;border-bottom:2px solid var(--line)}
+.nm{border:0;background:none;text-align:left;padding:4px 0;min-height:44px;font-weight:600;overflow-wrap:anywhere}.nm small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.f{display:block;font-size:13px;color:var(--soft)}.f>span{display:block;margin-bottom:2px}.f.tick{display:flex;gap:8px;align-items:center;min-height:44px}.f.tick>span{margin:0}
+.more{grid-column:1/-1;border-radius:9px;padding:4px 0 6px;font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#txt{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px;font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;min-height:300px;overflow-wrap:anywhere}
+.lines{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}.lines li{border-left:4px solid var(--red);padding:2px 0 2px 10px}.lines code{overflow-wrap:anywhere;font-size:14px}
+#stage{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#inner{position:absolute;left:0;top:0;width:360px;transform-origin:0 0}
+.ob{position:absolute}.ob.off>div{opacity:.35}.ob .hit{position:absolute;inset:-3px;border:0;padding:0;background:none;border-radius:8px;cursor:pointer}
+.ob.sel .hit{outline:3px solid var(--blue)}.drag .ob.sel .hit{touch-action:none;cursor:grab}.ob.chk .hit{outline:2px dashed light-dark(#a15c00,#ffc46b)}.ob.chk.sel .hit{outline:3px solid var(--blue)}
+.tag{position:absolute;right:4px;top:-2px;z-index:1;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border-radius:7px;background:light-dark(#fff0d6,#4a3410);color:light-dark(#7a4500,#ffd79a);pointer-events:none}
+.w{height:100%;overflow:hidden}.w b{display:block;font-size:15px;line-height:20px;margin-bottom:4px}.w i{font-style:normal;display:flex;align-items:center;justify-content:space-between;height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;color:var(--soft)}.w.long i{height:calc(100% - 24px);align-items:start;padding-top:8px}
+.w.bt{display:flex;align-items:center;justify-content:center;border-radius:10px;color:#fff;font-weight:600}.w.cd{border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg)}.w.cd p{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:14px}.w.cd strong{display:block;font-size:15px}
+.w.xx{border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--soft)}
+@media(max-width:999px){.row{grid-template-columns:minmax(0,1fr) 84px 76px}.row.kind{grid-template-columns:repeat(2,minmax(0,1fr))}.row.kind .nm{grid-column:1/-1}.row.top,.wideonly{display:none}.two #side{display:none}.row:not(.kind) .f.tick{flex-direction:column;gap:2px;align-items:start;font-size:13px}.row:not(.kind) .f.tick>span{order:-1}}
+@media(min-width:1000px){.in{grid-template-columns:minmax(0,1fr) 320px}.in.two{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}.in.two #side{order:2;position:sticky;top:72px}#side{width:100%;max-width:440px;margin:0 auto}.row{grid-template-columns:var(--cols)}.row .f>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.row .fields .f>span{position:static;clip-path:none;width:auto;height:auto}.fields{grid-template-columns:repeat(3,minmax(0,1fr))}#props .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.row.top{padding:0 0 4px;border:0;font-size:13px;font-weight:600;color:var(--soft);align-items:end}}
+</style>
+</head>
+<body>
+<main>
+<h1>Every object’s settings in one list</h1>
+<p id="say" aria-live="polite"></p>
+<div class="app" id="app">
+  <div class="bar"><span>Tool hire</span><button id="undo">Undo</button></div>
+  <div class="tabs"><button data-tab="design">Design</button><button data-tab="objects">Objects</button><label>Screen<select class="ctl" id="screen"></select></label></div>
+  <div class="in" id="in">
+    <section id="side" aria-label="The screen"><div id="stage"><div id="inner"></div></div><div id="table"></div></section>
+    <section class="card" id="panel"></section>
+  </div>
+</div>
+<p class="soft" style="margin:12px 4px">A mock-up with a made-up app. None of this is built yet. Every setting here, and the wording of the text, is one App Builder has now. The Objects view and making a form from a table are new.</p>
+</main>
+<script>
+{
+const $=(i)=>document.getElementById(i),esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const KINDS={text:'Text','text input':'Text input',dropdown:'Dropdown',button:'Button',cards:'Cards'};
+const OTHER=['tick list','toggle','slider','image','table','list','container','box','gallery','chart','progress'];
+const TABLES={tools:{cols:['name'],rows:[['Floor sander'],['Hedge trimmer'],['Ladder']]},hires:{cols:['tool','hiredBy','days','dueBack','status'],rows:[['Floor sander','Priya Nair',2,'2027-01-04','Out'],['Ladder','Tom Adler',5,'2027-01-02','Back'],['Hedge trimmer','Mei Tan',1,'2027-01-06','Out'],['Ladder','Sam Okoro',3,'2027-01-09','Out']]}};
+const TAKES=[['','Text'],['long','A long answer'],['number','A number'],['date','A date'],['time','A time']];
+// ---------- the settings: every object's, then each kind's own ----------
+const num=(key,label)=>({key,label,type:'num'}),SHARED=[num('x','X'),num('y','Y'),num('width','Width'),num('height','Height'),{key:'hidden',label:'Visible at start',type:'shown',all:1}];
+SHARED[2].all=1;SHARED[3].all=1;
+const must={key:'must',label:'Must be filled in',type:'must',all:1},saves={key:'savesTo',label:'Saves to',type:'saves'},colour={key:'colour',label:'Colour',type:'colour',all:1},words={key:'t',label:'Text',type:'words'};
+const OWN={text:[words,{...num('size','Size'),all:1},colour],'text input':[{key:'label',label:'Label',type:'line'},{key:'takes',label:'What people type',type:'takes',all:1},must,saves],dropdown:[{key:'options',label:'Options',type:'options'},must,saves],button:[words,colour],cards:[{key:'shows',label:'Shows',type:'shows'}]};
+const own=(o)=>OWN[o.k]||[];
+// an object is its name, kind, words and settings in order, as in App Builder's text, so nothing in it can be lost
+const ob=(n,k,t,s,b=[])=>({n,k,t,s:Object.entries(s).map(([a,c])=>[a,typeof c==='number'||['yes','no','hires','tools'].includes(c)?String(c):JSON.stringify(c)]),b});
+const get=(o,key)=>{const f=o.s.find((x)=>x[0]===key);if(!f)return'';try{return String(JSON.parse(f[1]));}catch{return f[1];}};
+const put=(o,key,val)=>{const f=o.s.find((x)=>x[0]===key);if(val===''||val==null){o.s=o.s.filter((x)=>x[0]!==key);return;}if(f)f[1]=val;else o.s.push([key,val]);};
+const BIG=['x','y','width','height'];
+function read(o,f){if(f.type==='words')return o.t;if(f.type==='must')return o.b.some((x)=>/MustBeFilledIn/.test(x));if(f.type==='shown')return get(o,'hidden')!=='yes';if(f.type==='options')return get(o,'shows')?`=${get(o,'shows')}`:get(o,'options');return get(o,f.key);}
+function write(o,f,v){
+  delete o.typed;
+  if(f.type==='words')o.t=v;else if(f.type==='must'){o.b=o.b.filter((x)=>!/MustBeFilledIn/.test(x));if(v)o.b.unshift('  - behaviour MustBeFilledIn');}
+  else if(f.type==='shown')put(o,'hidden',v?'':'yes');
+  else if(f.type==='options')put(o,'options',v?JSON.stringify(v):'""');
+  else if(f.type==='num'){const n=Math.round(Number(v));if(v!==''&&Number.isFinite(n))put(o,f.key,String(f.key==='width'||f.key==='height'?Math.max(20,n):n));}
+  else if(f.type==='shows')put(o,f.key,v);else put(o,f.key,v===''?'':JSON.stringify(v));
+}
+const START=()=>({at:0,made:false,screens:[{n:'Hires',o:[ob('HiresHeading','text','Tool hire',{x:16,y:14,width:328,height:34,size:24,bold:'yes'}),ob('OutText','text','Out now: 3',{x:16,y:56,width:328,height:26}),ob('FindInput','text input','',{x:16,y:92,width:328,height:66,label:'Find a tool'}),ob('HireCards','cards','',{x:16,y:172,width:328,height:236,shows:'hires',titleField:'tool',bodyField:'hiredBy'}),ob('NewHireButton','button','New hire',{x:16,y:422,width:158,height:46,colour:'#1f5fd6'}),ob('PrintButton','button','Print the list',{x:186,y:422,width:158,height:46,colour:'#4a5568'})]}]});
+let s=START(),tab='design',kind='',mode='list',sel=-1,open=-1,past=[],typed=null;
+const scr=()=>s.screens[s.at],real=()=>scr().o.filter((o)=>!o.raw);
+const keep=()=>past.push(JSON.stringify(s)),fresh=()=>{const c=scr();c.text=null;if(c.bad?.length)c.bad=readText(make()).bad;};
+const change=(fn)=>{keep();fn();fresh();draw();};
+// ---------- as text ----------
+const line=(o)=>o.raw!==undefined?[o.raw]:[o.typed??`- ${o.n}: ${o.k}${o.t||['text','button'].includes(o.k)?' '+JSON.stringify(o.t):''}${o.s.map(([a,b])=>`; ${a}: ${b}`).join('')}`,...o.b];
+const make=()=>[`# Screen ${scr().n}`,'',...scr().o.flatMap(line)].join('\n');
+function parts(t){const out=[];let cur='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='\\'&&q){cur+=c+(t[++i]??'');continue;}if(c==='"')q=!q;if(c===';'&&!q){out.push(cur);cur='';}else cur+=c;}out.push(cur);return out.map((x)=>x.trim()).filter(Boolean);}
+function readText(text){
+  const c=scr(),got={n:c.n,o:[],bad:[]};let last=null;
+  text.split('\n').forEach((t,i)=>{
+    const old=(n)=>c.o.find((o)=>o.n===n)||c.mem?.[n];
+    const no=(m)=>{got.bad.push({n:i+1,t,m});const o=old(t.match(/^\s*-\s*(\w+)/)?.[1]);if(o&&!got.o.some((x)=>x.n===o.n)){last={...structuredClone(o),typed:t,b:[]};got.o.push(last);}else got.o.push({raw:t});};
+    if(!t.trim())return;let m=t.match(/^#\s*Screen\s+(.+)$/);if(m){got.n=m[1].trim();return;}
+    if(/^\s*\/\//.test(t))return got.o.push({raw:t});
+    if(/^#/.test(t))return no('Events go in Events. This is only what’s on the screen.');
+    if(/^\s+- behaviour \w/.test(t))return last?void last.b.push(t):no('A behaviour goes under the object it’s for.');
+    m=t.match(/^\s*- ([A-Za-z]\w*)\s*:\s*(.+)$/);if(!m)return no('Write it as a name, a colon and the kind of object, such as NotesInput: text input; label: "Notes"');
+    const [first,...rest]=parts(m[2]),k=first.match(/^([a-z ]+?)\s*(".*")?$/);
+    if(!k||!(KINDS[k[1]]||OTHER.includes(k[1])))return no(`“${first.split('"')[0].trim()}” isn’t a kind of object. Use text, text input, dropdown, button or cards, or another App Builder has.`);
+    if(got.o.some((o)=>o.n===m[1]))return no(`There’s already an object called ${m[1]}.`);
+    const set=[];for(const x of rest){const p=x.match(/^(\w+)\s*:\s*([\s\S]+)$/);if(!p)return no(`“${x}” needs a name and a colon, such as width: 200`);if(BIG.includes(p[1])&&!/^-?\d+(\.\d+)?$/.test(p[2]))return no(`${p[1]} needs a number.`);set.push([p[1],p[2]]);}
+    const w=old(m[1]);let words='';try{words=k[2]?JSON.parse(k[2]):'';}catch{return no('The words need a " at each end.');}
+    last={n:m[1],k:k[1],t:words,s:set,b:[]};if(w?.check)Object.assign(last,{check:w.check,why:w.why});
+    // where it goes and how big, if the text doesn't say
+    if(!get(last,'x'))put(last,'x',w?.s?get(w,'x'):'16');if(!get(last,'y'))put(last,'y',w?.s?get(w,'y'):String(Math.max(0,...got.o.concat(c.o).filter((o)=>!o.raw).map((o)=>+get(o,'y')+ +get(o,'height')))+12));
+    if(!get(last,'width'))put(last,'width','328');if(!get(last,'height'))put(last,'height',{'text input':'66',text:'28',dropdown:'42',button:'46'}[last.k]||'120');
+    got.o.push(last);
+  });
+  return got;
+}
+function take(text){const c=scr();c.mem={...c.mem};for(const o of c.o)if(!o.raw)c.mem[o.n]=structuredClone(o);const g=readText(text);Object.assign(c,{n:g.n,o:g.o,bad:g.bad,text});if(sel>=c.o.length)sel=-1;}
+// ---------- the screen ----------
+function look(o){
+  const k=o.k,v=(x)=>esc(get(o,x)),hint={date:'dd/mm/yyyy',time:'--:--',number:'0'}[get(o,'takes')]||'',star=read(o,must)?' *':'';
+  if(k==='text')return`<div class="w" style="font-size:${+get(o,'size')||16}px;font-weight:${get(o,'bold')==='yes'?700:400};line-height:1.3;${/^#\w{6}$/.test(get(o,'colour'))?`color:${v('colour')}`:''}">${esc(o.t)}</div>`;
+  if(k==='text input')return`<div class="w${get(o,'takes')==='long'?' long':''}">${get(o,'label')?`<b>${v('label')}${star}</b>`:''}<i>${hint}</i></div>`;
+  if(k==='dropdown')return`<div class="w"><i>${esc((get(o,'shows')?TABLES[get(o,'shows')]?.rows[0][0]:get(o,'options').split(',')[0])||'Choose one')}${star}<span>▾</span></i></div>`;
+  if(k==='button')return`<div class="w bt" style="background:${/^#\w{6}$/.test(get(o,'colour'))?v('colour'):'#1f5fd6'}">${esc(o.t)}</div>`;
+  if(k==='cards'){const t=TABLES[get(o,'shows')];return`<div class="w cd">${t?t.rows.map((r)=>`<p><strong>${esc(r[0])}</strong>${esc(r[1]??'')}</p>`).join(''):'Choose a table'}</div>`;}
+  return`<div class="w xx">${esc(k)}</div>`;
+}
+const at=(o)=>`left:${+get(o,'x')}px;top:${+get(o,'y')}px;width:${+get(o,'width')}px;height:${+get(o,'height')}px`;
+function drawStage(){
+  const o=scr().o;$('inner').className=tab==='design'?'drag':'';
+  $('inner').innerHTML=o.map((x,i)=>x.raw!==undefined?'':`<div class="ob${i===sel?' sel':''}${x.check?' chk':''}${get(x,'hidden')==='yes'?' off':''}" data-ob="${i}" style="${at(x)}">${x.check?'<span class="tag">Check this</span>':''}<div style="height:100%" inert>${look(x)}</div><button class="hit" data-hit="${i}" aria-pressed="${i===sel}" aria-label="${esc(x.n)}, ${esc(x.k)}"></button></div>`).join('')||'<p class="soft" style="padding:20px">An empty screen.</p>';
+  fit();
+}
+function fit(){const w=$('stage').clientWidth;if(!w)return;const z=Math.min(1.15,w/360),end=Math.max(300,...real().map((o)=>+get(o,'y')+ +get(o,'height')))+20;$('inner').style.transform=`translateX(${Math.max(0,(w-360*z)/2)}px) scale(${z})`;$('stage').style.height=end*z+'px';$('stage').dataset.z=z;}
+addEventListener('resize',fit);
+// ---------- one setting, the same wherever it's shown ----------
+function ctl(o,i,f,label){
+  const v=o==='all'?null:read(o,f),a=`data-f="${f.key}" data-i="${i}"`,name=`aria-label="${esc(f.label)}${o==='all'?' for all of these':''}"`,set=o==='all'?kindRows().map((x)=>read(x.o,f)):[],same=o==='all'&&set.every((x)=>x===set[0]),val=o==='all'?(same?set[0]:''):v;
+  if(o==='all'&&!f.all)return'<span class="f wideonly"></span>';
+  const wrap=(x,tick)=>`<label class="f${tick?' tick':''}">${tick?x:''}<span>${esc(f.label)}</span>${tick?'':x}</label>`,sel1=(list)=>`<select class="ctl" ${a} ${name}>${o==='all'&&!same?'<option value="" selected disabled>Mixed</option>':''}${list.map(([x,w])=>`<option value="${esc(x)}"${(o!=='all'||same)&&x===val?' selected':''}>${esc(w)}</option>`).join('')}</select>`;
+  if(['must','shown'].includes(f.type))return wrap(`<input type="checkbox" ${a} ${name}${(o==='all'?same&&set[0]:v)?' checked':''}${o==='all'&&!same?' data-mixed':''}>`,true);
+  if(f.type==='num')return wrap(`<input class="ctl" inputmode="numeric" ${a} ${name} value="${esc(val)}"${o==='all'&&!same?' placeholder="Mixed"':''}>`);
+  if(f.type==='takes')return wrap(sel1(TAKES));
+  if(f.type==='saves')return wrap(sel1([['','Nothing'],...TABLES.hires.cols.map((c)=>[`hires.${c}`,`hires.${c}`])]));
+  if(f.type==='shows')return wrap(sel1(Object.keys(TABLES).map((x)=>[x,`${x} table`])));
+  if(f.type==='colour')return wrap(`<input type="color" class="ctl" ${a} ${name} value="${/^#\w{6}$/.test(val)?esc(val):'#172033'}">`);
+  if(f.type==='options'&&v[0]==='=')return wrap(`<input class="ctl" value="The ${esc(v.slice(1))} table" disabled ${name}>`);
+  return wrap(`<input class="ctl" ${a} ${name} value="${esc(val)}">`);
+}
+const note=(o,i)=>`${o.check?`<p class="soft">A guess, because ${esc(o.why)}.</p><div class="acts" style="margin:6px 0"><button class="btn" data-do="right" data-i="${i}">That’s right</button>${o.k==='dropdown'?`<button class="btn" data-do="plain" data-i="${i}">Use a Text input</button>`:''}</div>`:''}`;
+const kindRows=()=>scr().o.map((o,i)=>({o,i})).filter(({o})=>o.raw===undefined&&(!kind||o.k===kind));
+const badList=()=>scr().bad?.length?`<ul class="lines">${scr().bad.map((b)=>`<li><b>Line ${b.n}</b> <code>${esc(b.t.trim())}</code><br>${esc(b.m)}</li>`).join('')}</ul>`:'';
+function drawList(){
+  const all=real(),kinds=[...new Set(all.map((o)=>o.k))];if(kind&&!kinds.includes(kind))kind='';
+  const f=kind?own({k:kind}):SHARED,rows=kindRows(),wide=['words','line','options'],cols=`minmax(130px,1.2fr) ${f.map((x)=>wide.includes(x.type)?'minmax(90px,1.4fr)':['must','shown','colour'].includes(x.type)?'72px':['takes','saves','shows'].includes(x.type)?'minmax(96px,1.1fr)':'minmax(56px,.6fr)').join(' ')}`;
+  const onPhone=(x)=>kind||['width','hidden'].includes(x.key);
+  const cells=(o,i)=>f.map((x)=>onPhone(x)?ctl(o,i,x):`<span class="wideonly">${ctl(o,i,x)}</span>`).join('');
+  $('list').style.setProperty('--cols',cols);
+  $('list').innerHTML=`<div class="chips" role="group" aria-label="Which objects"><button data-kind="" aria-pressed="${!kind}">All ${all.length}</button>${kinds.map((k)=>`<button data-kind="${k}" aria-pressed="${k===kind}">${KINDS[k]||k} ${all.filter((o)=>o.k===k).length}</button>`).join('')}</div>
+  ${f.length?'':`<p class="soft">This mock-up doesn’t have ${esc(kind)} settings.</p>`}
+  <div class="row top"><span>Name</span>${f.map((x)=>`<span>${esc(x.label)}</span>`).join('')}</div>
+  ${rows.length>1&&f.some((x)=>x.all)?`<div class="row all${kind?' kind':''}"><b class="nm" style="display:flex;align-items:center">Change all ${rows.length}</b>${cells('all','all')}</div>`:''}
+  ${rows.map(({o,i})=>`<div class="row${kind?' kind':''}${i===sel?' on':''}" data-row="${i}"><button class="nm" data-do="open" data-i="${i}" aria-expanded="${open===i}">${esc(o.n)} ${open===i?'▴':'▾'}<small>${KINDS[o.k]||esc(o.k)}${o.typed?' · its line in Text view needs fixing':''}</small></button>${cells(o,i)}${o.check||open===i?`<div class="more">${note(o,i)}${open===i?`<div class="fields">${[...(kind?SHARED:own(o)),...(kind?[]:SHARED.filter((x)=>!['width','hidden'].includes(x.key)).map((x)=>({...x,phone:1})))].map((x)=>x.phone&&!narrow()?'':ctl(o,i,x)).join('')}</div><div class="acts"><button class="btn" data-do="cut" data-i="${i}">Delete</button></div>`:''}</div>`:''}</div>`).join('')}
+  <div class="acts"><label class="soft">Add an object<select class="ctl" id="add"><option value="">Choose…</option>${Object.entries(KINDS).map(([k,w])=>`<option value="${k}">${w}</option>`).join('')}</select></label></div>`;
+  for(const e of document.querySelectorAll('[data-mixed]'))e.indeterminate=true;
+}
+const narrow=()=>matchMedia('(max-width:999px)').matches;
+matchMedia('(max-width:999px)').addEventListener('change',()=>draw());
+function drawPanel(){
+  if(tab==='design'){const o=scr().o[sel];$('panel').setAttribute('aria-label','Properties');
+    $('panel').innerHTML=o?`<div class="head"><h2>${esc(o.n)} <span class="soft">${KINDS[o.k]||esc(o.k)}</span></h2></div>${note(o,sel)}<div id="props"><div class="fields">${[...own(o),...SHARED].map((f)=>ctl(o,sel,f)).join('')}</div></div><div class="acts"><button class="btn" data-do="cut" data-i="${sel}">Delete</button></div>`:'<h2>Properties</h2><p class="soft" style="margin-top:6px">Tap something on the screen to change it. Once it’s picked, drag it to move it. For everything at once, open Objects.</p>';return;}
+  $('panel').setAttribute('aria-label','Objects');
+  $('panel').innerHTML=`<div class="head"><h2>On the ${esc(scr().n)} screen</h2><div class="seg" role="group" aria-label="Show as"><button data-mode="list" aria-pressed="${mode==='list'}">List</button><button data-mode="text" aria-pressed="${mode==='text'}">Text view</button></div></div>${mode==='list'?`<div id="list"></div>${scr().bad?.length?'<p class="soft" style="margin-top:12px">Some lines in Text view need fixing. Nothing you typed is lost.</p>'+badList():''}`:`<p class="soft" style="margin-bottom:8px">App Builder’s own text for this screen. Change it, and the screen and the list follow.</p><textarea id="txt" aria-label="This screen as text" spellcheck="false" autocapitalize="none" autocorrect="off">${esc(scr().text??=make())}</textarea><div id="lines" aria-live="polite">${badList()}</div><div class="acts"><button class="btn" data-do="copy">Copy for an AI chat</button></div><p class="soft" id="copied" role="status" style="margin-top:8px"></p>`}`;
+  if(mode==='list')drawList();else grow();
+}
+const grow=()=>{const t=$('txt');t.style.height='auto';t.style.height=t.scrollHeight+4+'px';};
+function draw(){
+  const guesses=real().filter((o)=>o.check).length;
+  $('say').textContent=guesses?`The form was made from the hires table, with a line for each of its columns. ${guesses===1?'One guess is':guesses+' guesses are'} marked to check. In Objects, pick Text input to set them all up together.`:s.at?'This screen is the form. It’s ordinary objects, so Objects works here as it does on any screen.':tab==='design'?'Design, as now. Objects, beside it, lists everything on this screen with its settings.':'Pick a kind, such as Button, to see its own settings. Change all does every line at once.';
+  $('undo').disabled=!past.length;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab);
+  $('screen').innerHTML=s.screens.map((c,i)=>`<option value="${i}"${i===s.at?' selected':''}>${esc(c.n)}</option>`).join('');
+  $('in').className='in'+(tab==='objects'?' two':'');
+  $('table').innerHTML=s.made?'':'<div class="card" style="margin-top:10px"><p>The <b>hires</b> table has 5 columns and no form yet.</p><div class="acts"><button class="btn go" data-do="form">Make a form for this table</button></div></div>';
+  drawPanel();drawStage();
+}
+function form(){
+  const o=[ob('HireHeading','text','Hire',{x:16,y:14,width:328,height:34,size:24,bold:'yes'})];let y=60;const add=(x,h)=>{put(x,'y',String(y));o.push(x);y+=h;};
+  add(ob('ToolText','text','Tool',{x:16,y:0,width:328,height:24}),28);add(ob('ToolPicker','dropdown','',{x:16,y:0,width:328,height:42,shows:'tools',field:'name',savesTo:'hires.tool'}),58);
+  add(ob('HiredByInput','text input','',{x:16,y:0,width:328,height:66,label:'Hired by',savesTo:'hires.hiredBy'}),82);
+  add(ob('DaysInput','text input','',{x:16,y:0,width:328,height:66,label:'Days',takes:'number',savesTo:'hires.days'}),82);
+  add({...ob('DueBackInput','text input','',{x:16,y:0,width:328,height:66,label:'Due back',takes:'date',savesTo:'hires.dueBack'}),check:1,why:'every value in dueBack is a date'},82);
+  add(ob('StatusText','text','Status',{x:16,y:0,width:328,height:24}),28);add({...ob('StatusPicker','dropdown','',{x:16,y:0,width:328,height:42,options:'Out, Back',savesTo:'hires.status'}),check:1,why:'the same few values repeat in status'},62);
+  add(ob('SaveButton','button','Save',{x:16,y:0,width:328,height:46,colour:'#1f5fd6'},['  - behaviour ChecksForm','  - behaviour SavesForm; table: hires; then: Hires; adds: yes']),0);
+  const b=s.screens[0].o.find((x)=>x.n==='NewHireButton');if(b&&!b.b.length)b.b.push('  - behaviour OpensForm; screen: Hire'); // the button for it is there already
+  if(s.screens[0].text)s.screens[0].text=null;
+  s.screens.push({n:'Hire',o});s.at=s.screens.length-1;s.made=true;sel=open=-1;kind='';
+}
+function addObject(k){const c=scr(),base={text:'New',"text input":'New',dropdown:'New',button:'New',cards:'New'}[k],end={text:'Text','text input':'Input',dropdown:'Picker',button:'Button',cards:'Cards'}[k];let n=base+end,x=2;while(c.o.some((o)=>o.n===n))n=base+end+x++;
+  const y=Math.max(0,...real().map((o)=>+get(o,'y')+ +get(o,'height')))+12,h={text:28,'text input':66,dropdown:42,button:46,cards:180}[k];
+  c.o.push(ob(n,k,k==='text'||k==='button'?'New':'',{x:16,y,width:328,height:h,...(k==='text input'?{label:'New'}:k==='dropdown'?{options:'Option 1, Option 2'}:k==='cards'?{shows:'hires'}:{})}));sel=open=c.o.length-1;if(kind&&kind!==k)kind='';}
+const pick=(i)=>{sel=i;document.querySelectorAll('.ob').forEach((e)=>e.classList.toggle('sel',+e.dataset.ob===i));document.querySelectorAll('[data-row]').forEach((e)=>e.classList.toggle('on',+e.dataset.row===i));};
+let drag=null,moved=false;
+document.addEventListener('click',(e)=>{
+  const g=(q)=>e.target.closest(q);let b;
+  if(g('#undo')){s=JSON.parse(past.pop());sel=open=-1;return draw();}
+  if(b=g('[data-tab]')){tab=b.dataset.tab;draw();if($('app').getBoundingClientRect().top<0)scrollTo({top:$('app').offsetTop});if(narrow()&&sel>=0)document.querySelector(tab==='design'?`[data-ob="${sel}"]`:`[data-row="${sel}"]`)?.scrollIntoView({block:'center'});return;}
+  if(b=g('[data-kind]')){kind=b.dataset.kind;open=-1;draw();document.querySelector(`[data-kind="${kind}"]`).focus();return;}
+  if(b=g('[data-mode]')){mode=b.dataset.mode;draw();document.querySelector(`[data-mode=${mode}]`).focus();return;}
+  if(b=g('[data-hit]')){if(moved){moved=false;return;}const i=+b.dataset.hit;if(tab==='design'){sel=sel===i?-1:i;draw();document.querySelector(`[data-hit="${i}"]`).focus({preventScroll:true});return;}
+    if(mode==='list'){if(kind&&scr().o[i].k!==kind)kind='';sel=i;draw();document.querySelector(`[data-row="${i}"]`).scrollIntoView({block:'nearest'});}else{pick(i);const t=$('txt'),at=t.value.indexOf(`- ${scr().o[i].n}:`);if(at>=0){t.focus();t.setSelectionRange(at,t.value.indexOf('\n',at)<0?t.value.length:t.value.indexOf('\n',at));}}return;}
+  if(!(b=g('[data-do]')))return;const i=+b.dataset.i;
+  ({form(){change(form);scrollTo({top:0});},open(){open=open===i?-1:i;sel=i;draw();document.querySelector(`[data-do=open][data-i="${i}"]`).focus();},
+    right(){change(()=>{delete scr().o[i].check;});},
+    plain(){change(()=>{const o=scr().o,p=o[i],t=o[i-1],n=ob(p.n.replace('Picker','Input'),'text input','',{x:+get(p,'x'),y:+get(t,'y'),width:+get(p,'width'),height:66,label:t.t,savesTo:get(p,'savesTo')},p.b);o.splice(i-1,2,n);sel=i-1;open=-1;});},
+    cut(){change(()=>{scr().o.splice(i,1);sel=open=-1;});},
+    async copy(){const w=`This is one screen of an App Builder app, in its event text. Change it as I ask, and give me back the whole text in the same style.\n\n${scr().text}`;try{await navigator.clipboard.writeText(w);$('copied').textContent='Copied. Paste it into your AI chat, say what to change, then paste its answer over the text here.';}catch{$('txt').focus();$('txt').select();$('copied').textContent='The browser wouldn’t copy it. The text is selected, so copy it from there.';}}})[b.dataset.do]();
+});
+const fieldOf=(o,key)=>[...own(o),...SHARED].find((f)=>f.key===key);
+document.addEventListener('focusin',(e)=>{typed=null;const i=e.target.dataset?.i;if(tab==='objects'&&i!==undefined&&i!=='all'&&+i!==sel)pick(+i);});
+document.addEventListener('input',(e)=>{
+  const t=e.target,first=()=>{if(typed!==t){keep();typed=t;$('undo').disabled=false;}};
+  if(t.id==='txt'){first();take(t.value);const n=t.value.slice(0,t.selectionStart).split('\n').pop()+t.value.slice(t.selectionStart).split('\n')[0],nm=n.match(/^\s*-\s*(\w+)/)?.[1];sel=scr().o.findIndex((o)=>o.n&&o.n===nm);grow();$('lines').innerHTML=badList();drawStage();return;}
+  const f=t.dataset.f;if(!f||t.tagName==='SELECT'||t.type==='checkbox'||t.dataset.i==='all')return;
+  first();const o=scr().o[+t.dataset.i];write(o,fieldOf(o,f),t.value);fresh();drawStage();
+});
+document.addEventListener('change',(e)=>{
+  const t=e.target;if(t.id==='screen'){s.at=+t.value;sel=open=-1;kind='';return draw();}
+  if(t.id==='add'){if(t.value)change(()=>addObject(t.value));return;}
+  const f=t.dataset.f,i=t.dataset.i;if(!f)return;const v=t.type==='checkbox'?t.checked:t.value;
+  if(i==='all'){if(t.value===''&&t.type!=='checkbox'&&f!=='takes')return;change(()=>{for(const{o}of kindRows())write(o,fieldOf(o,f),v);});}
+  else if(t.tagName==='SELECT'||t.type==='checkbox')change(()=>write(scr().o[+i],fieldOf(scr().o[+i],f),v));
+  else{if(fieldOf(scr().o[+i],f).type==='num')t.value=get(scr().o[+i],f);return;}
+  document.querySelector(`[data-f="${f}"][data-i="${i}"]`)?.focus();
+});
+// moving what's picked in Design
+document.addEventListener('pointerdown',(e)=>{moved=false;const h=e.target.closest?.('[data-hit]');if(!h||tab!=='design'||+h.dataset.hit!==sel)return;const o=scr().o[sel];drag={x:e.clientX,y:e.clientY,ox:+get(o,'x'),oy:+get(o,'y'),was:JSON.stringify(s),z:+$('stage').dataset.z};h.setPointerCapture(e.pointerId);});
+document.addEventListener('pointermove',(e)=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;const o=scr().o[sel],to=(v)=>String(Math.round(v/4)*4);put(o,'x',to(Math.max(0,Math.min(360-get(o,'width'),drag.ox+dx/drag.z))));put(o,'y',to(Math.max(0,drag.oy+dy/drag.z)));document.querySelector(`[data-ob="${sel}"]`).style.cssText=at(o);});
+const drop=()=>{if(!drag)return;const d=drag;drag=null;if(moved){past.push(d.was);delete scr().o[sel].typed;fresh();draw();}};
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+document.addEventListener('keydown',(e)=>{const d={ArrowUp:['y',-4],ArrowDown:['y',4],ArrowLeft:['x',-4],ArrowRight:['x',4]}[e.key];if(!d||tab!=='design'||+(e.target.dataset?.hit??-9)!==sel)return;e.preventDefault();change(()=>{const o=scr().o[sel];delete o.typed;put(o,d[0],String(Math.max(0,+get(o,d[0])+d[1])));});document.querySelector(`[data-hit="${sel}"]`).focus({preventScroll:true});});
+draw();
+}
+</script>
+</body>
+</html>
