@@ -106,11 +106,11 @@ check panel, also behind **New app from text…**), `core/spec-export.js`, `stan
 ### Plan it first (2.65.0)
 Plan and reasons: `plans/design-first-plan.md`. The rules are in `src/core/app-plan.js` (pure), the picture in `src/ui/plan-view.js`.
 1. **Plan it first** copies a short prompt. The AI may ask up to three questions, then writes a plan: `# Plan <name>`, a `## Screen <name>` for each
-   screen with lines starting List, Tap, Button, Box, Choice or Words, and `## Saved` with two made-up examples of each thing. A button says only
+   screen with lines starting List, Tap, Button, Text input, Dropdown or Text (the names App Builder gives its parts), and `## Saved` with two made-up examples of each thing. A button says only
    what it does: `goes to Set list`, `saves to songs`, `removes from songs`.
 2. **Paste the plan** into the same box as an app. It's drawn as rough screens that can be pressed, and as what's saved. `planGaps` points
    out what doesn't join up, such as nothing adding to a list, and **Copy these for AI** sends that back. Reading a plan never fails: names match
-   whatever their capitals, and a line it doesn't know is shown as words. A Choice can take its options from something saved (`Choice Tool: from tools`).
+   whatever their capitals, and a line it doesn't know is shown as words. A Dropdown can take its options from something saved (`Dropdown Tool: from tools`).
    A List that isn't under Saved, and that nothing saves to, is one the app works out, such as late orders: its picture and starter borrow rows from the
    saved table most like it (`of`), and nothing asks where it's kept.
 3. **Make these screens** (`starterText`) makes a real app with no AI: the screens, the example rows and the ways between screens. It opens on the
@@ -1150,6 +1150,10 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.82.1 (31 Dec 2026):** under **What people type**, plain text is called **Text**, as it is on a table's column. It was called Words. Saved apps and event text are the same.
+
+- **Plan it first** calls parts what App Builder calls them: **Text input**, **Dropdown** and **Text**, not Box, Choice and Words. Plans made before still read the same. No AI has tried the new wording yet.
 
 **2.82.0 (31 Dec 2026):** Undo after removing. See *Undo after removing*, under Behaviours.
 

@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time, against `main`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.82.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
+**Live: App Builder 2.82.1.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.

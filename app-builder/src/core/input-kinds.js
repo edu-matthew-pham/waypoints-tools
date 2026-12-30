@@ -1,14 +1,14 @@
 // What a Text input takes (28 Dec 2026, Forms step 1). Data and rules only, no DOM; ui/component-ui.js draws each kind.
 //
 // Kept on each copy, and only when set, so apps made before this are saved and written exactly as they were:
-//   takes   'long' | 'number' | 'date' | 'time' (left out: words, on one line)
+//   takes   'long' | 'number' | 'date' | 'time' (left out: text, on one line)
 //   label   the words above the box, which a screen reader says too
 //   from, to  the smallest and biggest number, or the earliest and latest date or time
 // What was typed is always text (.text). A number box also gives .value, the same thing as a number.
 // Dates are kept as 2027-02-13, as today() gives them, and times as 09:30.
 
 export const INPUT_KINDS = [
-  { id: '', label: 'Words' },
+  { id: '', label: 'Text' },
   { id: 'long', label: 'A long answer' },
   { id: 'number', label: 'A number', from: 'Smallest', to: 'Biggest' },
   { id: 'date', label: 'A date', from: 'Earliest', to: 'Latest' },

@@ -10,6 +10,7 @@ import { eventText } from '../src/core/event-text.js';
 import { checkProject } from '../src/core/project.js';
 import { encodeApp, decodeApp } from '../src/core/share-link.js';
 import { planNotes, IDEA_QUESTIONS } from '../src/core/idea-check.js';
+import { OBJECT_KINDS } from '../src/core/catalog.js';
 
 export const BAND = `# Plan Set lists
 - For: a school band
@@ -161,4 +162,12 @@ test('the plan stays with the saved app, and out of links and event text; the lo
   assert.doesNotMatch(eventText(project), /plan/i);
   const said = buildCreatePrompt({ goal: logicGoal(BAND, 'Longest song first'), currentProject: project });
   for (const part of [/Add the logic\./, /# Plan Set lists/, /Longest song first/, /- SaveSongButton: button "Save song"/]) assert.match(said, part);
+});
+
+test('a plan calls parts what App Builder calls them, and one from before 2.82.1 reads the same', () => {
+  const plan = (box, choice, words) => readPlan(`# Plan Tool hire\n## Screen Hire\n- ${box} Price a day: number\n- **${box}**: Who\n- ${choice} Tool: from tools\n- ${words} Cost of this hire\n- Button Save: saves to hires\n## Saved\n- tools: name\n  - Sander\n- hires: tool, who\n## How people use it\n- Hire it out\n  - Type 25 in Price a day\n  - Choose Sander in Tool\n`);
+  const now = plan(OBJECT_KINDS.input.label, OBJECT_KINDS.dropdown.label, OBJECT_KINDS.text.label);
+  assert.deepEqual(now, plan('Box', 'Choice', 'Words'));
+  assert.deepEqual(now.screens[0].items.map((i) => [i.kind, i.name]), [['box', 'Price a day'], ['box', 'Who'], ['choice', 'Tool'], ['words', 'Cost of this hire'], ['button', 'Save']]);
+  assert.doesNotMatch(buildPlanPrompt({ goal: 'a hire shop' }), /\b(Box|Choice|Words)\b/);
 });
