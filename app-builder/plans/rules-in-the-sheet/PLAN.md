@@ -4,8 +4,13 @@
 
 ## Where it's up to (31 Dec 2026, Sydney)
 
-- The mock-up works on a phone and is up to date with everything below. No App Builder code has changed.
-- Next step: get Matthew's answers to the open questions, then his yes to building.
+- Layout and names decided by Matthew (31 Dec 2026). Stage 1 (Filters + `lists:`) is started on `app-builder-filters`; Stage 2 (Rules & How it works in the event sheet) follows after Stage 1.
+- The mock-up works on a phone and is up to date with earlier decisions.
+
+## Decided by Matthew (31 Dec 2026)
+
+- **Layout:** **Rules, then Events** (two sections), with a quiet cross-link (`Also has 1 event ↓` / `Also has a rule ↑`) when an object has both a rule and a custom event, to mitigate button behaviours sitting apart from button events. Turned down: one page of Always and When… (clashes with App Builder's existing `Always` event).
+- **Names:** Section heading **`Rules`** (with `+ Add rule`); reading view tab **`How it works`** (turned down: `English`, `Summary`, `Overview`); Cards/Table setting **`Lists rows from table`** in Design, **`lists:`** in text (still reading `shows:` for older apps), and **`Lists rows…`** in Rules (turned down: `Has a card for each row…`, which doesn't fit Tables). In prose, "self-updating text" is fine.
 
 ## What it is
 

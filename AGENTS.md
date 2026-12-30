@@ -12,10 +12,11 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
+| **Filters for Cards and Tables (`lists:` + `where` + filter controls)** | `app-builder-filters` | Started (Stage 1 of Filters & Rules). Approved by Matthew 31 Dec 2026 |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
-**Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
+**Mock-ups only. Don't build these until Matthew says yes:** rules in the event sheet (Stage 2, after Filters; names and layout decided 31 Dec 2026) and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
 **Next:** nothing is agreed, so ask Matthew.
 

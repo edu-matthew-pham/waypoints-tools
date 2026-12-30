@@ -6,8 +6,8 @@ Quotes are Matthew's words. Anything called a suggestion is an assistant's, not 
 | Plan | Status |
 |---|---|
 | `table-to-form-plan.md` | **Approved.** Make a form is live (2.86.0), Text view and Objects are built, in pull request 119 |
-| `filters-plan.md` | **Not approved.** Mock-up only |
-| `rules-in-the-sheet/PLAN.md` | **Not approved.** Mock-up only |
+| `filters-plan.md` | **Approved (31 Dec 2026).** Started on branch `app-builder-filters` (Stage 1, including `lists:` / `Lists rows from table`) |
+| `rules-in-the-sheet/PLAN.md` | **Names & layout agreed (31 Dec 2026).** Stage 2, after Filters; waiting for go-ahead after Stage 1 |
 | `pdf-plan.md` | **Not approved.** Plan and mock-up only |
 | `layouts-plan.md` | **Not approved.** Plan only |
 | `shared-prototype-plan.md` | **On hold** |

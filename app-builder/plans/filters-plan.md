@@ -1,7 +1,7 @@
 # Filters for Cards and Tables
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Not approved. Mock-up only: don't build it until Matthew says yes.** He has seen the mock-up and hasn't decided.
+**Started** on branch `app-builder-filters`. Matthew approved Stage 1 (Filters + `lists:` / `Lists rows from table`) on 31 December 2026.
 Mock-up: `filters-mockup/index.html` (open it in a browser).
 
 ## What he said
