@@ -1,10 +1,11 @@
 # Site Builder now
 
-Updated 29 December 2026, Sydney time, against `main`. The code and `HANDOFF.md` say what's there; this says what's untested, waiting and next.
+Updated 31 December 2026, Sydney time, against `main`. The code and `HANDOFF.md` say what's there; this says what's untested, waiting and next.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge.
 
-**Live: Site Builder 0.74.4**, saved format 26. `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
+**Live: Site Builder 0.74.9**, saved format 26. `ROADMAP.md` says what each version added.
+- **In progress:** Visual controls for CSS — PR 1 (core CSS helpers + My components' Surface/Align/Border in Your CSS, format v27, Site Builder 0.75.0), branch `site-builder-visual-css`. Touches `core/css-edit.js`, `core/css-controls.js`, `core/component-looks.js`, `core/components.js`, `core/custom-css.js`, `core/tree.js`, `core/generate.js`, `ui/props.js`, `ui/css-editor.js`, `style.css`.
 If you start one that others need to know about, add a line here (what, which branch, what it changes) and take it out when it merges.
 
 **Merging.** Whoever merges second brings in `main`, rebuilds `index.html` and tests again. App Builder's text and AI code is built into `app-ai.js`, so a change there can mean rebuilding both.
@@ -22,7 +23,7 @@ If you start one that others need to know about, add a line here (what, which br
 
 - **A ready-made Google Form to copy.** It has to be in his account. It adds the easiest setup, **Help me make one**; everything else works without it.
 - **Learn a song** (branch `learn-a-song`): listen, check the chords and try the export. Its `README.md` has 8 findings about the tools.
-- **Visual controls for CSS:** the plan and mock-up are finished, and no build is approved. `plans/visual-css-plan.md`
+- **Visual controls for CSS:** PR 1 (Stages 1 + 2: core CSS helpers + My components in Your CSS, format v27) built on `site-builder-visual-css`; PR 2 (Visual controls + Any property) follows once PR 1 merges. `plans/visual-css-plan.md`
 - **A setting:** in this repo's Settings › Pages, set Source to **GitHub Actions**, then check the custom domain is still there. It keeps the lesson audit page from disappearing.
 
 ## Next

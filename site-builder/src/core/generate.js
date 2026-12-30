@@ -10,13 +10,13 @@ import { tagsIn } from './check.js';
 import { contain } from './contain.js';
 import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
-import { componentById, componentCss } from './components.js';
+import { componentById } from './components.js';
 import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { appHtmlId, boxFrom, hasScript, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
 import { chosenClasses, membersOf, onlyOneOpen } from './behaviours.js';
 import { oneChosenPath, oneChosenScript, usesOneChosen } from './one-chosen-script.js';
-import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
+import { analyzeCss, blockedCss, cssInHtml, safePreviewCss } from './custom-css.js';
 import { FULL_BUTTON, fullScreenPath, fullScreenScript, opensFull, usesFullScreen } from './full-screen-script.js';
 import { GROW, appBySlug, appPath, appSizeOf, boxClasses, fitClass, hasBox, keepsInView } from './apps.js';
 import { usesValues, valueWords, whenTag } from './site-values.js';
@@ -734,11 +734,6 @@ export function cssInUse(project) {
   }
   const chosen = (project?.pages || []).flatMap((p) => (p.behaviours || []).filter((b) => b.id === 'oneChosen').flatMap((b) => membersOf(p, b))).length;
   if (chosen) out.set('One chosen', chosen);
-  for (const c of project?.components || []) {
-    if (!componentCss(c)) continue;
-    const used = nodes.filter((n) => n.props?.component === c.id).length;
-    if (used) out.set('.' + c.className, used);
-  }
   return out;
 }
 // What a change did to style.css, in words: rules arrive with the first thing that needs them, and are shared after that
@@ -771,13 +766,10 @@ export function siteCss(project, { preview = false, paused = false } = {}) {
   for (const a of project.apps || []) {
     if (a.fit && nodes.some((n) => n.type === 'app' && n.props.app === a.slug)) put(fitCss(a), ['app']);
   }
-  for (const c of project?.components || []) {
-    const css = componentCss(c);
-    if (css && nodes.some((n) => n.props?.component === c.id)) put(css, [c.baseType]);
-  }
-  if (includeCss(project.customCss, {preview, paused})) {
+  const custom = preview ? (paused ? '' : safePreviewCss(project.customCss)) : project.customCss;
+  if (custom?.trim()) {
     lines.push({ text: '', types: [] });
-    project.customCss.split('\n').forEach((text, i) => lines.push({ text, types: [], custom: i + 1 }));
+    custom.split('\n').forEach((text, i) => lines.push({ text, types: [], custom: i + 1 }));
   }
   return lines;
 }

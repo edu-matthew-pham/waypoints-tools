@@ -3,8 +3,10 @@
 > A control changes the same CSS people can see and edit. It never keeps a separate copy, and never changes something without showing it.
 
 ## Where it's up to
-**25 Dec 2026** · **The mock-up and plan are finished,** and Matthew is happy with the table. **Next:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
-Mock-up and planning only. **No build is approved.**
+**31 Dec 2026** · **PR 1 (Stages 1 + 2) built on `site-builder-visual-css` (Site Builder 0.75.0, format v27):** extended `core/css-edit.js`, added `core/css-controls.js` and `core/component-looks.js`, moved My components' Surface/Align/Border into Your CSS with v26→v27 migration and per-rule Preview safety. Pushing for 4-way GitHub CI; PR 2 (Visual controls + Any property + **Inline style** rename) follows after PR 1 merges.
+
+**Decided (Matthew, 31 Dec)** · **Rename the Everything inline-style fold from "Just this part" to "Inline style",** keeping "Every card" / "Just this card" for the visual controls (in PR 2). *Why:* "Just this card" and "Just this part" sit next to each other and sound alike.
+**Decided (Matthew, 31 Dec)** · **Two PRs:** PR 1 = Stages 1 + 2 (core helpers + My components → Your CSS, format v27), PR 2 = Stages 3 + 4 (Visual controls + Any property). Build in `core/css-edit.js` compatibility, `class-style.js` linked-variable preservation, and skipping "Every container" for bare-div `container`s.
 
 **Decided (Matthew, 25 Dec)** · **A rule shows as one table,** with a row for each line of CSS and the same CSS as text underneath. Any CSS property can go in it, with a control where one suits and a text box for the rest. *Why:* editing the table is editing the CSS, and any property fits. *Turned down:* three groups, Space, Border, and Colour and text, which only had room for some properties.
 **Decided (Matthew, 25 Dec)** · **Any property** is only in **Everything.** Layout has buttons for the common ones. *Why:* it may be a lot for beginners. *Turned down:* showing it in both.

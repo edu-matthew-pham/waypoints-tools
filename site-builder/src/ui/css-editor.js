@@ -1,7 +1,8 @@
 // Whole-site CSS in Layout, page and part CSS in Everything. The raw source is the only editable record.
 import { h } from './dom.js';
-import { analyzeCss } from '../core/custom-css.js';
+import { analyzeCss, safePreviewCss } from '../core/custom-css.js';
 import { RESERVED_CLASSES } from '../core/components.js';
+import { hasHandWrittenCss } from '../core/component-looks.js';
 import { pageHtml, partTag, isWritten, writtenAt, siteCss } from '../core/generate.js';
 import { tagsIn } from '../core/check.js';
 import { CLASS_TOKEN, find, isShared, readClasses } from '../core/tree.js';
@@ -11,7 +12,7 @@ import { openCode } from './panels.js';
 import { renderProps } from './props.js';
 import { selectWords } from './write.js';
 
-export const cssOffered = () => shows(state.set, 'custom-css') || typeof state.project.customCss === 'string';
+export const cssOffered = () => shows(state.set, 'custom-css') || hasHandWrittenCss(state.project);
 export const pageCssOffered = () => shows(state.set, 'local-css') || page().customCss !== undefined;
 const pageTarget = () => ({ pageId: page().id });
 const partTarget = nodeId => ({ ...pageTarget(), nodeId });
@@ -209,8 +210,11 @@ function editor(big=false, target={}) {
     }
     remove.hidden = inline && owner(target)?.inlineCss === undefined;
     const r=analyzeCss(current(),inline), blocked=r.issues.find(i=>i.unsafe);
+    const hasCompCss=!inline&&!target.pageId&&(state.project.components||[]).length&&!!current().trim();
     pause.textContent=cssPaused()?'Resume my CSS':'Pause my CSS';
-    advice.replaceChildren(...[blocked?h('p',{class:'css-advice danger'},'Your CSS is left out of Preview. Fix the resource-loading rule before sharing or exporting.'):cssPaused()?h('p',{class:'hint'},'Your CSS is paused in Preview.'):null,
+    pause.title=hasCompCss?'Pauses Your CSS and My components’ looks in Preview':'';
+    const partial=blocked&&!inline&&!!safePreviewCss(current(),false);
+    advice.replaceChildren(...[blocked?h('p',{class:'css-advice danger'},partial?'The unsafe rule is left out of Preview. Fix it before sharing or exporting.':'Your CSS is left out of Preview. Fix the resource-loading rule before sharing or exporting.'):cssPaused()?h('p',{class:'hint'},hasCompCss?'Your CSS (including My components’ looks) is paused in Preview.':'Your CSS is paused in Preview.'):null,
       ...r.issues.slice(0,5).map(i=>button('Line '+i.line+': '+i.message,()=>focusRange(i),{class:'css-line-link'})),
       r.issues.length>5?h('p',{class:'hint'},(r.issues.length-5)+' more checks'):null,
       !r.issues.length&&current().trim()?h('p',{class:'hint'},'No CSS issues spotted.'):null,

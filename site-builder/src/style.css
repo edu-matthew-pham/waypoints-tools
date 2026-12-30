@@ -469,6 +469,8 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .comp-pills { display: flex; gap: 4px; }
 .comp-pills button { padding: 3px 8px; font-size: 0.857rem; }
 .comp-pills button[aria-checked=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.comp-own { margin: 4px 0 0; }
+.comp-own code { font-size: 0.857rem; }
 .comp-form { margin-top: 6px; }
 .comp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .comp-actions button { padding: 4px 9px; font-size: 0.857rem; }

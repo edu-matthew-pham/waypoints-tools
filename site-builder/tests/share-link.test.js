@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MAX_LENGTH, WARN_LENGTH, canShareByLink, decodeSite, encodeSite, shareUrls, stripShareIds } from '../src/core/share-link.js';
 import { STARTERS, fromStarter } from '../src/core/starters.js';
 import { createComponent } from '../src/core/components.js';
+import { applyComponentLook } from '../src/core/component-looks.js';
 import { add, exampleProject, newProject, packed, uid } from '../src/core/tree.js';
 import { siteFiles } from '../src/core/generate.js';
 
@@ -47,7 +48,7 @@ test('typed HTML pages, Custom HTML blocks and My components round-trip cleanly'
   p.name = 'Mixed site';
   const hero = add(p.pages[0], null, 'hero');
   const comp = createComponent(p, hero, 'Banner', uid);
-  comp.look.surface = 'tinted';
+  p.customCss = applyComponentLook(p, comp, 'surface', 'tinted');
   const custom = add(p.pages[0], null, 'html');
   custom.props.html = '<details><summary>More</summary><p>Hello</p></details>';
   p.pages.push({ id: uid(), name: 'Typed', file: 'typed.html', title: 'Typed', html: '<h1>Typed page</h1>\n<p>Words.</p>', children: [] });
