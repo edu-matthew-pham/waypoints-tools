@@ -29,3 +29,10 @@ test('it is worked out again on another screen, and when coming back', () => {
   const p = read('- AText: text "{count}"; x: 1; y: 1\n- GoButton: button "Go"; x: 1; y: 130\n\n## GoButton clicked\n- count = count + 1\n- Go to Next\n\n# Screen Next\n\n- AText: text "Now {count}"; x: 1; y: 1\n- BackButton: button "Back"; x: 1; y: 130\n\n## BackButton clicked\n- Go to Home\n');
   const a = run(p); assert.equal(a.text('AText'), '1'); a.click('GoButton'); assert.equal(a.text('AText'), 'Now 2'); a.click('BackButton'); assert.equal(a.text('AText'), '2');
 });
+
+test('item, row and index only mean something in a loop, so words with them stay as they’re written', () => {
+  const words = ['P{index + 1}', '{row.tool}', '{item}', '{upper(row.tool)}', '{hires[index].tool}', '{ClickedIndex}', 'index of {count}'];
+  const p = read(words.map((w, i) => `- T${i}Text: text "${w}"; x: 1; y: ${i * 40}`).join('\n') + '\n');
+  const a = run(p); assert.deepEqual(words.map((_, i) => a.text(`T${i}Text`)), [...words.slice(0, -1), 'index of 1']);
+  assert.deepEqual(a.rt.errors, []);
+});

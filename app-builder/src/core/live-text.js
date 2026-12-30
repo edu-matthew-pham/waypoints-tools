@@ -1,6 +1,6 @@
 // A Text that keeps itself up to date (2.85.0): "Total: {totalCost}" in its own words is worked out, with no event, as words on
 // a card are (cards.js). An event that sets a Text's words is in charge of them, so its own are left as they're written.
-import { check } from '../../../event-core/expr.js';
+import { LOOP_NAMES, check, parse } from '../../../event-core/expr.js';
 import { onCard, wordsFrom } from './cards.js';
 import { exprScopeFor } from './project.js';
 
@@ -17,7 +17,12 @@ export function formulasIn(words, scope) {
   return { all, good: all.filter((src) => src.trim() && !/^\s*[\d.]+\s*$/.test(src) && !check(src, scope)) };
 }
 const LUCK = /\b(random|choose|shuffle)\w*\s*\(/; // it would be a new answer each time anything changed
-export const canLive = (words, scope) => { const { all, good } = formulasIn(words, scope); return good.length > 0 && good.length === all.length && !good.some((src) => LUCK.test(src)); };
+// item, row, index and what was clicked mean something only inside a loop or an event, unless the app has a variable of that name
+function needsEvent(src, scope) {
+  const vars = new Set(scope.vars), has = (n) => !!n && typeof n === 'object' && (LOOP_NAMES.some((w) => (n.k === 'var' ? n.name : n.k === 'prop' ? n.obj : null) === w && !vars.has(w)) || Object.values(n).some(has));
+  return has(parse(src));
+}
+export const canLive = (words, scope) => { const { all, good } = formulasIn(words, scope); return good.length > 0 && good.length === all.length && !good.some((src) => LUCK.test(src) || needsEvent(src, scope)); };
 
 // the Texts on a screen that keep themselves up to date: a Set of names
 export function liveTexts(project, screen, set = wordsSetByEvents(project)) {
