@@ -411,6 +411,16 @@ Design suggests where each box on a form saves. It only suggests: a box saves no
 
 **In the code:** `src/core/show-rows.js` has the rules, and `src/ui/show-rows.js` draws them.
 
+### A form from a table (2.86.0; Level 4)
+Matthew asked "Should there be a table to form workflow too?", and for the form to be made straight away, not set up first. So one press makes it, and people change it afterwards in the usual way.
+
+- **What it makes:** a screen with a box for each column, a Save button, and Back and Remove when there's a screen to go back to. On the screen with the rows, a tap opens a row and a New button opens an empty form. A free button called New or Add is used if there is one. On an empty screen, the form goes there.
+- **What each box is** comes from the column: numbers, dates, times and long answers from what's in the rows, and a Dropdown when another table is named after the column (`tool` and `tools`). Computed columns, pictures and sounds are left out.
+- **A guess is asked about,** one question at a time: a column named like a date with no dates in it yet, or a few words used over and over. Nobody has to answer. The questions aren't saved, and an unanswered guess is an ordinary setting.
+- **Not offered** when a form or an event already adds to the table, when its rows come from a Google Sheet, or in a lesson. **Not now** is remembered in that browser, and the button stays under the table.
+
+**In the code:** `src/core/table-form.js` has the rules, and `src/ui/table-form.js` shows them. The note sits above the Design view, so other ways of editing the screen can share it.
+
 ### A Table that does more (2.79.0; Level 4)
 Three settings on a Table, all off to begin with. A Table without them is drawn and saved as it was.
 
@@ -1176,6 +1186,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.86.0 (31 Dec 2026):** a form made from a table. See *A form from a table*, under Behaviours.
+
+- **Make a form for this table** is at the top of Design when a table's rows show on the screen and it has no form. It's under each table too.
+- **A Dropdown has a Label,** as a Text input does: `label: "Suburb"`.
 
 **2.85.0 (31 Dec 2026):** totals people can see, with no event.
 

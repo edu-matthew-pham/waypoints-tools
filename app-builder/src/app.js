@@ -7,6 +7,7 @@ import { History } from './history.js';
 import { S, screen, hooks, SUPABASE } from './state.js';
 import { renderSide } from './panels/side.js';
 import { initDesign } from './views/design.js';
+import { tableFormNote } from './ui/table-form.js';
 import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
 import { initMap } from './views/map.js';
@@ -151,13 +152,14 @@ const app = document.getElementById('app');
 els.top = h('header', { class: 'top' });
 els.side = h('aside', { class: 'side' });
 els.tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' });
+els.above = h('div', { class: 'above-design', hidden: true }); // over whichever way the screen is being edited
 els.design = h('section', { class: 'view view-design' });
 els.events = h('section', { class: 'view view-events' });
 els.run = h('section', { class: 'view view-run' });
 els.map = h('section', { class: 'view view-map' });
 els.tests = h('section', { class: 'view view-tests' });
 els.howto = h('section', { class: 'view view-howto' });
-app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.design, els.events, els.run, els.map, els.tests, els.howto));
+app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.above, els.design, els.events, els.run, els.map, els.tests, els.howto));
 
 const design = initDesign(els.design);
 const events = initEvents(els.events);
@@ -745,6 +747,8 @@ function renderTabs() {
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
       onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
   els.design.hidden = S.tab !== 'design';
+  const note = S.tab === 'design' && tableFormNote();
+  els.above.replaceChildren(...(note ? [note] : [])); els.above.hidden = !note;
   els.events.hidden = S.tab !== 'events';
   els.run.hidden = S.tab !== 'run';
   els.map.hidden = S.tab !== 'map';

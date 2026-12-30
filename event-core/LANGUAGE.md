@@ -191,7 +191,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - WhyInput: text input; label: "Why do you want to join?"; takes: "long"
 ```
 
-- **`label` is the words above the box.** A screen reader says them too.
+- **`label` is the words above the box.** A screen reader says them too. A Dropdown has one as well (from App Builder 2.86.0): `SuburbPicker: dropdown; label: "Suburb"; options: "One, Two"`.
 - **`takes` is what fits in it:** `"long"`, `"number"`, `"date"` or `"time"`. One line of words is the usual, so it isn't written.
 - **`from` and `to` are the limits,** for a number, a date or a time. A number is written plain. A date is `"2027-01-01"` and a time is `"09:30"`, as in the rest of the language. They guide the box, and don't stop someone typing past them.
 - **`YearInput.value` is a number.** An empty box gives a blank, which works as an empty number cell in a table does: 0 in a sum or beside a number, and equal to `""`. Other boxes have only `.text`.

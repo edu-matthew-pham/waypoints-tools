@@ -665,6 +665,7 @@ function readProps(o, inst, parts, l, res) {
       }
       case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } { const nth = val.match(/^(.*\S)\s*\(copy (\d+)\)$/i); inst._in = unquote(nth ? nth[1] : val); inst._inCopy = nth ? Number(nth[2]) : 1; inst._inLine = l; } break;
       case 'tab': inst.tab = unquote(val); break;
+      case 'label': { const words = unquote(val).trim(); if (o.kind === 'dropdown' && !words) break; inst.label = words; if (!('label' in (c.extra || {})) && o.kind !== 'dropdown') res.notes.push({ line: l.n, text: l.text, message: `${KIND_NAME[o.kind]} doesn't use "label": kept as it is.` }); break; }
       case 'savesto': {
         if (!BOX_KINDS.includes(o.kind)) { err(`savesTo is for a ${listed(BOX_KINDS.map((k) => KIND_NAME[k]))}`); break; }
         inst.savesTo = unquote(val).trim();
@@ -826,6 +827,10 @@ function readObjects(project, screen, lines, res) {
     (res.at ||= new Map()).set(o, l);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
+    if (kw[1] === 'dropdown' && inst.label) {
+      if (inst.h == null) inst.h = inputHeight(inst);
+      else if (inst.h < 32 + LABEL_ROOM) res.notes.push({ line: l.n, text: l.text, message: `The label needs room as well as the box: make the height ${inputHeight(inst)}.` });
+    }
     if (inst.h == null && isContainerKind(kw[1]) && kw[1] !== 'repeater') noHeight.add(inst);
     if (!inst._in) { if (inst.y == null && !inst.popup) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
