@@ -52,6 +52,9 @@ export const isContainerKind = (kind) => kind === 'container' || kind === 'tabs'
 export const insideLayout = (kind, props) => (kind === 'repeater' ? 'free' : props?.layout || (kind === 'tabs' ? 'free' : 'column'));
 export const tabNames = (tabs) => String(tabs ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
+// The settings that name one column of the table something shows
+export const COLUMN_SETTINGS = ['titleField', 'bodyField', 'pictureField', 'colourField', 'latField', 'lonField', 'dateField', 'endField', 'timeField', 'rowField', 'xField', 'yField', 'field'];
+
 // Options shown in a Dropdown: from a bound List or Table column if `source` is set, else comma-separated `options` text.
 export function dropdownOptions(props, listItems, fields) {
   if (props?.source && Array.isArray(listItems)) {
@@ -64,10 +67,10 @@ export function dropdownOptions(props, listItems, fields) {
   return String(props?.options ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 // The choice a Dropdown is on, which is what people see: one that isn't offered (its options changed, or no starting choice was
-// given) counts as the first, or as none yet when it must be filled in. '' is none yet: “Choose one”.
+// given) counts as the first, or as none yet when it must be filled in, or is one to type in (search). '' is none yet: “Choose one”.
 export function dropdownChoice(props, options, mustChoose = false) {
   const value = String(props?.value ?? '');
-  return options.includes(value) ? value : value && !mustChoose ? options[0] ?? '' : '';
+  return options.includes(value) ? value : value && !mustChoose && !props?.search ? options[0] ?? '' : '';
 }
 
 // A Tick list (Forms step 3): options as a Dropdown has them, and .chosen, a list of the ones that are ticked, in the
@@ -134,7 +137,7 @@ export const COMPONENTS = {
   progress: { id: 'progress', label: 'Progress bar', category: 'Basics', hint: 'How far along something is, as a bar or as steps.', base: 'Progress', props: { text: '', w: 300, h: 44 }, extra: { value: 0, max: 100, says: 'percent', steps: '', color: '' }, exposes: ['value', 'max'] },
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on', 'enabled'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max', 'enabled'] },
-  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value', 'enabled'] },
+  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '', search: false, also: '' }, exposes: ['value', 'enabled'] },
   // label: the question above them
   ticklist: { id: 'ticklist', label: 'Tick list', category: 'Choices', hint: 'Tick as many as you like from a list.', base: 'TickList', props: { text: '', w: 240, h: 102 }, extra: { label: '', options: 'Option 1, Option 2, Option 3', chosen: [], source: '', field: '' }, exposes: ['chosen', 'enabled'] },
   container: { id: 'container', label: 'Container', category: 'Layout', hint: 'Arranges objects in a column, row, or scrollable box.', base: 'Container', props: { text: '', w: 360, h: 180 }, extra: { layout: 'column', gap: 10, padding: 12, align: 'stretch', justify: 'start', wrap: false, scroll: false, color: '', border: true } },

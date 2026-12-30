@@ -298,6 +298,17 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
 - **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.
 
+**A Dropdown people type in (from 2.80.0).** Two settings on its own line, for a list too long to scroll:
+
+```text
+- CustomerPicker: dropdown; x: 24; y: 80; width: 330; height: 42; shows: customers; field: "name"; search: yes; also: "suburb, phone"
+```
+
+- **`search` is the word a Table has,** as it does the same thing: type, and see what matches.
+- **It's still a Dropdown.** `value` is one of the choices, `changed` runs when one is chosen, and `Choose "Mary Chen" in CustomerPicker` is the step in a test. Half a name never counts.
+- **It starts with nothing chosen,** so `value` is `""`, and emptying the box goes back to that. The first of 300 customers is never the one that was meant.
+- **`also` names more columns,** as `columns` does. They're shown beside each choice and searched, and aren't part of `value`.
+
 ## Getting around (App Builder, from 2.42.0)
 ```text
 # Screen Home

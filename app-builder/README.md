@@ -416,6 +416,31 @@ The browser has the boxes themselves (number, date, list), and those are used. L
 
 **In the code:** `src/core/table-view.js` has the rules, `src/ui/stage-table.js` listens, `writeTable` in `src/ui/component-ui.js` draws it, and *a Table people can sort, search and change* in `src/core/runtime.js` does it.
 
+### A Dropdown people type in (2.80.0; Level 4)
+For a list too long to scroll, such as customers. In a Dropdown's Properties, under *A long list*, tick **People type to find one** (`search: yes`), and any more columns to show and search (`also: "suburb, phone"`). A Dropdown without it is the browser's own list, as before.
+
+- **Typing narrows the list.** Every word typed has to be somewhere in the choice or beside it. Those that start with the words come first. Capitals and accents don't matter. It draws 50 at a time.
+- **It holds one of the choices, or nothing.** It starts with nothing chosen. Leaving half a name puts back what was there, a whole name typed is chosen, and an emptied box is nothing chosen.
+- **Two rows with the same name are offered once,** as in any Dropdown, since `value` is the words in *Column to show*. For customers who share a name, show a column that's different for each, such as a number, and put the name in `also`.
+- **Keys:** down and up, Enter chooses, Escape puts it back. A screen reader hears how many are left and which one it's on (the W3C's combobox pattern).
+- **It isn't for adding to the list.** Put an *Add customer* button beside it that opens a form.
+
+**Our own code, not a library or the browser's own** (measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 2.5 KB | Holds only real choices, shows a second column, and follows the app's theme. The browser's popover puts the list above everything, so a Container can't cut it off |
+| The browser's `<datalist>` | nothing | Lets people leave any words in the box, can't be styled or sized, and differs from browser to browser |
+| Tom Select 2.7 (Apache 2.0) | 19 KB | Good, but made for tags and choosing several, with its own look to undo |
+| Choices.js 11.2 (MIT) | 21 KB | The same |
+| Awesomplete 1.1 (MIT) | 3 KB | Suggests words rather than holding a choice, and no release since July 2024 |
+| GitHub's combobox-nav 3.0 (MIT) | 1.5 KB | Only the up and down keys. We'd still write the rest |
+
+Look again if a Dropdown ever needs to choose several at once from a long list.
+
+**In the code:** `src/core/pick-list.js` has the rules, and `src/ui/stage-pick.js` draws it and listens.
+
+
 ## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
 
 **The rules for a line are in [`event-core/LANGUAGE.md`](../event-core/LANGUAGE.md)**, the standard this and Site Builder follow. Read it before you add or
@@ -1082,6 +1107,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.80.0 (31 Dec 2026):** a Dropdown people type in, for picking one from a long list such as customers. See *A Dropdown people type in*, under Behaviours.
+
+- **People type to find one**, in a Dropdown's Properties, with more columns to show and search if you like. Off until you choose it.
+- **Fixed:** renaming a table's column left Cards, Dropdowns, Calendars, Maps and Charts pointing at the old name. They follow it now.
 
 **2.79.0 (31 Dec 2026):** a Table people can sort, search and change. See *A Table that does more*, under Behaviours.
 

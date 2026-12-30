@@ -6,6 +6,8 @@ import { registerLinearGraph } from '../shared/linear-graph.js';
 import { dataUrlToBytes, isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
 import { heldText } from '../core/input-kinds.js';
+import { choicesOf } from '../core/pick-list.js';
+import { pickUi } from './stage-pick.js';
 import { doesMore } from '../core/table-view.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
@@ -547,6 +549,11 @@ export const RENDER = {
       if (Number(inner.value) !== p.value) inner.value = p.value;
     },
     read: (el) => Number(el.value),
+  },
+  // a Dropdown people type in to find a choice: drawn in its place when search is on (stage.js, drawnAs)
+  pick: {
+    make: pickUi.make,
+    write: (el, p) => { const all = choicesOf(p, p.items, p.fields); pickUi.write(el, all, p._ask && !p.value ? '' : dropdownChoice(p, all.map((c) => c.value), true)); },
   },
   dropdown: {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),

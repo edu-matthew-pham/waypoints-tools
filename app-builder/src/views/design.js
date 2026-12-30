@@ -588,11 +588,11 @@ export function initDesign(root) {
       } else if (opts.length) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Starts at'),
           h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts at', onchange: (e) => { inst.value = e.target.value; hooks.commit(); } },
-            opts.map((o) => h('option', { value: o, selected: inst.value === o }, o)))));
+            [...(inst.search && !ticks ? [h('option', { value: '', selected: !opts.includes(inst.value) }, 'Nothing chosen yet')] : []), ...opts.map((o) => h('option', { value: o, selected: inst.value === o }, o))])));
       }
       if (!S.rf || S.rf.lists || S.rf.tables) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Or use a list or table'),
-          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list or table', onchange: (e) => { inst.source = e.target.value; inst.field = ''; hooks.commit(); } },
+          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list or table', onchange: (e) => { inst.source = e.target.value; inst.field = ''; if (inst.also) inst.also = ''; hooks.commit(); } },
             h('option', { value: '', selected: !inst.source }, 'Use the options above'),
             sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))));
       }
@@ -600,6 +600,12 @@ export function initDesign(root) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Column to show'),
           h('select', { class: 'ctl', 'data-ab': 'prop:field', 'aria-label': 'Column to show', onchange: (e) => { inst.field = e.target.value; hooks.commit(); } },
             fields.map((f) => h('option', { value: f, selected: (inst.field || fields[0]) === f }, f)))));
+      }
+      if (!ticks && (!S.rf || S.rf.tables || inst.search)) {
+        const also = namesOf(inst.also), more = fields.filter((f) => f !== (inst.field || fields[0]) && canType(bound.table.fields.find((x) => x.name === f) || {}));
+        extra.push(h('fieldset', { class: 'f wide cols', 'data-ab': 'pick-by-typing' }, h('legend', {}, 'A long list'),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!inst.search, 'data-ab': 'prop:search', onchange: (e) => { inst.search = e.target.checked; if (inst.search) inst.value = ''; else { inst.value = opts[0] || ''; if (inst.also) inst.also = ''; } hooks.commit(); } }), h('span', {}, 'People type to find one')),
+          inst.search ? more.map((f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: also.includes(f), 'data-ab': `also:${f}`, onchange: (e) => { inst.also = fields.filter((x) => (x === f ? e.target.checked : also.includes(x))).join(', '); hooks.commit(); } }), h('span', {}, `Show and search ${f} too`))) : null));
       }
     }
     if (obj.kind === 'input' && (!S.rf || S.rf.inputKinds || inst.label || inst.takes)) extra.push(...inputProps(inst));
