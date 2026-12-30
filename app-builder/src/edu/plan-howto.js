@@ -64,7 +64,7 @@ function lineFor(rt, project, s) {
   }
   if (s.op === 'type') {
     const it = best(of('input'), s.name, 'Input|Box|Field|Text');
-    if (!it) return { why: `there’s no box for ${s.name} ${on}` };
+    if (!it) return { why: `there’s no Text input for ${s.name} ${on}` };
     let value = plain(s.value);
     if (it.props.takes === 'date' && !(value = isoDate(value))) return { why: `${s.name} needs a date` };
     return { line: `Type "${value}" in ${it.object}` };
