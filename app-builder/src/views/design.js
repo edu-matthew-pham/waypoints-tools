@@ -39,7 +39,8 @@ import { behaviourProps } from '../ui/behaviour-props.js';
 import { BOX_KINDS, NOT_SAVED, columnOf } from '../core/form-row.js';
 import { formNotes, matchOffer, tagBoxes } from '../ui/form-match.js';
 import { tagAsk } from '../ui/table-form.js';
-import { createScreenText, showsText } from '../ui/screen-text.js';
+import { createScreenText, viewNow } from '../ui/screen-text.js';
+import { createObjectsView } from '../ui/objects-view.js';
 import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
@@ -117,13 +118,13 @@ function designCard(sc, inst, tbl) {
 }
 
 export function initDesign(root) {
-  const asText = createScreenText();
+  const asText = createScreenText(), asLines = createObjectsView({ remove: confirmDeleteObject });
   const stageHost = h('div', { class: 'stage-host' });
   const title = h('div', { class: 'screen-title' });
   const props = h('div', { class: 'props' });
   const notes = h('div', { class: 'form-notes', hidden: true });
   const stageCol = h('div', { class: 'stage-col' }, title, stageHost, notes);
-  root.append(asText.pane, stageCol, props);
+  root.append(asLines.pane, asText.pane, stageCol, props);
 
   const stage = new Stage(stageHost, {
     design: true,
@@ -201,7 +202,7 @@ export function initDesign(root) {
   const offers = () => !S.locked && !S.rf?.custom && (!S.rf || S.rf.tables);
   const showRows = (obj, inst, table) => rowsProps(S.project, screen(), obj, inst, { commit: hooks.commit, notify: hooks.notify, addComputed: isOnline(table) ? null : (done) => editComputed({ table: table.name, field: '' }, done) });
   function renderNotes() {
-    const saves = !S.rf || !!S.rf.behaviours, found = offers() ? formNotes(S.project, screen(), S.selId, { commit: hooks.commit, remember: !S.rf || !!S.rf.remember, saves }) : [];
+    const saves = !S.rf || !!S.rf.behaviours, found = offers() ? formNotes(S.project, screen(), S.selId, { commit: hooks.commit, remember: !S.rf || !!S.rf.remember, saves, inLines: viewNow() === 'objects' }) : [];
     const more = !found.length && offers() && saves && rowsNote(S.project, screen(), { made: ({ screen: to, id }) => { S.screenId = to.id; S.selId = id; hooks.commit(); } });
     if (more) found.push(more);
      notes.replaceChildren(...found); notes.hidden = !found.length;
@@ -999,8 +1000,8 @@ export function initDesign(root) {
   }
 
   return {
-    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderNotes(); if (source !== 'settings') renderProps(); root.classList.toggle('as-text', showsText()); asText.render(); }, // 'settings': typed in that form, which keeps itself right
-    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); asText.select(); },
+    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderNotes(); if (source !== 'settings') renderProps(); root.classList.toggle('beside', viewNow() !== 'design'); asLines.render(); asText.render(); }, // 'settings': typed in that form, which keeps itself right
+    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); asLines.select(); asText.select(); },
     onKey,
     typing: asText.typing,
   };

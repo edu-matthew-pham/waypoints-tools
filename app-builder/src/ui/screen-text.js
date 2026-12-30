@@ -12,12 +12,12 @@ import { addsFor, keepBlanks, lineAs, newBox, objectLine, picksFor, plainLines, 
 
 // a lesson says how to make things itself, and a guided tutorial points at Design
 const offered = () => showText() && !S.locked && !S.rf?.custom && !hooks.guided();
-export const showsText = () => S.designView === 'text' && offered() && S.selId !== SUPABASE;
+export const viewNow = () => (offered() && S.selId !== SUPABASE ? S.designView : 'design'); // 'design', 'objects' (objects-view.js) or 'text'
 export function viewSwitch() {
   if (!offered()) return null;
-  const now = showsText() ? 'text' : 'design', seg = (id, label, title) => h('button', { class: 'seg' + (now === id ? ' on' : ''), type: 'button', 'data-ab': 'as:' + id, 'aria-pressed': String(now === id), title,
+  const now = viewNow(), seg = (id, label, title) => h('button', { class: 'seg' + (now === id ? ' on' : ''), type: 'button', 'data-ab': 'as:' + id, 'aria-pressed': String(now === id), title,
     onclick: () => { if (S.selId === SUPABASE) S.selId = null; S.designView = id; hooks.refresh(); } }, label);
-  return h('div', { class: 'view-switch as-switch', role: 'group', 'aria-label': 'Edit this screen as' }, seg('design', 'Design', 'Move things about, and change one in Properties'), seg('text', 'Text view', 'The same screen as text, with what you can change underlined'));
+  return h('div', { class: 'view-switch as-switch', role: 'group', 'aria-label': 'Edit this screen as' }, seg('design', 'Design', 'Move things about, and change one in Properties'), seg('objects', 'Objects', 'A line for each thing on this screen, to fill in like a table'), seg('text', 'Text view', 'The same screen as text, with what you can change underlined'));
 }
 
 const MINE = Decoration.mark({ class: 'st-mine' }), NEED = Decoration.mark({ class: 'st-mine st-need' }), ON = Decoration.line({ class: 'st-on' }), BAD = Decoration.line({ class: 'st-bad' });
@@ -133,7 +133,7 @@ export function createScreenText() {
 
   function addBox() {
     flush();
-    if (errors.length) return hooks.notify('Put the lines in red right first.');
+    if (errors.length) return hooks.notify('Put the lines under the text right first.');
     const box = newBox(S.project, screen(), S.selId), all = lines(), from = all.findIndex((l) => box.after && objectLine(l) === box.after), words = plainLines(all);
     let n = from; if (n >= 0) while (n + 1 < all.length && (words[n + 1].words || /^\s+\S/.test(all[n + 1]))) n++; else { n = all.length - 1; while (n > 0 && !all[n].trim()) n--; }
     const end = view.state.doc.line(n + 1).to, first = !/^\s*-/.test(all[n]), insert = (first ? '\n\n' : '\n') + box.line;
@@ -141,7 +141,7 @@ export function createScreenText() {
   }
   function toggleSizes() {
     flush();
-    if (errors.length) return hooks.notify('Put the lines in red right first.');
+    if (errors.length) return hooks.notify('Put the lines under the text right first.');
     const old = text(); places = !places; show(keepBlanks(old, printed())); view.focus();
     return undefined;
   }
@@ -157,7 +157,7 @@ export function createScreenText() {
     // keys pressed here are the text's own. Undo steps through what was typed here, then the app's own changes
     typing: (e) => !!view?.hasFocus && !(e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !(e.shiftKey ? redoDepth(view.state) : undoDepth(view.state))),
     render() {
-      pane.hidden = !showsText();
+      pane.hidden = viewNow() !== 'text';
       if (pane.hidden) { if (view && at) { clearTimeout(timer); timer = 0; drafts.set(at, { text: text(), base, places }); } at = null; return; }
       view ||= new EditorView({ parent: host, state: fresh('') });
       const id = screen().id, now = printed();

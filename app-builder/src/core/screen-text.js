@@ -8,9 +8,9 @@ import { INPUT_KINDS, inputHeight } from './input-kinds.js';
 import { BOX_KINDS } from './form-row.js';
 import { columnType, formTable, matchFor } from './form-match.js';
 import { isTable, sizeOf } from './project.js';
-import { nameProblem, renameObject, renameScreen } from './rename.js';
+import { kindChanged, nameProblem, renameObject, renameScreen } from './rename.js';
 
-const USUAL = 'Option 1, Option 2, Option 3';
+export const USUAL = 'Option 1, Option 2, Option 3';
 const PLACE = /^\s*(x|y|width|height)\s*:/i, GAP = 14;
 const OBJECT = /^-\s+([A-Za-z_]\w*)\s*:\s*(.*)$/, COPY = /^\s+-\s*copy\b(.*)$/i;
 // each line, and whether it's a Code box's code or Formatted text's words, which nothing here may touch
@@ -104,6 +104,7 @@ function put(project, screen, next, { title, renamed, placed, places, pages, scr
   screen.objects = next.objects.map((o) => {
     const old = was.get(o.name);
     if (old && old.kind === o.kind && objectLines(old, screen, project).join('\n') === objectLines(o, next, { ...project, pages: [...pages, ...(project.pages || []).filter((p) => !pages.some((x) => x.name === p.name))] }).join('\n')) return old;
+    if (old && old.kind !== o.kind) kindChanged(project, screen, o.name, old.kind, o.kind);
     // a ready-made part that was changed brings its settings along
     for (const i of o.instances) {
       const page = o.kind === 'embed' && pages.find((p) => p.name === i.page && p.component);
@@ -137,6 +138,7 @@ function makeRoom(project, screen, inst) {
   moveDown(project, screen, inst, above ? above.i.y + 1 : 0, above?.i);
 }
 // What's under something, from a line down, makes way when it's covered
+export const makeWay = (project, screen, inst, below) => moveDown(project, screen, inst, below);
 function moveDown(project, screen, inst, below, not = null) {
   if (inst.parent || inst.popup) return;
   const all = top(screen), low = inst.y + inst.h, under = all.filter((x) => x.i !== inst && x.i !== not && !x.o.everyScreen && x.i.y >= below && x.i.y + x.i.h > inst.y && x.i.y < low + (not !== null ? GAP : 0) && x.i.x < inst.x + inst.w && inst.x < x.i.x + x.i.w);

@@ -5,7 +5,7 @@
 // sheet = which event sheet the Events tab shows: 'screen' (the open screen's), 'all' (the All screens sheet) or
 //         'fn:<id>' (a function's body, core/functions.js) or 'code:<id>' (a code part, core/code-parts.js).
 // sheetView = 'blocks' or 'text' (the Events tab's switch); textWhole = the text view shows the whole app.
-// designView = 'design' or 'text': how the Design tab shows the open screen (ui/screen-text.js).
+// designView = 'design', 'objects' or 'text': how the Design tab shows the open screen (ui/screen-text.js).
 // storeKey = where the open app's "Remember between visits" values are kept (records.js); app.js sets it with each project.
 import { findInstance } from './core/project.js';
 import { hasExtension } from './core/extensions.js';

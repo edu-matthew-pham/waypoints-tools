@@ -10,7 +10,7 @@ const bold = (w) => h('strong', {}, w);
 const who = (o, i) => (labelOf(o, i) ? ['The ', bold(labelOf(o, i)), ' box'] : [bold(o.name)]);
 
 // Yes or no for one box. missed: it's in the note about boxes that were missed, so say what that means
-function offer(o, i, match, commit, project, missed) {
+export function offer(o, i, match, commit, project, missed) {
   const search = missed && looksUp(o, i), yes = match && h('button', { class: 'btn' + (search ? '' : ' primary'), type: 'button', 'data-ab': `match:${o.name}`, onclick: () => { if (useMatch(project, o, i, match)) commit(); } },
     match.column ? 'Yes, save it there' : `Add ${an(match.add)} column`);
   const no = h('button', { class: 'btn' + (search ? ' primary' : ''), type: 'button', 'data-ab': `match-none:${o.name}`, onclick: () => { i.savesTo = NOT_SAVED; commit(); } }, 'Don’t save this box');
@@ -27,9 +27,9 @@ export function matchOffer(project, screen, o, i, commit) {
   return match ? h('div', { class: 'match-note', 'data-ab': 'match-offer' }, offer(o, i, match, commit, project)) : null;
 }
 
-// under the screen. The box that's selected has its offer in Properties instead
-export function formNotes(project, screen, selId, { commit, remember, saves }) {
-  const missed = missedBoxes(project, screen).filter(({ i }) => i.id !== selId || !matchFor(project, screen, ...boxAt(screen, selId)));
+// under the screen. inLines: Objects has them under each line instead (objects-view.js). The box that's selected has its offer in Properties instead
+export function formNotes(project, screen, selId, { commit, remember, saves, inLines = false }) {
+  const missed = inLines ? [] : missedBoxes(project, screen).filter(({ i }) => i.id !== selId || !matchFor(project, screen, ...boxAt(screen, selId)));
   if (missed.length) return [h('section', { class: 'match-note warn', 'data-ab': 'missed-boxes' }, h('h4', {}, missed.length === 1 ? 'One box isn’t saved anywhere' : `${missed.length} boxes aren’t saved anywhere`),
     missed.map(({ o, i }) => offer(o, i, matchFor(project, screen, o, i), commit, project, true)))];
   if (!looseForm(project, screen).length) return [];
@@ -41,8 +41,8 @@ const boxAt = (screen, id) => { const o = screen.objects.find((x) => x.instances
 
 function tableDialog(project, screen, { commit, remember, saves }) {
   const plan = tablePlan(project, screen), bad = h('p', { class: 'computed-bad', role: 'alert', 'data-ab': 'make-table-bad' });
-  const button = saves ? plan.button : null; let wire = !!button;
-  const make = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'make-table-go', onclick: () => { if (planProblem(project, plan)) return; makeTable(project, { ...plan, button: wire ? button : null }, { remember }); close(); commit(); } }, 'Make the table');
+  const button = saves ? plan.button : null; const adds = saves && plan.adds; let wire = !!button || adds;
+  const make = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'make-table-go', onclick: () => { if (planProblem(project, plan)) return; makeTable(project, { ...plan, button: wire ? button : null, addTo: wire && adds ? screen : null }, { remember }); close(); commit(); } }, 'Make the table');
   const check = () => { const why = planProblem(project, plan); bad.textContent = why; bad.hidden = !why; make.disabled = !!why; };
   const type = (value, label, ab, set) => h('input', { class: 'ctl', value, 'aria-label': label, 'data-ab': ab, spellcheck: 'false', autocomplete: 'off', autocapitalize: 'none', oninput: (e) => { set(e.target.value.trim()); check(); } });
   const rows = plan.columns.map((c, n) => {
@@ -56,7 +56,7 @@ function tableDialog(project, screen, { commit, remember, saves }) {
   const { close } = modal('Make a table to keep these in', h('div', {},
     h('label', { class: 'f wide' }, h('span', {}, 'Table name'), type(plan.name, 'Table name', 'make-table-table', (v) => { plan.name = v; })),
     h('p', { class: 'muted small' }, 'Untick anything you don’t want to keep. You can change the names.'), rows,
-    button ? h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: true, 'data-ab': 'make-table-save', onchange: (e) => { wire = e.target.checked; } }), h('span', {}, `Make the ${button.instances[0].text || button.name} button save this form`)) : null, bad),
+    button || adds ? h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: true, 'data-ab': 'make-table-save', onchange: (e) => { wire = e.target.checked; } }), h('span', {}, button ? `Make the ${button.instances[0].text || button.name} button save this form` : 'Add a Save button')) : null, bad),
   h('div', { class: 'btn-row' }, make, h('button', { class: 'btn', type: 'button', 'data-ab': 'cancel', onclick: () => close() }, 'Not now')));
   check();
 }

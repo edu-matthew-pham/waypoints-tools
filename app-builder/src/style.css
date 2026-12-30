@@ -2381,13 +2381,14 @@ select.step-join { padding: 2px 6px; }
 .tbl tfoot td { position: sticky; bottom: 0; background: #f4f6fa; border-top: 2px solid #aeb8cc; border-bottom: 0; font-weight: 600; vertical-align: top; }
 .tbl tfoot small { display: block; font-size: 12px; font-weight: 400; color: #525d71; }
 
+/* editor only: from here to the end of this part isn't put in exported apps (tools/build.mjs) */
 /* Text view: one screen as text beside itself (ui/screen-text.js) */
 .above-design .as-switch { display: flex; gap: 6px; }
 .above-design > * + * { margin-top: 10px !important; }
 .above-design .as-switch .seg { font-size: 14px; padding: 6px 16px; }
-.screen-text { flex: 1 1 0; min-width: 0; }
-.view-design.as-text .props { display: none; }
-.view-design.as-text .stage-col { order: 2; flex: none; width: min(42%, 460px); position: sticky; top: 0; }
+.screen-text, .objects-view { flex: 1 1 0; min-width: 0; }
+.view-design.beside .props { display: none; }
+.view-design.beside .stage-col { order: 2; flex: none; width: min(42%, 460px); position: sticky; top: 0; }
 .st-key .st-need { margin: 0 3px; }
 .st-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 14px; }
 .st-mine { color: var(--ink); text-decoration: underline 2px var(--accent); text-underline-offset: 4px; }
@@ -2410,9 +2411,54 @@ select.step-join { padding: 2px 6px; }
 .st-wrong button { border: 0; padding: 4px 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .screen-text > .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (max-width: 900px) {
-  .screen-text { align-self: stretch; }
-  .view-design.as-text .stage-col { width: 100%; position: static; }
-  .view-design.as-text .stage-host, .view-design.as-text .screen-title { display: none; } /* Design is one tap away */
+  .screen-text, .objects-view { align-self: stretch; }
+  .view-design.beside .stage-col { width: 100%; position: static; }
+  .view-design.beside .stage-host, .view-design.beside .screen-title { display: none; } /* Design is one tap away */
 }
 @media (hover: none) { .st-next { min-height: 44px; }
   .st-pick, .above-design .as-switch .seg { min-height: 44px; border-radius: 22px; } }
+
+/* Objects: one screen as a list beside itself (ui/objects-view.js) */
+.ol-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ol-head h3 { margin: 0; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.ol-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px 36px; gap: 4px 8px; align-items: center; }
+.ol-table .ol-row { grid-template-columns: var(--cols); }
+.ol-top { padding: 0 8px 6px; font-size: 13px; font-weight: 600; color: var(--muted); align-items: end; line-height: 1.2; }
+.ol-line { padding: 8px; border-top: 1px solid var(--line); background: var(--panel); }
+.ol-line.deep { padding-left: calc(8px + 16px * var(--deep)); }
+.ol-line.on { background: var(--accent-soft); }
+.ol-all { padding: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ol-f { display: block; min-width: 0; font-size: 13px; }
+.ol-f .ctl { width: 100%; min-width: 0; min-height: 38px; font-size: 15px; box-sizing: border-box; }
+.ol-f.tick { display: flex; justify-content: center; }
+.ol-f.tick input { width: 22px; height: 22px; margin: 0; }
+.ol-row .ol-f > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } /* the heading says it */
+.ol-name { overflow-wrap: anywhere; }
+.ol-name small { display: block; font-weight: 400; color: var(--muted); }
+.ol-kind { color: var(--muted); font-size: 14px; }
+.ol-open { width: 36px; min-height: 38px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 16px; cursor: pointer; }
+.ol-open:hover { background: var(--accent-soft); }
+.ol-sub { padding: 6px 44px 0 0; }
+.ol-f .ol-need { outline: 2px dashed #a15c00; background: #fff1d6; }
+.ol-offer:not(:empty) { padding: 8px 0 0 10px; margin-top: 8px; border-left: 4px solid var(--accent); font-size: 14px; }
+.ol-offer p { margin: 0 0 6px; }
+.ol-more { padding: 10px 0 4px; }
+.ol-more p { margin: 0 0 8px; }
+.ol-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 12px; align-items: end; margin-bottom: 12px; }
+.ol-f > span { display: block; margin-bottom: 2px; color: var(--muted); }
+.ol-fields .ol-f.tick { justify-content: flex-start; align-items: center; gap: 8px; min-height: 38px; flex-direction: row-reverse; justify-content: flex-end; }
+.ol-fields .ol-f.tick > span { margin: 0; }
+.ol-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.objects-view > .btn-row { margin-top: 12px; }
+@media (max-width: 900px) {
+  .ol-table .ol-top { display: none; }
+  .ol-table .ol-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+  .ol-table .ol-row > .ol-name { grid-column: 1; }
+  .ol-table .ol-row > .ol-open { grid-row: 1; grid-column: 2; justify-self: end; }
+  .ol-table .ol-gap { display: none; }
+  .ol-table .ol-row .ol-f > span { position: static; clip-path: none; width: auto; height: auto; }
+  .ol-table .ol-row .ol-f.tick { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; min-height: 44px; }
+}
+@media (max-width: 480px) { .objects-view > .ol-row, .objects-view > .ol-line > .ol-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 46px 32px; gap: 4px 6px; } }
+@media (hover: none) { .ol-f .ctl, .ol-open { min-height: 44px; font-size: 16px; } }
+/* end editor only */
