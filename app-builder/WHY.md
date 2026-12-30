@@ -3,12 +3,26 @@
 The ideas behind the design, and which ones are settled. Written 30 December 2026, Sydney time.
 For what's live, read `NOW.md`. For plans feature by feature, read `ROADMAP.md`. If this page and the code disagree, trust the code.
 
-## The aim
+## Two uses, two aims
+App Builder is one tool with two different jobs. A choice that's right for one can be wrong for the other, so ask which one a feature is for.
+
+| | An adult making a prototype | A student learning |
+|---|---|---|
+| **What they're after** | A working app they can try, show people and build on | Understanding how apps work, by making one |
+| **The fiddly parts** | Hide them. They're in the way | Some of them are the lesson, such as going through a table row by row |
+| **AI** | Plans and builds it with you, one job at a time | Not in lessons for now |
+| **Order** | Start with the plan, then fill in the detail | Start with something concrete, then the bigger idea |
+| **Computed values** | Use them wherever something is always true | Best once someone has done it the long way and seen why it's a chore (a suggestion, not decided) |
+| **It worked if** | The app does the job, and its owner can follow and change it | The student can explain it, and do it again without help |
+
+Both need an app you can read. **The rest of this page is about the adult use,** unless it says otherwise. The student choices are in `HANDOFF.md` › Decisions to keep, such as building a filter with *For each* because that's the idea being taught. Levels help one tool do both jobs: computed values only appear at Level 4.
+
+## The aim, for prototypes
 **You say what your app should do, App Builder does the fiddly parts, and you can still read all of it.**
 
 How the pieces got here:
 1. **The event sheet made the plumbing easier to read,** but not much easier to write. You can follow every step, but every step still has to be there.
-2. **Computed values mean there's less of it to write.** That's the part of web frameworks such as Vue worth borrowing: say what's true once, and it stays true.
+2. **Computed values make it easier to write.** That's the part of web frameworks such as Vue worth borrowing: say what's true once, and it stays true. You don't have to remember every place that needs updating.
 3. **An AI doesn't need that help. People do.** An AI can write out all the plumbing without minding. Computed values are there so a person and an AI can think about the same short, clear thing.
 
 What follows from that:
@@ -31,15 +45,15 @@ App Builder's format keeps the outline of every app the same. It doesn't make th
 |---|---|
 | **Plan** | What the app is for, and what people do on each screen |
 | **Behaviour** | A ready-made ability you switch on, such as *Must be filled in* |
-| **Computed value** (being built) | Something that's always true, such as a late fee |
+| **Computed value** | Something that's always true, such as a late fee |
 | **Event** | Something that happens step by step, such as clocking on with a PIN |
 | **Function** | A sum or a job used in several places |
 | **Comment** | Why something is there, when that isn't obvious |
 
 Events suit *when this happens, do that*. They're long-winded for *this is always true*, because you have to work out the answer again, save it and show it after every change. Miss one place and the screen shows an old number.
 
-## Agreed and being built: computed values
-A table column or a variable can be **computed**: you say how to work it out, and it keeps itself up to date.
+## Computed values (live since 2.75.0)
+How they work is in `README.md` › Computed values. These are the reasons. A table column or a variable can be **computed**: you say how to work it out, and it keeps itself up to date.
 
 - **One rule for the whole column.** A spreadsheet lets every cell be different, because it's made for flexibility. In an app, every row should follow the same rule. So the formula is shown once, under the column's name, with the answers in the rows.
 - **One line or a few steps.** Spreadsheet formulas get hard to read when everything is squeezed into one line:
@@ -50,20 +64,12 @@ A table column or a variable can be **computed**: you say how to work it out, an
 
   In steps, that's: choose the day to count to, count the days, and never go below 0.
 - **The steps only work out an answer.** They can't change other data or open a screen. That's a job for events.
-- **A gentle hint, not a ban,** when a formula has others packed inside it. Short nested ones are fine. The AI instructions will ask for steps too.
+- **A gentle hint, not a ban,** when a formula has others packed inside it. Short nested ones are fine. The AI instructions ask for steps too.
 - **The name is "computed values".** "Worked out" was turned down as just as much jargon. A spreadsheet is a handy comparison for keeping itself right, but not for how to write one.
 
 The idea is well proven: spreadsheets do it, and so do web frameworks such as Vue and React. What's different here is that the formula sits in plain view beside its answers, and you only use it where it helps.
 
-**How much could it save?** These are estimates, made by reading each event line in three AI-made apps. They cover computed values **together with** the ideas in the next section, so computed values alone will save less.
-
-| App | Event lines now | Could go |
-|---|---|---|
-| Tool hire | 79 | 70 |
-| Café costs | 248 | 172 |
-| Bakery hours | 70 | 34 |
-
-The bakery saves least because clocking on and off really is a set of steps. Those events are the app's logic, not plumbing.
+**They don't make an app much shorter.** The tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and steps. What they save is having to remember to work everything out again after each change.
 
 ## Ideas, not agreed
 - **Words on screen that update themselves.**
@@ -72,8 +78,5 @@ The bakery saves least because clocking on and off really is a set of steps. Tho
 - **An order to try things in:** can a value be computed? If not, is there a behaviour? If not, write an event.
 
 ## Parked
-- **A Rules page:** a middle level between the plan and the events, showing the whole app's logic in one place, linked to the parts that run. The need is real, but the page isn't clear yet. Is it for reading or for changing things? What would it show for a long event? Is it different enough from **Comments only**? Next step: once computed values are in, open a real app and see what's still hard to follow.
+- **A Rules page:** a middle level between the plan and the events, showing the whole app's logic in one place, linked to the parts that run. The need is real, but the page isn't clear yet. Is it for reading or for changing things? What would it show for a long event? Is it different enough from **Comments only**? Next step: open a real app that uses computed values and see what's still hard to follow.
 - **Rules that write the events for you,** from blanks you fill in, with no AI. A rough trial replaced 34 of the tool hire app's 79 event lines, and the app still passed its checks. It's parked because values that keep themselves right leave fewer events to write.
-
-## One thing to watch
-In lessons, students work through a table with *For each* on purpose, because that's the idea being taught (`HANDOFF.md` › Decisions to keep). Computed values hide that loop. That suits someone making a prototype, but a lesson should choose which one it's teaching.
