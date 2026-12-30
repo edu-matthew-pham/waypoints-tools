@@ -172,7 +172,7 @@ export const BEHAVIOURS = {
     starts: () => ({ passed: false }),
     blocks: { cond: ['formPassed'], act: ['setChecksForm'] },
     reads: [],
-    help: 'It checks what must be filled in, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before you save anything. Things that are hidden aren’t checked.',
+    help: 'It checks what must be filled in, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before your own events save anything. Things that are hidden aren’t checked.',
     forAi: 'Use it with MustBeFilledIn on each box that’s needed. It checks those, and the from and to of each Text input, then shows a message under each box to fix and goes to the first. So don’t write events that look for empty boxes or numbers out of range, or a Text for the messages. `clicked` runs either way: put the saving under `### SendButton.ChecksForm.passed == true`. Labels of boxes that can be left empty get “(optional)” by themselves. Only what’s showing is checked, so a form in steps can have a button for each step. For a rule of your own, such as two boxes that must match, add a check under passed, use a Toast, and write `SendButton.ChecksForm.passed = false`.',
   },
   // One row of a table on a form (what they do: runtime.js, one row at a time; which boxes: form-row.js)

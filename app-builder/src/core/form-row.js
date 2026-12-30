@@ -50,6 +50,11 @@ export function formTables(screen) {
 }
 export const screenNamed = (project, name) => (project.screens || []).find((s) => s.name === name) || null;
 
+// Where an object's form behaviours go, and what they do to a table: for the Map, and for checking an app against its plan
+const LEADS = { opensForm: (b) => b.screen, savesForm: (b) => b.then, removesRow: (b) => b.then };
+export const formWays = (project, o) => (o.behaviours || []).flatMap((b) => { const to = LEADS[b.id]?.(b) && screenNamed(project, LEADS[b.id](b)); return to ? [{ id: b.id, to }] : []; });
+export const formChanges = (o) => (o.behaviours || []).flatMap((b) => (b.id === 'savesForm' ? [...(b.adds ? [{ type: 'tableAdd', table: b.table }] : []), { type: 'tableSet', table: b.table }] : b.id === 'removesRow' ? [{ type: 'tableRemove', table: b.table }] : []));
+
 // What's wrong with an app's forms, before it runs: [{ s, o, message }]
 export function formProblems(project) {
   const out = [], tables = new Map((project.variables || []).filter((v) => v.table).map((v) => [v.name, v]));

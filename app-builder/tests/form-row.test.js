@@ -8,7 +8,9 @@ import { eventsFor } from '../src/core/behaviour-events.js';
 import { lookOver } from '../src/core/look-over.js';
 import { duplicateInstance } from '../src/core/project.js';
 import { Runtime } from '../src/core/runtime.js';
-import { formProblems } from '../src/core/form-row.js';
+import { formChanges, formProblems } from '../src/core/form-row.js';
+import { screenMap } from '../src/core/map.js';
+import { tryApp } from '../src/core/try-app.js';
 import { renameField, renameScreen, renameVariable } from '../src/core/rename.js';
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -304,4 +306,12 @@ test('the form in LANGUAGE.md works, and a new row can be given its id', () => {
   assert.deepEqual([x.rows('hires'), x.toasts], [[{ id: 1, tool: 'Saw' }, { id: 2, tool: 'Drill' }], ['Saved', 'That tool is on the list already.', 'Saved']]);
   x.tap('HireCards', 0); x.type('ToolInput', 'Drill bit'); x.click('SaveButton');
   assert.deepEqual(x.rows('hires')[0], { id: 1, tool: 'Drill bit' });
+});
+
+test('the Map, trying the app and checking it against its plan all know what the behaviours do', () => {
+  const read = (path) => readEventText(file(path)).project, form = read('./fixtures/forms/tool-hire-form.md'), events = read('./fixtures/tool-hire-computed.events.md');
+  const ways = (p) => { const m = screenMap(p); return [m.screens.map((s) => [s.name, s.reachable, s.deadEnd]), m.links.map((l) => l.labels.map((x) => x.split(',')[0]).sort())]; };
+  assert.deepEqual(ways(form), ways(events));
+  assert.deepEqual(tryApp(form).quiet, []);
+  assert.deepEqual(formChanges(form.screens[1].objects.find((o) => o.name === 'SaveButton')), [{ type: 'tableAdd', table: 'hires' }, { type: 'tableSet', table: 'hires' }]);
 });
