@@ -398,6 +398,18 @@ Design suggests where each box on a form saves. It only suggests: a box saves no
 
 **In the code:** `src/core/form-match.js` has the rules, and `src/ui/form-match.js` shows them.
 
+### Showing a table's rows (2.84.0; Level 4)
+**Show them as**, on Cards or a Table that shows a table, has five choices: cards one under another, cards side by side, a short list with one line each, a Table, or My own design.
+
+- **Columns to show** has a line for each column: tick it, write its label (or a Table's heading), and move it up. Dates are written in words.
+- **The looks are ordinary cards.** Each column is a Text on a card you design, such as `Days: {row.days}`, and App Builder reads the look back from them. So nothing new is saved, a part's colour and size are kept, and a card with anything else on it is *My own design*.
+- **Changing to a Table, or back,** changes the object and its name (`HiresCards`, `HiresTable`). It isn't done when events use the object, or a part that would go, and it says so.
+- **Two settings on a Table,** left out until they're used: `headings: "hiredBy: Hired by, dueBack: Due back"`, and `dates: "words"` for 4 January 2027. A search finds a date written either way. Events still use the column's own name.
+- **Show them on a screen?** is offered under a form whose Save button saves to a table that nothing shows. It adds a screen before the form, with the rows and a button for a new one. On the form it adds Back and Remove, and saving goes back to the rows. All of it is ordinary objects and behaviours, to change or delete.
+- **Lessons keep the simpler settings** they had.
+
+**In the code:** `src/core/show-rows.js` has the rules, and `src/ui/show-rows.js` draws them.
+
 ### A Table that does more (2.79.0; Level 4)
 Three settings on a Table, all off to begin with. A Table without them is drawn and saved as it was.
 
@@ -1163,6 +1175,13 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.84.0 (31 Dec 2026):** choose how a table's rows are shown, and get a screen for them. See *Showing a table's rows*, under Behaviours.
+
+- **Show them as,** on Cards and Tables: cards one under another or side by side, a short list, a Table, or your own design.
+- **A line for each column** to show it or not, give it a label or heading, and move it. **+ Computed column** adds one there.
+- **Under a form that saves,** App Builder offers to add the screen people see its rows on.
+- **A Table** has `headings` and `dates: "words"`. Design shows the answers of computed columns in Cards and Tables, which it left blank before.
 
 **2.83.0 (31 Dec 2026):** a form's boxes are matched to columns for you to say yes to. See *Matching boxes to columns*, under Behaviours.
 

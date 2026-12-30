@@ -5,7 +5,7 @@
 //   sorts   true: tapping a heading puts the rows in that order, on this Table only. The table itself keeps its own order
 //   search  true: a box above it, to find rows by the words showing in them
 //   edits   the columns people can change, with commas ("count, due"), or '' for none
-import { fmt } from '../../../event-core/expr.js';
+import { asDate, fmt } from '../../../event-core/expr.js';
 import { heldText } from './input-kinds.js';
 import { isOnline } from './online-source.js';
 import { isOwn } from './supabase.js';
@@ -13,6 +13,13 @@ import { isOwn } from './supabase.js';
 export const TABLE_SETTINGS = ['sorts', 'search', 'edits'];
 export const namesOf = (words) => String(words ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 export const doesMore = (p) => !!(p.sorts || p.search || p.edits);
+
+// Two more, kept only when they're set:
+//   headings  what a column's heading says, when it isn't its name: "hiredBy: Hired by, dueBack: Due back"
+//   dates     'words': dates are shown as 4 January 2027. A cell people can change keeps its date box
+export const headingsOf = (p) => Object.fromEntries(String(p?.headings ?? '').split(',').map((x) => x.match(/^\s*([A-Za-z_]\w*)\s*:\s*(.+?)\s*$/)).filter(Boolean).map((m) => [m[1], m[2]]));
+export const headingText = (pairs) => pairs.map(([name, words]) => [name, String(words ?? '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim()]).filter(([name, words]) => words && words !== name).map(([name, words]) => `${name}: ${words}`).join(', ');
+export const shownAs = (p, v) => (p?.dates === 'words' && typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && heldText('date', v) === v ? asDate(v) : fmt(v));
 
 // can this column be typed in? Not one that works itself out, or holds a file
 export const canType = (field) => !field.computed && field.type !== 'picture' && field.type !== 'sound';
@@ -35,11 +42,11 @@ export function editBoxes(inst, v, showing, rows, keysOf = () => []) {
   return out;
 }
 
-// Every word typed has to be somewhere in the row, in the columns showing
-export function found(rows, words, fields) {
+// Every word typed has to be somewhere in the row, in the columns showing (a date as it's kept, or in the words p shows it in)
+export function found(rows, words, fields, p = null) {
   const want = String(words ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!want.length) return rows;
-  return rows.filter((r) => { const text = fields.map((f) => fmt(r?.[f] ?? '')).join('\n').toLowerCase(); return want.every((w) => text.includes(w)); });
+  return rows.filter((r) => { const text = fields.map((f) => { const v = r?.[f] ?? '', said = p ? shownAs(p, v) : ''; return said && said !== fmt(v) ? `${fmt(v)}\n${said}` : fmt(v); }).join('\n').toLowerCase(); return want.every((w) => text.includes(w)); });
 }
 
 // Tapping a heading: up, then down, then back to the table's own order

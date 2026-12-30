@@ -4,6 +4,7 @@ import { COLUMN_SETTINGS } from './components.js';
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
 import { columnOf } from './form-row.js';
+import { headingsOf, headingText } from './table-view.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { computedIn, mapFormulas } from '../../../event-core/computed.js';
 import { isIdentifier } from './project.js';
@@ -172,6 +173,7 @@ export function renameField(project, tableName, from, to) {
   });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.headings) i.headings = headingText(Object.entries(headingsOf(i)).map(([n, words]) => [n === from ? to : n, words]));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['columns', 'edits', 'also']) if (i.source === tableName && i[k]) i[k] = i[k].split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of COLUMN_SETTINGS) if (i.source === tableName && i[k] === from) i[k] = to;
   eachSavesTo(project, (table, column) => (table === tableName && column === from ? `${table}.${to}` : null));

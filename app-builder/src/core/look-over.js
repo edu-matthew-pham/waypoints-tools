@@ -10,7 +10,7 @@ import { behaviourOf } from './behaviours.js';
 import { formProblems } from './form-row.js';
 import { matchFor, missedBoxes } from './form-match.js';
 import { COLUMN_SETTINGS } from './components.js';
-import { editProblems } from './table-view.js';
+import { editProblems, headingsOf } from './table-view.js';
 import { isOnline } from './online-source.js';
 import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
@@ -137,7 +137,7 @@ function wrongColumns(project) {
       if (!names.includes(i.source)) { say(`${o.name} shows "${i.source}", but there's no list or table called that.${meant(i.source, names)}`, mendName(i.source, names, (n) => `shows: ${n}`)); continue; }
       const cols = tables.get(i.source);
       if (!cols) continue;
-      for (const col of [...COLUMN_SETTINGS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(','), ...String(i.also ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
+      for (const col of [...COLUMN_SETTINGS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(','), ...Object.keys(headingsOf(i)), ...String(i.also ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
     }
   }
   // the same in a formula: filter(jobs, "naem", "Saw"), or Filter JobTable by "naem"
