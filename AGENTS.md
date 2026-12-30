@@ -12,7 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| **Filters for Cards and Tables (`lists:` + `where` + filter controls)** | `app-builder-filters` | Started (Stage 1 of Filters & Rules). Approved by Matthew 31 Dec 2026 |
+| **Filters for Cards and Tables (`lists:` + `where` + filter controls)** | `app-builder-filters` | Built (App Builder 2.89.0, Stage 1). Pushed for GitHub CI and Matthew's go-ahead to merge |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 

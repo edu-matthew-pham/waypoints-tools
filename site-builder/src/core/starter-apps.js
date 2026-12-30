@@ -503,6 +503,7 @@ export const STARTER_APPS = {
         "colourField": "",
         "layout": "stack",
         "cols": 2,
+        "search": false,
         "w": 338,
         "h": 280,
         "tab": "Gallery",

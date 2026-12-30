@@ -29,6 +29,7 @@ import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
 import { doesMore, editBoxes, found, nextSort } from './table-view.js';
+import { parseFilterSpec } from './row-filters.js';
 import { playSize } from '../../../shared/app-size.js';
 import { linkKeys, sizeOf, tableColumns } from './project.js';
 import { BY_PEOPLE, canUndo, dataNow, toUndo } from './undo-removing.js';
@@ -252,6 +253,9 @@ export class Runtime extends EventRuntime {
     const props = { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? kind.props.w, h: d.h ?? kind.props.h, text: d.text ?? kind.props.text, visible: d.visible !== false };
     for (const [k, v] of Object.entries(kind.extra || {})) props[k] = d[k] ?? v;
     if (d.filterMode) props.filterMode = d.filterMode;
+    if (d.where) props.where = d.where;
+    if (d.filters) props.filters = d.filters;
+    if (d.emptyText) props.emptyText = d.emptyText;
     if (od.kind === 'table') for (const k of ['headings', 'dates', 'summary']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
@@ -975,9 +979,34 @@ export class Runtime extends EventRuntime {
     super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text));
     if (this.byId.has(id)) this.#lookAgain(this.byId.get(id));
   }
-  // what a Dropdown or Tick list offers now, from its own options or the list or table it shows
-  optionsOf(inst) { const { source } = inst.props; return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name)); }
-  choiceOf(inst) { return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn')); }
+  // what a Dropdown or Tick list offers now, from its own options, the list/table it shows, or the column it filters
+  optionsOf(inst) {
+    const { source, filters, options } = inst.props;
+    if (filters && !source && !options) return this.filterChoicesOf(inst);
+    return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name));
+  }
+  filterChoicesOf(ctrl) {
+    const spec = parseFilterSpec(ctrl?.props?.filters);
+    if (!spec) return [];
+    const target = this.objects.get(spec.target)?.instances?.[0];
+    const base = target ? this.#belong(target) : [];
+    const seen = new Set();
+    if (Array.isArray(base)) {
+      for (const r of base) {
+        if (!isRecord(r)) continue;
+        const v = r[spec.column];
+        if (Array.isArray(v)) { for (const x of v) { const s = fmt(x).trim(); if (s) seen.add(s); } }
+        else { const s = fmt(v ?? '').trim(); if (s) seen.add(s); }
+      }
+    }
+    if (ctrl.kind === 'ticklist') for (const x of ctrl.props.chosen || []) { const s = fmt(x).trim(); if (s) seen.add(s); }
+    else if (ctrl.kind === 'dropdown' && ctrl.props.value) seen.add(String(ctrl.props.value));
+    return [...seen].sort((a, b) => a.localeCompare(b));
+  }
+  choiceOf(inst) {
+    if (inst.props.filters) return String(inst.props.value ?? '');
+    return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn'));
+  }
   setTicked(inst, value) { this.setProp(inst, 'chosen', tickedFrom(value, this.optionsOf(inst))); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
@@ -998,7 +1027,7 @@ export class Runtime extends EventRuntime {
       const now = new Set(inst.props.chosen);
       if (value?.on) now.add(value.option); else now.delete(value?.option);
       inst.props.chosen = tickedFrom([...now], this.optionsOf(inst));
-    } else if (inst.kind === 'table') { this.#useTable(inst, value); return;
+    } else if (inst.kind === 'table' || inst.kind === 'repeater') { this.#useTable(inst, value); return;
     } else if (inst.kind === 'menu') { // the screen chosen; the one it's on already stays as it is
       const to = menuScreens(this.project, inst.props).find((s) => s.name === String(value));
       if (to && to.id !== this.screen.id) this.goTo(to.id);
@@ -1076,6 +1105,7 @@ export class Runtime extends EventRuntime {
       }
     } else return;
     this.#lookAgain(inst);
+    if (inst.props.filters) this.changed();
     this.fire('changed', { object: inst.object, instance: inst });
   }
   itemClick(instanceId, index) {
@@ -1098,17 +1128,37 @@ export class Runtime extends EventRuntime {
     const { source } = inst.props, v = this.project.variables.find((x) => x.name === source && x.table);
     return editBoxes(inst.props, v, tableColumns(this.project, inst.props), this.globals.get(source) || [], (name) => { const key = this.tables.get(name)?.[0]?.name; return key ? this.tableOf(name).map((r) => fmt(r[key] ?? '')).filter(Boolean) : []; });
   }
-  // what's drawn as well as its rows
-  tableExtras(inst) {
+  // what's drawn as well as its rows (Table and Cards)
+  tableExtras(inst) { return this.listExtras(inst); }
+  listExtras(inst) {
+    const belong = this.#belong(inst), total = Array.isArray(belong) ? belong.length : 0;
+    const cf = this.#controlFiltersFor(inst), view = this.viewOf(inst), find = String(view.find || '').trim();
+    const hasFilters = !!(inst.props.search || cf.controls.length);
+    const filtering = !!(cf.active > 0 || (inst.props.search && find));
+    const base = { view, total, hasFilters, filtering, emptyText: inst.props.emptyText || '' };
+    if (inst.kind !== 'table') return base;
     const all = this.globals.get(inst.props.source) || [], at = new Map(all.map((r, i) => [r, i]));
-    return { view: this.viewOf(inst), boxes: this.editBoxesOf(inst), total: (this.#filtered(inst) || []).length, places: (this.viewItems(inst) || []).map((r) => at.get(r)) };
+    return { ...base, boxes: this.editBoxesOf(inst), places: (this.viewItems(inst) || []).map((r) => at.get(r)) };
   }
-  // value: { sort: 'due' }, { find: 'words' } or { edit: { row, field, text } }, where row is the row itself or its place among the ones showing
+  // value: { sort: 'due' }, { find: 'words' }, { clearFilters: true }, or { edit: { row, field, text } }
   #useTable(inst, value) {
     if (typeof value === 'string') value = { find: value };
-    if (value?.edit) { this.#editCell(inst, value.edit); return; }
+    if (value?.edit && inst.kind === 'table') { this.#editCell(inst, value.edit); return; }
+    if (value?.clearFilters) {
+      const view = this.viewOf(inst);
+      if (view.find) this.views.set(inst.id, { ...view, find: '' });
+      for (const { inst: c } of this.#controlFiltersFor(inst).controls) {
+        if (c.kind === 'ticklist') c.props.chosen = [];
+        else if (c.kind === 'dropdown') c.props.value = '';
+        else if (c.kind === 'toggle') c.props.on = false;
+        else if (c.kind === 'input') c.props.text = '';
+      }
+      inst.selected = null;
+      this.changed();
+      return;
+    }
     const view = this.viewOf(inst), row = inst.selected != null && this.viewItems(inst)?.[inst.selected];
-    if (value?.sort !== undefined && inst.props.sorts) this.views.set(inst.id, { ...view, sort: nextSort(view.sort, value.sort) });
+    if (value?.sort !== undefined && inst.kind === 'table' && inst.props.sorts) this.views.set(inst.id, { ...view, sort: nextSort(view.sort, value.sort) });
     else if (value?.find !== undefined && inst.props.search) this.views.set(inst.id, { ...view, find: String(value.find) });
     else return;
     if (row) { const at = this.viewItems(inst).indexOf(row); inst.selected = at < 0 ? null : at; }
@@ -1231,16 +1281,77 @@ export class Runtime extends EventRuntime {
     inst.selected = null;
     this.changed();
   }
-  // the rows an object is showing: what its filters leave, then what's been searched for, in the order chosen
+  // the rows an object is showing: maker's where -> filter controls -> event Filter -> search -> sort
   viewItems(inst) {
     const items = this.#filtered(inst), p = inst?.props;
-    if (inst?.kind !== 'table' || !doesMore(p) || !Array.isArray(items) || !this.tables.has(p.source)) return items;
+    if (!Array.isArray(items)) return items;
+    if (inst?.kind === 'repeater') {
+      const { find } = this.viewOf(inst);
+      if (!p.search || !find) return items;
+      const fields = this.tables.has(p.source) ? this.fieldsOf(p.source).map((f) => f.name) : null;
+      if (fields) return found(items, find, fields, p);
+      const want = String(find).toLowerCase().split(/\s+/).filter(Boolean);
+      return want.length ? items.filter((r) => { const s = fmt(r).toLowerCase(); return want.every((w) => s.includes(w)); }) : items;
+    }
+    if (inst?.kind !== 'table' || !doesMore(p) || !this.tables.has(p.source)) return items;
     const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p), p) : items;
     return p.sorts && sort && this.fieldsOf(p.source).some((f) => f.name === sort.field) ? [...rows].sort(this.#order(p.source, sort.field, sort.dir)) : rows;
   }
-  #filtered(inst) {
+  // Base rows that belong in this object after the maker's `where` filter (always on).
+  #belong(inst) {
     const items = this.globals.get(inst?.props?.source);
+    if (!Array.isArray(items) || !inst?.props?.where) return items;
+    const expr = `if(${inst.props.where}, true, false)`;
+    return items.filter((row, index) => {
+      try { return Boolean(this.evalExpr(expr, { loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] })); }
+      catch { return true; }
+    });
+  }
+  // Controls on the current screen whose `filters:` targets this Cards or Table.
+  #controlFiltersFor(inst) {
+    const controls = [];
+    if (!inst || (inst.kind !== 'table' && inst.kind !== 'repeater')) return { controls, active: 0, matches: () => true };
+    const all = super.allInstances || [];
+    for (const c of all) {
+      const spec = c.props.filters && parseFilterSpec(c.props.filters);
+      if (spec && spec.target === inst.object) controls.push({ inst: c, spec });
+    }
+    const isActive = ({ inst: c }) => (
+      c.kind === 'ticklist' ? (c.props.chosen?.length || 0) > 0
+        : c.kind === 'dropdown' ? String(c.props.value ?? '') !== ''
+        : c.kind === 'toggle' ? !!c.props.on
+        : c.kind === 'input' ? String(c.props.text ?? '').trim() !== ''
+        : false
+    );
+    const activeList = controls.filter(isActive);
+    const matchCtrl = (row, { inst: c, spec }) => {
+      if (!isRecord(row) || !(spec.column in row)) return false;
+      const cell = row[spec.column];
+      if (c.kind === 'ticklist') {
+        const picks = c.props.chosen || [];
+        return Array.isArray(cell) ? picks.some((p) => cell.some((x) => fmt(x) === fmt(p))) : picks.some((p) => fmt(cell) === fmt(p));
+      }
+      if (c.kind === 'dropdown') return fmt(cell) === String(c.props.value);
+      if (c.kind === 'toggle') return cell === true || /^(true|yes)$/i.test(String(cell));
+      if (c.kind === 'input') {
+        const raw = String(c.props.text ?? '').trim();
+        const op = spec.op || 'contains';
+        if (op === 'contains') return fmt(cell).toLowerCase().includes(raw.toLowerCase());
+        if (typeof cell === 'string' && cell.trim() === '') return false;
+        const NORM = { '=': '=', '==': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥' };
+        const norm = NORM[op] || '=';
+        if (typeof cell === 'number' && Number.isFinite(Number(raw))) return compare(cell, norm, Number(raw));
+        return compare(fmt(cell), norm, raw);
+      }
+      return true;
+    };
+    return { controls, active: activeList.length, matches: (row) => activeList.every((entry) => matchCtrl(row, entry)) };
+  }
+  #filtered(inst) {
+    let items = this.#belong(inst);
     if (!Array.isArray(items)) return items;
+    const cf = this.#controlFiltersFor(inst);
+    if (cf.active > 0) items = items.filter(cf.matches);
     const entries = inst?.filters ? Object.entries(inst.filters) : [];
     if (!entries.length) return items;
     const matchOne = (cell, op, target) => {
@@ -1496,6 +1607,7 @@ export class Runtime extends EventRuntime {
     if (!inst) return;
     this.setProp(inst, 'text', words);
     this.#lookAgain(inst);
+    if (inst.props.filters) this.changed();
     this.fire('changed', { object: inst.object, instance: inst });
   }
 

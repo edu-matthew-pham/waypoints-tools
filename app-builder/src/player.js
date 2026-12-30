@@ -337,10 +337,11 @@ export class Player {
     this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, ...(i.top ? { card: i.card.key } : {}), drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), reorders: rt.canReorder(i), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
-        : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
+        : (i.kind === 'dropdown' || i.kind === 'ticklist') && (i.props.source || i.props.filters) ? { ...i.props, items: i.props.source ? rt.globals.get(i.props.source) : rt.filterChoicesOf(i), fields: i.props.source ? tableColumns(rt.project, i.props) : [], ...(i.props.filters && i.kind === 'dropdown' ? { _filterAll: true } : {}) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
-          ...(i.kind === 'table' && doesMore(i.props) ? rt.tableExtras(i) : {}),
+          ...(i.kind === 'table' && (doesMore(i.props) || i.props.where || rt.listExtras(i).hasFilters) ? rt.listExtras(i) : {}),
+          ...(i.kind === 'repeater' ? rt.listExtras(i) : {}),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
           : rt.ruleOf(i, 'flips') && !rt.isCard(i) ? { ...i.props, text: rt.sideShown(i) } : i.props })));
