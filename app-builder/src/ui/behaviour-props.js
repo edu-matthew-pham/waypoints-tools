@@ -5,7 +5,7 @@ import { modal } from './sheet-dialogs.js';
 import { drawEventText, copyText } from './event-text-view.js';
 import { isContainerKind } from '../core/components.js';
 import { eventsFor } from '../core/behaviour-events.js';
-import { formTables } from '../core/form-row.js';
+import { formTables, inPanel, panelNamed } from '../core/form-row.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
 
 // obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group', kind]] a setting could name; can: may more be added at this level? tables: may the app have tables at this level?
@@ -79,7 +79,7 @@ export function behaviourProps(obj, { inst, turned, places, can, tables, changed
       return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'text', value: b[s.name], placeholder: s.empty, 'data-ab': ab, onchange: (e) => set(e.target.value.trim()) }));
     }
     const named = { table: project.variables.filter((v) => v.table), screen: project.screens }[s.type];
-    const options = named ? [['', s.empty[1]], ...(s.also || []), ...named.map((x) => [x.name, x.name])] : s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is, kind]) => !s.takes || is === s.takes || (s.takes === 'container' && isContainerKind(kind)))];
+    const options = named ? [['', s.name === 'then' && inPanel(screen, inst) ? 'Stay on this screen, and close the panel' : s.empty[1]], ...(s.also || []), ...named.map((x) => [x.name, x.name]), ...(b.id === 'opensForm' ? places.filter(([v, , is, kind]) => kind === 'container' && is === 'object' && panelNamed(screen, v)).map(([v]) => [v, `${v}, a pop-up panel`]) : [])] : s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is, kind]) => !s.takes || is === s.takes || (s.takes === 'container' && isContainerKind(kind)))];
     if (!options.some(([v]) => v === b[s.name])) options.push([b[s.name], `${b[s.name]} (${named ? `there’s no ${s.type} called that` : 'not on this screen'})`]);
     return h('label', { class: 'f wide' }, h('span', {}, s.label),
       h('select', { class: 'ctl', 'data-ab': ab, 'aria-label': s.label, onchange: (e) => set(e.target.value) },

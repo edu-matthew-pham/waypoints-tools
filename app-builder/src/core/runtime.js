@@ -21,7 +21,7 @@ import { VIEWS, dayNow, whenOf } from './calendar.js';
 import { webProblem } from './web-data.js';
 import { formProblem, newAnswers } from './form-answers.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
+import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
@@ -253,6 +253,7 @@ export class Runtime extends EventRuntime {
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
     if (d.parent) props.parent = d.parent;
+    if (isPopup(od.kind, d)) props.visible = false; // it opens when something shows it
     if (d.fromRow) props.fromRow = d.fromRow;
     if (d.tab) props.tab = d.tab;
     if (d.side) props.side = d.side;
@@ -469,7 +470,9 @@ export class Runtime extends EventRuntime {
     }
   }
   setProp(inst, name, value) {
+    const shut = name === 'visible' && value === false && inst.props.visible !== false && isPopup(inst.kind, inst.props);
     super.setProp(inst, name, name === 'text' && inst.props.takes ? heldText(inst.props.takes, value) : value);
+    if (shut) this.#afterPanel(inst);
     this.#lookAgain(inst);
     if (name !== 'x' && name !== 'y' && name !== 'w' && name !== 'h') return;
     this.#keepInside(inst);
@@ -524,7 +527,7 @@ export class Runtime extends EventRuntime {
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;
-    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent, tab: button.props.tab }, rule.within)) {
+    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent, tab: button.props.tab }, rule.within || this.panelOf(button)?.object)) {
       const was = inst.problem || '';
       inst.problem = this.#problemOf(inst);
       if (inst.problem !== was) this.changed();
@@ -592,10 +595,26 @@ export class Runtime extends EventRuntime {
     return cards && isRecord(inst.card.row) ? { table: cards.props.source, row: inst.card.row } : null;
   }
   #openHere(inst, clicked) {
-    const rule = this.working(inst, 'opensForm'), what = rule && !rule.screen && this.#opens(inst, clicked);
+    const rule = this.working(inst, 'opensForm'), named = rule?.screen ? this.#panelNamed(rule.screen) : null;
+    const what = rule && (!rule.screen || named) && this.#opens(inst, clicked);
     if (!what) return;
-    if (what.row) { this.openRows.set(what.table, what.row); this.#refill(what.table); } else for (const t of formTables(this.screen)) { this.openRows.delete(t); this.#refill(t); }
+    const panel = named || (what.row ? this.#panelFor(what.table) : [...formTables(this.screen)].map((t) => this.#panelFor(t)).find(Boolean));
+    if (what.row) { this.openRows.set(what.table, what.row); this.#refill(what.table); } else for (const t of panel ? this.#tablesIn(panel) : formTables(this.screen)) { this.openRows.delete(t); this.#refill(t); }
+    if (panel) this.setProp(panel, 'visible', true);
   }
+
+  // ---- pop-up panels: a Container with popup on, open while it's visible ----
+  #panels() { return this.allInstances.filter((i) => isPopup(i.kind, i.props)); }
+  #panelNamed(name) { return screenNamed(this.project, name) ? null : this.#panels().find((i) => i.object === name) || null; }
+  panelOf(inst) { for (let at = inst, n = 0; at && n < 50; at = this.byId.get(at.props.parent), n++) if (isPopup(at.kind, at.props)) return at; return null; }
+  // the one a table's form is on
+  #panelFor(table) { const box = this.#boxes(table)[0]; return box ? this.panelOf(box) : null; }
+  #tablesIn(panel) { return new Set(this.allInstances.filter((i) => i.props.savesTo && this.panelOf(i) === panel).map((i) => columnOf(i.props.savesTo)?.[0]).filter(Boolean)); }
+  // someone closed it: ×, Escape, or a tap outside
+  closePanel(id) { const inst = this.byId.get(id); if (inst && isPopup(inst.kind, inst.props)) this.setProp(inst, 'visible', false); }
+  // However it closed, nothing stays open in its form, so the next New is empty
+  #afterPanel(panel) { for (const t of this.#tablesIn(panel)) { this.openRows.delete(t); this.#refill(t); } }
+
   #screenFor(inst, name) {
     const to = screenNamed(this.project, name);
     if (!to) this.reportError(null, `${inst.object}: there's no screen called "${name}"`);
@@ -612,7 +631,7 @@ export class Runtime extends EventRuntime {
     const { instance: inst } = occ, opens = this.working(inst, 'opensForm');
     if (occ.name === 'clicked' && this.working(inst, 'savesForm')) this.#saveForm(inst);
     if (occ.name === 'clicked' && this.working(inst, 'removesRow')) this.#removeOpen(inst);
-    if (!opens?.screen || this.pendingScreen !== null) return;
+    if (!opens?.screen || this.pendingScreen !== null || this.#panelNamed(opens.screen)) return;
     const what = this.#opens(inst, occ.clicked?.item), to = what && this.#screenFor(inst, opens.screen);
     if (to) { this.goTo(to.id); this.opening = what; }
   }
@@ -649,6 +668,7 @@ export class Runtime extends EventRuntime {
     this.runNow('formSaved', { object: inst.object, instance: inst });
     this.justAdded = null;
     if (then) this.#leaveForm(inst, table, then === 'new' && !screenNamed(this.project, 'new') ? '' : then);
+    else if (this.panelOf(inst)) this.closePanel(this.panelOf(inst).id);
     else this.#showRemove(table);
   }
   #removeOpen(inst) {
@@ -656,6 +676,7 @@ export class Runtime extends EventRuntime {
     if (!table) { this.reportError(null, `${inst.object}: choose the table to remove from`); return; }
     try { if (at >= 0) this.tableChange(table, (rows) => rows.splice(at, 1)); } catch (e) { if (!(e instanceof ExprError)) throw e; this.reportError(null, `${inst.object}: ${e.message}`); return; }
     this.#leaveForm(inst, table, then);
+    if (!then && this.panelOf(inst)) this.closePanel(this.panelOf(inst).id);
   }
 
   // Flips: its text is always the front, and what's drawn is sideShown. On a Container it's the things inside that change

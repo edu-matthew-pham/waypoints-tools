@@ -26,7 +26,7 @@ export function keepsItsPlace(project, screen) {
   const moved = lists.flatMap(actionsOf).find((a) => a.type === 'setSize' && (a.prop === 'x' || a.prop === 'y') && here.has(a.target));
   if (moved) return `events move ${moved.target}`;
   if (/\bPointer\.[xy]\b/.test(JSON.stringify([screen?.events, project.allScreens?.events]))) return 'events use where the pointer is';
-  const seen = objects.flatMap((o) => o.instances.filter((i) => !i.parent && i.visible !== false).map((i) => ({ name: o.name, kind: o.kind, x: i.x, y: i.y, w: i.w, h: i.h })));
+  const seen = objects.flatMap((o) => o.instances.filter((i) => !i.parent && i.visible !== false && !i.popup).map((i) => ({ name: o.name, kind: o.kind, x: i.x, y: i.y, w: i.w, h: i.h })));
   for (const p of seen) if (PICTURES.has(p.kind)) {
     const on = seen.find((o) => o !== p && !['shape', 'container'].includes(o.kind) && over(o, p) && o.w * o.h <= p.w * p.h);
     if (on) return `${on.name} sits on ${p.name}`;

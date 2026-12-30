@@ -44,7 +44,7 @@ import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { codeBoxLines, codeLines, codesOf } from './code-parts.js';
-import { COMPONENTS, insideLayout } from './components.js';
+import { COMPONENTS, insideLayout, isPopup } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
@@ -215,7 +215,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
   const parentLayout = parentHit ? insideLayout(parentHit.obj.kind, parentHit.inst) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
   // the place as four properties, named as in the Properties panel and Construct, so each can be set on its own
-  if (inFlow) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
+  if (inFlow || isPopup(o.kind, inst)) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
   else parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};

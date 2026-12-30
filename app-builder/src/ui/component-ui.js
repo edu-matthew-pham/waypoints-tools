@@ -600,6 +600,11 @@ export const RENDER = {
     write: (el, p) => {
       el.classList.toggle('cnt-border', p.border !== false);
       el.style.background = p.color || '';
+      if (!!p.popup !== el.classList.contains('cnt-panel')) { // a pop-up panel has a bar along its top (stage-panel.js)
+        el.classList.toggle('cnt-panel', !!p.popup);
+        if (p.popup) el.prepend(h('div', { class: 'cnt-bar' }, h('strong', {}), h('button', { type: 'button', class: 'cnt-x', 'aria-label': 'Close', tabindex: el.closest('.design') ? '-1' : null }, '×'))); else el.querySelector(':scope > .cnt-bar').remove();
+      }
+      if (p.popup) { const title = el.firstChild.firstChild; if (title.textContent !== (p.text || '')) title.textContent = p.text || ''; }
       applyBoxLayout(el._body, p, 'column');
     },
   },

@@ -309,6 +309,22 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **It starts with nothing chosen,** so `value` is `""`, and emptying the box goes back to that. The first of 300 customers is never the one that was meant.
 - **`also` names more columns,** as `columns` does. They're shown beside each choice and searched, and aren't part of `value`.
 
+**A pop-up panel (from 2.81.0).** One setting on a Container:
+
+```text
+- HirePanel: container "Hire details"; width: 340; popup: yes
+- ToolBox: text input; in: HirePanel; savesTo: "hires.tool"
+
+## HelpButton clicked
+- Show HelpPanel
+```
+
+- **A setting, not a new object, and no new actions.** It's open while it's visible, so `Show`, `Hide` and `HirePanel.visible` are the words for it. What's inside is written `in:`, as in any Container.
+- **It has no x or y,** as it's always in the middle. The words after `container` are its title.
+- **It starts closed.** To have it open at the start, `Show` it under `Screen starts`.
+- **`OpensForm; screen: HirePanel`** opens a form in it. The same setting names a screen, since both answer "where is the form?". A second setting for panels was turned down.
+- **There's no event for closing it.** A form has `saved`. One can be added if real apps need it.
+
 ## Getting around (App Builder, from 2.42.0)
 ```text
 # Screen Home

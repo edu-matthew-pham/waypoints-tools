@@ -15,7 +15,7 @@ import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onTables(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -27,6 +27,8 @@ function fixedOrder(project) {
 }
 
 const onTables = (project) => objectsOf(project).filter(({ o }) => o.kind === 'table').flatMap(({ s, o }) => [...new Set(o.instances.flatMap((i) => editProblems(project, o, i)))].map((message) => ({ objectId: `${s.id}\0${o.name}`, message })));
+// A pop-up panel is over the whole screen, so it can't be inside something
+const onPanels = (project) => objectsOf(project).filter(({ o }) => o.kind === 'container' && o.instances.some((i) => i.popup && i.parent)).map(({ s, o }) => ({ objectId: `${s.id}\0${o.name}`, message: `${o.name} is a pop-up panel, so it goes straight on the screen. Take out its in:.` }));
 const onForms = (project) => formProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
 
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card

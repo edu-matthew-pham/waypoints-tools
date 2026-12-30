@@ -27,7 +27,7 @@ import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, listed, readBehaviour } from './behaviours.js';
-import { BOX_KINDS, columnOf } from './form-row.js';
+import { BOX_KINDS, columnOf, panelNamed } from './form-row.js';
 import { canBeNot, NAME_IT } from '../../../event-core/events.js';
 import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
@@ -718,8 +718,9 @@ function placeNew(screen, kind, size, inst) {
   if (inst.w == null) inst.w = k.props.w;
   if (inst.h == null) inst.h = k.props.h;
   if (inst.x == null) inst.x = Math.round((size.w - inst.w) / 2);
+  if (inst.popup) inst.y = 8; // always drawn in the middle
   if (inst.y == null) {
-    const bottom = screen.objects.flatMap((o) => o.instances).filter((i) => i !== inst && i.y != null).reduce((m, i) => Math.max(m, i.y + i.h), 8);
+    const bottom = screen.objects.flatMap((o) => o.instances).filter((i) => i !== inst && !i.popup && i.y != null).reduce((m, i) => Math.max(m, i.y + i.h), 8);
     inst.y = Math.max(0, Math.min(bottom + 16, size.h - inst.h - 8));
   }
 }
@@ -817,7 +818,7 @@ function readObjects(project, screen, lines, res) {
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
     if (inst.h == null && isContainerKind(kw[1]) && kw[1] !== 'repeater') noHeight.add(inst);
-    if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
+    if (!inst._in) { if (inst.y == null && !inst.popup) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
   for (const { o, k, l } of (res.ofCopy || []).splice(0)) {
     if (!copyValues(o).some((v) => v.key === k)) res.errors.push({ line: l.n, text: l.text, message: `${o.name} needs the ${k.split('.')[0]} behaviour before it can have ${k}. Write "- behaviour ${k.split('.')[0]}" under it.` });
@@ -825,7 +826,7 @@ function readObjects(project, screen, lines, res) {
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
   for (const { name, setting, l, b } of aimed) {
     const { takes, missing } = setting;
-    if (setting.type !== 'target') { (res.formNames ||= []).push({ name, setting, l, b }); continue; } // a table or a screen: every one of those isn't known yet
+    if (setting.type !== 'target') { (res.formNames ||= []).push({ name, setting, l, b, screen }); continue; } // a table or a screen: every one of those isn't known yet
     if (takes === 'container') {
       const boxes = screen.objects.filter((ob) => isContainerKind(ob.kind)).map((ob) => ob.name);
       if (!boxes.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `${objectNames.includes(name) ? `${name} isn't a container` : `There's no container called "${name}" on this screen`} ${missing}.${meant(name, boxes)}` });
@@ -915,7 +916,7 @@ function readObjects(project, screen, lines, res) {
   const tall = sizeOf(project, screen), before = [...noHeight].map((i) => i.h).join();
   giveHeights(screen, tall, noHeight);
   if (placed.length && [...noHeight].map((i) => i.h).join() !== before) { // what comes under one of those moves down
-    const top = screen.objects.flatMap((ob) => ob.instances).filter((i) => !i.parent);
+    const top = screen.objects.flatMap((ob) => ob.instances).filter((i) => !i.parent && !i.popup);
     for (const i of placed.filter((p) => top.indexOf(p) > 0)) i.y = Math.max(0, Math.min(top.slice(0, top.indexOf(i)).reduce((m, x) => Math.max(m, x.y + x.h), 8) + 16, tall.h - i.h - 8));
   }
   // every copy holds each object variable, as the editor keeps them (a copy's own value was written; the rest start the same)
@@ -1157,9 +1158,9 @@ export function readEventText(text) {
   }
   for (const { o, l } of res.everyScreen || []) if (o.everyScreen && o.instances.some((i) => i.parent)) err(l, `${o.name} is inside something. Put every screen: yes on what it's in, and it goes along.`);
   for (const { l, names } of res.menus || []) for (const n of names) screenCalled(l, n);
-  for (const { name, setting, l, b } of res.formNames || []) {
+  for (const { name, setting, l, b, screen } of res.formNames || []) {
     if (setting.type === 'screen') {
-      if (project.screens.some((x) => x.name === name)) continue;
+      if (project.screens.some((x) => x.name === name) || (b.id === 'opensForm' && panelNamed(screen, name))) continue;
       const other = setting.also?.find(([w]) => w === name.toLowerCase());
       if (other) b[setting.name] = other[0]; else screenCalled(l, name);
     } else if (!tableNames.includes(name)) err(l, `There's no table called "${name}" ${setting.missing}.${meant(name, tableNames)}`);
