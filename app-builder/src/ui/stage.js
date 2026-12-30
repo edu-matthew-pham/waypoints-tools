@@ -11,6 +11,9 @@ import { RENDER } from './component-ui.js';
 import { growCard, wordsHeights } from './grow-cards.js';
 import { wireDrag } from './stage-drag.js';
 import { wireTable } from './stage-table.js';
+import { wirePick } from './stage-pick.js';
+
+const drawnAs = (it) => (it.kind === 'dropdown' && it.props.search ? 'pick' : it.kind);
 import { wireReorder } from './stage-reorder.js';
 import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
@@ -152,6 +155,7 @@ export class Stage {
       this.extras = wireBehaviours(this, spoken);
       this.grips = wireReorder(this);
       wireTable(this);
+      wirePick(this);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -260,10 +264,10 @@ export class Stage {
   }
 
   #make(it) {
-    const r = RENDER[it.kind] || RENDER.text;
+    const r = RENDER[drawnAs(it)] || RENDER.text;
     const inner = r.make(this.design);
     const wrap = h('div', { class: `w w-${it.kind}`, 'data-id': it.id }, inner);
-    return { wrap, inner, body: inner._body || null, kind: it.kind };
+    return { wrap, inner, body: inner._body || null, kind: it.kind, as: drawnAs(it) };
   }
 
   #stackInsertBefore(containerId, layout, clientX, clientY, dragId) {
@@ -290,7 +294,7 @@ export class Stage {
     // Pass 1: create or update all nodes
     for (const it of items) {
       let n = this.nodes.get(it.id);
-      if (n && n.kind !== it.kind) { n.wrap.remove(); this.nodes.delete(it.id); n = null; }
+      if (n && n.as !== drawnAs(it)) { n.wrap.remove(); this.nodes.delete(it.id); n = null; }
       if (!n) { n = this.#make(it); this.nodes.set(it.id, n); }
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
       const p = it.props;
@@ -304,7 +308,7 @@ export class Stage {
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
-      (RENDER[it.kind] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
+      (RENDER[n.as] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
       drawProblem(n, it);
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);

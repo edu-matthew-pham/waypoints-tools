@@ -23,6 +23,7 @@ export function stepFor(rt, what, inst, value) {
       return edit ? `Type "${words}" in ${name} row ${at} ${edit.field}` : `Type "${words}" in ${name}`;
     }
     if (inst.kind === 'toggle') return `Switch ${name} ${value ? 'on' : 'off'}`;
+    if (inst.kind === 'dropdown' && value === '') return { skip: `emptying ${name}` };
     if (inst.kind === 'dropdown' || inst.kind === 'menu') return `Choose "${value}" in ${name}`;
     if (inst.kind === 'ticklist') return `${value.on ? 'Tick' : 'Untick'} "${value.option}" in ${name}`;
     return { skip: `${inst.kind} ${name}` }; // sliders, drawing, photos, recorders: not a test step yet
