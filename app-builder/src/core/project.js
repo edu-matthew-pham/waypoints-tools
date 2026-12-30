@@ -24,6 +24,7 @@ import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 import { hasExtension, enabledExtensions } from './extensions.js';
+import { BOX_KINDS } from './form-row.js';
 import { isOnline, isSheet } from './online-source.js';
 import { cleanSupabase } from './supabase.js';
 import { cleanEveryScreen, withEveryScreen } from './every-screen.js';
@@ -530,6 +531,7 @@ export function checkProject(p) {
         i.intercept = Number.isFinite(intercept) ? intercept : 1;
       }
       if (o.kind === 'input') for (const i of o.instances) cleanInput(i);
+      for (const i of o.instances) if ('savesTo' in i && (!BOX_KINDS.includes(o.kind) || typeof i.savesTo !== 'string' || !i.savesTo.trim())) delete i.savesTo;
       if (o.kind === 'ticklist') for (const i of o.instances) i.chosen = Array.isArray(i.chosen) ? i.chosen.filter((c) => typeof c === 'string') : [];
       if (o.kind === 'piano') for (const i of o.instances) if (!instrumentVoice(i.instrument)) i.instrument = 'Piano';
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat

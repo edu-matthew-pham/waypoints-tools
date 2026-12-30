@@ -26,7 +26,8 @@ import { computedProblems, inSteps, settleComputed, writesComputed } from '../..
 import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
-import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
+import { BEHAVIOURS, copyKey, copyValues, hasSides, listed, readBehaviour } from './behaviours.js';
+import { BOX_KINDS, columnOf } from './form-row.js';
 import { canBeNot, NAME_IT } from '../../../event-core/events.js';
 import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
@@ -663,6 +664,12 @@ function readProps(o, inst, parts, l, res) {
       }
       case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } { const nth = val.match(/^(.*\S)\s*\(copy (\d+)\)$/i); inst._in = unquote(nth ? nth[1] : val); inst._inCopy = nth ? Number(nth[2]) : 1; inst._inLine = l; } break;
       case 'tab': inst.tab = unquote(val); break;
+      case 'savesto': {
+        if (!BOX_KINDS.includes(o.kind)) { err(`savesTo is for a ${listed(BOX_KINDS.map((k) => KIND_NAME[k]))}`); break; }
+        inst.savesTo = unquote(val).trim();
+        (res.savesTo ||= []).push({ inst, l });
+        break;
+      }
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
       case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
@@ -816,7 +823,9 @@ function readObjects(project, screen, lines, res) {
     if (!copyValues(o).some((v) => v.key === k)) res.errors.push({ line: l.n, text: l.text, message: `${o.name} needs the ${k.split('.')[0]} behaviour before it can have ${k}. Write "- behaviour ${k.split('.')[0]}" under it.` });
   }
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
-  for (const { name, setting: { takes, missing }, l } of aimed) {
+  for (const { name, setting, l, b } of aimed) {
+    const { takes, missing } = setting;
+    if (setting.type !== 'target') { (res.formNames ||= []).push({ name, setting, l, b }); continue; } // a table or a screen: every one of those isn't known yet
     if (takes === 'container') {
       const boxes = screen.objects.filter((ob) => isContainerKind(ob.kind)).map((ob) => ob.name);
       if (!boxes.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `${objectNames.includes(name) ? `${name} isn't a container` : `There's no container called "${name}" on this screen`} ${missing}.${meant(name, boxes)}` });
@@ -1135,6 +1144,7 @@ export function readEventText(text) {
     if (why) err(at, why);
     if (NAME.test(name) && !taken) (project.codes ||= []).push({ id: uid('c'), name, lang: lang || 'python', code }); // kept, so its events don't each complain too
   }
+  const tableNames = project.variables.filter((v) => v.table).map((v) => v.name);
   // every screen is known now: the ones a Menu names, and the ones an object on every screen isn't on
   const screenCalled = (l, name) => { const s = project.screens.find((x) => x.name === name); if (!s) err(l, `There's no screen called "${name}".${meant(name, project.screens.map((x) => x.name))}`); return s; };
   for (const { o, l, names } of res.notOn || []) {
@@ -1147,8 +1157,21 @@ export function readEventText(text) {
   }
   for (const { o, l } of res.everyScreen || []) if (o.everyScreen && o.instances.some((i) => i.parent)) err(l, `${o.name} is inside something. Put every screen: yes on what it's in, and it goes along.`);
   for (const { l, names } of res.menus || []) for (const n of names) screenCalled(l, n);
+  for (const { name, setting, l, b } of res.formNames || []) {
+    if (setting.type === 'screen') {
+      if (project.screens.some((x) => x.name === name)) continue;
+      const other = setting.also?.find(([w]) => w === name.toLowerCase());
+      if (other) b[setting.name] = other[0]; else screenCalled(l, name);
+    } else if (!tableNames.includes(name)) err(l, `There's no table called "${name}" ${setting.missing}.${meant(name, tableNames)}`);
+  }
+  for (const { inst, l } of res.savesTo || []) {
+    const [table, column] = columnOf(inst.savesTo) || [], fields = project.variables.find((v) => v.name === table)?.table?.fields;
+    if (!table) err(l, `Write savesTo as a table and one of its columns, such as savesTo: "${tableNames[0] || 'hires'}.name"`);
+    else if (!fields) err(l, `There's no table called "${table}" for savesTo.${meant(table, tableNames)}`);
+    else if (!fields.some((f) => f.name === column)) err(l, `${table} has no column called "${column}".${meant(column, fields.map((f) => f.name))}`);
+  }
   if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
-  for (const k of ['notOn', 'everyScreen', 'menus', 'at']) delete res[k];
+  for (const k of ['notOn', 'everyScreen', 'menus', 'at', 'formNames', 'savesTo']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page' || u.kind === '3D file').map((u) => u.name), err);
   delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });

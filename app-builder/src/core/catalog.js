@@ -145,6 +145,11 @@ export const CONDITIONS = {
       return keep.length > 0;
     },
   },
+  onFormSaved: {
+    category: 'Object', label: '{target} has saved its form', text: '{target}.SavesForm saved', trigger: 'formSaved', object: 'target',
+    params: [obj({ kinds: BEHAVIOURS.savesForm.suits, behaviour: 'savesForm' })],
+    help: 'Runs after its Saves a form behaviour has put the boxes in the table, and before it goes anywhere. For a check of your own before it saves, use the button’s clicked event.',
+  },
   onToggled: {
     category: 'Object', label: '{target} is switched', text: '{target} switched', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['toggle'] })],
@@ -759,6 +764,15 @@ export const ACTIONS = {
   setMustBeFilledIn: switchFor('mustBeFilledIn', 'needing {target}', 'it can be left empty.'),
   setReorders: switchFor('reorders', 'reordering {target}', 'the rows stay in the order they’re in.'),
   setChecksForm: switchFor('checksForm', 'checking {target}’s form', 'the boxes aren’t checked, and its form always passes.'),
+  setFormPassed: {
+    category: 'Object', label: 'Say {target}’s form {state}', text: '{target}.ChecksForm.passed = {state}',
+    params: [obj({ kinds: BEHAVIOURS.checksForm.suits, behaviour: 'checksForm' }), { ...PASSED, default: 'off' }],
+    help: 'For a check of your own, such as a name that’s already taken. Put it under the button’s clicked event, with a message that says why. When the form didn’t pass, Saves a form doesn’t save it.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setFormPassed(inst, p.state !== 'off')),
+  },
+  setOpensForm: switchFor('opensForm', 'opening a form with {target}', 'tapping it doesn’t open the form.'),
+  setSavesForm: switchFor('savesForm', 'saving with {target}', 'pressing it doesn’t save anything.'),
+  setRemovesRow: switchFor('removesRow', 'removing with {target}', 'pressing it doesn’t remove anything.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],
