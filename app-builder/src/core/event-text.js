@@ -193,7 +193,7 @@ function propWords(kind, key, v) {
     case 'takes': case 'label': case 'savesTo': return `${key}: ${q(v)}`;
     case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'headings': case 'dates': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }

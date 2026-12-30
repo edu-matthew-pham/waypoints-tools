@@ -8,7 +8,7 @@ import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } fro
 import { heldText } from '../core/input-kinds.js';
 import { choicesOf } from '../core/pick-list.js';
 import { pickUi } from './stage-pick.js';
-import { doesMore } from '../core/table-view.js';
+import { doesMore, headingsOf, shownAs } from '../core/table-view.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 import { codeBoxUi } from './code-box.js';
@@ -165,13 +165,13 @@ function writeTable(inner, p, rows, fields) {
   const at = scroll.contains(document.activeElement) ? document.activeElement : null, was = at?.closest('.tbl-row')?._row, place = at?.dataset.place, field = at?.dataset.field;
   const typed = at?.matches('input.tbl-cell') && at.value !== at._was ? at.value : null, picked = at?.matches('input.tbl-cell') && at.type === 'text' ? [at.selectionStart, at.selectionEnd] : null;
   const top = scroll.scrollTop, left = scroll.scrollLeft;
-  const heading = (f) => {
+  const heads = headingsOf(p), heading = (f) => {
     const dir = view.sort?.field === f ? view.sort.dir : '';
-    return p.sorts ? h('th', { role: 'columnheader', 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader' }, f);
+    return p.sorts ? h('th', { role: 'columnheader', 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, heads[f] || f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader' }, heads[f] || f);
   };
   const box = (r, f, i) => {
     const { box: kind, options } = boxes[f], v = fmt(r?.[f] ?? ''), about = fields[0] === f ? `row ${i + 1}` : fmt(r?.[fields[0]] ?? '') || `row ${i + 1}`;
-    const attrs = { class: 'tbl-cell', 'data-field': f, 'data-place': String(p.places?.[i] ?? i), 'aria-label': `${f}, ${about}` };
+    const attrs = { class: 'tbl-cell', 'data-field': f, 'data-place': String(p.places?.[i] ?? i), 'aria-label': `${heads[f] || f}, ${about}` };
     let el;
     if (kind === 'pick') el = h('select', attrs, (options.includes(v) ? ['', ...options] : v ? ['', v, ...options] : ['', ...options]).map((o) => h('option', { value: o, selected: o === v }, o || '—')));
     else { el = h('input', { ...attrs, type: { number: 'number', date: 'date' }[kind] || 'text', autocomplete: 'off', ...(kind === 'number' ? { step: 'any', inputmode: 'decimal' } : {}) }); el.value = v; }
@@ -186,7 +186,7 @@ function writeTable(inner, p, rows, fields) {
       const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
         if (boxes[f]) return box(r, f, i);
         const v = (r && f in r ? r[f] : '') ?? '';
-        return h('td', { role: 'cell' }, (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : fmt(v));
+        return h('td', { role: 'cell' }, (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : shownAs(p, v));
       }));
       tr._row = r;
       if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
@@ -365,21 +365,21 @@ export const RENDER = {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
       const more = doesMore(p); // people can sort, search or change it (core/table-view.js; ui/stage-table.js listens)
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
       if (inner._key === key) return;
       inner._key = key;
       if (more) { writeTable(inner, p, rows, fields); return; }
       if (inner._parts) { inner._parts = null; inner.classList.remove('more'); }
-      const cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
+      const heads = headingsOf(p), cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
       inner.replaceChildren(h('div', { class: 'tbl-scroll' }, h('table', {},
-        h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', f)))),
+        h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', heads[f] || f)))),
         h('tbody', {}, rows.length
           ? rows.map((r, i) => {
             const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
             const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
               const v = (r && f in r ? r[f] : '') ?? '';
-              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', fmt(v));
+              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', shownAs(p, v));
             }));
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;

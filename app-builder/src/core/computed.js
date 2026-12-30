@@ -35,6 +35,16 @@ export function startAnswers(project, opts = {}) {
     },
   };
 }
+// a table's rows as the app starts, with the computed columns worked out, for the Design tab
+let rowsFor = '', rowsNow = null;
+export function startRows(project, name) {
+  const v = project.variables.find((x) => x.name === name), rows = Array.isArray(v?.value) ? v.value : undefined, columns = computedIn(project).filter((i) => i.table === v);
+  if (!rows?.length || !columns.length) return rows;
+  const now = JSON.stringify([project.variables, project.functions]);
+  if (now !== rowsFor) { rowsFor = now; rowsNow = new Map(); }
+  if (!rowsNow.has(name)) { const got = startAnswers(project); rowsNow.set(name, rows.map((r, n) => ({ ...r, ...Object.fromEntries(columns.map((i) => [i.name, got.valueOf(i, n) ?? ''])) }))); }
+  return rowsNow.get(name);
+}
 export const describe = (computed) => { // under the name: the formula, or how many steps
   if (!inSteps(computed)) return computed.f || 'no formula yet';
   const count = (steps) => (steps || []).reduce((n, s) => n + ('note' in s ? 0 : 1) + count(s.then) + count(s.else), 0), n = count(computed.steps);

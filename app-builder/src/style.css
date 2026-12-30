@@ -2361,3 +2361,11 @@ select.step-join { padding: 2px 6px; }
 .match-row small { grid-column: 2 / 4; color: var(--muted); }
 .match-row.off .ctl { display: none; }
 .match-row.off small { grid-row: 1; }
+
+/* How a table's rows are shown: a line for each column (ui/show-rows.js) */
+.grid-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) 30px; gap: 4px 8px; align-items: center; margin-top: 6px; }
+.grid-row.head { font-size: 12px; color: var(--muted); margin: 0; }
+.grid-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+.grid-row .grid-name { overflow-wrap: anywhere; font-size: 14px; }
+.grid-row.off .grid-name { color: var(--muted); }
+.grid-row .ctl { min-width: 0; width: 100%; }

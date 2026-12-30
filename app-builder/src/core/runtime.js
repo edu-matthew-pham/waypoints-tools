@@ -251,6 +251,7 @@ export class Runtime extends EventRuntime {
     const props = { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? kind.props.w, h: d.h ?? kind.props.h, text: d.text ?? kind.props.text, visible: d.visible !== false };
     for (const [k, v] of Object.entries(kind.extra || {})) props[k] = d[k] ?? v;
     if (d.filterMode) props.filterMode = d.filterMode;
+    if (od.kind === 'table') for (const k of ['headings', 'dates']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
     if (d.parent) props.parent = d.parent;
@@ -1223,7 +1224,7 @@ export class Runtime extends EventRuntime {
   viewItems(inst) {
     const items = this.#filtered(inst), p = inst?.props;
     if (inst?.kind !== 'table' || !doesMore(p) || !Array.isArray(items) || !this.tables.has(p.source)) return items;
-    const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p)) : items;
+    const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p), p) : items;
     return p.sorts && sort && this.fieldsOf(p.source).some((f) => f.name === sort.field) ? [...rows].sort(this.#order(p.source, sort.field, sort.dir)) : rows;
   }
   #filtered(inst) {

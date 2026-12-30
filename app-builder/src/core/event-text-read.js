@@ -670,6 +670,8 @@ function readProps(o, inst, parts, l, res) {
         (res.savesTo ||= []).push({ inst, l });
         break;
       }
+      case 'dates': if (/^words$/i.test(unquote(val))) inst.dates = 'words'; else err('dates can be "words", for 4 January 2027. Leave it out to show them as they’re kept, 2027-01-04'); break;
+      case 'headings': { const bad = unquote(val).split(',').find((x) => x.trim() && !/^\s*[A-Za-z_]\w*\s*:\s*\S/.test(x)); if (bad) err(`Write headings as a column and its words, such as headings: "hiredBy: Hired by, dueBack: Due back", with no commas in the words. This isn’t one: ${bad.trim()}`); else inst.headings = unquote(val); break; }
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
       case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;

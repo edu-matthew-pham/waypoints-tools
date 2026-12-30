@@ -89,8 +89,9 @@ export function fromRowOf(kind, props) {
 }
 
 // In the Design tab a card shows the first row, worked out from the app's starting values
-export function sampleProps(project, cards, kind, inst) {
-  const list = project.variables.find((v) => v.name === cards.source)?.value, row = Array.isArray(list) ? list[0] : undefined;
+// list: the rows, with any computed columns worked out
+export function sampleProps(project, cards, kind, inst, list = project.variables.find((v) => v.name === cards.source)?.value) {
+  const row = Array.isArray(list) ? list[0] : undefined;
   if (row === undefined) return null;
   const vars = new Map([...project.variables.map((v) => [v.name, v.value]), ['row', row], ['item', row], ['index', 0]]), got = {};
   const no = () => { throw new Error('only when the app runs'); };

@@ -113,14 +113,14 @@ export function openHow({ project, item, row = null, answers, onEdit }) {
 }
 
 // ---------- change how it's computed ----------
-// target: { table: name, field: name } or { variable: name }, or { variable: '' } for a new one (it asks for the name).
+// target: { table: name, field: name } or { variable: name }, or { variable: '' } or { table: name, field: '' } for a new one (it asks for the name).
 // onSave(name, computed). nameProblem(name): why a new one can't be called that
 export function openComputed({ project, target, onSave, onTypeIn, nameProblem }) {
-  const isNew = target.variable === '', copy = structuredClone(project);
+  const isNew = target.variable === '' || target.field === '', copy = structuredClone(project);
   let name = target.field ?? target.variable, last = null; // last: the formula box that was typed in, for the names below
   const table = target.table && copy.variables.find((v) => v.name === target.table && v.table);
-  const holder = table ? table.table.fields.find((f) => f.name === name) : isNew ? { name: 'new value', value: 0 } : copy.variables.find((v) => v.name === name);
-  if (isNew) copy.variables.push(holder);
+  const holder = table ? (isNew ? { name: 'new value', type: 'text' } : table.table.fields.find((f) => f.name === name)) : isNew ? { name: 'new value', value: 0 } : copy.variables.find((v) => v.name === name);
+  if (isNew) (table ? table.table.fields : copy.variables).push(holder);
   const typed = table && !holder.computed && table.value.some((r) => String(r[name] ?? '') !== '');
   holder.computed ||= { f: '' };
   let oneLine = inSteps(holder.computed) ? '' : holder.computed.f, steps = inSteps(holder.computed) ? holder.computed.steps : null, way = steps ? 'steps' : 'line';
@@ -129,7 +129,7 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
   const problem = h('p', { class: 'online-problem', role: 'status', 'data-ab': 'computed-problem' }), look = h('div', { class: 'computed-look', 'aria-live': 'polite', 'data-ab': 'computed-look' });
   const hint = h('p', { class: 'computed-hint', 'data-ab': 'computed-hint', hidden: true }), box = h('div', { class: 'computed-way' }), starts = h('div', { class: 'computed-starts', 'data-ab': 'computed-starts' }), names = h('div', { class: 'computed-names' });
   const save = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'computed-save', onclick: () => { onSave(isNew ? holder.name : name, structuredClone(holder.computed)); close(); } }, 'Save');
-  const nameBox = isNew ? h('input', { class: 'ctl', id: 'computed-name', 'data-ab': 'computed-name', spellcheck: 'false', autocomplete: 'off', placeholder: 'totalFees', oninput: (e) => { holder.name = e.target.value.trim() || 'new value'; check(); } }) : null;
+  const nameBox = isNew ? h('input', { class: 'ctl', id: 'computed-name', 'data-ab': 'computed-name', spellcheck: 'false', autocomplete: 'off', placeholder: table ? 'cost' : 'totalFees', oninput: (e) => { holder.name = e.target.value.trim() || 'new value'; check(); } }) : null;
 
   // says what's wrong at the box it's in, and shows the answers when nothing is
   // the common sums, while the formula is still empty; picking in a blank writes the formula again, until it's changed by hand
@@ -217,7 +217,7 @@ export function openComputed({ project, target, onSave, onTypeIn, nameProblem })
   const drafts = new WeakMap(); // step -> its picks so far, { join, checks }, or 'own' while it's written as a formula
   const refills = new Map(); // a list of names -> how to fill it again, as names in the steps change
   function nameGroups() {
-    const cols = (table?.table.fields || []).map((f) => f.name).filter((n) => n !== name);
+    const cols = (table?.table.fields || []).map((f) => f.name).filter((n) => n !== name && n !== holder.name);
     return [['Named in these steps', [...stepNames(holder.computed)].filter(Boolean)], ['Columns', cols],
       ['Variables', copy.variables.filter((v) => v !== holder && !Array.isArray(v.value) && !cols.includes(v.name)).map((v) => v.name)]].filter(([, all]) => all.length);
   }

@@ -4,7 +4,7 @@ import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { insideLayout, isContainerKind, tabNames } from '../core/components.js';
 import { hasSides, SIDES } from '../core/behaviours.js';
-import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
+import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView, tableFields } from '../core/project.js';
 import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
 import { openMenu } from '../ui/menu.js';
@@ -587,12 +587,15 @@ function answers() {
   if (now !== answersFor || !answersNow) { answersFor = now; answersNow = startAnswers(S.project); }
   return answersNow;
 }
-function editComputed(target) {
+export function editComputed(target, done = () => {}) { // done(name): before it's kept, for what else a new one changes
   const v = S.project.variables.find((x) => x.name === (target.table ?? target.variable)), f = target.field && v.table.fields.find((x) => x.name === target.field);
-  openComputed({ project: S.project, target, nameProblem: (n) => nameProblem(n, usedNames()),
+  const isNew = target.field === '';
+  openComputed({ project: S.project, target, nameProblem: (n) => nameProblem(n, isNew ? tableFields(v) : usedNames()),
     onSave: (name, computed) => {
-      if (target.variable === '') S.project.variables.push({ name, value: 0, computed }); else (f || v).computed = computed;
-      settleComputed(S.project); hooks.commit();
+      if (target.variable === '') S.project.variables.push({ name, value: 0, computed }); 
+      else if (isNew) v.table.fields.push({ name, type: 'text', computed });
+      else (f || v).computed = computed;
+      settleComputed(S.project); done(name); hooks.commit();
     },
     onTypeIn: (f || v)?.computed ? () => {
       const item = computedIn(S.project).find((i) => (f ? i.field === f : i.variable === v)), now = answers();

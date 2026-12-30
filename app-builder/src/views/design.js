@@ -19,7 +19,10 @@ import { linksIn, placeFor } from '../core/formatted.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, SUPABASE, showSide, turned } from '../state.js';
 import { supabaseProps } from '../ui/supabase-props.js';
-import { rowsFrom } from '../panels/side.js';
+import { editComputed, rowsFrom } from '../panels/side.js';
+import { rowsNote, rowsProps } from '../ui/show-rows.js';
+import { lookOf } from '../core/show-rows.js';
+import { isOnline } from '../core/online-source.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
@@ -193,7 +196,13 @@ export function initDesign(root) {
 
   // suggestions are for people making their own app: a lesson says what to match itself
   const offers = () => !S.locked && !S.rf?.custom && (!S.rf || S.rf.tables);
-  function renderNotes() { const found = offers() ? formNotes(S.project, screen(), S.selId, { commit: hooks.commit, remember: !S.rf || !!S.rf.remember, saves: !S.rf || !!S.rf.behaviours }) : []; notes.replaceChildren(...found); notes.hidden = !found.length; }
+  const showRows = (obj, inst, table) => rowsProps(S.project, screen(), obj, inst, { commit: hooks.commit, notify: hooks.notify, addComputed: isOnline(table) ? null : (done) => editComputed({ table: table.name, field: '' }, done) });
+  function renderNotes() {
+    const saves = !S.rf || !!S.rf.behaviours, found = offers() ? formNotes(S.project, screen(), S.selId, { commit: hooks.commit, remember: !S.rf || !!S.rf.remember, saves }) : [];
+    const more = !found.length && offers() && saves && rowsNote(S.project, screen(), { made: ({ screen: to, id }) => { S.screenId = to.id; S.selId = id; hooks.commit(); } });
+    if (more) found.push(more);
+     notes.replaceChildren(...found); notes.hidden = !found.length;
+  }
   function renderProps(light) {
     const hit = S.selId && findInstance(screen(), S.selId);
     if (S.selId === SUPABASE) { if (!light) props.replaceChildren(h('h3', {}, 'Properties'), ...supabaseProps()); return; }
@@ -380,7 +389,8 @@ export function initDesign(root) {
       const all = tableFields(from);
       if (all.length) {
         const shown = new Set(tableColumns(S.project, inst));
-        extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Columns to show'),
+        if (offers()) extra.push(...showRows(obj, inst, from));
+        else extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Columns to show'),
           all.map((f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: shown.has(f), 'data-ab': 'column:' + f, onchange: (e) => {
             const next = all.filter((x) => (x === f ? e.target.checked : shown.has(x)));
             inst.columns = next.length === all.length ? '' : next.join(', ');
@@ -553,12 +563,14 @@ export function initDesign(root) {
       const layoutSel = h('select', { class: 'ctl', 'aria-label': 'Layout', 'data-ab': 'prop:layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
         h('option', { value: 'grid', selected: inst.layout !== 'stack' }, 'Grid (cards side by side)'),
         h('option', { value: 'stack', selected: inst.layout === 'stack' }, 'Stack (one column)'));
-      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table or list'), sel), h('label', { class: 'f' }, h('span', {}, 'Layout'), layoutSel));
+      const tbl = sources.find((v) => v.name === inst.source && isTable(v)), full = !!tbl && tableFields(tbl).length > 0 && offers();
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table or list'), sel));
+      if (full) extra.push(...showRows(obj, inst, tbl));
+      if (!full || lookOf(screen(), obj, inst) === 'own') extra.push(h('label', { class: 'f' }, h('span', {}, 'Layout'), layoutSel));
       if (inst.layout !== 'stack') {
         extra.push(h('label', { class: 'f' }, h('span', {}, 'Columns'), h('input', { class: 'ctl small', type: 'number', min: 1, max: 4, value: inst.cols ?? 2, 'aria-label': 'Columns',
           onchange: (e) => { inst.cols = Math.max(1, Math.min(4, Number(e.target.value) || 2)); hooks.commit(); } })));
       }
-      const tbl = sources.find((v) => v.name === inst.source && isTable(v));
       const fields = tableFields(tbl), parts = childrenOf(screen(), inst.id);
       if (parts.length) extra.push(h('p', { class: 'muted small wide' }, `You’ve designed this card. Select anything on the first one to change it; every ${tbl ? 'row' : 'item'} gets the same.`));
       else if (inst.source) extra.push(h('button', { class: 'btn', type: 'button', 'data-ab': 'design-card', onclick: () => designCard(screen(), inst, tbl) }, 'Design your own card'));
@@ -568,7 +580,7 @@ export function initDesign(root) {
           h('select', { class: 'ctl', 'aria-label': label, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst[key] }, 'Auto'),
             fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
-        extra.push(...(parts.length ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
+        extra.push(...(parts.length || full ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
       }
     }
     if (['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
