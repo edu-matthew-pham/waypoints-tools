@@ -12,15 +12,14 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| **Text view:** a screen as text, beside Design | Pull request 119, `claude/project-thread-lpwqc5` (App Builder 2.87.0) | **Approved.** Check that every GitHub test passed, then merge |
-| **Objects view:** a line for each object, with shared settings | Not started, unless that branch says so | **Approved,** and next. It's the last of three parts: Make a form (2.86.0), Text view, Objects. Plan: `app-builder/plans/table-to-form-plan.md` |
+| **Text view and Objects view,** beside Design: a screen as text, and as a list to fill in | Pull request 119, `claude/project-thread-lpwqc5` (App Builder 2.88.0) | **Approved, and both are built.** Check that every GitHub test passed, fix any that failed, then merge. The pull request says what's untested |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
-If they aren't on `main` yet, they're on the branch `claude/project-thread-xfekh2`.
+If they aren't on `main` yet, they're in pull request 121, on the branch `claude/project-thread-xfekh2`. The rules plan is also on `claude/project-thread-qthlnu`.
 
-**Next:** finish Text view, then Objects. After that nothing is agreed, so ask him.
+**Next:** get pull request 119 live. After that nothing is agreed, so ask him.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.
