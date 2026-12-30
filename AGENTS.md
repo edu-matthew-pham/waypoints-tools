@@ -3,7 +3,33 @@
 Small classroom web tools, live at https://tools.learningwaypoints.com/ straight from `main`. Owner: Matthew, a teacher
 and an experienced developer. Each tool has its own folder and README; the root `README.md` lists them.
 
-**Start here, by tool**
+## Picking this up now (31 December 2026, Sydney time)
+Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
+
+**Live:** App Builder 2.86.0 and Site Builder 0.74.9. The lessons run their own copy, App Builder 2.70.0.
+
+**Half done, on branches**
+
+| What | Where | What's left |
+|---|---|---|
+| **Text view:** a screen as text, beside Design | Pull request 119, `claude/project-thread-lpwqc5` (App Builder 2.87.0) | **Approved.** Check that every GitHub test passed, then merge |
+| **Objects view:** a line for each object, with shared settings | Not started, unless that branch says so | **Approved,** and next. It's the last of three parts: Make a form (2.86.0), Text view, Objects. Plan: `app-builder/plans/table-to-form-plan.md` |
+| **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
+| **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
+
+**Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
+If they aren't on `main` yet, they're on the branch `claude/project-thread-xfekh2`.
+
+**Next:** finish Text view, then Objects. After that nothing is agreed, so ask him.
+
+**Always ask Matthew first**
+- Publishing the tutorials site. Each yes he gave was for one publish.
+- Running anything on his Supabase project.
+- Running AI models to test the instructions. It costs a lot, and each yes was for one test.
+- A new name for a setting, type or part.
+- Merging, once the school holidays end. Until then, finished and tested work can merge if no existing functionality is lost (28 December).
+
+**Then read, by tool**
 
 | Tool | Read |
 |---|---|
@@ -26,6 +52,7 @@ These are defaults with reasons, not blanket rules.
 - **A question is often thinking aloud,** not a request for a change. Check what he means before acting.
 - **Look for a "both" option** (a switch, a filter, an optional layer) before an either/or. Give the reason and the cost of each option, and of waiting.
 - **"Not now" usually means later,** not never.
+- **His ideas add up.** When a design goes through several rounds, keep every earlier idea in the next version, and say so if one has to go.
 - **If a job grows or changes, stop and talk** rather than carrying on under an earlier yes.
 - **Plain, short language** in replies and docs. Text students read should sound like a teacher.
 - **Use the usual word for a setting, a type or a part, and one word for one thing everywhere.** Ask Matthew before making up a term or
@@ -55,6 +82,8 @@ going quiet isn't.
 ## Keep the repo up to date
 Any AI should be able to take over at any point.
 - Push your branch after each working piece.
+- **Update *Picking this up now*, at the top of this file, whenever work starts, merges, stops or gets a yes from Matthew.** Do it in the same pull request as the work.
+- **Put plans, decisions and mock-ups in the repo,** not only in a chat or an assistant's own memory. Label a mock-up that isn't approved.
 - **When you start, and whenever you stop to ask Matthew something,** push your branch with "Where it's up to" saying so: "started", or
   "waiting for Matthew: [the question]". Do this even if there's no code yet. The orchestrator can't read every chat, so this is how it knows.
   Put it in your own plan or report, not `NOW.md`.
