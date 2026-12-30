@@ -23,11 +23,12 @@
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
 import { computedProblems, inSteps, settleComputed, writesComputed } from '../../../event-core/computed.js';
-import { readSteps } from '../../../event-core/computed-text.js';
+import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
-import { canBeNot } from '../../../event-core/events.js';
+import { canBeNot, NAME_IT } from '../../../event-core/events.js';
+import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
@@ -129,7 +130,7 @@ const KEY_IDS = new Map(KEYS.map(([id, label]) => [id.toLowerCase(), id]));
 const KEY_LABELS = new Map(KEYS.map(([id, label]) => [label.toLowerCase(), id]));
 function shape(type, s, old, was) {
   switch (type) {
-    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message': case 'code':
+    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message': case 'code': case 'newName':
       return NAME.test(s);
     case 'screen': return s !== '' && balanced(s);
     case 'key': return old ? /^[\w ]+$/.test(s) : /^\w+$/.test(s);
@@ -182,10 +183,27 @@ const templates = (kind) => (TEMPLATES ||= { cond: templatesOf('cond'), act: tem
 // ---- which names fit where ----
 
 // The names an event sheet can use, by kind (the editor's scope, plus what checking values needs).
-export function nameKinds(project, { screen, fn } = {}) {
+// reading: a function's text is being read from the top, so the values it names come in one at a time (nameIt)
+export function nameKinds(project, { screen, fn } = {}, { reading = false } = {}) {
   const scr = screen || allObjectsScreen(project);
-  const scope = scopeFor(project, scr);
-  return { project, scope, exprScope: exprScopeFor(project, scr, fn), objects: new Map(scope.objects.map((o) => [o.name, o])), screen: scr };
+  if (fn && reading) fn = { ...fn, events: [] };
+  const scope = scopeFor(project, scr, fn);
+  return { project, fn, named: new Map(), scope, exprScope: exprScopeFor(project, scr, fn), objects: new Map(scope.objects.map((o) => [o.name, o])), screen: scr };
+}
+
+// A function's line names a value: the lines below it can use the name. named: name -> its first line
+function nameIt(names, name, l) {
+  if (names.named.has(name)) return;
+  names.named.set(name, l);
+  names.scope.locals.push(name); names.exprScope.vars.add(name); names.exprScope.params.add(name);
+}
+// A name nothing uses is a slip, most often a variable's name mistyped: say so as for any name that isn't there
+function unusedNames(events, names, res) {
+  const used = usedIn(events);
+  for (const [name, l] of names.named) {
+    if (used.has(name) || res.errors.some((e) => e.line !== l.n && new RegExp(`(?<!\\w)${name}(?!\\w)`).test(e.text))) continue;
+    res.errors.push({ line: l.n, text: l.text, message: `There's no variable called "${name}".${meant(name, names.scope.variables) || ` Nothing else in ${names.fn.name} uses it either.`}` });
+  }
 }
 
 const KIND_NAME = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label]));
@@ -200,6 +218,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     if (scope.lists.includes(name)) return ` ${name} is a list.`;
     if (scope.tables.includes(name)) return ` ${name} is a table.`;
     if (scope.variables.includes(name)) return ` ${name} is a variable.`;
+    if (scope.params.includes(name)) return ` ${name} is given to ${names.fn.name} when it's called, so it stays as it is. Give the new value its own name.`;
     return '';
   };
   switch (prm.type) {
@@ -216,6 +235,10 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     case 'variable':
       return scope.variables.includes(piece) ? { value: piece }
         : { error: `There's no variable called "${piece}".${notAnother(piece) || meant(piece, scope.variables)}`, name: true };
+    case 'newName': { // Name a value. Its own mistakes come last, so that a line like score = 5 is about the variable
+      const why = names.fn ? localNameProblem(scope, piece) : 'Only a function can name a value of its own.';
+      return why ? { error: `${why}.` } : { value: piece };
+    }
     case 'list':
       return scope.lists.includes(piece) ? { value: piece }
         : { error: `There's no list called "${piece}".${notAnother(piece) || meant(piece, scope.lists)}`, name: true };
@@ -981,12 +1004,13 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       top.push(cur);
       stack[0] = cur;
     }
-    const body = t.replace(/^-\s*/, '');
-    const r = readLine('act', body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
+    const body = t.replace(/^-\s*/, ''), change = names.fn && body.match(/^([A-Za-z_]\w*)\s*([+-])=\s*(.+)$/);
+    const r = readLine('act', change && names.scope.locals.includes(change[1]) ? `${change[1]} = ${changedBy(...change.slice(1))}` : body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
     if (r.error) { err(sayInstead(body, names, stack.indexOf(cur) + 1) || r.error); continue; }
     const fixed = writesComputed(names.project, r.item, ACTIONS[r.item.type]);
     if (fixed) { err(fixed); continue; }
     cur.actions.push(r.item);
+    if (r.item.type === NAME_IT) nameIt(names, r.item.name, l);
     for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(body, r.fixed) } : {}) });
   }
   return top;
@@ -1140,8 +1164,9 @@ export function readEventText(text) {
   // pass 2: every name is known now
   for (const job of later) {
     if (job.fn) {
-      const names = nameKinds(project, { fn: job.fn });
+      const names = nameKinds(project, { fn: job.fn }, { reading: true });
       const events = readEvents(job.lines, names, res, { listFirst: true });
+      unusedNames(events, names, res);
       job.fn.events = events;
       const hasHeadings = job.lines.some((l) => /^\s*#{2,}/.test(l.text));
       if (hasHeadings && events.length <= 1 && !events.some((e) => e.else || e.conds.length || e.children.length)) job.fn.asSheet = true;
@@ -1186,8 +1211,9 @@ export function readSheetEventText(project, target, text) {
     if (/^#\s/.test(t)) { res.errors.push({ line: l.n, text: l.text, message: 'Only edit this sheet’s events here (use New app from text… for a whole app).' }); continue; }
     lines.push(l);
   }
-  const names = nameKinds(project, target);
+  const names = nameKinds(project, target, { reading: true });
   const events = readEvents(lines, names, res, { listFirst: !!target?.fn });
+  unusedNames(events, names, res);
   const hasHeadings = lines.some((l) => /^\s*#{2,}/.test(l.text));
   const asSheet = !!target?.fn && hasHeadings && events.length <= 1 && !events.some((e) => e.else || e.conds.length || e.children.length);
   res.errors.sort((a, b) => a.line - b.line);

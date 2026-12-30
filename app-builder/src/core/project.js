@@ -14,7 +14,7 @@
 import { computedIn, settleComputed, typedFields } from '../../../event-core/computed.js';
 import { instrumentVoice } from './instruments.js';
 import { cleanInput, inputValue } from './input-kinds.js';
-import { givesValue } from './functions.js';
+import { givesValue, localNames, ownNames } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
 import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, startValues, BEHAVIOURS } from './behaviours.js';
@@ -389,7 +389,8 @@ import { cleanMessages } from "../../../shared/app-messages.js";
 // a Text input that takes a number also has .value
 const givesNumber = (o) => o.kind === 'input' && o.instances[0]?.takes === 'number';
 
-export function scopeFor(project, screen) {
+// fn (optional): the function being edited, for the values it names
+export function scopeFor(project, screen, fn) {
   screen = withWebPage(project, withEveryScreen(project, screen));
   const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
     ...(o.behaviours?.length ? { behaviours: o.behaviours.map((b) => b.id), dropOn: behaviourOf(o, 'draggable')?.dropOn } : {}),
@@ -403,6 +404,9 @@ export function scopeFor(project, screen) {
     objects: [...objs, ...groups],
     groups: groupsOf(project).map((g) => ({ name: g.name, members: [...g.members] })),
     variables: project.variables.filter((v) => !Array.isArray(v.value)).map((v) => v.name),
+    fn: fn?.name ?? '',
+    params: [...(fn?.params || [])],
+    locals: [...localNames(fn)],
     lists: project.variables.filter(isList).map((v) => v.name),
     tables: project.variables.filter(isTable).map((v) => v.name),
     onlineTables: project.variables.filter(isOnline).map((v) => v.name),
@@ -420,7 +424,7 @@ export function scopeFor(project, screen) {
 
 // Scope for expression checking: { vars:Set, objects:Map<name,Set<prop>>, start, functions:Map<name,params>, params:Set }
 // start = starting values, used to preview what a value box will give before the app runs.
-// fn (optional): the function being edited; its parameters are plain names in its value boxes.
+// fn (optional): the function being edited; its parameters and the values it names are plain names in its value boxes.
 export function exprScopeFor(project, screen, fn) {
   screen = withWebPage(project, withEveryScreen(project, screen));
   const objStarts = Object.fromEntries((screen?.objects || []).map((o) => {
@@ -456,8 +460,8 @@ export function exprScopeFor(project, screen, fn) {
   return {
     start,
     fields: new Set(project.variables.filter(isTable).flatMap(tableFields).concat(codeWords(project))),
-    vars: new Set([...project.variables.map((v) => v.name), ...(fn?.params || [])]),
-    params: new Set(fn?.params || []),
+    vars: new Set([...project.variables.map((v) => v.name), ...ownNames(fn)]),
+    params: ownNames(fn),
     pictures: imageNames(project),
     sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),

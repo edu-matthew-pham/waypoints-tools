@@ -180,6 +180,7 @@ export const EXAMPLES = {
     [{ type: 'filterView', target: 'Results', field: '"tags"', op: 'containsAll', value: '["vegan", "spicy"]' }, 'Filter Results by "tags" contains all ["vegan", "spicy"]'],
     [{ type: 'callFunction', fn: 'SaveEntry', args: { text: 'Name.text' } }, 'SaveEntry(text = Name.text)'],
     [{ type: 'callFunction', fn: 'Refresh', args: {} }, 'Refresh()'],
+    [{ type: 'nameValue', name: 'twice', value: 'total * 2' }, 'twice = total * 2'],
     [{ type: 'setReturn', value: 'total * 2' }, 'Return total * 2'],
     [{ type: 'showToast', message: '"Saved!"' }, 'Toast "Saved!"'],
     [{ type: 'askConfirm', tag: '"clear"', message: '"Clear all?"' }, 'Confirm "clear": message = "Clear all?"'],

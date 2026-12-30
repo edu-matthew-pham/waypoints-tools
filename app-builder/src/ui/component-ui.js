@@ -93,6 +93,7 @@ Object.assign(ICONS, {
   function:  svg('<path d="M30 9c-5 0-6 3-7 8l-4 16c-1 5-2 7-6 7"/><path d="M15 21h15"/>'),
   system:    svg('<path d="M20.5 11.5L20.9 5.8L27.1 5.8L27.5 11.5L30.4 12.7L34.7 8.9L39.1 13.3L35.3 17.6L36.5 20.5L42.2 20.9L42.2 27.1L36.5 27.5L35.3 30.4L39.1 34.7L34.7 39.1L30.4 35.3L27.5 36.5L27.1 42.2L20.9 42.2L20.5 36.5L17.6 35.3L13.3 39.1L8.9 34.7L12.7 30.4L11.5 27.5L5.8 27.1L5.8 20.9L11.5 20.5L12.7 17.6L8.9 13.3L13.3 8.9L17.6 12.7Z"/><circle cx="24" cy="24" r="5.5"/>'),
   keyboard:  svg('<rect x="5" y="13" width="38" height="22" rx="4"/><path d="M12 20h2M19 20h2M26 20h2M33 20h2M15 28h18"/>'),
+  named: svg('<path d="M7 9h16l18 18-14 14L7 23z"/><circle cx="16" cy="18" r="2.5"/>'),
   variables: svg('<rect x="7" y="9" width="34" height="30" rx="5"/><path d="M16 18c5-2 7 1 8 6s3 8 8 6M32 18c-4-1-6 3-8 6s-4 7-8 6"/>'),
   keys:      svg('<rect x="6" y="10" width="36" height="28" rx="3"/><path d="M18 26v12M30 26v12"/><path d="M15 10h6v16h-6zM27 10h6v16h-6z" fill="currentColor"/>'),
   'ready:number-line': svg('<path d="M5 28h38M10 23v10M24 23v10M38 23v10"/><path d="M17 10l5 6-5 6-5-6z" fill="currentColor"/>'),

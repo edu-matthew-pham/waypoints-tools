@@ -291,7 +291,7 @@ export function initEvents(root) {
         const scr = all || fn ? allObjectsScreen(S.project) : screen();
         // what the add menus offer: functions once Level 4 has them or the project does
         const features = S.rf && { ...S.rf, functions: showFunctions() };
-        sheet.setData({ events: fn ? fn.events : all ? S.project.allScreens.events : screen().events, scope: scopeFor(S.project, scr), exprScope: exprScopeFor(S.project, scr, fn),
+        sheet.setData({ events: fn ? fn.events : all ? S.project.allScreens.events : screen().events, scope: scopeFor(S.project, scr, fn), exprScope: exprScopeFor(S.project, scr, fn),
           mode: S.guided ? 'guided' : 'edit', canPick: true, features, where: fn ? 'function' : all ? 'all' : 'screen', sequence,
           notes: [...(fn ? missingObjectNotes(S.project, fn) : []), ...computedNotes(S.project, fn ? fn.events : all ? S.project.allScreens.events : screen().events)] });
       }

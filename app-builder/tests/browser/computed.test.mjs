@@ -56,7 +56,7 @@ for (const view of [[1300, 860], [390, 800]]) test(`computed columns and values 
   // the If is picked from lists, and only the value is typed
   const first = 'computed-step-0';
   assert.deepEqual([await ab(p, first).inputValue(), await ab(p, first + '-how').inputValue(), await ab(p, first + '-with').count()], ['returnedOn', 'empty', 0]);
-  await ab(p, first + '-how').selectOption({ label: 'is less than' });
+  await ab(p, first + '-how').selectOption('<');
   assert.match(await ab(p, 'computed-problem').innerText(), /Type what the If compares with/);
   assert.equal(await ab(p, 'computed-save').isDisabled(), true);
   await ab(p, first + '-with').fill('"2027-01-01"');

@@ -2,8 +2,9 @@
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
 import { blockLabel } from './web-page-settings.js';
-import { CONDITIONS, ACTIONS, objectFits } from '../core/catalog.js';
-import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../../../event-core/expr.js';
+import { CONDITIONS, ACTIONS, COMPARE_WORDS, objectFits } from '../core/catalog.js';
+import { comparisonLabel, comparisonPick } from './comparison.js';
+import { check, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../../../event-core/expr.js';
 import { BEHAVIOURS } from '../core/behaviours.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
@@ -171,13 +172,14 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   const not = kind === 'cond' && sheet._canNot(entry, draft) ? h('label', { class: 'es-not-tick' }, h('input', { type: 'checkbox', 'data-ab': 'param:not', checked: !!draft.not,
     onchange: (e) => { if (e.target.checked) draft.not = true; else delete draft.not; draw(); } }), h('span', {}, 'Not: run when this isn\u2019t true')) : null;
   const errs = h('div', { class: 'es-errs', 'aria-live': 'polite' });
-  const exprs = [];
+  const exprs = [], names = []; // names: the box of Name a value
   let lastExpr = null;
   let dlgBody = null;
 
   const done = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'done' }, isNew ? 'Add' : 'Done');
   const validate = () => {
     const msgs = [];
+    for (const input of names) { const msg = input._problem(); if (msg) msgs.push(msg); }
     for (const input of exprs) {
       const msg = input._problem();
       input.classList.toggle('bad', !!msg);
@@ -220,6 +222,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     pickable: sheet._canPick && sheet._ui('pick'),
     changed: () => draw(),
     typed: () => {},
+    onName: (input) => { names.push(input); input.addEventListener('input', validate); },
     onExpr: (input) => {
       exprs.push(input);
       input.addEventListener('input', validate);
@@ -235,7 +238,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   };
 
   function draw() {
-    exprs.length = 0;
+    exprs.length = names.length = 0;
     dlgBody?.querySelectorAll('.es-preview').forEach((x) => x.remove());
     sentence.replaceChildren();
     if (draft.not) sentence.append(h('span', { class: 'es-not on' }, 'not'));
@@ -257,7 +260,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     if (exprParams.length) {
       const sc = sheet._scope;
       const names = [
-        ...(sheet._exprScope.params || []), // inside a function: its parameters
+        ...(sheet._exprScope.params || []), // inside a function: its parameters, and the values it names
         ...sc.variables,
         ...sc.objects.flatMap((o) => [...(o.kind === 'input' ? [`${o.name}.${o.number ? 'value' : 'text'}`] : []), ...o.vars.map((v) => `${o.name}.${v}`)]),
       ];
@@ -320,7 +323,7 @@ export function openChoiceBuilder(sheet, onInsert) {
   const left = names.length
     ? h('select', { class: 'ctl', 'aria-label': 'Compare this', onchange: () => update() }, names.map((n) => h('option', { value: n }, n)))
     : null;
-  const op = h('select', { class: 'ctl', 'aria-label': 'Comparison', onchange: () => update() }, OPERATORS.map((o) => h('option', { value: o }, o)));
+  const op = h('select', { class: 'ctl', 'aria-label': 'Comparison', onchange: () => update() }, COMPARE_WORDS.map(([o, words]) => h('option', { value: o }, comparisonLabel(o, words))));
   op.value = '≥';
   const right = box('a value, e.g. 10', 'Compare with');
   const yes = box('e.g. "Goal reached!"', 'Use this value');
@@ -344,7 +347,7 @@ export function openChoiceBuilder(sheet, onInsert) {
   const row = (...kids) => h('div', { class: 'cb-row' }, ...kids);
   const body = left
     ? [h('p', { class: 'muted' }, 'The value will depend on a test. Pick what to test, then what to use each way.'),
-       row(h('span', { class: 'lbl' }, 'If'), left, op, right),
+       row(h('span', { class: 'lbl' }, 'If'), left, comparisonPick(op, COMPARE_WORDS), right),
        row(h('span', { class: 'lbl' }, 'use'), yes),
        row(h('span', { class: 'lbl' }, 'otherwise use'), no),
        errs, h('div', { class: 'cb-preview' }, h('span', { class: 'muted' }, 'This writes: '), code)]
@@ -400,11 +403,12 @@ function showSteps(code, { vars, text, notes }) {
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
   const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', enabled: 'false if an event turned it off', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
-  const params = [...(sheet._exprScope.params || [])];
+  const own = sc.locals || [], params = [...(sheet._exprScope.params || [])].filter((n) => !own.includes(n));
   // the app's own functions that give a value back (Set return value)
   const ownFns = (sc.functions || []).filter((f) => f.gives);
   const sections = [
     ['Parameters of this function', params.map((v) => ({ code: v, desc: 'the value the call gave' }))],
+    ['Named in this function', own.map((v) => ({ code: v, desc: 'just for these steps' }))],
     ['Variables', sc.variables.map((v) => ({ code: v, desc: 'whole-app variable' }))],
     ['Lists', (sc.lists || []).flatMap((l) => [{ code: `count(${l})`, desc: 'how many items' }, { code: `${l}[0]`, desc: 'the first item (0 is the first)' }, { code: `join(${l}, ", ")`, desc: 'all items as text' }])],
     ['Tables', (sc.tables || []).flatMap((t) => [{ code: `count(${t})`, desc: 'how many rows' },

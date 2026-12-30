@@ -208,6 +208,7 @@ export const BLOCK_PURPOSE = {
   "classifyPicture": "media",
   "onModelReady": "media",
   "callFunction": "functions",
+  "nameValue": "functions",
   "setReturn": "functions",
   "onCodeFinished": "functions",
   "onCodeFailed": "functions",

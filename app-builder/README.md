@@ -602,6 +602,9 @@ It starts as a plain list of actions. Small buttons on the function's name line 
   of its event, its sub-events, the events below or the rest of a loop. Put it last when everything should run first;
   put it early to stop ("if the box is empty, Return"). Construct's Set return value doesn't stop (App Builder's didn't
   either until 2.2.0); ours does, so the event text `Return …` means what it says in Python and JavaScript.
+- **Name a value** (2.77.0): `days = daysBetween(due, today())`, for the lines below it. It's just for these steps: it starts
+  again at each call, nothing outside sees it, and it isn't in the Variables list. The block is `nameValue`
+  (`event-core/functions.js`, `localNames`), and its row is green and says "Just for these steps", as in a computed value.
 - **Only the picked ones** (Copy picked): the function works on the copies the calling event picked (only the clicked
   Tile) instead of starting with every copy, as in Construct.
 
@@ -1024,6 +1027,13 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.77.0 (30 Dec 2026):** a function can name values of its own, as the steps of a computed value can.
+
+- **Name a value** in a function, or `- days = 3` in its text. It's just for these steps, and has its own colour there and in computed values, so it doesn't look like a variable of the app.
+- **A mistyped variable is still caught:** a name that nothing uses gets "There's no variable called …".
+- **Comparisons say the sign and the words,** such as `<` is less than, everywhere one is picked. The sign has the colour signs have in a formula (`src/ui/comparison.js`).
+- It came from the small AI test of 2.76.0: one of its four apps didn't open, only because it named values in a function. That app now opens as it was written.
 
 **2.76.0 (30 Dec 2026):** in the steps of a computed value, an If is picked from lists, as on the event sheet.
 - **Pick what to check, then how** ("is empty", "is less than"), and type only the value it's compared with. **+ Condition** adds another, joined with and or or.
