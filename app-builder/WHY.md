@@ -78,6 +78,10 @@ The idea is well proven: spreadsheets do it, and so do web frameworks such as Vu
 | 7 | Work out the days late | Nothing: this is the rule itself |
 | 11 | Mostly the "count up to" date | Nothing planned |
 
+Two things to keep in mind about that count:
+- **Some of the extra lines are there on purpose.** The days late sum was squeezed into one line, and is now a function of seven. Squeezed again it would take two, and the app would be about 83 lines, not 88.
+- **A function used in several places does much of the same job.** The old app already had one, `UpdateHires()`, that worked everything out, and it only had to be run in two places. The new app still uses a function for days late, because the form needs it too. What a computed value adds is that nobody has to remember to run it. That matters more in an app where the same data changes in many places, and not much in a small tidy one like this.
+
 An early estimate said this app could drop from 79 lines to 9. That needed all of those ideas, not only computed values, and it left out the formulas you write in place of the events. Counting those, a fairer guess with everything built is about 35 to 40 lines in all, from 81.
 
 ## Ideas, not agreed
