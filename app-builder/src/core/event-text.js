@@ -44,7 +44,7 @@ import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { codeBoxLines, codeLines, codesOf } from './code-parts.js';
-import { COMPONENTS, insideLayout } from './components.js';
+import { COMPONENTS, insideLayout, isPopup } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
@@ -111,6 +111,7 @@ export const SETTINGS = [ // project key, text key, how it's written (null: the 
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
   ['phones', 'rearrange on phones', (v) => (v ? 'on' : null)],
+  ['undo', 'undo after removing', (v) => (v ? 'on' : null)],
   ['fit', 'fit', (v) => (Number.isInteger(v) ? String(v) : null)],
 ];
 const KNOWN_TOP = new Set(['plan', 'supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'codes', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
@@ -189,10 +190,10 @@ function propWords(kind, key, v) {
     case 'align': case 'justify': return `${key}: ${word(v)}`;
     case 'wrap': case 'scroll': case 'border': return `${key}: ${yn(v)}`;
     case 'gap': case 'padding': return `${key}: ${json(v)}`;
-    case 'takes': case 'label': return `${key}: ${q(v)}`;
+    case 'takes': case 'label': case 'savesTo': return `${key}: ${q(v)}`;
     case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }
@@ -215,7 +216,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
   const parentLayout = parentHit ? insideLayout(parentHit.obj.kind, parentHit.inst) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
   // the place as four properties, named as in the Properties panel and Construct, so each can be set on its own
-  if (inFlow) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
+  if (inFlow || isPopup(o.kind, inst)) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
   else parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};

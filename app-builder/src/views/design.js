@@ -12,6 +12,7 @@ import { cardWidth, cardsOf, rowProps } from '../core/cards.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { phoneSettings } from '../ui/phone-settings.js';
+import { undoSettings } from '../ui/undo-settings.js';
 import { CLOSEST, placeFields } from '../core/geo.js';
 import { calendarFields } from '../core/calendar.js';
 import { linksIn, placeFor } from '../core/formatted.js';
@@ -30,12 +31,24 @@ import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
-import { BEHAVIOURS, hasSides, SIDES } from '../core/behaviours.js';
+import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
+import { BOX_KINDS, columnOf } from '../core/form-row.js';
+import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
 import { screenItems } from '../ui/screen-items.js';
 import { menuScreens } from '../core/every-screen.js';
+
+// What people can do to a Table in the running app (core/table-view.js)
+function peopleCan(inst, table, showing) {
+  const tick = (on, words, name, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, 'data-ab': name, onchange: (e) => { set(e.target.checked); hooks.commit(); } }), h('span', {}, words));
+  const can = showing.filter((f) => canType(table.table.fields.find((x) => x.name === f))), now = namesOf(inst.edits);
+  return h('fieldset', { class: 'f wide cols', 'data-ab': 'people-can' }, h('legend', {}, 'People can'),
+    tick(!!inst.sorts, 'Tap a heading to sort', 'prop:sorts', (v) => { inst.sorts = v; }),
+    tick(!!inst.search, 'Search the rows', 'prop:search', (v) => { inst.search = v; }),
+    canChangeRows(table) ? can.map((f) => tick(now.includes(f), `Change ${f}`, `edits:${f}`, (v) => { inst.edits = showing.filter((x) => (x === f ? v : now.includes(x))).join(', '); })) : h('p', { class: 'muted small' }, 'Its rows come from a Google Sheet, so they’re changed there, not here.'));
+}
 
 let renamingIvar = null;
 
@@ -202,7 +215,7 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
-        ...[phoneSettings(), fitSettings()].filter(Boolean), // each only for the sizes it suits; replaceChildren would write "null"
+        ...[phoneSettings(), undoSettings(), fitSettings()].filter(Boolean), // each only for the sizes it suits; replaceChildren would write "null"
         ...(!S.rf || S.rf.kinds.includes('embed') ? [webPageSettings()] : []), // at the levels that have Embed
       );
       return;
@@ -353,7 +366,7 @@ export function initDesign(root) {
     }
     if (obj.kind === 'table') {
       const tables = S.project.variables.filter(isTable);
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; hooks.commit(); } },
         h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
         tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table'), sel));
@@ -367,12 +380,14 @@ export function initDesign(root) {
             const next = all.filter((x) => (x === f ? e.target.checked : shown.has(x)));
             inst.columns = next.length === all.length ? '' : next.join(', ');
             if (!next.length) inst.columns = f; // keep at least one column
+            if (inst.edits) inst.edits = namesOf(inst.edits).filter((x) => !inst.columns || next.includes(x)).join(', ');
             hooks.commit();
           } }), h('span', {}, f)))));
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Row colour field'),
           h('select', { class: 'ctl', 'aria-label': 'Row colour field', onchange: (e) => { inst.colourField = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst.colourField }, 'None'),
             all.map((f) => h('option', { value: f, selected: inst.colourField === f }, f)))));
+        if (!S.rf || S.rf.tables) extra.push(peopleCan(inst, from, all.filter((f) => shown.has(f))));
       }
     }
     if (obj.kind === 'text' || obj.kind === 'button') { // '' is the app's own style; events can change it too
@@ -417,6 +432,13 @@ export function initDesign(root) {
     }
     if (obj.kind === 'container') {
       const lay = inst.layout || 'column';
+      // over the screen: always in the middle, so it has no place of its own and isn't inside anything
+      if (!S.rf || S.rf.tables || inst.popup) extra.push(
+        h('label', { class: 'f check' },
+          h('input', { type: 'checkbox', checked: !!inst.popup, 'data-ab': 'prop:popup', onchange: (e) => { inst.popup = e.target.checked; if (inst.popup) { delete inst.parent; delete inst.tab; delete inst.fill; inst.visible = true; } hooks.commit(); } }),
+          h('span', {}, 'Pop-up panel (opens over the screen)')),
+        inst.popup ? h('label', { class: 'f wide' }, h('span', {}, 'Title along the top'), h('input', { class: 'ctl', value: inst.text || '', placeholder: 'e.g. Customer details', 'data-ab': 'prop:text', oninput: (e) => { inst.text = e.target.value; sync(); }, onchange: () => hooks.commit() })) : null,
+        inst.popup ? h('p', { class: 'muted small' }, 'It shows here while it’s chosen. In the app it starts closed: open it with Show, or with Opens a form.') : null);
       extra.push(
         h('label', { class: 'f wide' }, h('span', {}, 'Layout'),
           h('select', { class: 'ctl', 'data-ab': 'prop:layout', 'aria-label': 'Layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
@@ -574,11 +596,11 @@ export function initDesign(root) {
       } else if (opts.length) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Starts at'),
           h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts at', onchange: (e) => { inst.value = e.target.value; hooks.commit(); } },
-            opts.map((o) => h('option', { value: o, selected: inst.value === o }, o)))));
+            [...(inst.search && !ticks ? [h('option', { value: '', selected: !opts.includes(inst.value) }, 'Nothing chosen yet')] : []), ...opts.map((o) => h('option', { value: o, selected: inst.value === o }, o))])));
       }
       if (!S.rf || S.rf.lists || S.rf.tables) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Or use a list or table'),
-          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list or table', onchange: (e) => { inst.source = e.target.value; inst.field = ''; hooks.commit(); } },
+          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list or table', onchange: (e) => { inst.source = e.target.value; inst.field = ''; if (inst.also) inst.also = ''; hooks.commit(); } },
             h('option', { value: '', selected: !inst.source }, 'Use the options above'),
             sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))));
       }
@@ -586,6 +608,12 @@ export function initDesign(root) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Column to show'),
           h('select', { class: 'ctl', 'data-ab': 'prop:field', 'aria-label': 'Column to show', onchange: (e) => { inst.field = e.target.value; hooks.commit(); } },
             fields.map((f) => h('option', { value: f, selected: (inst.field || fields[0]) === f }, f)))));
+      }
+      if (!ticks && (!S.rf || S.rf.tables || inst.search)) {
+        const also = namesOf(inst.also), more = fields.filter((f) => f !== (inst.field || fields[0]) && canType(bound.table.fields.find((x) => x.name === f) || {}));
+        extra.push(h('fieldset', { class: 'f wide cols', 'data-ab': 'pick-by-typing' }, h('legend', {}, 'A long list'),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!inst.search, 'data-ab': 'prop:search', onchange: (e) => { inst.search = e.target.checked; if (inst.search) inst.value = ''; else { inst.value = opts[0] || ''; if (inst.also) inst.also = ''; } hooks.commit(); } }), h('span', {}, 'People type to find one')),
+          inst.search ? more.map((f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: also.includes(f), 'data-ab': `also:${f}`, onchange: (e) => { inst.also = fields.filter((x) => (x === f ? e.target.checked : also.includes(x))).join(', '); hooks.commit(); } }), h('span', {}, `Show and search ${f} too`))) : null));
       }
     }
     if (obj.kind === 'input' && (!S.rf || S.rf.inputKinds || inst.label || inst.takes)) extra.push(...inputProps(inst));
@@ -695,6 +723,15 @@ export function initDesign(root) {
       extra.push(h('div', { class: 'grid4' }, num('Smallest', 'min'), num('Largest', 'max'), num('Starts at', 'value')));
     }
 
+    // the column a box fills in from and saves to, for Opens a form and Saves a form (core/form-row.js)
+    if (BOX_KINDS.includes(obj.kind) && (inst.savesTo || ((!S.rf || S.rf.tables) && S.project.variables.some(isTable)))) {
+      const tables = S.project.variables.filter(isTable), names = tables.flatMap((v) => v.table.fields.filter((f) => !f.computed).map((f) => `${v.name}.${f.name}`)), now = inst.savesTo || '';
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Saves to'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:savesTo', onchange: (e) => { if (e.target.value) inst.savesTo = e.target.value; else delete inst.savesTo; hooks.commit(); } },
+          h('option', { value: '' }, 'Nothing'), names.map((n) => h('option', { value: n, selected: n === now }, n)), now && !names.includes(now) ? h('option', { value: now, selected: true }, `${now} (not there any more)`) : null)));
+      if (inst.savesTo && !screen().objects.some((o) => behaviourOf(o, 'savesForm')?.table === columnOf(inst.savesTo)?.[0])) extra.push(h('p', { class: 'muted small' }, 'Give a button the behaviour Saves a form, and pressing it saves this box.'));
+    }
+
     const sc = screen();
     const parentHit = inst.parent ? findInstance(sc, inst.parent) : null;
     // on a card: what comes from the row (core/cards.js)
@@ -784,20 +821,20 @@ export function initDesign(root) {
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
       ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
-      inFlow
+      inFlow || (obj.kind === 'container' && inst.popup)
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
-      parentPicker,
+      obj.kind === 'container' && inst.popup ? null : parentPicker,
       ...everywhere,
       sidePicker,
       ...flowControls,
       ...extra,
-      h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
+      obj.kind === 'container' && inst.popup ? null : h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
       ...behaviourProps(obj, {
         inst, turned: { is: turned.has(inst.id), flip: () => { if (!turned.delete(inst.id)) turned.add(inst.id); hooks.refresh(); } },
         places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object', o.kind]), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],
         project: S.project, screen: sc,
-        can: !S.rf || S.rf.behaviours,
+        can: !S.rf || S.rf.behaviours, tables: !S.rf || S.rf.tables,
         changed: () => hooks.commit(),
       }),
       ...(showCopies || ivars.length ? [

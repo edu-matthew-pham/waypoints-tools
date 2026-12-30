@@ -1,7 +1,9 @@
 // Renaming that keeps the app working: every event and expression that mentions the old name is updated.
 // Expressions are rewritten token by token (text in "quotes" is never touched).
+import { COLUMN_SETTINGS } from './components.js';
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
+import { columnOf } from './form-row.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { computedIn, mapFormulas } from '../../../event-core/computed.js';
 import { isIdentifier } from './project.js';
@@ -70,6 +72,8 @@ export function renameVariable(project, from, to) {
     : rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') ? to + t.slice(from.length) : t))));
   for (const t of project.variables) for (const f of t.table?.fields || []) if (f.type === 'link' && f.to === from) f.to = to;
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === from) i.source = to; // List and Table components showing it
+  eachSavesTo(project, (table, column) => (table === from ? `${to}.${column}` : null));
+  renameTarget(project.screens, from, to, 'table');
   for (const { events, objects } of sheets(project)) {
     eachItem(events, (item, entry) => {
       for (const p of entry?.params || []) if (['variable', 'list', 'table'].includes(p.type) && item[p.name] === from) item[p.name] = to;
@@ -80,9 +84,14 @@ export function renameVariable(project, from, to) {
   }
 }
 
-// what a behaviour names (Draggable's dropOn)
-function renameTarget(screens, from, to) {
-  for (const s of screens) for (const o of s.objects) for (const b of o.behaviours || []) for (const set of BEHAVIOURS[b.id]?.settings || []) if (set.type === 'target' && b[set.name] === from) b[set.name] = to;
+// the boxes of a form and the column each saves to: fix(table, column) gives the new one, or null
+function eachSavesTo(project, fix) {
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) { const at = i.savesTo && columnOf(i.savesTo); i.savesTo = (at && fix(...at)) || i.savesTo; if (!i.savesTo) delete i.savesTo; }
+}
+
+// what a behaviour names (Draggable's dropOn, SavesForm's table)
+function renameTarget(screens, from, to, type = 'target') {
+  for (const s of screens) for (const o of s.objects) for (const b of o.behaviours || []) for (const set of BEHAVIOURS[b.id]?.settings || []) if (set.type === type && b[set.name] === from) b[set.name] = to;
 }
 
 // project (optional): the All screens sheet and functions follow too, but only if no other screen still has an object
@@ -91,6 +100,7 @@ function renameTarget(screens, from, to) {
 export function renameScreen(project, screen, to) {
   const from = screen.name;
   screen.name = to;
+  renameTarget(project.screens, from, to, 'screen');
   for (const s of project.screens) for (const o of s.objects) if (o.kind === 'menu') for (const i of o.instances) if (i.screens) i.screens = i.screens.split(',').map((n) => (n.trim() === from ? to : n.trim())).join(', ');
   // and so does a link in Formatted text
   for (const s of project.screens) for (const o of s.objects) if (o.kind === 'formatted') for (const i of o.instances) i.text = String(i.text ?? '').split(`](${from})`).join(`](${to})`);
@@ -101,6 +111,7 @@ export function renameObject(screen, from, to, project) {
   o.name = to;
   eachCard([screen], (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   renameTarget([screen], from, to);
+  if (o.kind === 'container' && !project?.screens.some((s) => s.name === from)) renameTarget([screen], from, to, 'screen'); // the pop-up panel a form is on
   const fix = (events) => eachItem(events, (item, entry) => {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
@@ -161,7 +172,9 @@ export function renameField(project, tableName, from, to) {
   });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
-  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.columns) i.columns = i.columns.split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['columns', 'edits', 'also']) if (i.source === tableName && i[k]) i[k] = i[k].split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of COLUMN_SETTINGS) if (i.source === tableName && i[k] === from) i[k] = to;
+  eachSavesTo(project, (table, column) => (table === tableName && column === from ? `${table}.${to}` : null));
   for (const { events, objects } of sheets(project)) {
     eachItem(events, (item, entry) => {
       const t = (entry?.params || []).find((p) => p.type === 'table');

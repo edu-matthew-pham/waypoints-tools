@@ -24,6 +24,7 @@ import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 import { hasExtension, enabledExtensions } from './extensions.js';
+import { BOX_KINDS } from './form-row.js';
 import { isOnline, isSheet } from './online-source.js';
 import { cleanSupabase } from './supabase.js';
 import { cleanEveryScreen, withEveryScreen } from './every-screen.js';
@@ -91,6 +92,7 @@ export function duplicateInstance(obj, inst, size = DEVICES.web, screen = null) 
     inside.push([o, c]);
     boxes.push([i.id, c.id]);
   }
+  for (const [, c] of [[obj, copy], ...inside]) delete c.savesTo; // only one box can save to a column
   obj.instances.push(copy);
   for (const [o, c] of inside) o.instances.push(c);
   return copy;
@@ -496,6 +498,7 @@ export function checkProject(p) {
     const fit = fitOf(p.fit);
     if (fit === undefined) delete p.fit; else p.fit = fit;
   }
+  if (p.undo !== undefined && p.undo !== true) delete p.undo; // Undo after removing (undo-removing.js): the same
   if (p.phones !== undefined && p.phones !== true) delete p.phones; // Rearrange on phones (phone-layout.js): on, or not there
   if (p.plan !== undefined && (typeof p.plan !== 'string' || !p.plan.trim() || p.plan.length > 20000)) delete p.plan; // the plan it was made from (app-plan.js)
   if (p.appId !== undefined && !/^[a-z0-9]{12,32}$/.test(p.appId)) delete p.appId; // whose records it uses (records.js)
@@ -530,6 +533,7 @@ export function checkProject(p) {
         i.intercept = Number.isFinite(intercept) ? intercept : 1;
       }
       if (o.kind === 'input') for (const i of o.instances) cleanInput(i);
+      for (const i of o.instances) if ('savesTo' in i && (!BOX_KINDS.includes(o.kind) || typeof i.savesTo !== 'string' || !i.savesTo.trim())) delete i.savesTo;
       if (o.kind === 'ticklist') for (const i of o.instances) i.chosen = Array.isArray(i.chosen) ? i.chosen.filter((c) => typeof c === 'string') : [];
       if (o.kind === 'piano') for (const i of o.instances) if (!instrumentVoice(i.instrument)) i.instrument = 'Piano';
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat

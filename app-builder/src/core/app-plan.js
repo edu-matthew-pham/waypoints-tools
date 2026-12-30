@@ -22,6 +22,7 @@
 // An AI's reply is never exact, so names are matched whatever their capitals and spaces, and a line that isn't one of the kinds is
 // shown as words. Nothing here can fail to read: what's odd shows up in the picture and in planGaps.
 import { screenMap } from './map.js';
+import { formChanges } from './form-row.js';
 import { sharedEventsFor } from './shared.js';
 import { menuScreens } from './every-screen.js';
 import { functionsOf, findFunction } from './functions.js';
@@ -329,6 +330,7 @@ function actionsOn(project, screen) {
     walk(e.children);
   } };
   walk(sharedEventsFor(project, screen)); walk(screen.events);
+  for (const o of screen.objects || []) out.push(...formChanges(o));
   return out;
 }
 

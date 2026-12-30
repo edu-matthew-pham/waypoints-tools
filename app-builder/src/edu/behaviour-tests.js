@@ -14,7 +14,7 @@
 //   - glasses == 0
 //   - The screen shows "0 of 8"
 //
-// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Switch X on|off · Choose "a" in X · Tick "a" in X · Untick "a" in X ·
+// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Type "5" in X row 0 price (a cell people can change) · Switch X on|off · Choose "a" in X · Tick "a" in X · Untick "a" in X ·
 //         Sim sends period 2.01 (an Embed's page sending a value) · Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
 //         the data first so a typed-in answer can't pass (Do: Add row to songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (glasses == 0, songs[0].title == "Blue Sky", glasses <= goal)
@@ -40,6 +40,7 @@ const STEP_FORMS = [
   [/^click (\w+) (\d+) times?$/i, (m) => ({ op: 'click', target: m[1], times: +m[2] })],
   [/^drag (\w+)(?: copy (\d+))? to (\w+)(?: copy (\d+))?$/i, (m) => ({ op: 'drag', target: m[1], copy: +(m[2] || 0), to: m[3], toCopy: +(m[4] || 0) })],
   [/^click (\w+)$/i, (m) => ({ op: 'click', target: m[1], times: 1 })],
+  [/^type "(.*)" in(?:to)? (\w+) row (\d+) (\w+)$/i, (m) => ({ op: 'edit', target: m[2], index: +m[3], field: m[4], value: m[1] })],
   [/^type "(.*)" in(?:to)? (\w+)$/i, (m) => ({ op: 'type', target: m[2], value: m[1] })],
   [/^switch (\w+) (on|off)$/i, (m) => ({ op: 'switch', target: m[1], value: m[2].toLowerCase() === 'on' })],
   [/^choose "(.*)" in (\w+)$/i, (m) => ({ op: 'choose', target: m[2], value: m[1] })],
@@ -133,7 +134,7 @@ export function parseTests(text) {
         const body = fill(s.body, s.line);
         const st = parseLine(STEP_FORMS, body);
         if (st) test.steps.push({ ...st, given: s.body });
-        else if (n === 0) errors.push({ line: s.line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Tick "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>, Sim sends period 2.01` });
+        else if (n === 0) errors.push({ line: s.line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Type "…" in X row 0 column, Switch X on, Choose "…" in X, Tick "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>, Sim sends period 2.01` });
       }
       for (const e of t.expect) { const body = fill(e.body, e.line); test.expect.push({ ...(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body }), given: e.body }); }
       tests.push(test);
@@ -209,7 +210,8 @@ function offers(rt, inst, s) {
   const has = !['choose', 'tick'].includes(s.op) ? null : inst.kind === 'dropdown' || inst.kind === 'ticklist' ? rt.optionsOf(inst)
     : inst.kind === 'tabs' ? names(inst.props.tabs) : inst.kind === 'menu' ? menuScreens(rt.project, inst.props).map((x) => x.name) : null;
   if (has && !has.map(String).includes(String(want))) throw new Error(`${s.target} has no "${want}". It has: ${has.join(', ') || 'nothing yet'}`);
-  if (s.op === 'row') { const n = rt.viewItems(inst)?.length ?? 0; if (s.index >= n) throw new Error(`${s.target} has no row ${s.index}. ${n ? `Its rows are 0 to ${n - 1}` : 'It has no rows yet'}`); }
+  if (s.op === 'edit' && !rt.editBoxesOf(inst)[s.field]) throw new Error(`People can't change ${s.field} in ${s.target}. ${Object.keys(rt.editBoxesOf(inst)).length ? `They can change: ${Object.keys(rt.editBoxesOf(inst)).join(', ')}` : 'Choose the columns they can change in its Properties'}`);
+  if (s.op === 'row' || s.op === 'edit') { const n = rt.viewItems(inst)?.length ?? 0; if (s.index >= n) throw new Error(`${s.target} has no row ${s.index}. ${n ? `Its rows are 0 to ${n - 1}` : 'It has no rows yet'}`); }
 }
 
 class TooLong extends Error {}
@@ -298,7 +300,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
         if (!inst) throw new Error(`There are only ${all.length} copies of ${s.target}`);
         if (!rt.isEffectivelyVisible(inst)) throw new Error(`${s.target} is hidden, so it can't be used`);
         if (inst.props.disabled) throw new Error(`${s.target} is turned off, so it can't be used`);
-        if (s.strict) offers(rt, inst, s);
+        if (s.strict || s.op === 'edit') offers(rt, inst, s);
         return inst;
       };
       try {
@@ -316,7 +318,8 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
           if (!rt.isEffectivelyVisible(inst)) throw new Error(`${s.target} is hidden, so nobody can see it`);
         }
         else if (s.op === 'row') act(() => rt.itemClick(one().id, s.index));
-        else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
+        else if (s.op === 'edit') act(() => rt.userChange(one().id, { edit: { row: s.index, field: s.field, text: s.value } }));
+        else if (s.op === 'type') act(() => (one().kind === 'table' ? rt.userChange(one().id, s.value) : rt.typeInto(one().id, s.value)));
         else if (s.op === 'switch' || s.op === 'choose' || s.op === 'tick') act(() => rt.userChange(one().id, s.value));
         else if (s.op === 'wait') for (let n = Math.round(s.seconds * 60); n > 0; n--) { last = frame(rt); framed.push(...last); }
         else if (s.op === 'sends') { const inst = one(); act(() => rt.embedMessage(inst.id, s.name, s.value)); }

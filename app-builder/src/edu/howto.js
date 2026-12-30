@@ -17,7 +17,7 @@ import { eventText } from '../core/event-text.js';
 import { readStep, readExpect, runTest } from './behaviour-tests.js';
 
 const NOT_HERE = { do: 'A how-to only shows what a person can do', sends: 'A how-to only shows what a person can do' };
-const STEPS = 'Click X, Type "…" in X, Choose "…" in X, Switch X on, Tick "…" in X, Click X row 0, Drag X to Y, Press Space, Wait 2 seconds, Point to X';
+const STEPS = 'Click X, Type "…" in X, Type "…" in X row 0 column, Choose "…" in X, Switch X on, Tick "…" in X, Click X row 0, Drag X to Y, Press Space, Wait 2 seconds, Point to X';
 
 // { videos: [{ title, line, items, expect }], errors: [{ line, message }] }
 // items, in order: { op: 'say', text, line } or a step { op, target, …, text, line }

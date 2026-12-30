@@ -23,13 +23,13 @@ features:
   intro: 'Not everything in App Builder is an event block. These Design-tab objects and settings work alongside your events. Open any template link to see one working.'
   items:
     - title: Container (automatic layout)
-      text: 'Lines up whatever you put inside it in a column, a row, or a scrolling box, with even gaps and padding. To place an object inside a Container, select it and choose the Container under Properties › Inside (or use + Add object inside) — dragging on the canvas stays where the object already is.'
+      text: 'Lines up whatever you put inside it in a column, a row, or a scrolling box, with even gaps and padding. To place an object inside a Container, select it and choose the Container under Properties › Inside (or use + Add object inside) — dragging on the canvas stays where the object already is. Tick Pop-up panel in its Properties, and it opens over the screen instead, for a form or details.'
       template: toolkit
     - title: Tabs (views on one screen)
       text: 'Lets users switch between views on the same screen without losing what they typed or picked. Put each object inside the Tabs box under Properties › Inside, then choose which tab it belongs to.'
       template: catalogue
     - title: Cards and Dropdown
-      text: 'Cards draws one card for every row of a table — showing a title, details, a picture, and an optional colour tag. Dropdown gives users a clean menu of choices from a list you type, a List variable, or a column in a table.'
+      text: 'Cards draws one card for every row of a table — showing a title, details, a picture, and an optional colour tag. Dropdown gives users a clean menu of choices from a list you type, a List variable, or a column in a table. For a long list, such as customers, tick “People type to find one” in its Properties.'
       template: kanban
     - title: Text input (labels and kinds)
       text: 'A Text input can have a label above it, and it can take words, a long answer, a number, a date or a time (Level 3, under Properties › What people type). A number box gives you a real number, such as YearInput.value, so you can use it in maths straight away.'
@@ -103,9 +103,14 @@ sections:
         what: Runs every time the text in a text box changes, letter by letter.
       - type: onSubmitted
         what: Runs when someone presses Enter in a text box.
+      - type: onFormSaved
+        what: Runs after a button with the SavesForm behaviour has saved its form, and before it goes to another screen. For what comes next, such as adding up again.
       - type: onCountedDown
         what: Runs once when an object with the CountsDown behaviour gets to 0.
         watch: It runs again if you set its seconds remaining and it counts down again.
+      - type: onEdited
+        what: Runs after someone changes a cell in a Table. The new value is in the table already. For what comes next, such as adding up again or noting the time.
+        watch: Give the Table a column people can change, in its Properties.
       - type: onReordered
         what: Runs after someone drags a row of something with the Reorders behaviour to a new place.
       - type: onToggled
@@ -199,6 +204,14 @@ sections:
         what: Stops people putting the rows of something with the Reorders behaviour in a new order (false), or lets them again (true).
       - type: setChecksForm
         what: Lets a button with the ChecksForm behaviour go on without checking the boxes (false), or checks them again (true).
+      - type: setFormPassed
+        what: Says whether a form passed, for a check of your own, on a button with the ChecksForm behaviour. Under the button’s clicked event, set it to false and say why with a Toast. SavesForm then doesn’t save.
+      - type: setOpensForm
+        what: Stops a tap opening the form (false), or lets it again (true), on something with the OpensForm behaviour.
+      - type: setSavesForm
+        what: Stops a button with the SavesForm behaviour saving its form (false), or lets it again (true).
+      - type: setRemovesRow
+        what: Stops a button with the RemovesRow behaviour removing the row that’s open (false), or lets it again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell

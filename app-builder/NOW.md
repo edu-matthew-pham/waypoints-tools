@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time, against `main`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.77.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
+**Live: App Builder 2.82.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -28,6 +28,11 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Small slips put right** when an AI's app is pasted, each one shown, and silent faults pointed out (2.72.0). `README.md` › Small slips put right
 - **Supabase** for private or shared rows (2.39.0). Off by default. `plans/supabase-plan.md`
 - **Computed values,** columns and variables that keep themselves up to date (2.75.0), with conditions picked from lists (2.76.0). Functions name values the same way (2.77.0). `README.md` › Computed values
+- **A form for one row of a table:** opens, fills in, saves and removes, with no events to write (2.78.0). Not yet tried by Matthew, or by an AI. `README.md` › A form for one row
+- **Undo after removing,** an app setting (2.82.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › Undo after removing
+- **Pop-up panels:** a Container that opens over the screen, for a form or details (2.81.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › Pop-up panels
+- **A Dropdown people type in** to find one in a long list, such as customers (2.80.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › A Dropdown people type in
+- **A Table people can sort, search and change** where it is, by ticking boxes in Properties (2.79.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › A Table that does more
 
 ## Not tested yet
 

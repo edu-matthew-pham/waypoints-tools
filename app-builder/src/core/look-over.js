@@ -7,12 +7,15 @@ import { tooSmall } from './layout.js';
 import { cardProblems, onCard, wordsFrom } from './cards.js';
 import { check, parse } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
+import { formProblems } from './form-row.js';
+import { COLUMN_SETTINGS } from './components.js';
+import { editProblems } from './table-view.js';
 import { isOnline } from './online-source.js';
 import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -22,6 +25,11 @@ function fixedOrder(project) {
     return message ? [{ objectId: `${s.id}\0${o.name}`, message }] : [];
   }));
 }
+
+const onTables = (project) => objectsOf(project).filter(({ o }) => o.kind === 'table').flatMap(({ s, o }) => [...new Set(o.instances.flatMap((i) => editProblems(project, o, i)))].map((message) => ({ objectId: `${s.id}\0${o.name}`, message })));
+// A pop-up panel is over the whole screen, so it can't be inside something
+const onPanels = (project) => objectsOf(project).filter(({ o }) => o.kind === 'container' && o.instances.some((i) => i.popup && i.parent)).map(({ s, o }) => ({ objectId: `${s.id}\0${o.name}`, message: `${o.name} is a pop-up panel, so it goes straight on the screen. Take out its in:.` }));
+const onForms = (project) => formProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
 
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
 function onCards(project) {
@@ -112,7 +120,6 @@ function wrongTap(project) {
 }
 
 // A list, table or column that isn't there: the words are left blank, or nothing is found, and nothing says why
-const COLUMNS = ['titleField', 'bodyField', 'pictureField', 'colourField', 'latField', 'lonField', 'dateField', 'endField', 'timeField', 'rowField', 'xField', 'yField', 'field'];
 const SHOWS = ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'chart', 'dropdown', 'ticklist'];
 const BY_COLUMN = { filter: 3, find: 3, sum: 2, average: 2, min: 2, max: 2 };
 function wrongColumns(project) {
@@ -127,7 +134,7 @@ function wrongColumns(project) {
       if (!names.includes(i.source)) { say(`${o.name} shows "${i.source}", but there's no list or table called that.${meant(i.source, names)}`, mendName(i.source, names, (n) => `shows: ${n}`)); continue; }
       const cols = tables.get(i.source);
       if (!cols) continue;
-      for (const col of [...COLUMNS.map((k) => i[k]), ...String(i.columns ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
+      for (const col of [...COLUMN_SETTINGS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(','), ...String(i.also ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
     }
   }
   // the same in a formula: filter(jobs, "naem", "Saw"), or Filter JobTable by "naem"
