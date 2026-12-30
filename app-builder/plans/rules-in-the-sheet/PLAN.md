@@ -48,3 +48,16 @@ It includes both filters from the filters mock-up: the one the maker sets, alway
 ## Files
 
 `page.html` and `core.js` are the source, and `build.mjs` makes `index.html`. The build also checks that the text and the equivalent events read back in App Builder without errors, after taking out the parts that aren't built yet.
+
+## Why he wants it, in his words
+
+- "make app logic easier to write and understand that actually links to code written, so we're aiming for better than a comment".
+- "holistic overall structure and logic of an app that should be readable and accessible".
+- An "English translation summary can be automatically generated from text form".
+
+## Older versions, in `earlier/`
+
+Kept for their ideas. Don't build from them.
+- `plain-english-page.html`: the same idea as a page of its own.
+- `rules-page.html`: a page listing an app's computed values, behaviours and events. He wasn't sure what it was for, and agreed to go "one step at a time", with computed values first. Those are live (2.75.0).
+- `rules-that-make-events.html`: App Builder writes the events from blanks people fill in. Parked, as computed values leave fewer events to write.

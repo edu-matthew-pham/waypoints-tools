@@ -18,5 +18,6 @@ Mock-up: `filters-mockup/index.html` (open it in a browser).
 - **Also new:** search on Cards (a Table has it), and `look: "buttons"` on a Tick list.
 
 ## Watch out for
+- The newer rules mock-up, `rules-in-the-sheet/PLAN.md`, writes `lists:` where this one has `shows:`. Matthew said yes to that change of word there. Older apps with `shows:` must still open.
 - The value of `shows` is used as the table's name in many places. When reading the text, split off `where` and keep it as a setting of its own.
 - `../HANDOFF.md` says there's no built-in table filter, because students learn by building one with *For each*. Keep that for lessons. Adults making prototypes are a different use.
