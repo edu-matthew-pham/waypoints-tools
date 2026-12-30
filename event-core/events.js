@@ -16,11 +16,13 @@
 //   always: true      a condition that always passes (Every tick)
 // and params ([{ name, type }]) to find the objects and values an item mentions.
 //
-// Two block names belong to the engine, because functions do: CALL ('callFunction', params fn and args) and
-// RETURN ('setReturn'). A tool that offers functions names its blocks so.
+// Three block names belong to the engine, because functions do: CALL ('callFunction', params fn and args),
+// RETURN ('setReturn') and NAME_IT ('nameValue', params name and value: a value of the function's own, functions.js:
+// localNames). A tool that offers functions names its blocks so.
 
 export const CALL = 'callFunction';
 export const RETURN = 'setReturn';
+export const NAME_IT = 'nameValue';
 
 export const uid = (prefix = '') => prefix + Math.random().toString(36).slice(2, 8);
 export function newEvent(extra = {}) { return { id: uid('e'), else: false, conds: [], actions: [], children: [], ...extra }; }

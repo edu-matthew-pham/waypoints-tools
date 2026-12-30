@@ -11,7 +11,7 @@ const project = { version: 1, name: 'Cells', device: 'web', features: { level: 4
     events: [{ id: 'e1', else: false, conds: [{ type: 'onClicked', target: 'Save' }, { type: 'compareVar', var: 'Minutes', op: '>', value: '5', not: true }],
       actions: [{ type: 'addTo', var: 'Minutes', value: '1' }, { type: 'setText', target: 'Total', value: 'Minutes' }, { type: 'showToast', message: '"Hi"' }], children: [] }] }] };
 const cells = (p, view) => p.$$eval(`${view} .ev[data-id="e1"] .item`, (items) => items.map((el) => [...el.querySelectorAll('.it-on, .it-do')].map((c) => c.textContent.replace(/\s+/g, ' ').trim())));
-const WANT = [['Save', '⚡ is clicked'], ['Minutes', 'not > 5'], ['Minutes', 'Add 1'], ['Total', 'Set text to Minutes'], ['System', 'Show toast "Hi"']];
+const WANT = [['Save', '⚡ is clicked'], ['Minutes', 'not > is greater than 5'], ['Minutes', 'Add 1'], ['Total', 'Set text to Minutes'], ['System', 'Show toast "Hi"']];
 // is the name beside the words, or above them?
 const beside = (p, sel) => p.$eval(sel, (el) => { const [a, b] = ['.it-on', '.it-do'].map((c) => el.querySelector(c).getBoundingClientRect()); return b.left >= a.right - 1; });
 
@@ -70,7 +70,7 @@ test('If, Else if and Else are labels on a line that joins one decision', async 
   for (let i = 1; i < y.length; i++) assert.ok(y[i][0] - y[i - 1][1] <= 1.5, `gap before event ${i + 1}`);
   // a false condition of an Else if is still the one that's marked
   await p.evaluate(() => document.querySelector('.view-events event-sheet').falseAt('c', 1));
-  assert.match(await p.textContent(".view-events .ev[data-id='c'] .item.false"), /> 1/);
+  assert.match(await p.textContent(".view-events .ev[data-id='c'] .item.false"), /> is greater than 1/);
   // the label is level with its event's first condition
   const level = await p.$eval(".view-events .ev[data-id='b']", (r) => { const [a, b] = ['.chain-label', '.item'].map((q) => r.querySelector(q).getBoundingClientRect()); return Math.abs((a.top + a.bottom) / 2 - (b.top + Math.min(b.height, 34) / 2)); });
   assert.ok(level < 5, `${level}px apart`);
@@ -124,8 +124,8 @@ test('ALL or ANY of these is above the conditions, with and / or beside each one
   await p.selectOption(".view-events .ev[data-id='e'] [data-ab='all-or-any']", 'any');
   assert.deepEqual((await words())[4], ['and any', 'or']);
   assert.equal(await p.locator('.view-events .ev-warn').count(), 0);
-  // the word is on the same line as its condition, to the left of it
-  const gap = await p.$eval(".view-events .ev[data-id='a'] .es-word", (w) => { const r = document.createRange(); r.selectNodeContents(w); const a = r.getBoundingClientRect(), b = w.nextElementSibling.getBoundingClientRect(); return { left: b.left - a.right, y: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) }; });
+  // the word is on the same line as its condition's name, to the left of it
+  const gap = await p.$eval(".view-events .ev[data-id='a'] .es-word", (w) => { const r = document.createRange(); r.selectNodeContents(w); const a = r.getBoundingClientRect(), b = w.nextElementSibling.querySelector('.it-name').getBoundingClientRect(); return { left: b.left - a.right, y: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) }; });
   assert.ok(gap.left >= 0 && gap.y < 6, JSON.stringify(gap));
   await p.click("[data-ab='tab:run']");
   assert.equal(await p.locator('.view-run .es-all select').count(), 0);

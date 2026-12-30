@@ -46,12 +46,14 @@ export function everyBlockApp() {
       if (p.type === 'function') fns.set(v, Object.keys(it.args || {}));
     }
   }
+  // Name a value only goes in a function
+  const inFunction = EXAMPLES.act.filter(([it]) => it.type === 'nameValue').map(([it]) => it);
   return checkProject({
     version: 2, name: 'Every block', device: 'web', features: { level: 4 },
     variables: [...[...vars].map((name) => ({ name, value: 0 })), ...[...lists].map((name) => ({ name, value: [] })),
       ...[...tables].map(([name, f]) => ({ name, table: { fields: [...f].map((x) => ({ name: x, type: x === 'length' ? 'number' : 'text' })) }, value: [] }))],
     assets: [{ name: 'dog', data: 'data:image/png;base64,AA' }],
-    functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })),
+    functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })).concat({ id: 'fNames', name: 'Names', params: [], events: [{ id: 'fNamesE', else: false, conds: [], actions: [...inFunction, { type: 'setReturn', value: 'twice' }], children: [] }] }),
     codes: [...codes].map((name) => ({ id: `k${name}`, name, lang: 'python', code: `def ${name}(songs):\n    # sounds like a heading\n    return songs` })),
     screens: [{ id: 's1', name: 'Home', objects: [...objs].map(([name, o], i) => ({ name, kind: o.kinds[0] || (name === 'SaveButton' ? 'button' : 'text'),
       instanceVars: [...o.vars].map((v) => ({ name: v, value: 0 })),
@@ -59,7 +61,7 @@ export function everyBlockApp() {
       instances: [{ id: `i${i}`, x: 10, y: 10 + i * 40, w: 100, h: 30, text: '', visible: true, vars: {},
         ...(o.sends.size ? { sends: [...o.sends].join(', ') } : {}), ...(o.listens.size ? { listens: [...o.listens].join(', ') } : {}) }] })),
     events: [...EXAMPLES.cond.map(([c], i) => ({ id: `c${i}`, else: false, conds: [c], actions: [], children: [] })),
-      { id: 'acts', else: false, conds: [{ type: 'onStart' }], actions: EXAMPLES.act.map(([a]) => a), children: [] }] }],
+      { id: 'acts', else: false, conds: [{ type: 'onStart' }], actions: EXAMPLES.act.map(([a]) => a).filter((a) => a.type !== 'nameValue'), children: [] }] }],
   });
 }
 
@@ -136,6 +138,7 @@ test('the 2.0.0 English lines still read, as the same blocks, with a note', () =
   const names = nameKinds(app, { screen: app.screens[0] });
   for (const kind of ['cond', 'act']) {
     for (const [it] of EXAMPLES[kind]) {
+      if (it.type === 'nameValue') continue; // newer than those lines
       const line = itemText(kind, it, app.screens);
       const r = matchLine(kind, line, names);
       assert.ok(!r.error, `${line}: ${r.error}`);

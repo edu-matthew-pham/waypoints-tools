@@ -1,5 +1,6 @@
 // Import form answers: which lines of a Google Form's answers sheet the app doesn't have yet, as rows for its table.
 // Pure: getting the sheet is the page's job (ui/form-answers.js, drive/google-picker.js).
+import { typedFields } from '../../../event-core/computed.js';
 import { fieldValue } from '../../../event-core/values.js';
 
 // The column that says when an answer was sent. It's how the app knows which ones it has
@@ -32,7 +33,7 @@ const isWhen = (f) => same(f.name, WHEN) && f.type !== 'number' && f.type !== 'l
 export function formProblem(table, fields, extra = '') {
   if (!fields.some(isWhen)) return `${table} needs a text column called ${WHEN}, so the app can tell which answers it already has`;
   if (!extra) return '';
-  const f = fields.find((x) => x.name === extra);
+  const f = typedFields(fields).find((x) => x.name === extra);
   if (!f) return `${table} has no column called "${extra}". It has: ${fields.map((x) => x.name).join(', ')}`;
   return !f.type || f.type === 'text' ? '' : `extra needs a text column, and ${extra} isn't one`;
 }
@@ -44,7 +45,7 @@ export function formProblem(table, fields, extra = '') {
 export function newAnswers({ text, fields, rows, extra = '', seen = {} }) {
   const [head, ...lines] = readCsv(text);
   if (!head) return { problem: 'That sheet is empty. Did you pick the one your form fills in?' };
-  const mine = fields.filter((f) => f.type !== 'picture' && f.type !== 'sound');
+  const mine = typedFields(fields).filter((f) => f.type !== 'picture' && f.type !== 'sound');
   const at = head.map((q) => mine.find((f) => same(f.name, q)) ?? null), whenField = fields.find(isWhen);
   let when = head.findIndex((q) => same(q, WHEN));
   // a form made in another language has its own word for Timestamp, but it's still first and still full of times

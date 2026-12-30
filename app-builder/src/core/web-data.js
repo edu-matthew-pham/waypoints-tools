@@ -6,6 +6,7 @@
 //   near     needs a place: place = "Ballarat", or lat = … and lon = …
 //   ask      (options) -> its address. Places are sent to two decimals (about a kilometre), not to the doorstep
 //   read     (answer, options) -> rows
+import { typedFields } from '../../../event-core/computed.js';
 import { placeOf } from './geo.js';
 
 const two = (n) => String(n).padStart(2, '0'), near2 = (n) => Number(n).toFixed(2);
@@ -76,7 +77,7 @@ export function webProblem({ from, ...o }, fields) {
   if (!s) return from ? `There’s no website data called "${from}". There’s ${said(SERVICE_NAMES)}.` : `Say which data: from = "weather". There’s ${said(SERVICE_NAMES)}.`;
   const extra = Object.keys(o).filter((k) => !s.options.includes(k));
   if (extra.length) return `"${from}" doesn’t use ${said(extra)}. It uses ${said(s.options)}.`;
-  if (!fields.some((f) => s.columns.includes(f.name))) return `This table has no column for "${from}" to fill in. It gives ${said(s.columns)}.`;
+  if (!typedFields(fields).some((f) => s.columns.includes(f.name))) return `This table has no column for "${from}" to fill in. It gives ${said(s.columns)}.`;
   if (s.near && !o.place && !placeOf(o.lat, o.lon)) return `Say where: place = "Ballarat", or lat and lon.`;
   if (s.needs?.some((k) => !o[k])) return `Say which ${said(s.needs)}.`;
   return '';

@@ -4,6 +4,7 @@
 // sound, video, drawing and photos, dialogs and toasts, exports and backups, MIDI and the trained model.
 // No DOM in here: it runs headless, so it can be tested in Node, used to check student projects, and drive the stage.
 
+import { typedFields } from '../../../event-core/computed.js';
 import { ICONS, SENSORS } from './sensors.js';
 import { instrumentVoice, noteName, PIANO_LOW, PIANO_HIGH } from './instruments.js';
 import { EventRuntime, NOT_SYSTEM, checkPosition, normaliseKey } from '../../../event-core/runtime.js';
@@ -165,7 +166,8 @@ export class Runtime extends EventRuntime {
   // A person's own rows, from Supabase (own-rows.js). Each has its ROW, which is how a change finds its way back.
   // quiet: only putting right what's on the screen, so "loaded" doesn't run
   loadOwnRows(name, rows, { quiet = false } = {}) {
-    const text = (list) => JSON.stringify(list.map((r) => [r[ROW], r]));
+    const own = this.fieldsOf(name).filter((f) => f.computed).map((f) => [f.name, undefined]); // their answers aren't in what arrived
+    const text = (list) => JSON.stringify(list.map((r) => [r[ROW], own.length ? { ...r, ...Object.fromEntries(own) } : r]));
     const fresh = this.arranged(name, [...rows]);
     if (text(this.tableOf(name)) !== text(fresh)) { this.globals.set(name, fresh); this.changed(name); }
     if (!quiet) this.fire('tableLoaded', { table: name });
@@ -1119,7 +1121,7 @@ export class Runtime extends EventRuntime {
     const { fields, error } = match ? fieldsNamed(this.fieldsOf(name), match) : { fields: [] };
     if (error) throw new ExprError(error);
     this.pendingAnswer = { table: name, match: fields, file };
-    this.hooks[file ? 'pickCsv' : 'pasteAnswer']?.({ table: name, fields: this.fieldsOf(name).filter((f) => f.type !== 'picture' && f.type !== 'sound') });
+    this.hooks[file ? 'pickCsv' : 'pasteAnswer']?.({ table: name, fields: typedFields(this.fieldsOf(name)).filter((f) => f.type !== 'picture' && f.type !== 'sound') });
   }
   readAnswer(text) {
     const { table, match } = this.pendingAnswer, fields = this.fieldsOf(table);
@@ -1176,7 +1178,7 @@ export class Runtime extends EventRuntime {
   // its rows arrived: they take the place of the ones there. Only the columns the table has
   putRows(name, rows) {
     try {
-      this.tableChange(name, (old) => old.splice(0, old.length, ...rows.map((r) => this.#blankRow(name, Object.fromEntries(this.fieldsOf(name).filter((f) => r[f.name] != null).map((f) => [f.name, this.toField(name, f.name, r[f.name])]))))));
+      this.tableChange(name, (old) => old.splice(0, old.length, ...rows.map((r) => this.#blankRow(name, Object.fromEntries(typedFields(this.fieldsOf(name)).filter((f) => r[f.name] != null).map((f) => [f.name, this.toField(name, f.name, r[f.name])]))))));
     } catch (e) { this.reportError(null, e.message); return; }
     this.fire('imported', { table: name });
   }

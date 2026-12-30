@@ -8,9 +8,12 @@
 // It is called by the action "Call SaveEntry with text = ..." or, once it sets a return value, as a value:
 // Total(price, qty). Parameters have no type (like variables) and are plain names inside it. Objects are matched
 // by name, like the All screens sheet: an action on an object the calling screen doesn't have is skipped there.
+// A function can name values of its own (NAME_IT: days = 3). They start again at each call, nothing outside can see them, and
+// they're not in the Variables list: localNames(fn) reads them from the blocks, so there's no list to keep in step.
 // The calls are the engine's own blocks (events.js: CALL with fn and args, RETURN); the functions that need the tool's
 // other blocks take its catalog first. No DOM in here.
-import { newEvent, uid, allEvents, CALL, RETURN } from './events.js';
+import { newEvent, uid, allEvents, CALL, RETURN, NAME_IT } from './events.js';
+import { computedIn, formulasOf } from './computed.js';
 import { sharedEventsFor, itemObjects, objectNames } from './shared.js';
 
 export const functionsOf = (project) => project?.functions || [];
@@ -28,6 +31,10 @@ export function newFunction(project, base = 'MyFunction') {
 
 // does this function give a value back (Set return value), so it can be used in a value box?
 export const givesValue = (fn) => [...allEvents(fn?.events)].some((ev) => (ev.actions || []).some((a) => a.type === RETURN));
+// the values it names for itself
+export const localNames = (fn) => new Set([...allEvents(fn?.events)].flatMap((ev) => (ev.actions || []).filter((a) => a.type === NAME_IT && a.name).map((a) => a.name)));
+// every plain name inside it: its parameters and the values it names
+export const ownNames = (fn) => new Set([...(fn?.params || []), ...localNames(fn)]);
 // shown as a plain list of actions: what students see first (no conditions, sub-events or Else)
 export const showsAsList = (fn) => !fn.asSheet && isSequence(fn);
 // a plain list of actions (no conditions, sub-events or Else)
@@ -69,13 +76,14 @@ export function functionUsers(project, name) {
       }
     }
   }
+  for (const i of computedIn(project)) if (formulasOf(i.computed).some((x) => callsInExpr(x.src, names).length)) out.add(i.label); // a computed value
   return [...out];
 }
 
 // true if any function sets a return value (the editor then keeps offering it)
 export const usesReturn = (project) => functionsOf(project).some(givesValue);
-// every parameter name of every function (a whole-app variable can't take one)
-export const paramNames = (project) => functionsOf(project).flatMap((f) => f.params);
+// every parameter of every function, and every value one names (a whole-app variable can't take these names)
+export const paramNames = (project) => functionsOf(project).flatMap((f) => [...ownNames(f)]);
 
 // the functions a list of events calls, following calls inside functions too
 function reachable(project, events, out = new Set()) {

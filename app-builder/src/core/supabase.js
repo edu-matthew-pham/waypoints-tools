@@ -8,6 +8,7 @@
 //     columns        the table's field -> its column in Supabase. A field that isn't here isn't kept there yet
 //     share          who can use the rows (SHARES). Left out: private
 //   Without a table it isn't set up yet: the app shows its example rows.
+import { typedFields } from '../../../event-core/computed.js';
 export const isOwn = (v) => !!v?.table && v.source?.kind === 'supabase';
 
 // Every table in Supabase also has these. App Builder doesn't show them
@@ -57,7 +58,7 @@ export function tableNameProblem(name) {
 }
 // What stops a table being kept in Supabase at all, in the maker's words, or ''
 export function fieldsProblem(table) {
-  const fields = table.table.fields, files = fields.filter((f) => f.type === 'picture' || f.type === 'sound').map((f) => f.name);
+  const fields = typedFields(table.table.fields), files = fields.filter((f) => f.type === 'picture' || f.type === 'sound').map((f) => f.name);
   if (!fields.length) return 'This table has no fields yet. Add them first.';
   if (files.length) return `Pictures and sounds can’t be kept in Supabase yet. Delete ${files.join(' and ')} from this table first, or change ${files.length === 1 ? 'its' : 'their'} kind.`;
   const taken = fields.map((f) => f.name).filter((n) => Object.values(HIDDEN).includes(n.toLowerCase()) || !COLUMN.test(n));
@@ -107,7 +108,7 @@ const mayChange = (t, columns) => `grant update (${columns.map(id).join(', ')}) 
 // In parts, each with what it does in plain words: a maker shouldn't have to run something they can't follow. The parts
 // joined up are the whole text -> [{ title, says, sql }]
 export function setupParts(table, name, share = '') {
-  const t = `public.${id(name)}`, fields = table.table.fields.map((f) => f.name);
+  const t = `public.${id(name)}`, fields = typedFields(table.table.fields).map((f) => f.name);
   return [
     { title: 'Start', says: 'It all happens together, or not at all. If you already have a table with this name, it stops and changes nothing.', sql: `-- ${name}: ${WHO[share]}
 -- Made by App Builder. Paste all of this into Supabase's SQL Editor and press Run.
@@ -118,7 +119,7 @@ begin;
   ${id(HIDDEN.id)} uuid primary key default gen_random_uuid(),
   ${id(HIDDEN.owner)} uuid not null default auth.uid() references auth.users (id) on delete cascade,
   ${id(HIDDEN.added)} timestamptz not null default clock_timestamp(),
-  ${table.table.fields.map((f) => columnLine(f)).join(',\n  ')}
+  ${typedFields(table.table.fields).map((f) => columnLine(f)).join(',\n  ')}
 );
 create index on ${t} (${id(HIDDEN.owner)}, ${id(HIDDEN.added)});
 ` },
@@ -146,7 +147,7 @@ export function changeParts(table, share = shareOf(table)) {
   const t = `public.${id(table.source.table)}`, columns = newColumns(table), was = shareOf(table), out = [];
   if (!!share !== !!was) throw new Error('A private table can’t become a shared one, or a shared one private');
   if (Object.keys(columns).length) out.push({ title: 'Add the new fields', says: 'The rows already there stay as they are, and the rules on the table cover the new fields too.', sql: `-- Adds the new fields to ${table.source.table}. The rows already there stay as they are.
-${table.table.fields.filter((f) => f.name in columns).map((f) => `alter table ${t} add column if not exists ${columnLine(f, columns[f.name])};`).join('\n')}
+${typedFields(table.table.fields).filter((f) => f.name in columns).map((f) => `alter table ${t} add column if not exists ${columnLine(f, columns[f.name])};`).join('\n')}
 ${was === 'all' && share === 'all' ? mayChange(t, Object.values(columns)) + '\n' : ''}` });
   if (share !== was) out.push({ title: 'Change who can edit', says: `${share === 'all' ? 'Two rules are swapped, so anyone who signs in can change and remove any row. The last line names only your fields, so nobody can change who a row belongs to.' : 'Two rules are swapped, so people can change and remove only the rows they added.'} The rows stay as they are.`, sql: `-- ${table.source.table}: ${WHO[share]}
 ${['change own', 'change all', 'delete own', 'delete all'].map((p) => `drop policy if exists "${p}" on ${t};`).join('\n')}
@@ -166,7 +167,7 @@ export const changeText = (table, share) => changeParts(table, share).map((p) =>
 // field with that name needs another
 export function newColumns(table) {
   const have = table.source?.columns || {}, taken = new Set(Object.values(have)), out = {};
-  for (const f of table.table.fields) {
+  for (const f of typedFields(table.table.fields)) {
     if (Object.hasOwn(have, f.name)) continue;
     let column = f.name, n = 2;
     while (taken.has(column)) column = `${f.name.slice(0, 55)}_${n++}`;
@@ -244,7 +245,7 @@ export const projectOf = (project) => (soundProject(project?.supabase) ? project
 export const ownTables = (project) => (project?.variables || []).filter((v) => isOwn(v) && soundTable(v.source));
 export const signsIn = (project) => (ownTables(project).length ? projectOf(project) : null); // does the app ask people to sign in, and to what?
 export function useSupabase(table, { name, columns = null, share = '' }) {
-  table.source = { kind: 'supabase', table: name, columns: columns || Object.fromEntries(table.table.fields.map((f) => [f.name, f.name])) };
+  table.source = { kind: 'supabase', table: name, columns: columns || Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) };
   if (share) table.source.share = share;
   delete table.remember;
 }

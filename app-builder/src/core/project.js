@@ -11,9 +11,10 @@
 // event   = { id, else, conds:[{type,...params}], actions:[{type,...params}], children:[event] }
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
+import { computedIn, settleComputed, typedFields } from '../../../event-core/computed.js';
 import { instrumentVoice } from './instruments.js';
 import { cleanInput, inputValue } from './input-kinds.js';
-import { givesValue } from './functions.js';
+import { givesValue, localNames, ownNames } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
 import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, startValues, BEHAVIOURS } from './behaviours.js';
@@ -252,6 +253,8 @@ export function deleteInstance(screen, id, { deleteChildren = false } = {}) {
 // A table is a variable holding a list of records with named fields; a list is a plain array.
 export const isTable = (v) => !!v?.table;
 export const isList = (v) => Array.isArray(v?.value) && !v.table;
+// a computed value (event-core/computed.js): a column or variable that works out its own answer
+export { isComputed, typedFields } from '../../../event-core/computed.js';
 export const tableFields = (v) => (v?.table?.fields || []).map((f) => f.name);
 // picture: a picture made while the app runs (a media reference) or the name of a built-in or uploaded picture
 // sound: a recording made while the app runs (a media reference) or the name of a built-in or uploaded sound
@@ -332,7 +335,7 @@ export function parseCells(text) {
 // repeats the field names is skipped. Nothing changes if any number field gets text: { error } says where.
 // Returns { rows, skipped } (skipped: cells past the last field, which are left out).
 export function pasteRows(table, text, { row = 1, field } = {}) {
-  const fields = table.table.fields;
+  const fields = typedFields(table.table.fields); // a computed column fills itself in
   let cells = parseCells(text);
   let col = Math.max(0, fields.findIndex((f) => f.name === field));
   if (cells.length > 1 && cells[0].every((c, i) => fields[col + i] && c.toLowerCase() === fields[col + i].name.toLowerCase())) cells = cells.slice(1);
@@ -386,7 +389,8 @@ import { cleanMessages } from "../../../shared/app-messages.js";
 // a Text input that takes a number also has .value
 const givesNumber = (o) => o.kind === 'input' && o.instances[0]?.takes === 'number';
 
-export function scopeFor(project, screen) {
+// fn (optional): the function being edited, for the values it names
+export function scopeFor(project, screen, fn) {
   screen = withWebPage(project, withEveryScreen(project, screen));
   const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
     ...(o.behaviours?.length ? { behaviours: o.behaviours.map((b) => b.id), dropOn: behaviourOf(o, 'draggable')?.dropOn } : {}),
@@ -400,11 +404,15 @@ export function scopeFor(project, screen) {
     objects: [...objs, ...groups],
     groups: groupsOf(project).map((g) => ({ name: g.name, members: [...g.members] })),
     variables: project.variables.filter((v) => !Array.isArray(v.value)).map((v) => v.name),
+    fn: fn?.name ?? '',
+    params: [...(fn?.params || [])],
+    locals: [...localNames(fn)],
     lists: project.variables.filter(isList).map((v) => v.name),
     tables: project.variables.filter(isTable).map((v) => v.name),
     onlineTables: project.variables.filter(isOnline).map((v) => v.name),
     sheetTables: project.variables.filter(isSheet).map((v) => v.name),
     tableFields: Object.fromEntries(project.variables.filter(isTable).map((v) => [v.name, tableFields(v)])),
+    computed: new Set(computedIn(project).map((i) => i.label)), // total, hires.lateFee: events read these and never change them
     screens: project.screens.map((s) => ({ id: s.id, name: s.name })),
     functions: (project.functions || []).map((f) => ({ name: f.name, params: [...f.params], gives: givesValue(f) }))
       .concat(codesOf(project).map((c) => ({ name: c.name, ...signature(c), gives: false, code: true }))), // called the same way
@@ -416,7 +424,7 @@ export function scopeFor(project, screen) {
 
 // Scope for expression checking: { vars:Set, objects:Map<name,Set<prop>>, start, functions:Map<name,params>, params:Set }
 // start = starting values, used to preview what a value box will give before the app runs.
-// fn (optional): the function being edited; its parameters are plain names in its value boxes.
+// fn (optional): the function being edited; its parameters and the values it names are plain names in its value boxes.
 export function exprScopeFor(project, screen, fn) {
   screen = withWebPage(project, withEveryScreen(project, screen));
   const objStarts = Object.fromEntries((screen?.objects || []).map((o) => {
@@ -452,8 +460,8 @@ export function exprScopeFor(project, screen, fn) {
   return {
     start,
     fields: new Set(project.variables.filter(isTable).flatMap(tableFields).concat(codeWords(project))),
-    vars: new Set([...project.variables.map((v) => v.name), ...(fn?.params || [])]),
-    params: new Set(fn?.params || []),
+    vars: new Set([...project.variables.map((v) => v.name), ...ownNames(fn)]),
+    params: ownNames(fn),
     pictures: imageNames(project),
     sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),
@@ -494,6 +502,7 @@ export function checkProject(p) {
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }
   for (const v of p.variables) for (const f of v.table?.fields || []) if (f.type === 'link' && !p.variables.some((t) => t.table && t.name === f.to && t !== v)) { f.type = 'text'; delete f.to; }
+  settleComputed(p);
   cleanSupabase(p);
   p.allScreens ||= { events: [] }; // the All screens sheet (core/shared.js)
   p.allScreens.events ||= [];

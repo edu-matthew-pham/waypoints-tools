@@ -135,6 +135,7 @@ function makeCompleter(getCtx) {
     }
 
     // 4. General app names
+    for (const n of [...names.scope.params, ...names.scope.locals]) push(n, 'variable', 'this function');
     for (const [o, obj] of names.objects) push(o, 'variable', obj.kind);
     for (const v of names.scope.variables) push(v, 'variable', 'variable');
     for (const l of names.scope.lists) push(l, 'variable', 'list');

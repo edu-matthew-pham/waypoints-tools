@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, iconOf, kindLabel } from './component-ui.js';
 
-const KINDS = { variable: ['variables', 'Variable'], list: ['list', 'List'], table: ['table', 'Table'], function: ['function', 'Function'] };
+const KINDS = { variable: ['variables', 'Variable'], list: ['list', 'List'], table: ['table', 'Table'], function: ['function', 'Function'], newName: ['named', 'Just for these steps'] };
 const SECTIONS = { Screen: 'screen', System: 'system', Keyboard: 'keyboard', Variables: 'variables', Music: 'keys', Export: 'export', Lists: 'list', Tables: 'table', Functions: 'function' };
 
 // [the drawing, the kind in words], or null for a target that's missing
@@ -22,5 +22,11 @@ export function targetIcon(name, entry, item, scope) {
   // the kind is in words too, as a tooltip and for a screen reader; System's own name already says it
   const el = h('span', { class: 'it-ic', ...(kind ? { role: 'img', 'aria-label': kind, title: kind } : { 'aria-hidden': 'true' }) });
   el.innerHTML = drawing;
+  return el;
+}
+// one of those drawings by its name, for a sheet that isn't made of blocks (the steps of a computed value)
+export function sheetIcon(kind) {
+  const el = h('span', { class: 'it-ic', 'aria-hidden': 'true' });
+  el.innerHTML = ICONS[kind];
   return el;
 }

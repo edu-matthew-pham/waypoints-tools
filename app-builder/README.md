@@ -602,6 +602,9 @@ It starts as a plain list of actions. Small buttons on the function's name line 
   of its event, its sub-events, the events below or the rest of a loop. Put it last when everything should run first;
   put it early to stop ("if the box is empty, Return"). Construct's Set return value doesn't stop (App Builder's didn't
   either until 2.2.0); ours does, so the event text `Return …` means what it says in Python and JavaScript.
+- **Name a value** (2.77.0): `days = daysBetween(due, today())`, for the lines below it. It's just for these steps: it starts
+  again at each call, nothing outside sees it, and it isn't in the Variables list. The block is `nameValue`
+  (`event-core/functions.js`, `localNames`), and its row is green and says "Just for these steps", as in a computed value.
 - **Only the picked ones** (Copy picked): the function works on the copies the calling event picked (only the clicked
   Tile) instead of starting with every copy, as in Construct.
 
@@ -635,6 +638,22 @@ The editor menu, controls, validation and the interpreter pick it up with no UI 
 - Lessons and other written content (when published alongside this tool): CC BY-NC-SA 4.0
   (https://creativecommons.org/licenses/by-nc-sa/4.0/). 
 - This is a plain-language summary; the licence text is what applies.
+
+## Computed values (30 Dec 2026, 2.75.0; Level 4)
+
+A column or variable that works itself out: `event-core/LANGUAGE.md` › Computed values says how it's written. Engine `event-core/computed.js`,
+its text `event-core/computed-text.js`, screens `src/ui/computed-dialog.js`.
+
+- **Making one:** a column's menu › **Computed…**, or **+ Computed value** under Variables. It starts from common sums with blanks to
+  pick, or an empty box. Tapping a name puts it in the formula, and the answers for the first rows show as you write.
+- **Steps** look like the event sheet: conditions on one side, what they do on the other. An If is picked from lists: what to check, how, and the value to
+  type (or **Write my own**). They have their own small editor, as they hold only names, If, Else and Return, so there's no copying or dragging. A hard-to-read formula offers "Split it into steps?".
+- **Seeing how an answer got there:** tap it. Each step shows what it gave for that row, and the ones that didn't run are pale.
+- **Computed columns are green, with an fx mark,** and the formula is under the name once, since every row shares it. Answers can't be typed over;
+  **Type it in instead** keeps the answers there now as ordinary cells.
+- **Answers are never saved:** they're worked out again when an app opens. People using an app see only answers.
+- **Does it make an app shorter?** Not by itself. The saved tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and
+  steps, with the same answers (`tests/tool-hire-computed.test.js`). What it saves is having to remember to work everything out again after each change.
 
 ## Tables (25 Nov 2026)
 
@@ -1008,6 +1027,22 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.77.0 (30 Dec 2026):** a function can name values of its own, as the steps of a computed value can.
+
+- **Name a value** in a function, or `- days = 3` in its text. It's just for these steps, and has its own colour there and in computed values, so it doesn't look like a variable of the app.
+- **A mistyped variable is still caught:** a name that nothing uses gets "There's no variable called …".
+- **Comparisons say the sign and the words,** such as `<` is less than, everywhere one is picked. The sign has the colour signs have in a formula (`src/ui/comparison.js`).
+- It came from the small AI test of 2.76.0: one of its four apps didn't open, only because it named values in a function. That app now opens as it was written.
+
+**2.76.0 (30 Dec 2026):** in the steps of a computed value, an If is picked from lists, as on the event sheet.
+- **Pick what to check, then how** ("is empty", "is less than"), and type only the value it's compared with. **+ Condition** adds another, joined with and or or.
+- **Write my own** is there for what the lists can't say, such as a sum or brackets. Conditions already written open as picks when they can.
+- Files and event text are the same as before: an If is still kept as `returnedOn == ""` (`src/core/step-condition.js`).
+
+**2.75.0 (30 Dec 2026):** computed values. See Computed values.
+- **A table column or a variable can work itself out** from other values, on one line or in steps, and stays up to date without an event.
+- **The AI instructions** ask for a short sum on one line, and steps instead of a formula inside a formula. No AI has tried the new wording yet.
 
 **2.74.0 (30 Dec 2026):** the AI instructions ask for each rule in one place.
 - **Work it out once.** A sum or check that two screens need goes in one function that gives the answer back, and a limit such as 30% in one variable. Both café apps in the change test worked out their warning twice, once for each screen (`tests/evals/changes/RESULTS.md`). No AI has tried the new wording yet.

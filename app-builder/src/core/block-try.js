@@ -239,6 +239,7 @@ const RECIPES = {
   tableShuffle: { objs: ['SongTable'], vars: ['songs'] },
   tableSort: { objs: ['SongTable'], vars: ['songs'] },
   callFunction: { objs: ['Name', 'Results'], vars: ['journal', 'count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
+  nameValue: { vars: ['total'], hint: 'Run it and press Try it: NextUp doubles total, calls that twice, and gives back one more.', fn: true },
   setReturn: { vars: ['total'], hint: 'Run it and press Try it: Double gives back total * 2.', fn: true },
   goToScreen: { hint: 'Run it and press Try it.', screens: true },
   goBack: { hint: 'Run it, press Songs, then press Try it to come back.', screens: true },
@@ -343,9 +344,10 @@ export function tryApp(kind, example) {
       ? [{ id: 'f1', name: 'SaveEntry', params: ['text'], events: [E('f1e', [], [{ type: 'listAdd', list: 'journal', value: 'text' }])] }]
       : [{ id: 'f1', name: item.fn, params: Object.keys(item.args || {}), events: [E('f1e', [], happened(`${item.fn} ran`))] }];
   }
-  if (item.type === 'setReturn') {
-    project.functions = [{ id: 'f1', name: 'Double', params: [], events: [E('f1e', [], [item])] }];
-    project.screens[0].events = [E('a1', [click('TryIt')], [text('Show', '"Double() gave back {Double()}"')])];
+  if (item.type === 'setReturn' || item.type === 'nameValue') {
+    const [name, does] = item.type === 'setReturn' ? ['Double', [item]] : ['NextUp', [item, { type: 'setReturn', value: `${item.name} + 1` }]];
+    project.functions = [{ id: 'f1', name, params: [], events: [E('f1e', [], does)] }];
+    project.screens[0].events = [E('a1', [click('TryIt')], [text('Show', `"${name}() gave back {${name}()}"`)])];
     project.screens[0].objects = project.screens[0].objects.filter((o) => o.name !== 'TryIt').concat(WORLD.TryIt());
   }
   return project;

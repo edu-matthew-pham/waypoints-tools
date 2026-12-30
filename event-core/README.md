@@ -32,7 +32,8 @@ Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, proje
    a `label` and an event-text `text` template (`'{target}.text = {value}'`), and one function: a condition's
    `test(rt, ctx, item)` or an action's `run(rt, ctx, item)`. The engine reads a few flags (`trigger`, `object`,
    `keyed`, `timer`, `table`, `tag`, `message`, `loop`, `gives`, `once`, `always`); `events.js` lists them. If the tool offers
-   functions, its call and return blocks are named `callFunction` and `setReturn` (`CALL`, `RETURN`).
+   functions, its call, return and name-a-value blocks are named `callFunction`, `setReturn` and `nameValue` (`CALL`,
+   `RETURN`, `NAME_IT`).
 2. **A runtime class** that extends `EventRuntime` and passes the catalog in. It adds what its objects do (the
    methods its catalog's functions call) and can change a few places, each with a plain default here:
    `instanceProps` (an object copy's starting props), `readObject` and `readSystem` (what `Name.prop` means in a

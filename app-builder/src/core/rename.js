@@ -3,10 +3,12 @@
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
+import { computedIn, mapFormulas } from '../../../event-core/computed.js';
 import { isIdentifier } from './project.js';
+import { NAME_IT, allEvents } from '../../../event-core/events.js';
 import { eachCardFormula } from './cards.js';
 import { allScreensEvents, objectNames } from './shared.js';
-import { functionsOf, findFunction } from './functions.js';
+import { functionsOf, findFunction, localNames } from './functions.js';
 import { codesOf } from './code-parts.js';
 
 // The sheets whose objects are matched by name (any screen's): the All screens sheet and every function's body
@@ -30,6 +32,9 @@ export function nameProblem(name, taken) {
   if (taken.includes(name)) return `There is already something called ${name}`;
   return '';
 }
+
+// the computed columns and variables: fix(formula, its table or undefined)
+const eachComputed = (project, fix) => { for (const i of computedIn(project)) (i.variable || i.field).computed = mapFormulas(i.computed, (src) => fix(src, i.table)); };
 
 function rewrite(src, fn) {
   return highlight(String(src ?? '')).map(([k, t]) => (k === 'name' ? fn(t) : t)).join('');
@@ -61,6 +66,8 @@ export function renameVariable(project, from, to) {
   if (!v) return;
   v.name = to;
   eachCard(project.screens, (src, objects) => rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') && !objects.has(from) ? to + t.slice(from.length) : t)));
+  eachComputed(project, (src, table) => (table?.table.fields.some((f) => f.name === from) ? src // there, the name is the column's
+    : rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') ? to + t.slice(from.length) : t))));
   for (const t of project.variables) for (const f of t.table?.fields || []) if (f.type === 'link' && f.to === from) f.to = to;
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === from) i.source = to; // List and Table components showing it
   for (const { events, objects } of sheets(project)) {
@@ -146,6 +153,12 @@ export function renameField(project, tableName, from, to) {
   if (!f) return;
   f.name = to;
   eachCard(project.screens, (src) => rewrite(src, (t) => (t === `row.${from}` ? `row.${to}` : t)), (cards) => cards.source === tableName);
+  // a computed value names a column by itself (in its own table), after a dot, or in quotes: sum(hires, "lateFee")
+  const quoted = new RegExp(`(\\b(?:sum|average|min|max|filter|find)\\(\\s*(?:filter\\(\\s*)?${tableName}\\s*,\\s*")${from}(")`, 'g');
+  eachComputed(project, (src, table) => {
+    const toks = highlight(String(src ?? ''));
+    return toks.map(([k, t], i) => (k !== 'name' ? t : t === from ? (table === v || toks[i - 1]?.[1] === '.' ? to : t) : t.endsWith('.' + from) && (table === v || !t.startsWith('row.')) ? t.slice(0, -from.length) + to : t)).join('').replace(quoted, (all, a, b) => a + to + b);
+  });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) if (i.source === tableName && i.columns) i.columns = i.columns.split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
@@ -177,6 +190,7 @@ export function renameFunction(project, from, to) {
   const f = findFunction(project, from);
   if (!f) return;
   f.name = to;
+  eachComputed(project, (src) => highlight(String(src ?? '')).map(([k, t]) => (k === 'fn' && t === from ? to : t)).join(''));
   for (const { events } of sheets(project)) {
     eachItem(events, (item, entry) => {
       for (const p of entry?.params || []) if (p.type === 'function' && item[p.name] === from) item[p.name] = to;
@@ -201,6 +215,14 @@ export function renameParam(project, fnName, from, to) {
   }
 }
 
+// A value a function names for itself. Its uses inside the function follow, and so does every line that names it.
+export function renameLocal(events, from, to) {
+  eachItem(events, (item, entry) => {
+    if (item.type === NAME_IT && item.name === from) item.name = to;
+    eachExpr(item, entry, (src) => rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
+  });
+}
+
 // Add or remove a parameter. Calls get an empty box for a new one (flagged until filled); a removed one's value goes.
 export function addParam(project, fnName, name) {
   const f = findFunction(project, fnName);
@@ -221,6 +243,30 @@ export const functionNamesTaken = (project, except) => [
 ];
 // Names a parameter can't have: the function's other parameters, whole-app variables, objects, and the loop names
 export const paramNamesTaken = (project, fn, except) => [
-  ...fn.params.filter((n) => n !== except), ...codesOf(project).map((c) => c.name),
+  ...fn.params.filter((n) => n !== except), ...localNames(fn), ...codesOf(project).map((c) => c.name),
   ...project.variables.map((v) => v.name), ...objectNames(project), ...LOOP_NAMES,
 ];
+// Why a function can't use this name for a value, or ''. Naming the same value again is fine. scope: scopeFor(project, screen, fn)
+export const localNameProblem = (scope, name) => {
+  if (name && scope.params.includes(name)) return `${name} is given to ${scope.fn} when it's called. Pick another name for this value`;
+  if (name && scope.variables.includes(name)) return `${name} is already a variable of the app. Pick another name, or use Set variable to change it`;
+  return name ? nameProblem(name, [...scope.lists, ...scope.tables, ...scope.functions.map((f) => f.name), ...scope.codes, ...scope.objects.map((o) => o.name), ...LOOP_NAMES]) : 'Give this value a name';
+};
+// What's wrong with the values a function names, for its event sheet: [{ id, message }]
+export function localNotes(scope, events) {
+  const out = [], used = usedIn(events), said = new Set();
+  for (const ev of allEvents(events)) for (const a of ev.actions || []) {
+    if (a.type !== NAME_IT) continue;
+    const why = localNameProblem(scope, a.name);
+    if (why) out.push({ id: ev.id, message: `${why}.` });
+    else if (!used.has(a.name) && !said.has(a.name)) out.push({ id: ev.id, message: `${a.name} is named here, but nothing in ${scope.fn} uses it.` });
+    said.add(a.name);
+  }
+  return out;
+}
+// every plain name a function's formulas use
+export function usedIn(events) {
+  const used = new Set();
+  eachItem(events, (item, entry) => eachExpr(item, entry, (src) => rewrite(src, (t) => { used.add(t.split('.')[0]); return t; })));
+  return used;
+}

@@ -31,11 +31,12 @@
 //   changed(name), clockMoved(ms), leavingScreen(), dropped(instanceId)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
-import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION } from './events.js';
+import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION, CALL, RETURN, NAME_IT } from './events.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
-import { findFunction, functionsOf } from './functions.js';
+import { findFunction, functionsOf, localNames } from './functions.js';
 import { fieldValue } from './values.js';
 import { meant } from './names.js';
+import { ComputedValues, computedIn, isComputed, notChanged } from './computed.js';
 
 const MAX_DEPTH = 50; // calls inside calls
 const MAX_WAITS = 1000; // waits under way at once
@@ -52,6 +53,18 @@ export function checkPosition(list, i, name, what) {
   const n = list.length, s = n === 1 ? '' : 's';
   if (!n) throw new ExprError(`${name} is empty, so there is no ${what} ${i}`);
   throw new ExprError(`${name} has ${n} ${what}${s}, so there is no ${what} ${i}. Positions start at 0: the first is ${what} 0, the last is ${what} ${n - 1}.`);
+}
+
+// The app's variables, lists and tables. Reading any of them first brings the computed ones up to date (computed.js)
+class Values extends Map {
+  get(name) { this.computed?.(); return super.get(name); }
+  set(name, value) { this.mark?.(name); return super.set(name, value); }
+  entries() { this.computed?.(); return super.entries(); }
+  values() { this.computed?.(); return super.values(); }
+  forEach(fn, me) { this.computed?.(); return super.forEach(fn, me); }
+  [Symbol.iterator]() { return this.entries(); }
+  now(name) { return super.get(name); }
+  put(name, value) { super.set(name, value); }
 }
 
 export class EventRuntime {
@@ -92,7 +105,7 @@ export class EventRuntime {
 
   // ---------- lifecycle ----------
   start(screenId) {
-    this.globals = new Map(this.project.variables.map((v) => [v.name, structuredClone(v.value)])); // lists are copied, so a run never changes the project
+    this.globals = new Values(this.project.variables.map((v) => [v.name, structuredClone(v.value)])); // lists are copied, so a run never changes the project
     this.tables = new Map(this.project.variables.filter((v) => v.table).map((v) => [v.name, v.table.fields || []]));
     this.loaded = new Map(); // table -> the rows loadRows last put in it, as text
     this.remembered = new Set(this.project.variables.filter((v) => v.remember).map((v) => v.name));
@@ -102,6 +115,7 @@ export class EventRuntime {
       if (saved !== undefined && Array.isArray(saved) === Array.isArray(this.globals.get(name))) this.globals.set(name, this.wholeRows(name, saved));
     }
     this.errors = [];
+    this.#startComputed();
     this.groups = new Map((this.project.groups || []).map((g) => [g.name, new Set(g.members || [])]));
     this.known = objectNames(this.project);
     this.depth = 0;
@@ -114,6 +128,29 @@ export class EventRuntime {
     this.#load(screenId ?? this.project.screens[0].id);
     this.#pump();
   }
+
+  // ---------- computed values (computed.js) ----------
+  // The answers as the app starts, without running any of it: what the editor shows beside the starting rows
+  atStart() {
+    this.globals = new Values(this.project.variables.map((v) => [v.name, structuredClone(v.value)]));
+    this.tables = new Map(this.project.variables.filter((v) => v.table).map((v) => [v.name, v.table.fields || []]));
+    this.known = objectNames(this.project);
+    this.errors = [];
+    this.#startComputed();
+    return this;
+  }
+  #startComputed() {
+    this.computed = null; this.computing = false;
+    if (!computedIn(this.project).length) return;
+    for (const [name, fields] of this.tables) if (fields.some(isComputed)) { // every row has its columns in the table's order
+      this.globals.put(name, this.globals.now(name).map((r) => ({ ...Object.fromEntries(fields.map((f) => [f.name, r?.[f.name] ?? null])), ...r })));
+    }
+    this.computed = new ComputedValues(this, (name, value) => this.globals.put(name, value));
+    this.globals.mark = (name) => this.computed.mark(name);
+    this.globals.computed = () => { if (!this.computing) this.computed.fresh(); };
+  }
+  // a variable or table as it is, without bringing the computed ones up to date
+  rawValue(name) { return this.globals.now(name); }
 
   // Rows kept from an earlier version of the app may not have a column added since: it's blank in them, as in a new row left blank
   wholeRows(name, rows) {
@@ -282,11 +319,12 @@ export class EventRuntime {
   #noVar(name) { return new ExprError(`There's no variable called "${name}".${meant(name, this.globals.keys())}`); }
   getVar(name) {
     if (!this.globals.has(name)) throw this.#noVar(name);
-    this.hooks.onRead?.(name); // what an event reads (behaviour tests' data flow)
+    if (!this.computing) this.hooks.onRead?.(name); // what an event reads (behaviour tests' data flow)
     return this.globals.get(name);
   }
   setVar(name, value) {
     if (!this.globals.has(name)) throw this.#noVar(name);
+    if (this.computed?.names.has(name)) throw new ExprError(notChanged(name));
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
     if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
     if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
@@ -297,8 +335,8 @@ export class EventRuntime {
   // Every variable and list back to how the app starts. Not tables, which hold records people added, and not what's
   // remembered between visits: a New game button mustn't wipe someone's work or a best score.
   resetVariables() {
-    for (const { name, value, table } of this.project.variables) {
-      if (table || this.remembered.has(name)) continue;
+    for (const { name, value, table, computed } of this.project.variables) {
+      if (table || computed || this.remembered.has(name)) continue;
       this.hooks.onWrite?.(name);
       this.globals.set(name, structuredClone(value));
       this.changed(name);
@@ -335,6 +373,7 @@ export class EventRuntime {
   // a value going into a field, in the field's type (a number field won't take "abc")
   toField(table, field, v) {
     const type = this.fieldType(table, field);
+    if (this.fieldsOf(table).some((f) => f.name === field && f.computed)) throw new ExprError(notChanged(field));
     if (type === 'list') return Array.isArray(v) ? [...v] : fieldValue('list', v).value;
     if (type !== 'number') return typeof v === 'string' ? v : String(v ?? '');
     if (typeof v === 'number') return v;
@@ -466,7 +505,7 @@ export class EventRuntime {
   // what a formula sees (expr.js: evaluate's env)
   exprEnv(ctx) {
     const env = {
-      random: this.random,
+      random: () => { if (this.computing) throw new ExprError("A computed value can't be random"); return this.random(); },
       now: () => this.clock(),
       getVar: (n) => {
         if (n === 'ClickedIndex' || n === 'ClickedItem') {
@@ -479,7 +518,8 @@ export class EventRuntime {
           if (!l) throw new ExprError(`${n} only works inside a "For each" or "Repeat" event`);
           return n === 'LoopIndex' ? l.index : l.item;
         }
-        if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running
+        if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running, or a value it has named
+        if (ctx.fn && !this.globals.has(n) && localNames(ctx.fn.fn).has(n)) throw new ExprError(`${n} has no value yet: the line that names it hasn't run.`);
         return this.getVar(n);
       },
       owns: (n) => this.globals.has(n) || this.objects.has(n) || this.groups.has(n) || !!ctx.fn?.args.has(n),
@@ -494,6 +534,7 @@ export class EventRuntime {
     if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o) || o === 'item' || o === 'row')) {
       return fieldOf(evaluate({ k: 'var', name: o }, env), p, o); // LoopItem.artist, NowPlaying.title
     }
+    if (this.computing) throw new ExprError(`A computed value can't read the screen, so it can't use ${o}.${p}. Keep that in a variable, and use the variable.`);
     if (!this.objects.has(o)) {
       const v = this.readSystem(o, p);
       if (v !== NOT_SYSTEM) return v;
@@ -571,6 +612,12 @@ export class EventRuntime {
     ctx.fn.ret = isRecord(value) ? { ...value } : value;
     ctx.fn.returned = true;
   }
+  // a value of the function's own: it lasts until the function ends, and starts again at the next call
+  nameValue(ctx, name, value) {
+    if (!ctx.fn) throw new ExprError('Name a value only works inside a function');
+    if (!name) throw new ExprError('Give this value a name');
+    ctx.fn.args.set(name, isRecord(value) ? { ...value } : value);
+  }
   // in a function: does this condition or action mention an object this screen doesn't have?
   #absent(item, entry) {
     let names = this.mentions.get(item);
@@ -588,6 +635,7 @@ export class EventRuntime {
   // Something changed (name: the variable, list or table, if it was one): the renderer redraws.
   changed(name) {
     this.version++;
+    if (name) this.computed?.mark(name);
     if (name && this.remembered?.has(name)) { try { this.store?.save(name, this.globals.get(name)); } catch { /* storage blocked: the app still runs */ } }
     this.hooks.onChange?.();
   }
@@ -864,6 +912,7 @@ export class EventRuntime {
       if (!entry) { this.reportError(ev.id, `Unknown action "${a.type}"`); continue; }
       if (ctx.fn && this.#absent(a, entry)) continue; // an object this screen doesn't have: skipped, quietly
       try {
+        if (this.computing && ![RETURN, CALL, NAME_IT].includes(a.type)) throw new ExprError("A computed value uses this function, so it can only give an answer. It can't change anything.");
         entry.run(this, ctx, a);
         if (ctx.fn?.returned) return; // Return: the rest of the function is skipped
       } catch (e) {

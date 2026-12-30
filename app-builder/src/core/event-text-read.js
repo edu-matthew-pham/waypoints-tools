@@ -22,10 +22,13 @@
 // Old forms (the 2.0.0 English lines, each block's `was` lines, = to compare, ≥, item(), ClickedItem, LoopItem) are read, with a note.
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
+import { computedProblems, inSteps, settleComputed, writesComputed } from '../../../event-core/computed.js';
+import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
-import { canBeNot } from '../../../event-core/events.js';
+import { canBeNot, NAME_IT } from '../../../event-core/events.js';
+import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
@@ -127,7 +130,7 @@ const KEY_IDS = new Map(KEYS.map(([id, label]) => [id.toLowerCase(), id]));
 const KEY_LABELS = new Map(KEYS.map(([id, label]) => [label.toLowerCase(), id]));
 function shape(type, s, old, was) {
   switch (type) {
-    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message': case 'code':
+    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message': case 'code': case 'newName':
       return NAME.test(s);
     case 'screen': return s !== '' && balanced(s);
     case 'key': return old ? /^[\w ]+$/.test(s) : /^\w+$/.test(s);
@@ -180,10 +183,27 @@ const templates = (kind) => (TEMPLATES ||= { cond: templatesOf('cond'), act: tem
 // ---- which names fit where ----
 
 // The names an event sheet can use, by kind (the editor's scope, plus what checking values needs).
-export function nameKinds(project, { screen, fn } = {}) {
+// reading: a function's text is being read from the top, so the values it names come in one at a time (nameIt)
+export function nameKinds(project, { screen, fn } = {}, { reading = false } = {}) {
   const scr = screen || allObjectsScreen(project);
-  const scope = scopeFor(project, scr);
-  return { scope, exprScope: exprScopeFor(project, scr, fn), objects: new Map(scope.objects.map((o) => [o.name, o])), screen: scr };
+  if (fn && reading) fn = { ...fn, events: [] };
+  const scope = scopeFor(project, scr, fn);
+  return { project, fn, named: new Map(), scope, exprScope: exprScopeFor(project, scr, fn), objects: new Map(scope.objects.map((o) => [o.name, o])), screen: scr };
+}
+
+// A function's line names a value: the lines below it can use the name. named: name -> its first line
+function nameIt(names, name, l) {
+  if (names.named.has(name)) return;
+  names.named.set(name, l);
+  names.scope.locals.push(name); names.exprScope.vars.add(name); names.exprScope.params.add(name);
+}
+// A name nothing uses is a slip, most often a variable's name mistyped: say so as for any name that isn't there
+function unusedNames(events, names, res) {
+  const used = usedIn(events);
+  for (const [name, l] of names.named) {
+    if (used.has(name) || res.errors.some((e) => e.line !== l.n && new RegExp(`(?<!\\w)${name}(?!\\w)`).test(e.text))) continue;
+    res.errors.push({ line: l.n, text: l.text, message: `There's no variable called "${name}".${meant(name, names.scope.variables) || ` Nothing else in ${names.fn.name} uses it either.`}` });
+  }
 }
 
 const KIND_NAME = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label]));
@@ -198,6 +218,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     if (scope.lists.includes(name)) return ` ${name} is a list.`;
     if (scope.tables.includes(name)) return ` ${name} is a table.`;
     if (scope.variables.includes(name)) return ` ${name} is a variable.`;
+    if (scope.params.includes(name)) return ` ${name} is given to ${names.fn.name} when it's called, so it stays as it is. Give the new value its own name.`;
     return '';
   };
   switch (prm.type) {
@@ -214,6 +235,10 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     case 'variable':
       return scope.variables.includes(piece) ? { value: piece }
         : { error: `There's no variable called "${piece}".${notAnother(piece) || meant(piece, scope.variables)}`, name: true };
+    case 'newName': { // Name a value. Its own mistakes come last, so that a line like score = 5 is about the variable
+      const why = names.fn ? localNameProblem(scope, piece) : 'Only a function can name a value of its own.';
+      return why ? { error: `${why}.` } : { value: piece };
+    }
     case 'list':
       return scope.lists.includes(piece) ? { value: piece }
         : { error: `There's no list called "${piece}".${notAnother(piece) || meant(piece, scope.lists)}`, name: true };
@@ -488,9 +513,12 @@ function readAppLine(project, l, res) {
     project.variables.push({ name: m[2], value: v.value, ...(rem ? { remember: true } : {}) });
     return;
   }
+  if (/^computed\b/i.test(t)) return readComputed(project, t, l, res, null);
   if ((m = body.match(/^table\s+([A-Za-z_]\w*)\s*:\s*(.*)$/i))) {
     const fields = [];
     for (const f of splitTop(m[2], ',').map((x) => x.trim()).filter(Boolean)) {
+      const own = f.match(/^([A-Za-z_]\w*)\s*\((?=[^)]*\bcomputed\b)[\w ,]*\)$/i); // its formula is on a line under the table, or in a section
+      if (own) { fields.push({ name: own[1], type: 'text', computed: { f: '' } }); (res.computed ||= new Map()).set(`${m[1]}.${own[1]}`, { l }); continue; }
       const fm = f.match(/^([A-Za-z_]\w*)(?:\s*\((?:links to\s+([A-Za-z_]\w*)|(\w+))\))?$/i);
       if (!fm) return err(`I can't read the field "${f}". Write a name, perhaps with its kind: length (number)`);
       if (fm[2]) fields.push({ name: fm[1], type: 'link', to: fm[2] });
@@ -521,6 +549,31 @@ function readAppLine(project, l, res) {
   err(`I can't read this app line. App lines are settings (level: 2), variable, list and table lines.`);
 }
 
+// "- computed total = sum(hires, "lateFee")", or without the = when its steps are in a section. Under a table (inTable), a column of it
+function readComputed(project, t, l, res, inTable) {
+  const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+  const m = t.match(/^computed\s+(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s*(?:=(?!=)\s*(.+))?$/i);
+  if (!m) return err('Write a computed value as its name, = and a formula: computed total = sum(hires, "lateFee")');
+  const table = m[1] ? project.variables.find((v) => v.table && v.name === m[1]) : inTable;
+  if (m[1] && !table) return err(`There's no table called "${m[1]}" above this line.`);
+  setComputed(project, table, m[2], m[3] ? { f: m[3].trim() } : { f: '' }, l, res);
+}
+function setComputed(project, table, name, computed, l, res, at) {
+  const label = table ? `${table.name}.${name}` : name, known = (res.computed ||= new Map()).get(label);
+  const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+  if (table) {
+    let f = table.table.fields.find((x) => x.name === name);
+    if (f && !f.computed) f = Object.assign(f, { type: 'text' }); else if (!f) table.table.fields.push(f = { name, type: 'text' });
+    if (f.computed && known?.said) return err(`${label} is written twice.`);
+    f.computed = computed;
+  } else {
+    const v = project.variables.find((x) => x.name === name);
+    if (v && (!v.computed || known?.said)) return err(v.computed ? `${name} is written twice.` : `There's already something called ${name}.`);
+    if (v) v.computed = computed; else project.variables.push({ name, value: 0, computed });
+  }
+  res.computed.set(label, { l, at, said: !!(computed.f || computed.steps) });
+}
+
 // "| a | b |" → cells, with \| \n \\ as the printer writes them
 function cells(row) {
   const s = row.trim().replace(/^\|/, '').replace(/\|$/, '');
@@ -546,6 +599,7 @@ function readTableRows(table, rows, res) {
     const vals = cells(r.text);
     const rec = {};
     for (const f of fields) {
+      if (f.computed) continue; // it works out its own
       const i = head.indexOf(f.name);
       const raw = i < 0 ? '' : vals[i] ?? '';
       if (f.type === 'number') {
@@ -950,10 +1004,13 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       top.push(cur);
       stack[0] = cur;
     }
-    const body = t.replace(/^-\s*/, '');
-    const r = readLine('act', body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
+    const body = t.replace(/^-\s*/, ''), change = names.fn && body.match(/^([A-Za-z_]\w*)\s*([+-])=\s*(.+)$/);
+    const r = readLine('act', change && names.scope.locals.includes(change[1]) ? `${change[1]} = ${changedBy(...change.slice(1))}` : body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
     if (r.error) { err(sayInstead(body, names, stack.indexOf(cur) + 1) || r.error); continue; }
+    const fixed = writesComputed(names.project, r.item, ACTIONS[r.item.type]);
+    if (fixed) { err(fixed); continue; }
     cur.actions.push(r.item);
+    if (r.item.type === NAME_IT) nameIt(names, r.item.name, l);
     for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(body, r.fixed) } : {}) });
   }
   return top;
@@ -1032,10 +1089,19 @@ export function readEventText(text) {
         }
         if (/^#{2,}/.test(l.text.trim())) { err(l, 'Events go under a screen (# Screen Home) or # All screens'); continue; }
         if (!/^\s*-/.test(l.text)) { err(l, `I can't read this line. App lines start with "- "`); continue; }
+        const under = /^\s+-\s*computed\b/i.test(l.text) && table?.table; // a column of the table above
+        if (under) { readComputed(project, l.text.trim().replace(/^-\s*/, ''), l, res, table); continue; }
         const read = readAppLine(project, l, res); // the table, nothing, or a number when the line couldn't be read
         table = typeof read === 'number' ? {} : read || null; // (then its rows aren't pointed out as well)
       }
       for (const v of project.variables) if (v._rows) { readTableRows(v, v._rows, res); delete v._rows; }
+    } else if ((m = s.title.match(/^computed\s+(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s*$/i))) {
+      const table = m[1] && project.variables.find((v) => v.table && v.name === m[1]);
+      if (m[1] && !table) { err(head, `There's no table called "${m[1]}".${meant(m[1], project.variables.filter((v) => v.table).map((v) => v.name))}`); continue; }
+      const { steps, errors, at } = readSteps(s.lines);
+      res.errors.push(...errors);
+      if (!steps.length && !errors.length) err(head, `Write ${m[2]}'s steps under this heading. The last one is - Return and the answer.`);
+      setComputed(project, table, m[2], { steps }, head, res, at);
     } else if (/^all screens$/i.test(s.title)) {
       later.push({ lines: s.lines, sheet: project.allScreens.events });
     } else if ((m = s.title.match(/^function\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(,\s*only the picked ones)?\s*$/i))) {
@@ -1056,7 +1122,7 @@ export function readEventText(text) {
       readObjects(project, screen, objLines, res);
       later.push({ lines: first < 0 ? [] : s.lines.slice(first), sheet: screen.events, screen });
     } else {
-      err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name(), # Code Name and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function', 'Code'])}`);
+      err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Computed name, # Function Name(), # Code Name and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function', 'Code', 'Computed'])}`);
     }
   }
   for (const s of project.screens) {
@@ -1094,11 +1160,13 @@ export function readEventText(text) {
     if (pages.length) project.pages = pages.map((u) => ({ name: u.name, data: '' }));
   }
 
+  settleComputed(project);
   // pass 2: every name is known now
   for (const job of later) {
     if (job.fn) {
-      const names = nameKinds(project, { fn: job.fn });
+      const names = nameKinds(project, { fn: job.fn }, { reading: true });
       const events = readEvents(job.lines, names, res, { listFirst: true });
+      unusedNames(events, names, res);
       job.fn.events = events;
       const hasHeadings = job.lines.some((l) => /^\s*#{2,}/.test(l.text));
       if (hasHeadings && events.length <= 1 && !events.some((e) => e.else || e.conds.length || e.children.length)) job.fn.asSheet = true;
@@ -1106,6 +1174,13 @@ export function readEventText(text) {
       const names = nameKinds(project, { screen: job.screen });
       job.sheet.push(...readEvents(job.lines, names, res));
     }
+  }
+  const told = res.computed, scope = told && exprScopeFor(project, null);
+  delete res.computed;
+  if (told) for (const { item, message, step } of computedProblems(project, scope)) {
+    const { l, at } = told.get(item.label), empty = !inSteps(item.computed) && !item.computed.f;
+    if (empty && !item.computed.f && res.errors.some((e) => e.line === l.n)) continue;
+    err(at?.get(step) || l, empty ? `Nothing says how ${item.name} is worked out. Write ${item.table ? `"  - computed ${item.name} = …" under the table's line` : `"- computed ${item.name} = …"`}, or its steps under "# Computed ${item.label}".` : message);
   }
   // the uploads were only named so values could use them: the files aren't in the text (Paste lists them)
   project.assets = []; project.sounds = []; delete project.pages;
@@ -1136,8 +1211,9 @@ export function readSheetEventText(project, target, text) {
     if (/^#\s/.test(t)) { res.errors.push({ line: l.n, text: l.text, message: 'Only edit this sheet’s events here (use New app from text… for a whole app).' }); continue; }
     lines.push(l);
   }
-  const names = nameKinds(project, target);
+  const names = nameKinds(project, target, { reading: true });
   const events = readEvents(lines, names, res, { listFirst: !!target?.fn });
+  unusedNames(events, names, res);
   const hasHeadings = lines.some((l) => /^\s*#{2,}/.test(l.text));
   const asSheet = !!target?.fn && hasHeadings && events.length <= 1 && !events.some((e) => e.else || e.conds.length || e.children.length);
   res.errors.sort((a, b) => a.line - b.line);

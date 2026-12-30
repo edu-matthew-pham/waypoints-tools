@@ -125,7 +125,7 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
   const part = doc.slice(doc.indexOf('## The shape of a line'), doc.indexOf('### What a colon means'));
   // not the forms (they have [ ] or a bare word such as Verb), and not what only a page has so far
   const lines = [...part.matchAll(/`(#{2,3}|-) ([^`]+)`/g)].map((m) => [m[1] === '-' ? 'act' : 'cond', m[2]])
-    .filter(([, t]) => !/\[|…|\bclass\b|^Verb|^Name\(|^value operator|^Match|^thing/.test(t) && !/^kind/.test(t));
+    .filter(([, t]) => !/\[|…|\bclass\b|^Verb|^Name\(|^value operator|^Match|^thing|^name = |^days = /.test(t) && !/^kind/.test(t)); // (days = … is only for a function: function-names.test.js)
   assert.ok(lines.length >= 24, `${lines.length} examples`);
   const app = readEventText(`# App A
 - variable score = 0

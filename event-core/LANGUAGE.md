@@ -83,6 +83,7 @@ Use whole words, as a clear name beats a short one. A name that already says wha
 | **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
 | **5. A command** | `- Verb …`, in one of [five types](#the-five-types-of-command) | `- Show menu` · `- Add class highlight to class beginner` · `- Send to Roll: param pos = 5` |
 | **6. Run a function** | `- Name(name = value)` | `- ChooseChord(name = "C")` |
+| **7. Name a value, inside a function** | `- name = value`, a name that isn't a variable | `- days = daysBetween(due, until)` |
 
 **Events**
 - A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a plain condition. Plain conditions can be joined, all with `and` or all with `or`.
@@ -402,6 +403,56 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **`Open`, not `Send`:** the person's own email, phone or messages app opens with everything filled in, and nothing goes until they press send or call. It's `Open` with a noun, as in `Open form for songs`, and `to` is where it goes.
 - **An address or a number is written as people write it.** The tool takes out the spaces and brackets, and makes the link. The maker never meets `mailto:` or `%20`.
 - **`\n` starts a new line** in a message, and in any words in quotes (2.69.0). So `split(PasteInput.text, "\n")` gives a pasted list's lines.
+
+## Computed values (App Builder, from 2.75.0)
+**A computed value works itself out from other values and keeps itself up to date.** No event sets it. A table column gives one answer a row; a variable gives one answer for the whole app. The name is Vue's; "calculated" would do, but this is the word the app, the guide and the text all use.
+
+```text
+- variable feePerDay = 15
+- table hires: tool, dueBack, returnedOn, daysLate (computed), lateFee (computed)
+  - computed lateFee = daysLate * feePerDay
+
+  | tool | dueBack | returnedOn |
+  |---|---|---|
+  | Saw | 2027-05-03 |  |
+
+- computed totalFees = sum(hires, "lateFee")
+
+# Computed hires.daysLate
+- until = returnedOn
+## returnedOn == ""
+- until = countUpTo
+## Always
+- days = daysBetween(dueBack, until)
+- Return max(0, days)
+```
+
+- **One line or steps.** One line for a short sum. Steps when it would take a formula inside a formula, as that's hard to read. Steps are a small event sheet: name a value, a condition, `Else`, `Return`, a `//` note.
+- **Steps only work out the answer.** The names in them last until the answer is given, and can't be the name of a column, a variable or a function. They can't change the app.
+- **In a column's formula, a column is its plain name,** as in `daysLate * feePerDay`, and means this row's. It wins over a variable of the same name. `row.daysLate` reads too.
+- **They can't use what's on a screen, or `random()`,** as the answer has to be the same wherever it's asked for. Put what's typed in a variable, or write a function and call it with what's typed.
+- **Events can't change one,** and rows leave its column out. A cell written for one is not used.
+- **Two that need each other** are a mistake, and it says so: "lateFee uses total, and total uses lateFee".
+
+## Values a function names (App Builder, from 2.77.0)
+**Inside a function, `- days = 3` names a value, if `days` isn't a variable of the app.** It's the same line, with the same meaning, as in the steps of a computed value, so there's one way to learn. It's how Python does it. An AI wrote functions this way without being told it could, and App Builder refused the app.
+
+```text
+# Function LateDays(dueBack, returnedOn)
+- until = returnedOn
+## returnedOn == ""
+- until = today()
+## Always
+- days = daysBetween(dueBack, until)
+- Return max(0, days)
+```
+
+- **It's just for these steps.** It starts again each time the function runs, and nothing outside can see it. The Variables list is for what the app remembers.
+- **The lines after it can use it,** and naming it again changes it. `days += 1` reads as `days = days + 1`.
+- **A line that sets a variable still does.** A name can't be one of the app's variables, the function's own parameters, or anything else with a name.
+- **A name nothing uses is taken for a slip,** so a mistyped variable is still caught: "There's no variable called "scoer". Did you mean score?"
+- **Only in functions and computed values.** An event that isn't in a function can't name a value yet: no app has needed it.
+- A computed value can use a function that names values, as it still only gives an answer.
 
 ## Sums with dates (App Builder, from 2.70.0)
 **`daysBetween("2027-01-05", "2027-01-12")` is 7, and `addDays("2027-01-05", 7)` is `2027-01-12`.** Before, a late fee or a due date took a sum with `minutesBetween`, and four of the six apps an AI made from a plan had to work round it. Our own.

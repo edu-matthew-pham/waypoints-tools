@@ -800,6 +800,13 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) =>
       rt.setInstVar(inst, p.var, num(rt.instVar(inst, p.var)) + num(rt.evalExpr(p.value, c)))),
   },
+  // before setVar: when neither reads, a line in a function is taken as this one
+  nameValue: {
+    category: 'Functions', label: 'Name a value {name} = {value}', text: '{name} = {value}',
+    params: [{ name: 'name', type: 'newName' }, expr()],
+    help: 'Only inside a function. Works something out and gives it a name, so the lines below can use it. It lasts until the function ends, and nothing outside can see it. For something the app should remember, use a variable.',
+    run: (rt, ctx, p) => rt.nameValue(ctx, p.name, rt.evalExpr(p.value, ctx)),
+  },
   setVar: {
     category: 'Variables', label: 'Set variable {var} to {value}', text: '{var} = {value}',
     params: [{ name: 'var', type: 'variable' }, expr()],
@@ -889,6 +896,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => {
       const row = {};
       for (const f of rt.fieldsOf(p.table)) {
+        if (f.computed && !String(p.values?.[f.name] ?? '').trim()) { row[f.name] = null; continue; } // it works out its own
         const src = p.values?.[f.name]; // a number field left out starts at 0, as it always has. One given an empty box is a blank
         row[f.name] = rt.toField(p.table, f.name, src == null || String(src).trim() === '' ? (f.type === 'number' ? 0 : f.type === 'list' ? [] : '') : rt.evalExpr(src, ctx));
       }
@@ -1200,6 +1208,11 @@ export function tablesFor(entry, prm, scope) {
   return (scope.tables || []).filter((t) => !CHANGES_ROWS.has(entry) || !sheets.includes(t));
 }
 
+// The variables or columns a block can name: one that sets a value leaves out the computed ones, which set themselves
+const setsColumn = (entry) => ['tableSet', 'tableAddTo', 'tableAdd', 'importPictures'].some((id) => ACTIONS[id] === entry);
+export const variablesFor = (entry, scope) => (scope.variables || []).filter((v) => !entry.run || !scope.computed?.has(v));
+export const columnsFor = (entry, table, scope) => (scope.tableFields?.[table] || []).filter((f) => !setsColumn(entry) || !scope.computed?.has(`${table}.${f}`));
+
 // scope = { objects: [{name, kind, vars:[names]}], variables:[names], screens:[{id,name}] }
 // preset: params already chosen
 export function defaultParams(entry, scope, preset = {}) {
@@ -1215,7 +1228,7 @@ export function defaultParams(entry, scope, preset = {}) {
         out[prm.name] = (best || fit[0])?.name ?? '';
         break;
       }
-      case 'variable': out[prm.name] = scope.variables[0] ?? ''; break;
+      case 'variable': out[prm.name] = variablesFor(entry, scope)[0] ?? ''; break;
       case 'list': out[prm.name] = scope.lists?.[0] ?? ''; break;
       case 'table': out[prm.name] = tablesFor(entry, prm, scope)[0] ?? ''; break;
       case 'field': out[prm.name] = ''; break; // filled in below, once the table is known
@@ -1229,6 +1242,7 @@ export function defaultParams(entry, scope, preset = {}) {
         out[prm.name] = o?.vars[0] ?? '';
         break;
       }
+      case 'newName': out[prm.name] = ''; break;
       case 'operator': out[prm.name] = '='; break;
       case 'screen': out[prm.name] = scope.screens[0]?.id ?? ''; break;
       case 'showhide': out[prm.name] = 'show'; break;
@@ -1256,13 +1270,15 @@ export function defaultParams(entry, scope, preset = {}) {
     }
   }
   const t = entry.params.find((p) => p.type === 'table');
-  for (const prm of entry.params.filter((p) => p.type === 'field')) out[prm.name] = scope.tableFields?.[out[t?.name]]?.[0] ?? '';
+  for (const prm of entry.params.filter((p) => p.type === 'field')) out[prm.name] = columnsFor(entry, out[t?.name], scope)[0] ?? '';
   return out;
 }
 
+// each comparison in words, as Filter and an If in steps say them
+export const COMPARE_WORDS = [['=', 'is'], ['≠', 'is not'], ['<', 'is less than'], ['≤', 'is at most'], ['>', 'is greater than'], ['≥', 'is at least']];
 export const SORT_DIRS = [['up', 'A to Z, smallest first'], ['down', 'Z to A, biggest first']];
 export const FILTER_OPS = [
-  ['=', 'is'], ['≠', 'is not'], ['<', 'is less than'], ['≤', 'is at most'], ['>', 'is greater than'], ['≥', 'is at least'],
+  ...COMPARE_WORDS,
   ['contains', 'contains'], ['containsAll', 'contains all'],
 ];
 
@@ -1311,6 +1327,7 @@ const PARAM_HELP = {
   'setVar.value': 'The new value: a number, "text in quotes", or a calculation like score + 1.',
   'addTo.value': 'How much to add. ' + NUM_OR_CALC,
   'subtractFrom.value': 'How much to take away. ' + NUM_OR_CALC,
+  'nameValue.value': 'What the name stands for: a number, "text in quotes", or a calculation like price * qty.',
   'setReturn.value': 'What the function gives back: a number, "text in quotes", or a calculation like price * qty.',
   'onConfirmed.tag': 'The tag name used in Ask confirm / Ask input, e.g. "clear".',
   'showToast.message': 'The short message to flash at the bottom of the app.',

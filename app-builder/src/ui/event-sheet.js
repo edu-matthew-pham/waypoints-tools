@@ -17,16 +17,20 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { objectFits, OPERATORS, canBeNot, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
+import { objectFits, canBeNot, defaultParams, tablesFor, variablesFor, columnsFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS, COMPARE_WORDS } from '../core/catalog.js';
 import { check } from '../../../event-core/expr.js';
 import { newEvent } from '../core/project.js';
 import { BEHAVIOURS } from '../core/behaviours.js';
-import { underOnce } from '../../../event-core/events.js';
+import { allEvents, NAME_IT, RETURN, underOnce } from '../../../event-core/events.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
 import { blockCells } from '../core/block-cells.js';
+import { localNames } from '../../../event-core/functions.js';
+import { highlight } from '../../../event-core/expr.js';
+import { localNameProblem, localNotes, renameLocal } from '../core/rename.js';
+import { comparison, comparisonLabel, comparisonPick } from './comparison.js';
 import { elseChain, noElse } from '../core/else-chain.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
@@ -45,6 +49,9 @@ const pathTo = (events, id) => {
   }
   return null;
 };
+
+// the choices, and the one it has now even if it couldn't be picked again (a variable that's now computed): it's marked as a problem
+const keep = (names, now, all) => (now && !names.includes(now) && all?.includes(now) ? [...names, now] : names);
 
 export class EventSheet extends HTMLElement {
   constructor() {
@@ -87,7 +94,7 @@ export class EventSheet extends HTMLElement {
 
   _ui(flag) { return this._features ? !!this._features[flag] : true; }
   _can(kind, type) {
-    if (type === 'setReturn' && this._where !== 'function') return false;
+    if (['setReturn', 'nameValue'].includes(type) && this._where !== 'function') return false;
     if (type === 'callFunction' && !this._ui('functions')) return false;
     return canUse(this._features, kind, type);
   }
@@ -124,9 +131,21 @@ export class EventSheet extends HTMLElement {
   }
 
   // ---------- building ----------
+  // The values this function names, read again from its blocks before each drawing: they come and go as it's edited
+  _ownNames() {
+    if (this._where !== 'function' || !this._scope.locals) return [];
+    const { vars, params } = this._exprScope, now = localNames({ events: this._events });
+    for (const n of this._scope.locals) if (!this._scope.params.includes(n) && !this._scope.variables.includes(n)) { vars.delete(n); params.delete(n); }
+    for (const n of now) { vars.add(n); params.add(n); }
+    this._scope.locals = [...now];
+    return localNotes(this._scope, this._events);
+  }
+  // a value just for these steps, by its first line: only that one says so in words
+  _firstNaming(item) { for (const ev of allEvents(this._events)) for (const a of ev.actions || []) if (a.type === NAME_IT && a.name === item.name) return a === item; return true; }
+
   _build() {
     const issues = new Map();
-    for (const i of [...validateSheet(this._events, 0, [], false, this._where === 'function'), ...(this._notes || [])]) issues.set(i.id, [...(issues.get(i.id) || []), i.message]);
+    for (const i of [...this._ownNames(), ...validateSheet(this._events, 0, [], false, this._where === 'function'), ...(this._notes || [])]) issues.set(i.id, [...(issues.get(i.id) || []), i.message]);
     const root = h('div', { class: 'es' + (this.guided ? ' guided' : this.edit ? '' : ' ro') });
     const editable = this.edit || this.guided;
     const hasComments = this._events.some((row) => row.comment != null);
@@ -401,7 +420,8 @@ export class EventSheet extends HTMLElement {
       } else if (kind === 'cond' && item.not) doCell.append(h('span', { class: 'es-not on' }, 'not'), ' ');
       if (entry.trigger) doCell.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'), ' ');
       const on = this._fill(h('span', { class: 'it-on' }), name, entry, item), pic = targetIcon(name, entry, item, this._scope);
-      if (pic) on.replaceChildren(pic, h('span', { class: 'it-name' }, [...on.childNodes]));
+      if (pic) on.replaceChildren(pic, h('span', { class: 'it-name' }, [...on.childNodes], item.type === NAME_IT && this._firstNaming(item) ? h('small', { class: 'own-note' }, 'Just for these steps') : null));
+      if (item.type === NAME_IT) el.classList.add('own');
       el.append(on, ' ', this._fill(doCell, words, entry, item));
     }
     if (guided && entry) {
@@ -475,6 +495,7 @@ export class EventSheet extends HTMLElement {
         const onceAt = target.findIndex((c) => c.type === 'triggerOnce');
         if (kind === 'cond' && entry.trigger) target.unshift(item);
         else if (kind === 'cond' && !entry.once && onceAt >= 0) target.splice(onceAt, 0, item); // keep Trigger once last
+        else if (kind === 'act' && item.type !== RETURN && target.at(-1)?.type === RETURN) target.splice(-1, 0, item); // nothing after a Return runs
         else target.push(item);
         this._sel = ev.id;
         this._changed();
@@ -489,13 +510,13 @@ export class EventSheet extends HTMLElement {
     const sc = this._scope;
     switch (prm.type) {
       case 'object': return sc.objects.filter((o) => objectFits(o, prm)).map((o) => [o.name, o.kind === 'group' ? `${o.name} (group)` : o.name]);
-      case 'variable': return sc.variables.map((v) => [v, v]);
+      case 'variable': return keep(variablesFor(entry, sc), item[prm.name], sc.variables).map((v) => [v, v]);
       case 'instVar': {
         const t = entry.params.find((p) => p.type === 'object');
         const o = sc.objects.find((x) => x.name === item[t?.name]);
         return (o?.vars || []).map((v) => [v, v]);
       }
-      case 'operator': return OPERATORS.map((o) => [o, o]);
+      case 'operator': return COMPARE_WORDS;
       case 'screen': return sc.screens.map((s) => [s.id, s.name]);
       case 'showhide': return [['show', 'Show'], ['hide', 'Hide']];
       case 'enable': return [['enable', 'Enable'], ['disable', 'Disable']];
@@ -505,7 +526,7 @@ export class EventSheet extends HTMLElement {
       case 'table': return tablesFor(entry, prm, sc).map((n) => [n, n]);
       case 'field': {
         const t = entry.params.find((p) => p.type === 'table');
-        return (sc.tableFields?.[item[t?.name]] || []).map((f) => [f, f]);
+        return keep(columnsFor(entry, item[t?.name], sc), item[prm.name], sc.tableFields?.[item[t?.name]]).map((f) => [f, f]);
       }
       case 'sortdir': return SORT_DIRS;
       case 'filterOp': return FILTER_OPS;
@@ -532,10 +553,13 @@ export class EventSheet extends HTMLElement {
     if (prm.type === 'expr') return this._exprControl(prm, item, interactive, ctx);
     if (prm.type === 'fields') return this._fieldsControl(prm, item, entry, interactive, ctx);
     if (prm.type === 'args') return this._argsControl(prm, item, entry, interactive, ctx);
+    if (prm.type === 'newName') return this._nameControl(prm, item, interactive, ctx, changed);
+    const compares = prm.type === 'operator' || prm.type === 'filterOp';
     const options = this._options(prm, item, entry);
     const known = options.some(([v]) => v === cur);
     if (!interactive) {
       const label = options.find(([v]) => v === cur)?.[1] ?? cur;
+      if (compares && known) return h('span', { class: 'op-said' }, comparison(cur, label));
       return h('span', { class: 'val' + (known || cur === '' ? '' : ' bad') }, label || '…');
     }
     const apply = (value) => {
@@ -557,7 +581,7 @@ export class EventSheet extends HTMLElement {
     };
     const sel = h('select', { 'data-ab': 'param:' + prm.name, class: 'ctl' + (known ? '' : ' bad'), title: known ? '' : `"${cur}" doesn't exist on this screen` },
       !known ? h('option', { value: cur, selected: true }, cur ? `${cur} ⚠` : '— choose —') : null,
-      options.map(([v, label]) => h('option', { value: v, selected: v === cur }, label)));
+      options.map(([v, label]) => h('option', { value: v, selected: v === cur }, compares ? comparisonLabel(v, label) : label)));
     sel.addEventListener('change', () => apply(sel.value));
     const pickable = ctx.pickable ?? (this.edit && this._canPick && this._ui('pick'));
     if (prm.type === 'object' && pickable) {
@@ -567,7 +591,27 @@ export class EventSheet extends HTMLElement {
           : this.dispatchEvent(new CustomEvent('pickobject', { bubbles: true, detail: { kinds: prm.kinds, apply } }))) }, '◎');
       return h('span', { class: 'pickwrap' }, sel, pick);
     }
-    return sel;
+    return compares ? comparisonPick(sel, options) : sel;
+  }
+
+  // Name a value: a box for the name. A new name on the sheet goes everywhere the old one was used in this function
+  _nameControl(prm, item, interactive, ctx, changed) {
+    const cur = item[prm.name] ?? '';
+    if (!interactive) return h('span', { class: 'val own-name' + (cur ? '' : ' bad') }, cur || '…');
+    const input = h('input', { 'data-ab': 'param:' + prm.name, class: 'ctl step-name', type: 'text', value: cur, placeholder: 'name', 'aria-label': 'Name for this value', spellcheck: 'false', autocomplete: 'off', size: Math.max(6, cur.length + 1) });
+    const problem = () => localNameProblem(this._scope, input.value.trim());
+    const mark = () => { const msg = problem(); input.classList.toggle('bad', !!msg); input.title = msg; };
+    input._problem = problem;
+    mark();
+    if (ctx.onName) { input.addEventListener('input', () => { item[prm.name] = input.value.trim(); mark(); }); ctx.onName(input); return input; }
+    input.addEventListener('input', mark);
+    input.addEventListener('change', () => {
+      const to = input.value.trim();
+      if (cur && to !== cur && !problem() && !this._scope.locals.includes(to)) renameLocal(this._events, cur, to);
+      else item[prm.name] = to;
+      changed();
+    });
+    return input;
   }
 
   // "Add a row": one value box per field of the chosen table, labelled with the field's name.
@@ -575,7 +619,7 @@ export class EventSheet extends HTMLElement {
   _fieldsControl(prm, item, entry, interactive, ctx) {
     if (prm.names) return this._optionsControl(prm, item, interactive, ctx);
     const t = entry.params.find((p) => p.type === 'table');
-    const fields = this._scope.tableFields?.[item[t?.name]] || [];
+    const fields = columnsFor(entry, item[t?.name], this._scope);
     const vals = (item[prm.name] && typeof item[prm.name] === 'object') ? item[prm.name] : (item[prm.name] = {});
     if (!fields.length) return h('span', { class: 'val muted' }, item[t?.name] ? 'this table has no fields yet' : '…');
     return h('span', { class: 'fields' }, fields.map((f) => h('span', { class: 'field-box' },
@@ -609,9 +653,15 @@ export class EventSheet extends HTMLElement {
       !interactive && i < shown.length - 1 ? h('span', { class: 'lbl' }, ', ') : null)));
   }
 
+  // a formula with this function's own names in their colour
+  _ownColour(val) {
+    const own = new Set(this._where === 'function' ? this._scope.locals : []);
+    return own.size ? highlight(val).map(([k, t]) => (k === 'name' && own.has(t.split('.')[0]) ? h('span', { class: 'own-name' }, t) : t)) : val;
+  }
+
   _exprControl(prm, item, interactive, ctx) {
     const val = String(item[prm.name] ?? '');
-    if (!interactive) return h('span', { class: 'val expr' }, val || '…');
+    if (!interactive) return h('span', { class: 'val expr' }, val ? this._ownColour(val) : '…');
     const input = h('input', { 'data-ab': ctx.dataAb || 'param:' + prm.name, class: 'ctl expr', type: 'text', value: val, placeholder: ctx.optional ? 'optional' : 'value', spellcheck: 'false', autocomplete: 'off', size: Math.max(5, val.length + 1) });
     const problem = () => (ctx.optional && !input.value.trim() ? '' : check(input.value, this._exprScope));
     input._problem = problem;
@@ -641,7 +691,7 @@ export class EventSheet extends HTMLElement {
     const sc = this._scope;
     for (const prm of entry.params) {
       if (prm.type === 'object' && !sc.objects.some((o) => objectFits(o, prm))) return prm.behaviour ? `Give an object the ${BEHAVIOURS[prm.behaviour].title} behaviour first (Design tab)` : prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
-      if (prm.type === 'variable' && !sc.variables.length) return 'Add a variable first';
+      if (prm.type === 'variable' && !variablesFor(entry, sc).length) return 'Add a variable first';
       if (prm.type === 'list' && !(sc.lists || []).length) return 'Add a list first (left side, under Lists)';
       if (prm.type === 'table' && !tablesFor(entry, prm, sc).length) {
         if (prm.own) return 'Keep a table’s rows in Supabase first (left side, under Tables)';
