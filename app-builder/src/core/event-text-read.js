@@ -27,7 +27,7 @@ import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, listed, readBehaviour } from './behaviours.js';
-import { BOX_KINDS, columnOf, panelNamed } from './form-row.js';
+import { NOT_SAVED, BOX_KINDS, columnOf, panelNamed } from './form-row.js';
 import { canBeNot, NAME_IT } from '../../../event-core/events.js';
 import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
@@ -1166,8 +1166,9 @@ export function readEventText(text) {
     } else if (!tableNames.includes(name)) err(l, `There's no table called "${name}" ${setting.missing}.${meant(name, tableNames)}`);
   }
   for (const { inst, l } of res.savesTo || []) {
+    if (/^nothing$/i.test(inst.savesTo)) { inst.savesTo = NOT_SAVED; continue; }
     const [table, column] = columnOf(inst.savesTo) || [], fields = project.variables.find((v) => v.name === table)?.table?.fields;
-    if (!table) err(l, `Write savesTo as a table and one of its columns, such as savesTo: "${tableNames[0] || 'hires'}.name"`);
+    if (!table) err(l, `Write savesTo as a table and one of its columns, such as savesTo: "${tableNames[0] || 'hires'}.name", or savesTo: "nothing" for a box that isn't meant to be saved`);
     else if (!fields) err(l, `There's no table called "${table}" for savesTo.${meant(table, tableNames)}`);
     else if (!fields.some((f) => f.name === column)) err(l, `${table} has no column called "${column}".${meant(column, fields.map((f) => f.name))}`);
   }

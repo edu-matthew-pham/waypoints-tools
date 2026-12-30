@@ -276,7 +276,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - Toast "Saved"
 ```
 
-- **`savesTo` is on the box, not a list on the button.** A new box is then added in one place. It's written out, never guessed from the box's name.
+- **`savesTo` is on the box, not a list on the button.** A new box is then added in one place. It's written out, never guessed from the box's name. `savesTo: "nothing"` says a box isn't meant to be saved, such as a search.
 - **`clicked` is before it saves, `saved` is after.** There's no third trigger for "about to save", as `clicked` already is that.
 - **`passed = false` says no.** The same word that ChecksForm sets, so there's one rule: a form that didn't pass isn't saved.
 - **`then` has two words that aren't screens:** `here` stays with the row still open, and `new` stays and empties the form. A screen of that name wins over `new`.

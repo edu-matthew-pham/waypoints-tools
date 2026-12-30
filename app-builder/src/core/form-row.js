@@ -2,13 +2,15 @@
 // Used by the behaviours OpensForm, SavesForm and RemovesRow (behaviours.js). Rules only, no DOM and no running app.
 //
 // Each box says its own column, on its copy: inst.savesTo = 'hires.tool'. It's used both ways, to fill the box in and to
-// save it, so a new box is added in one place. Nothing is guessed from its name or label.
+// save it, so a new box is added in one place. Nothing is guessed from its name or label (form-match.js only suggests).
 import { fmt } from '../../../event-core/expr.js';
 import { heldText, inputValue } from './input-kinds.js';
 import { isPopup, tickedFrom } from './components.js';
 import { BEHAVIOURS } from './behaviours.js';
 
 const FORM = ['opensForm', 'savesForm', 'removesRow'];
+// savesTo: "nothing" says a box isn't meant to be saved, such as a search. Leaving savesTo out says nobody has decided yet (form-match.js)
+export const NOT_SAVED = 'nothing';
 export const BOX_KINDS = ['input', 'dropdown', 'ticklist', 'toggle', 'slider'];
 
 // 'hires.tool' -> ['hires', 'tool']
@@ -70,7 +72,7 @@ export function formProblems(project) {
   for (const s of project.screens || []) for (const o of s.objects || []) {
     const say = (message) => out.push({ s, o, message });
     for (const i of o.instances || []) {
-      if (!i.savesTo) continue;
+      if (!i.savesTo || i.savesTo === NOT_SAVED) continue;
       const [table, column] = columnOf(i.savesTo) || [], field = tables.get(table)?.table.fields.find((f) => f.name === column);
       if (!table) say(`${o.name} saves to "${i.savesTo}". Write a table and one of its columns, such as hires.tool.`);
       else if (!tables.has(table)) say(`${o.name} saves to ${i.savesTo}, but there's no table called ${table}.`);
