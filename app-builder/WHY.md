@@ -69,7 +69,16 @@ How they work is in `README.md` › Computed values. These are the reasons. A ta
 
 The idea is well proven: spreadsheets do it, and so do web frameworks such as Vue and React. What's different here is that the formula sits in plain view beside its answers, and you only use it where it helps.
 
-**They don't make an app much shorter.** The tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and steps. What they save is having to remember to work everything out again after each change.
+**On their own, they don't make an app shorter.** The tool hire app went from 81 lines of events to 70, and gained 18 lines of formulas and steps. What they save is having to remember to work everything out again after each change. The 70 lines left are:
+
+| Lines | What they do | What would shorten them |
+|---|---|---|
+| 36 | Fill in, save and remove a hire, and move between screens | Behaviours for standard jobs (an idea below) |
+| 16 | Put new totals on the screen, and choose which rows each list shows | Words that update themselves, and lists that show certain rows (ideas below) |
+| 7 | Work out the days late | Nothing: this is the rule itself |
+| 11 | Mostly the "count up to" date | Nothing planned |
+
+An early estimate said this app could drop from 79 lines to 9. That needed all of those ideas, not only computed values, and it left out the formulas you write in place of the events. Counting those, a fairer guess with everything built is about 35 to 40 lines in all, from 81.
 
 ## Ideas, not agreed
 - **Words on screen that update themselves.**
