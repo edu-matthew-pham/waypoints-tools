@@ -431,6 +431,13 @@ export function initDesign(root) {
     }
     if (obj.kind === 'container') {
       const lay = inst.layout || 'column';
+      // over the screen: always in the middle, so it has no place of its own and isn't inside anything
+      if (!S.rf || S.rf.tables || inst.popup) extra.push(
+        h('label', { class: 'f check' },
+          h('input', { type: 'checkbox', checked: !!inst.popup, 'data-ab': 'prop:popup', onchange: (e) => { inst.popup = e.target.checked; if (inst.popup) { delete inst.parent; delete inst.tab; delete inst.fill; inst.visible = true; } hooks.commit(); } }),
+          h('span', {}, 'Pop-up panel (opens over the screen)')),
+        inst.popup ? h('label', { class: 'f wide' }, h('span', {}, 'Title along the top'), h('input', { class: 'ctl', value: inst.text || '', placeholder: 'e.g. Customer details', 'data-ab': 'prop:text', oninput: (e) => { inst.text = e.target.value; sync(); }, onchange: () => hooks.commit() })) : null,
+        inst.popup ? h('p', { class: 'muted small' }, 'It shows here while it’s chosen. In the app it starts closed: open it with Show, or with Opens a form.') : null);
       extra.push(
         h('label', { class: 'f wide' }, h('span', {}, 'Layout'),
           h('select', { class: 'ctl', 'data-ab': 'prop:layout', 'aria-label': 'Layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
@@ -813,15 +820,15 @@ export function initDesign(root) {
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
       ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
-      inFlow
+      inFlow || (obj.kind === 'container' && inst.popup)
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
-      parentPicker,
+      obj.kind === 'container' && inst.popup ? null : parentPicker,
       ...everywhere,
       sidePicker,
       ...flowControls,
       ...extra,
-      h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
+      obj.kind === 'container' && inst.popup ? null : h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
       ...behaviourProps(obj, {
         inst, turned: { is: turned.has(inst.id), flip: () => { if (!turned.delete(inst.id)) turned.add(inst.id); hooks.refresh(); } },
         places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object', o.kind]), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],

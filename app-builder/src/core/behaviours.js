@@ -186,9 +186,9 @@ export const BEHAVIOURS = {
     example: { screen: 'Hire' },
     blocks: { cond: [], act: ['setOpensForm'] },
     reads: [],
-    help: 'The form’s boxes are the ones with Saves to. They’re filled in before the screen’s own events run.',
+    help: 'It can be another screen, or a pop-up panel on this one. The form’s boxes are the ones with Saves to. They’re filled in before the screen’s own events run.',
     helpFor: { button: 'On a card, the button opens that card’s row. Anywhere else, it opens an empty form for a new one.' },
-    forAi: 'Put it on the Cards, List or Table people tap, and on a New button. It remembers which row is open, goes to the screen and fills in each box that has savesTo, so don’t write clicked events, a variable for the open row, or a Screen starts event that copies the row into the boxes. Going to that screen any other way gives an empty form.',
+    forAi: 'Put it on the Cards, List or Table people tap, and on a New button. It remembers which row is open, goes to the screen and fills in each box that has savesTo, so don’t write clicked events, a variable for the open row, or a Screen starts event that copies the row into the boxes. Going to that screen any other way gives an empty form. For a form that opens over this screen, put it in a pop-up panel and write the panel’s name: `screen: HirePanel`.',
   },
   savesForm: {
     id: 'savesForm', name: 'SavesForm', title: 'Saves a form', hint: 'Pressing it saves the boxes to a table: a new row, or the one that’s open.', needs: 'tables',
@@ -203,7 +203,7 @@ export const BEHAVIOURS = {
     example: { table: 'hires', then: 'Hires' },
     blocks: { cond: ['onFormSaved'], act: ['setSavesForm'] },
     reads: [],
-    help: 'Give each box Saves to, so it knows its column. With Checks form too, nothing is saved until the form passes. Your own clicked event runs before it saves, and its saved event runs after.',
+    help: 'Staying on this screen keeps the form open, but closes a pop-up panel. Give each box Saves to, so it knows its column. With Checks form too, nothing is saved until the form passes. Your own clicked event runs before it saves, and its saved event runs after.',
     forAi: 'Give each Text input, Dropdown, Tick list, Toggle or Slider `savesTo: "hires.tool"` on its own line, and give this button ChecksForm too. It adds the row or changes the one that’s open, then goes to the screen in then, so don’t write Add row, lines that copy boxes into columns, or Go to. For your own check, use `## SaveButton clicked`, which runs first: under your condition, write a Toast and `SaveButton.ChecksForm.passed = false`, and nothing is saved. For what comes after, use `## SaveButton.SavesForm saved`. `SaveButton.SavesForm.isNew` says if it’s a new row, and `hires[SaveButton.SavesForm.place]` is the row that’s open (place is -1 while it’s new). In clicked, that row still has its old values. In saved, it has the new ones, and a new row has its place too. `then: new` empties the form for the next one. `adds: no` is for a form that only changes rows.',
   },
   removesRow: {

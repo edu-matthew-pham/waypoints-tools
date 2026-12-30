@@ -92,6 +92,7 @@ export class Player {
         input: (id, v) => this.rt?.userChange(id, v?.blob instanceof Blob ? { ref: this.keepMedia(v.blob), length: v.length } : v),
         press: (id) => this.rt?.press(id),
         release: (id) => this.rt?.release(id),
+        closePanel: (id) => this.rt?.closePanel(id),
         submit: (id) => this.rt?.submit(id),
         pointer: (x, y) => this.rt?.pointAt(x, y),
         // dragging (ui/stage-drag.js says when, runtime.js says what it does)

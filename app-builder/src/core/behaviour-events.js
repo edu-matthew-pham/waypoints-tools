@@ -8,7 +8,7 @@ import { childrenOf, sizeOf } from './project.js';
 import { functionsOf } from './functions.js';
 import { playSize } from '../../../shared/app-size.js';
 import { behaviourOf } from './behaviours.js';
-import { columnOf, formTables, screenNamed } from './form-row.js';
+import { columnOf, formTables, panelNamed, screenNamed } from './form-row.js';
 
 const free = (name, taken) => { let out = name, n = 2; while (taken.has(out)) out = name + n++; return out; };
 const listed = (lines) => lines.filter((l) => l != null).join('\n');
@@ -125,7 +125,8 @@ const EVENTS = {
   },
   // One row on a form. The app remembers its place: hiresOpen, or -1 for a new one
   opensForm({ o, b, kind, project, screen, obj, inst }) {
-    const to = b.screen ? screenNamed(project, b.screen) : screen, onCard = kind === 'button' && cardsOf(screen, inst);
+    const panel = b.screen && !screenNamed(project, b.screen) ? panelNamed(screen, b.screen) : null;
+    const to = panel || (b.screen ? screenNamed(project, b.screen) : screen), onCard = kind === 'button' && cardsOf(screen, inst);
     const table = kind === 'button' ? onCard?.source || [...formTables(to)][0] : inst.source;
     if (!to || !table) return null;
     const open = `${table}Open`, boxes = boxesFor(to, table);
@@ -134,9 +135,9 @@ const EVENTS = {
       text: listed([
         `## ${o}${kind === 'button' ? '' : '.item'} clicked`,
         `- ${open} = ${kind !== 'button' ? `indexOf(${table}, ${o}.clickedItem)` : onCard ? `${o}.index` : -1}`,
-        ...(b.screen ? [`- Go to ${b.screen}`] : kind === 'button' && !onCard ? boxes.flatMap(empties) : fills(boxes, table, open, '###')),
+        ...(b.screen && !panel ? [`- Go to ${b.screen}`] : kind === 'button' && !onCard ? boxes.flatMap(empties) : fills(boxes, table, open, '###')), panel ? `- Show ${b.screen}` : null,
       ]),
-      notes: [b.screen ? `The events for the Save button on ${b.screen} fill in the boxes.` : null, `${open} is the open row’s place in ${table}. It’s -1 for a new one, so set it to -1 in every other event that goes to the form.`],
+      notes: [b.screen && !panel ? `The events for the Save button on ${b.screen} fill in the boxes.` : null, `${open} is the open row’s place in ${table}. It’s -1 for a new one, so set it to -1 in every other event that goes to the form.`],
     };
   },
   savesForm({ o, b, obj, project, screen }) {

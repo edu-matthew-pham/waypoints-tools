@@ -23,7 +23,7 @@ features:
   intro: 'Not everything in App Builder is an event block. These Design-tab objects and settings work alongside your events. Open any template link to see one working.'
   items:
     - title: Container (automatic layout)
-      text: 'Lines up whatever you put inside it in a column, a row, or a scrolling box, with even gaps and padding. To place an object inside a Container, select it and choose the Container under Properties › Inside (or use + Add object inside) — dragging on the canvas stays where the object already is.'
+      text: 'Lines up whatever you put inside it in a column, a row, or a scrolling box, with even gaps and padding. To place an object inside a Container, select it and choose the Container under Properties › Inside (or use + Add object inside) — dragging on the canvas stays where the object already is. Tick Pop-up panel in its Properties, and it opens over the screen instead, for a form or details.'
       template: toolkit
     - title: Tabs (views on one screen)
       text: 'Lets users switch between views on the same screen without losing what they typed or picked. Put each object inside the Tabs box under Properties › Inside, then choose which tab it belongs to.'

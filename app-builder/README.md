@@ -416,6 +416,27 @@ The browser has the boxes themselves (number, date, list), and those are used. L
 
 **In the code:** `src/core/table-view.js` has the rules, `src/ui/stage-table.js` listens, `writeTable` in `src/ui/component-ui.js` draws it, and *a Table people can sort, search and change* in `src/core/runtime.js` does it.
 
+### Pop-up panels (2.81.0; Level 4)
+A Container with **Pop-up panel** ticked (`popup: yes`) opens over the screen, for a form or for details. The screen behind stays as it was, so people keep their place, their search and their sort.
+
+- **Open and close it** with Show and Hide. People close it with ×, Escape, or a tap outside. A tap outside does nothing when there are boxes in it, so a slip doesn't lose what was typed.
+- **It's always in the middle** of what can be seen, and no bigger than that. What doesn't fit scrolls. It has a title along the top.
+- **In Design** it shows while it, or something in it, is chosen. Choose it in the list on the left.
+- **A form in one:** in Opens a form, choose the panel under *The form is on*. Saving, or removing, closes it, unless *Then* says something else. However it was closed, the next New is empty.
+- **Checks form** on a button in a panel looks only at the boxes in that panel.
+- **With the keyboard,** it goes to the first box when it opens, and back to where it was when it closes. Nothing behind it can be reached.
+- **It doesn't ask before closing** with changes that aren't saved, as a form on a screen doesn't.
+
+**Our own code, with part of the browser's** (measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 1.7 KB | Stays inside the app's own screen, at its size and in its theme. The browser's `inert` turns off what's behind |
+| The browser's `<dialog>` | nothing | Lies over the whole window: it leaves the app's screen when that's shown smaller, covers the app's own messages and questions, and blocks Stop in App Builder |
+| a11y-dialog 8.1 (MIT) | 1.8 KB | Good, but only opens, closes and keeps the keyboard in, which `inert` does now. The placing and drawing would still be ours |
+
+**In the code:** `src/ui/stage-panel.js` places it and looks after the keyboard. *pop-up panels* in `src/core/runtime.js` joins it to forms.
+
 ### A Dropdown people type in (2.80.0; Level 4)
 For a list too long to scroll, such as customers. In a Dropdown's Properties, under *A long list*, tick **People type to find one** (`search: yes`), and any more columns to show and search (`also: "suburb, phone"`). A Dropdown without it is the browser's own list, as before.
 
@@ -1107,6 +1128,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.81.0 (31 Dec 2026):** pop-up panels, for a form or details over the screen. See *Pop-up panels*, under Behaviours.
+
+- **Pop-up panel**, in a Container's Properties. Show opens it, and Hide, × or Escape closes it.
+- **Opens a form** can open one, and Saves a form closes it.
 
 **2.80.0 (31 Dec 2026):** a Dropdown people type in, for picking one from a long list such as customers. See *A Dropdown people type in*, under Behaviours.
 

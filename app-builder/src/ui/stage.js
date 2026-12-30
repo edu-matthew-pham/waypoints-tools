@@ -6,12 +6,14 @@
 import { onSide } from '../core/behaviours.js';
 import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
-import { insideLayout, tabNames } from '../core/components.js';
+import { PANEL_BAR, insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { growCard, wordsHeights } from './grow-cards.js';
 import { wireDrag } from './stage-drag.js';
 import { wireTable } from './stage-table.js';
 import { wirePick } from './stage-pick.js';
+import { isPanel, wirePanels } from './stage-panel.js';
+import { spoken } from './words.js';
 
 const drawnAs = (it) => (it.kind === 'dropdown' && it.props.search ? 'pick' : it.kind);
 import { wireReorder } from './stage-reorder.js';
@@ -21,7 +23,6 @@ import { arrange, EDGE, PHONE_WIDTH } from '../core/phone-layout.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-const spoken = (name) => String(name).replace(/_/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2');
 
 // Under an object showing a Google Sheet's rows: how fresh they are, and a button to ask again (player.js, online-loader.js).
 // The button stays the same element, so it keeps the keyboard focus through a refresh.
@@ -77,6 +78,7 @@ export class Stage {
 
   #wire() {
     if (this.design) {
+      this.panels = wirePanels(this);
       this.el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return; // right-click opens the context menu; it must not start a drag
         const w = e.target.closest('.w');
@@ -103,6 +105,7 @@ export class Stage {
           parent: it.props.parent || null, parentLayout, inStack,
           ...it.props, moved: false, insertBeforeId: undefined,
         };
+        if (isPanel(it) && this.drag.mode === 'move') this.drag = null; // it's always in the middle
         this.el.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
@@ -117,9 +120,10 @@ export class Stage {
           const body = this.#bodyFor(this.items.get(d.id));
           const limW = body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
           const limH = parentItem?.props.scroll || parentItem?.kind === 'repeater' ? 2000 : (body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
-          const maxW = Math.max(24, limW - (d.inStack ? 0 : d.x));
-          const maxH = Math.max(20, limH - (d.inStack ? 0 : d.y));
-          this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx), 24, maxW), h: clamp(Math.round(d.h + dy), 20, maxH) });
+          const panel = isPanel(this.items.get(d.id)), by = panel ? 2 : 1; // from the middle, both edges move
+          const maxW = Math.max(24, limW - (panel ? 16 : d.inStack ? 0 : d.x));
+          const maxH = Math.max(20, limH - (panel ? 16 : d.inStack ? 0 : d.y));
+          this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx * by), 24, maxW), h: clamp(Math.round(d.h + dy * by), 20, maxH) });
           return;
         }
         // Move mode: stay within the object's current parent (reorder siblings in a flow container; move x/y in free layout)
@@ -155,7 +159,8 @@ export class Stage {
       this.extras = wireBehaviours(this, spoken);
       this.grips = wireReorder(this);
       wireTable(this);
-      wirePick(this);
+      wirePick(this); // before the panels, so Escape closes its list first
+      this.panels = wirePanels(this);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -238,6 +243,7 @@ export class Stage {
 
   // the element something is inside: a Container's or a tab's, or its own row's card
   #bodyFor(it) {
+    if (isPanel(it)) return null; // straight on the screen, over the rest
     const n = it?.props.parent ? this.nodes.get(it.props.parent) : null;
     return (it?.card !== undefined ? n?.inner._cards?.get(it.card) : n?.body) || null;
   }
@@ -370,6 +376,7 @@ export class Stage {
     }
     if (this.narrow) this.#layOut(); // which gives words on a card their room too
     else if (!this.design) this.#growCards(items);
+    this.panels.draw();
     this.drags?.drawn();
     this.extras?.drawn();
     this.grips?.drawn();
@@ -475,7 +482,7 @@ export class Stage {
   }
 
   #layOut() {
-    const { w: width, room } = this.narrow, kids = new Map(), top = [];
+    const { w: width, room } = this.narrow, kids = new Map(), top = [], panels = [];
     for (const it of this.items.values()) {
       const n = this.nodes.get(it.id), p = it.props;
       n.wrap.classList.remove('in-stack', 'fill-item');
@@ -483,7 +490,7 @@ export class Stage {
       if (p.visible === false || ['tab-off', 'noplayer', 'nobox'].some((c) => n.wrap.classList.contains(c))) continue;
       if (it.kind === 'text' && !String(p.text ?? '')) { n.wrap.style.width = n.wrap.style.height = '0'; continue; } // no words yet: no gap for them
       const body = this.#bodyFor(it);
-      if (body) { if (!kids.has(body)) kids.set(body, []); kids.get(body).push(it); } else top.push(it);
+      if (body) { if (!kids.has(body)) kids.set(body, []); kids.get(body).push(it); } else if (isPanel(it)) panels.push(it); else top.push(it);
     }
     const lay = (items, to, how) => {
       const r = arrange(items.map(({ id, kind, props: p }) => ({ id, kind, x: p.x, y: p.y, w: p.w, h: p.h, text: p.text, fill: !!p.fill, holds: kids.has(this.nodes.get(id).body) })), { width: to, measure, ...how });
@@ -520,6 +527,7 @@ export class Stage {
     this.size = { w: width, h: height, viewH: room };
     for (const el of [this.el, this.inner]) { el.style.width = width + 'px'; el.style.height = height + 'px'; }
     Object.assign(this.host.style, { width: width + 'px', height: room + 'px', overflowY: height > room ? 'auto' : '', overflowX: 'hidden' });
+    for (const it of panels) { const n = this.nodes.get(it.id); n.panelTall = measure(it, width - 16) + PANEL_BAR; } // the panels are put in place after this
     this.#showNew(top);
   }
   // An event showed something that's now further down, such as a form under a list: go to it
@@ -541,6 +549,7 @@ export class Stage {
   setSelected(id) { this.selected = id; this.#applySelection(); }
 
   #applySelection() {
+    if (this.design) this.panels.draw(); // a panel shows while it, or something in it, is chosen
     for (const [id, n] of this.nodes) {
       const on = this.design && id === this.selected;
       n.wrap.classList.toggle('sel', on);

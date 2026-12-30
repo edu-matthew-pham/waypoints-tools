@@ -111,6 +111,7 @@ export function renameObject(screen, from, to, project) {
   o.name = to;
   eachCard([screen], (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   renameTarget([screen], from, to);
+  if (o.kind === 'container' && !project?.screens.some((s) => s.name === from)) renameTarget([screen], from, to, 'screen'); // the pop-up panel a form is on
   const fix = (events) => eachItem(events, (item, entry) => {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
