@@ -247,6 +247,43 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
+**One row of a table on a form (from 2.78.0).** Tapping a row, filling in a form and saving it are ready-made:
+
+```text
+# Screen Hires
+
+- HireCards: cards; x: 24; y: 24; width: 340; height: 400; shows: hires
+  - behaviour OpensForm; screen: Hire
+- NewButton: button "New hire"; x: 24; y: 440
+  - behaviour OpensForm; screen: Hire
+
+# Screen Hire
+
+- ToolInput: text input; label: "Tool"; savesTo: "hires.tool"; x: 24; y: 24
+  - behaviour MustBeFilledIn
+- SaveButton: button "Save"; x: 24; y: 120
+  - behaviour ChecksForm
+  - behaviour SavesForm; table: hires; then: Hires; adds: yes
+- RemoveButton: button "Remove"; x: 24; y: 180
+  - behaviour RemovesRow; table: hires; then: Hires
+
+## SaveButton clicked
+### count(filter(hires, "tool", ToolInput.text)) > 0 and SaveButton.SavesForm.isNew == true
+- Toast "That tool is on the list already."
+- SaveButton.ChecksForm.passed = false
+
+## SaveButton.SavesForm saved
+- Toast "Saved"
+```
+
+- **`savesTo` is on the box, not a list on the button.** A new box is then added in one place. It's written out, never guessed from the box's name.
+- **`clicked` is before it saves, `saved` is after.** There's no third trigger for "about to save", as `clicked` already is that.
+- **`passed = false` says no.** The same word that ChecksForm sets, so there's one rule: a form that didn't pass isn't saved.
+- **`then` has two words that aren't screens:** `here` stays with the row still open, and `new` stays and empties the form. A screen of that name wins over `new`.
+- **`place`, from 0, is where the open row is in its table,** and -1 for a new one, as other positions are.
+- **Behaviours, not a Form object.** A box can go anywhere on the screen, and what isn't usual stays in events.
+- **Turned down:** separate ways to start a form for a new row and an old one. In Power Apps, forgetting which to use shows an empty form. Here, a row that was tapped is open, and anything else is new.
+
 ## Getting around (App Builder, from 2.42.0)
 ```text
 # Screen Home

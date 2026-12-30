@@ -25,6 +25,9 @@ const WORLD = {
   TryIt: () => O('TryIt', 'button', I('o_try', 24, 600, 342, 52, 'Try it')),
   Show: () => O('Show', 'text', I('o_show', 24, 530, 342, 56, '')),
   SaveButton: () => O('SaveButton', 'button', I('o_save', 24, 150, 342, 52, 'Save')),
+  SongTitle: () => O('SongTitle', 'input', I('o_songtitle', 24, 336, 342, 44, '', { savesTo: 'songs.title' })),
+  SaveSong: () => O('SaveSong', 'button', I('o_savesong', 24, 396, 163, 48, 'Save')),
+  RemoveSong: () => O('RemoveSong', 'button', I('o_removesong', 203, 396, 163, 48, 'Remove')),
   Message: () => O('Message', 'text', I('o_msg', 24, 150, 342, 40, 'Hello')),
   Name: () => O('Name', 'input', I('o_name', 24, 210, 342, 44, 'Sam')),
   CardPicture: () => O('CardPicture', 'image', I('o_pic', 145, 270, 100, 100, '', { image: 'star' })),
@@ -58,6 +61,8 @@ const WORLD = {
   Photos: () => O('Photos', 'gallery', I('o_photos', 24, 150, 342, 220, '', { source: 'album', pictureField: 'photo', titleField: 'code', cols: 3, opens: true })),
   Chore: () => O('Chore', 'button', I('o_chore', 24, 160, 342, 52, 'Walk the dog', { vars: { done: 0 } }), [{ name: 'done', value: 0 }]),
 };
+// a form for one row of songs, under the table that shows them
+const FORM = { objs: ['SongTable', 'SongTitle', 'SaveSong', 'RemoveSong'], vars: ['songs'], has: { SongTable: [['opensForm']], SaveSong: [['checksForm'], ['savesForm', { table: 'songs', then: 'new' }]], RemoveSong: [['removesRow', { table: 'songs' }]] }, place: { SongTable: [24, 140, 342, 180] } };
 const VARS = {
   towns: { name: 'towns', table: { fields: [{ name: 'town', type: 'text' }, { name: 'lat', type: 'number' }, { name: 'lon', type: 'number' }] }, value: [{ town: 'Ballarat', lat: -37.56, lon: 143.86 }, { town: 'Bendigo', lat: -36.76, lon: 144.28 }, { town: 'Geelong', lat: -38.15, lon: 144.36 }] },
   bookings: { name: 'bookings', table: { fields: [{ name: 'date', type: 'text' }, { name: 'time', type: 'text' }, { name: 'what', type: 'text' }] }, value: [{ date: '2027-02-09', time: '09:30', what: 'Haircut' }, { date: '2027-02-11', time: '14:00', what: 'Colour' }, { date: '2027-02-16', time: '', what: 'Stocktake' }] },
@@ -100,6 +105,7 @@ const RECIPES = {
   setTicked: { objs: ['Clubs'], hint: 'Run it, tick some clubs, then press Try it.', watch: '"Ticked: {Clubs.chosen}"' },
   formPassed: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Fill it in and click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] },
     events: [E('t1', [{ type: 'onClicked', target: 'SaveButton' }], [text('Show', '"Not saved yet"')], [E('t2', [CHECK], [text('Show', '"Saved {Name.text}"')])])] },
+  onFormSaved: { ...FORM, hint: 'Run it, type a song and click Save. Click a song to change it.', events: [E('t1', [CHECK], [text('Show', '"Saved {songs[SaveSong.SavesForm.place].title}"')])] },
   onToggled: { objs: ['BedJob'], hint: 'Run it and switch it.' },
   onSlid: { objs: ['Volume'], hint: 'Run it and move the slider.', events: [E('t1', [CHECK], [text('Show', '"Volume: {Volume.value}"')])] },
   onChosen: { objs: ['Mood'], hint: 'Run it and pick an option.', events: [E('t1', [CHECK], [text('Show', '"Mood: {Mood.value}"')])] },
@@ -200,6 +206,10 @@ const RECIPES = {
   setMustBeFilledIn: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Press Try it, then click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] }, watch: '"Form passed: {SaveButton.ChecksForm.passed}"' },
   setReorders: { objs: ['Results'], vars: ['journal'], hint: 'Run it and drag a row by its grip. Press Try it, and the grips go.', has: { Results: [['reorders']] } },
   setChecksForm: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Press Try it, then click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] }, watch: '"Form passed: {SaveButton.ChecksForm.passed}"' },
+  setFormPassed: { ...FORM, hint: 'Run it and click Save with the box empty, then with a song in it.', events: [E('t1', [{ type: 'onClicked', target: 'SaveSong' }], [], [E('t2', [{ type: 'compareText', target: 'SongTitle', op: '=', value: '""' }], [CHECK, text('Show', '"Type a song first"')])])] },
+  setOpensForm: { ...FORM, hint: 'Run it and click a song: it opens in the box. Press Try it, and it doesn’t.' },
+  setSavesForm: { ...FORM, hint: 'Run it, type a song and click Save. Press Try it, then try again.' },
+  setRemovesRow: { ...FORM, hint: 'Run it and click a song, then Remove. Press Try it, then try again.' },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },

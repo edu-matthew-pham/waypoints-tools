@@ -5,14 +5,17 @@ import { modal } from './sheet-dialogs.js';
 import { drawEventText, copyText } from './event-text-view.js';
 import { isContainerKind } from '../core/components.js';
 import { eventsFor } from '../core/behaviour-events.js';
+import { formTables } from '../core/form-row.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
 
-// obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group', kind]] a setting could name; can: may more be added at this level?
+// obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group', kind]] a setting could name; can: may more be added at this level? tables: may the app have tables at this level?
 // turned: { is, flip() } for a card that shows one side at a time in Design. changed(): save it; project, screen: for Show the events
-export function behaviourProps(obj, { inst, turned, places, can, changed, project, screen }) {
-  const suits = behavioursFor(obj.kind), have = obj.behaviours || [];
+export function behaviourProps(obj, { inst, turned, places, can, tables, changed, project, screen }) {
+  const suits = behavioursFor(obj.kind).filter((b) => b.needs !== 'tables' || tables), have = obj.behaviours || [];
   if (!have.length && (!can || !suits.length)) return [];
-  const add = (id) => { (obj.behaviours ||= []).push(newBehaviour(id)); changed(); };
+  const add = (id) => { (obj.behaviours ||= []).push({ ...newBehaviour(id), ...onlyTable(id) }); changed(); };
+  // the app's only table, or the one this screen's form is for
+  const onlyTable = (id) => { const all = project.variables.filter((v) => v.table).map((v) => v.name), here = [...formTables(screen)], pick = here.length === 1 ? here : all; return BEHAVIOURS[id].settings.some((s) => s.type === 'table') && pick.length === 1 ? { table: pick[0] } : {}; };
   const remove = (b) => { obj.behaviours = have.filter((x) => x !== b); if (!obj.behaviours.length) delete obj.behaviours; changed(); };
   const left = suits.filter((b) => !behaviourOf(obj, b.id));
   return [
@@ -56,6 +59,7 @@ export function behaviourProps(obj, { inst, turned, places, can, changed, projec
     modal(`${title}: the events`, h('div', {},
       h('p', { class: 'beh-say' }, `${title} is a shortcut. These events do the same job, so you can see how it works.`),
       made.vars.length ? h('p', { class: 'beh-say' }, `${who} remembers: `, ...made.vars.flatMap(([name, value], i) => [i ? ', ' : '', h('code', {}, `${name} = ${JSON.stringify(value)}`)]), '.') : null,
+      made.appVars?.length ? h('p', { class: 'beh-say' }, 'The app remembers: ', ...made.appVars.flatMap(([name, value], i) => [i ? ', ' : '', h('code', {}, `${name} = ${JSON.stringify(value)}`)]), '.') : null,
       out,
       ...made.notes.map((n) => h('p', { class: 'muted beh-say' }, n))),
     [h('button', { class: 'btn', type: 'button', 'data-ab': 'copy-events', onclick: async (e) => { e.target.textContent = await copyText(all) ? 'Copied' : 'Couldn’t copy'; } }, 'Copy')]);
@@ -74,8 +78,9 @@ export function behaviourProps(obj, { inst, turned, places, can, changed, projec
     if (s.type === 'words') {
       return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'text', value: b[s.name], placeholder: s.empty, 'data-ab': ab, onchange: (e) => set(e.target.value.trim()) }));
     }
-    const options = s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is, kind]) => !s.takes || is === s.takes || (s.takes === 'container' && isContainerKind(kind)))];
-    if (!options.some(([v]) => v === b[s.name])) options.push([b[s.name], `${b[s.name]} (not on this screen)`]);
+    const named = { table: project.variables.filter((v) => v.table), screen: project.screens }[s.type];
+    const options = named ? [['', s.empty[1]], ...(s.also || []), ...named.map((x) => [x.name, x.name])] : s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is, kind]) => !s.takes || is === s.takes || (s.takes === 'container' && isContainerKind(kind)))];
+    if (!options.some(([v]) => v === b[s.name])) options.push([b[s.name], `${b[s.name]} (${named ? `there’s no ${s.type} called that` : 'not on this screen'})`]);
     return h('label', { class: 'f wide' }, h('span', {}, s.label),
       h('select', { class: 'ctl', 'data-ab': ab, 'aria-label': s.label, onchange: (e) => set(e.target.value) },
         options.map(([v, words]) => h('option', { value: v, selected: v === b[s.name] }, words))));

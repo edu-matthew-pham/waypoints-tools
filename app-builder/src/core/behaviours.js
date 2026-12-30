@@ -8,6 +8,8 @@
 //   settings   [{ name, label, type, default, … }], in the order they're written
 //                type 'target': an object or group on the screen (takes: only an 'object', only a 'group', or only a 'container', which Tabs is too), or '' for
 //                               what empty says: [the word in text, the words on screen]. missing: what it was wanted for
+//                type 'table':  one of the app's tables, or '' while none is chosen
+//                type 'screen': a screen, by name (as a Menu keeps it), or '' for what empty says. also: more words it can be: [[word, words on screen]]
 //                type 'choice': one of options [[value, words]]
 //                type 'yesno':  true or false
 //                type 'number': a whole number from min to max
@@ -22,6 +24,8 @@
 //   blocks     the conditions and actions it adds (catalog.js); reads: the names formulas can read with it
 //   help       what the person using the app does, with and without a mouse
 //   helpFor    more of that, for one kind of object
+//   needs      'tables': only offered where the app can have tables (Level 4)
+//   example    settings for the AI's example line, when the ones it starts with say too little
 //   forAi      what an AI writing an app needs to know, beside the hint and the settings
 //
 // Kept on the object, so every copy has it: object.behaviours = [{ id: 'draggable', dropOn: 'Bin', missed: 'back', lineUp: true }]
@@ -168,8 +172,53 @@ export const BEHAVIOURS = {
     starts: () => ({ passed: false }),
     blocks: { cond: ['formPassed'], act: ['setChecksForm'] },
     reads: [],
-    help: 'It checks what must be filled in, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before you save anything. Things that are hidden aren’t checked.',
-    forAi: 'Use it with MustBeFilledIn on each box that’s needed. It checks those, and the from and to of each Text input, then shows a message under each box to fix and goes to the first. So don’t write events that look for empty boxes or numbers out of range, or a Text for the messages. `clicked` runs either way: put the saving under `### SendButton.ChecksForm.passed == true`. Labels of boxes that can be left empty get “(optional)” by themselves. Only what’s showing is checked, so a form in steps can have a button for each step. For a rule of your own, such as two boxes that must match, add a check under passed and use a Toast.',
+    help: 'It checks what must be filled in, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before your own events save anything. Things that are hidden aren’t checked.',
+    forAi: 'Use it with MustBeFilledIn on each box that’s needed. It checks those, and the from and to of each Text input, then shows a message under each box to fix and goes to the first. So don’t write events that look for empty boxes or numbers out of range, or a Text for the messages. `clicked` runs either way: put the saving under `### SendButton.ChecksForm.passed == true`. Labels of boxes that can be left empty get “(optional)” by themselves. Only what’s showing is checked, so a form in steps can have a button for each step. For a rule of your own, such as two boxes that must match, add a check under passed, use a Toast, and write `SendButton.ChecksForm.passed = false`.',
+  },
+  // One row of a table on a form (what they do: runtime.js, one row at a time; which boxes: form-row.js)
+  opensForm: {
+    id: 'opensForm', name: 'OpensForm', title: 'Opens a form', hint: 'Tapping a row opens it in a form, ready to change. On a button, the form opens empty.', needs: 'tables',
+    suits: ['repeater', 'list', 'table', 'gallery', 'button'],
+    settings: [
+      { name: 'screen', label: 'The form is on', type: 'screen', default: '', empty: ['here', 'This screen'], missing: 'for the form' },
+    ],
+    gives: ['enabled'],
+    example: { screen: 'Hire' },
+    blocks: { cond: [], act: ['setOpensForm'] },
+    reads: [],
+    help: 'The form’s boxes are the ones with Saves to. They’re filled in before the screen’s own events run.',
+    helpFor: { button: 'On a card, the button opens that card’s row. Anywhere else, it opens an empty form for a new one.' },
+    forAi: 'Put it on the Cards, List or Table people tap, and on a New button. It remembers which row is open, goes to the screen and fills in each box that has savesTo, so don’t write clicked events, a variable for the open row, or a Screen starts event that copies the row into the boxes. Going to that screen any other way gives an empty form.',
+  },
+  savesForm: {
+    id: 'savesForm', name: 'SavesForm', title: 'Saves a form', hint: 'Pressing it saves the boxes to a table: a new row, or the one that’s open.', needs: 'tables',
+    suits: ['button'],
+    settings: [
+      { name: 'table', label: 'Save to', type: 'table', default: '', empty: ['none', 'Choose a table'], missing: 'to save to' },
+      { name: 'then', label: 'Then', type: 'screen', default: '', empty: ['here', 'Stay here, and keep it open'], also: [['new', 'Stay here, ready for a new one']], missing: 'to go to' },
+      { name: 'adds', label: 'It can add new ones', type: 'yesno', default: true },
+    ],
+    gives: ['enabled', 'isNew', 'place'],
+    starts: () => ({ isNew: true, place: -1 }),
+    example: { table: 'hires', then: 'Hires' },
+    blocks: { cond: ['onFormSaved'], act: ['setSavesForm'] },
+    reads: [],
+    help: 'Give each box Saves to, so it knows its column. With Checks form too, nothing is saved until the form passes. Your own clicked event runs before it saves, and its saved event runs after.',
+    forAi: 'Give each Text input, Dropdown, Tick list, Toggle or Slider `savesTo: "hires.tool"` on its own line, and give this button ChecksForm too. It adds the row or changes the one that’s open, then goes to the screen in then, so don’t write Add row, lines that copy boxes into columns, or Go to. For your own check, use `## SaveButton clicked`, which runs first: under your condition, write a Toast and `SaveButton.ChecksForm.passed = false`, and nothing is saved. For what comes after, use `## SaveButton.SavesForm saved`. `SaveButton.SavesForm.isNew` says if it’s a new row, and `hires[SaveButton.SavesForm.place]` is the row that’s open (place is -1 while it’s new). In clicked, that row still has its old values. In saved, it has the new ones, and a new row has its place too. `then: new` empties the form for the next one. `adds: no` is for a form that only changes rows.',
+  },
+  removesRow: {
+    id: 'removesRow', name: 'RemovesRow', title: 'Removes what’s open', hint: 'Pressing it removes the row that’s open in the form. It hides while the form is for a new one.', needs: 'tables',
+    suits: ['button'],
+    settings: [
+      { name: 'table', label: 'Remove from', type: 'table', default: '', empty: ['none', 'Choose a table'], missing: 'to remove from' },
+      { name: 'then', label: 'Then', type: 'screen', default: '', empty: ['here', 'Stay here'], missing: 'to go to' },
+    ],
+    gives: ['enabled'],
+    example: { table: 'hires', then: 'Hires' },
+    blocks: { cond: [], act: ['setRemovesRow'] },
+    reads: [],
+    help: 'It removes the row straight away, without asking. Your own clicked event runs first, while the row is still there.',
+    forAi: 'For the Remove button on a form with SavesForm. It hides itself while the form is for a new row, so don’t write that. To remove rows that belong to it from another table, use its clicked event, which runs first.',
   },
 };
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
@@ -217,16 +266,17 @@ function cleanList(obj) {
 
 // ---- event text: "behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes" ----
 
+const wordOf = (v) => (/^[\w-]+( [\w-]+)*$/.test(v) ? v : JSON.stringify(v)); // a screen's name can have anything in it
 export function behaviourText(b) {
   const def = BEHAVIOURS[b.id];
   const words = def.settings.filter((s) => (!s.when || s.when(b)) && !(s.type === 'words' && !b[s.name])).map((s) => {
     const v = b[s.name];
-    return `${s.name}: ${s.type === 'target' ? v || s.empty[0] : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
+    return `${s.name}: ${['target', 'table', 'screen'].includes(s.type) ? (v ? wordOf(v) : s.empty[0]) : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
   });
   return [`behaviour ${def.name}`, ...words].join('; ');
 }
 
-const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`);
+export const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`);
 
 // The pieces after the word "behaviour" → { behaviour, targets: [{ name, setting }] } or { error }. Whether a target exists is for the
 // caller, once every object has been read.
@@ -241,10 +291,10 @@ export function readBehaviour(pieces, obj, kindName) {
     const m = piece.match(/^([A-Za-z]+)\s*:\s*(.*)$/), s = m && def.settings.find((x) => x.name.toLowerCase() === m[1].toLowerCase());
     if (!s) return { error: `${def.name} has no setting "${m ? m[1] : piece}". It has ${listed(def.settings.map((x) => x.name))}, each written name: value.` };
     let v = m[2].trim().replace(/^["“](.*)["”]$/, '$1');
-    if (s.type === 'target') {
+    if (['target', 'table', 'screen'].includes(s.type)) {
       if (!v) return { error: `Write a name after ${s.name}, or ${s.name}: ${s.empty[0]}` };
       out[s.name] = v.toLowerCase() === s.empty[0] ? '' : v;
-      if (out[s.name]) targets.push({ name: v, setting: s });
+      if (out[s.name]) targets.push({ name: v, setting: s, b: out });
     } else if (s.type === 'words') {
       if (m[2].trim().startsWith('"')) { try { v = JSON.parse(m[2].trim()); } catch { /* as it's written */ } }
       out[s.name] = v.trim();

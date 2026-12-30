@@ -17,6 +17,7 @@ import { Runtime } from './runtime.js';
 import { lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
+import { behaviourOf } from './behaviours.js';
 import { menuScreens } from './every-screen.js';
 import { functionUsers } from './functions.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
@@ -209,7 +210,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder', 'scanner', 'microbit', 'phonesensors'].includes(k)));
     return {
       // cards look like something to press: worth a word if nothing listens, though they may only be there to read
-      quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name)).map((o) => o.name)),
+      quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name) && !behaviourOf(o, 'opensForm')).map((o) => o.name)),
       idle: (project.functions || []).filter((f) => (f.events || []).some((ev) => ev.actions?.length || ev.children?.length) && !functionUsers(project, f.name).some((where) => where !== f.name) && !project.screens.some((s) => JSON.stringify(s.objects).includes(`${f.name}(`))).map((f) => f.name),
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
