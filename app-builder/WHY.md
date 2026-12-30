@@ -9,7 +9,7 @@ App Builder is one tool with two different jobs. A choice that's right for one c
 | | An adult making a prototype | A student learning |
 |---|---|---|
 | **What they're after** | A working app they can try, show people and build on | Understanding how apps work, by making one |
-| **The fiddly parts** | Hide them. They're in the way | Some of them are the lesson, such as going through a table row by row |
+| **The fiddly parts** | Hide them. They're in the way | Show how they work, without making students do every one by hand. A few are the lesson itself, such as going through a table row by row |
 | **AI** | Plans and builds it with you, one job at a time | Not in lessons for now |
 | **Order** | Start with the plan, then fill in the detail | Start with something concrete, then the bigger idea |
 | **Computed values** | Use them wherever something is always true | Best once someone has done it the long way and seen why it's a chore (a suggestion, not decided) |
