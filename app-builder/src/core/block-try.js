@@ -130,6 +130,7 @@ const RECIPES = {
   onScanned: { objs: ['CodeScanner'], hint: 'Run it, type a code and press OK, or choose a picture of one.', events: [E('t1', [CHECK], [text('Show', '"It says {CodeScanner.code}"')])] },
   onShaken: { objs: ['RoomBit'], hint: 'Run it, press Pretend micro:bit, then Shake.', events: [E('t1', [CHECK], happened('Shakes:'))] },
   onSent: { objs: ['RoomBit'], hint: 'This one needs a micro:bit with a program of your own, such as one from MakeCode.', events: [E('t1', [CHECK], [text('Show', '"{RoomBit.sentName} is {RoomBit.sentValue}"')])] },
+  onEdited: { objs: ['SongTable'], vars: ['songs'], set: { SongTable: { edits: 'length' } }, hint: 'Run it, change a length, then press Enter.', events: [E('t1', [CHECK], [text('Show', '"{SongTable.clickedItem.title} is now {SongTable.clickedItem.length}"')])] },
   onItemClicked: { objs: ['Results'], vars: ['journal'], hint: 'Run it and click an item.',
     events: [E('t1', [CHECK], [text('Show', '"You clicked {Results.clickedItem} (position {Results.clickedIndex})"')])] },
   everyTick: { hint: 'Run it: every tick is many times a second.', events: [E('t1', [CHECK], happened('Ticks so far:'))] },
@@ -318,6 +319,7 @@ export function tryApp(kind, example) {
       if (n === 'CardPicture' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';
       if (n === 'BedJob' && item.type === 'setOn') o.instances[0].on = item.state !== 'on';
       if (n === 'Card' && r.draggable !== undefined) o.behaviours = [{ ...newBehaviour('draggable'), dropOn: r.draggable }];
+      if (r.set?.[n]) Object.assign(o.instances[0], r.set[n]);
       if (r.has?.[n]) o.behaviours = r.has[n].map(([id, set]) => ({ ...newBehaviour(id), ...set }));
       if (r.place?.[n]) Object.assign(o.instances[0], Object.fromEntries(['x', 'y', 'w', 'h'].map((k, j) => [k, r.place[n][j]])));
       return o;

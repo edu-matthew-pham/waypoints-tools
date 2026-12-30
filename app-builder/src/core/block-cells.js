@@ -40,6 +40,7 @@ const CELLS = {
   onShaken: ['{target}', 'is shaken'],
   onSent: ['{target}', 'sends something'],
   onItemClicked: ['{target}', 'an item is clicked'],
+  onEdited: ['{target}', 'a cell is changed'],
   compareInst: ['{target}', '{var} {op} {value}'],
   compareVar: ['{var}', '{op} {value}'],
   forEach: ['{list}', 'For each item'],

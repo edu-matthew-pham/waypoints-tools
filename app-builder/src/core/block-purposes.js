@@ -65,6 +65,7 @@ export const BLOCK_PURPOSE = {
   "onSubmitted": "happen",
   "onFormSaved": "happen",
   "onCountedDown": "happen",
+  "onEdited": "happen",
   "onReordered": "happen",
   "onToggled": "happen",
   "onSlid": "happen",

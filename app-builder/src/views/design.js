@@ -33,10 +33,21 @@ import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName
 import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
 import { BOX_KINDS, columnOf } from '../core/form-row.js';
+import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
 import { screenItems } from '../ui/screen-items.js';
 import { menuScreens } from '../core/every-screen.js';
+
+// What people can do to a Table in the running app (core/table-view.js)
+function peopleCan(inst, table, showing) {
+  const tick = (on, words, name, set) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: on, 'data-ab': name, onchange: (e) => { set(e.target.checked); hooks.commit(); } }), h('span', {}, words));
+  const can = showing.filter((f) => canType(table.table.fields.find((x) => x.name === f))), now = namesOf(inst.edits);
+  return h('fieldset', { class: 'f wide cols', 'data-ab': 'people-can' }, h('legend', {}, 'People can'),
+    tick(!!inst.sorts, 'Tap a heading to sort', 'prop:sorts', (v) => { inst.sorts = v; }),
+    tick(!!inst.search, 'Search the rows', 'prop:search', (v) => { inst.search = v; }),
+    canChangeRows(table) ? can.map((f) => tick(now.includes(f), `Change ${f}`, `edits:${f}`, (v) => { inst.edits = showing.filter((x) => (x === f ? v : now.includes(x))).join(', '); })) : h('p', { class: 'muted small' }, 'Its rows come from a Google Sheet, so they’re changed there, not here.'));
+}
 
 let renamingIvar = null;
 
@@ -354,7 +365,7 @@ export function initDesign(root) {
     }
     if (obj.kind === 'table') {
       const tables = S.project.variables.filter(isTable);
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; hooks.commit(); } },
         h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
         tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table'), sel));
@@ -368,12 +379,14 @@ export function initDesign(root) {
             const next = all.filter((x) => (x === f ? e.target.checked : shown.has(x)));
             inst.columns = next.length === all.length ? '' : next.join(', ');
             if (!next.length) inst.columns = f; // keep at least one column
+            if (inst.edits) inst.edits = namesOf(inst.edits).filter((x) => !inst.columns || next.includes(x)).join(', ');
             hooks.commit();
           } }), h('span', {}, f)))));
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Row colour field'),
           h('select', { class: 'ctl', 'aria-label': 'Row colour field', onchange: (e) => { inst.colourField = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst.colourField }, 'None'),
             all.map((f) => h('option', { value: f, selected: inst.colourField === f }, f)))));
+        if (!S.rf || S.rf.tables) extra.push(peopleCan(inst, from, all.filter((f) => shown.has(f))));
       }
     }
     if (obj.kind === 'text' || obj.kind === 'button') { // '' is the app's own style; events can change it too

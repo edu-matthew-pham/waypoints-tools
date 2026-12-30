@@ -6,6 +6,7 @@ import { registerLinearGraph } from '../shared/linear-graph.js';
 import { dataUrlToBytes, isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
 import { heldText } from '../core/input-kinds.js';
+import { doesMore } from '../core/table-view.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 import { codeBoxUi } from './code-box.js';
@@ -142,6 +143,65 @@ function readableOn(el) {
 }
 const setText = (inner, p) => { if (inner.textContent !== p.text) inner.textContent = p.text; };
 // read(el) turns a user's change on the element into the value the interpreter wants (default: el.value).
+// A Table people can sort, search or change. The search box stays the same element, so typing isn't interrupted, and a cell
+// someone is in the middle of changing keeps what they've typed, and the keyboard, when the rows are drawn again.
+function writeTable(inner, p, rows, fields) {
+  inner.classList.add('more');
+  if (!inner._parts) {
+    const find = h('input', { type: 'search', class: 'tbl-find', placeholder: 'Search', autocomplete: 'off', 'aria-label': 'Search' });
+    const bar = h('div', { class: 'tbl-bar' }, find, h('span', { class: 'tbl-count', role: 'status' }));
+    inner._parts = { bar, find, scroll: h('div', { class: 'tbl-scroll' }) };
+    inner.replaceChildren(bar, inner._parts.scroll);
+  }
+  const { bar, find, scroll } = inner._parts, view = p.view || {}, boxes = p.boxes || {}, words = view.find || '', total = p.total ?? rows.length;
+  bar.hidden = !p.search || !p.source;
+  if (find.value !== words && document.activeElement !== find) find.value = words;
+  const count = words.trim() ? `${rows.length} of ${total}` : '';
+  if (bar.lastChild.textContent !== count) bar.lastChild.textContent = count;
+  if (!p.source) { scroll.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
+
+  const at = scroll.contains(document.activeElement) ? document.activeElement : null, was = at?.closest('.tbl-row')?._row, place = at?.dataset.place, field = at?.dataset.field;
+  const typed = at?.matches('input.tbl-cell') && at.value !== at._was ? at.value : null, picked = at?.matches('input.tbl-cell') && at.type === 'text' ? [at.selectionStart, at.selectionEnd] : null;
+  const top = scroll.scrollTop, left = scroll.scrollLeft;
+  const heading = (f) => {
+    const dir = view.sort?.field === f ? view.sort.dir : '';
+    return p.sorts ? h('th', { role: 'columnheader', 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader' }, f);
+  };
+  const box = (r, f, i) => {
+    const { box: kind, options } = boxes[f], v = fmt(r?.[f] ?? ''), about = fields[0] === f ? `row ${i + 1}` : fmt(r?.[fields[0]] ?? '') || `row ${i + 1}`;
+    const attrs = { class: 'tbl-cell', 'data-field': f, 'data-place': String(p.places?.[i] ?? i), 'aria-label': `${f}, ${about}` };
+    let el;
+    if (kind === 'pick') el = h('select', attrs, (options.includes(v) ? ['', ...options] : v ? ['', v, ...options] : ['', ...options]).map((o) => h('option', { value: o, selected: o === v }, o || '—')));
+    else { el = h('input', { ...attrs, type: { number: 'number', date: 'date' }[kind] || 'text', autocomplete: 'off', ...(kind === 'number' ? { step: 'any', inputmode: 'decimal' } : {}) }); el.value = v; }
+    el._was = el.value;
+    return h('td', { role: 'cell', class: 'edits' }, el);
+  };
+  inner._drawing = true; // what's taken away loses the keyboard, which isn't someone leaving a cell
+  scroll.replaceChildren(h('table', {},
+    h('thead', {}, h('tr', { role: 'row' }, fields.map(heading))),
+    h('tbody', {}, rows.length ? rows.map((r, i) => {
+      const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
+      const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
+        if (boxes[f]) return box(r, f, i);
+        const v = (r && f in r ? r[f] : '') ?? '';
+        return h('td', { role: 'cell' }, (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : fmt(v));
+      }));
+      tr._row = r;
+      if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
+      return tr;
+    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, words.trim() && total ? `Nothing here has “${words.trim()}”` : emptyWords(p, 'No rows yet')))])));
+  inner._drawing = false;
+  scroll.scrollTop = top; scroll.scrollLeft = left;
+  if (!at) return;
+  // the same row: the one it was, or the new one in its place
+  const same = [...scroll.querySelectorAll('[data-field]')].filter((x) => x.dataset.field === field && x.tagName === at.tagName);
+  const back = place === undefined ? same[0] : same.find((x) => x.closest('.tbl-row')._row === was) || same.find((x) => x.dataset.place === place);
+  if (!back) return;
+  if (typed !== null) back.value = typed;
+  back.focus({ preventScroll: typed !== null });
+  if (picked) back.setSelectionRange(...picked); else if (typed === null && back.matches('input.tbl-cell')) back.select(); // a number box can't say what was selected
+}
+
 export const RENDER = {
   // colour: '' is the app's own style; a Button's label turns white or dark to stay readable on its fill
   button: { make: () => h('button', { type: 'button' }), write: (inner, p) => {
@@ -302,9 +362,12 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.online?.settled]);
+      const more = doesMore(p); // people can sort, search or change it (core/table-view.js; ui/stage-table.js listens)
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
       if (inner._key === key) return;
       inner._key = key;
+      if (more) { writeTable(inner, p, rows, fields); return; }
+      if (inner._parts) { inner._parts = null; inner.classList.remove('more'); }
       const cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
       inner.replaceChildren(h('div', { class: 'tbl-scroll' }, h('table', {},
