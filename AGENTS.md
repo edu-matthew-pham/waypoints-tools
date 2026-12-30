@@ -12,7 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| **Plan it first for Site Builder** | `site-builder-plan-first` | Mock-up and plan only (`site-builder/plans/plan-it-first-plan.md`). Waiting for Matthew: Decision 1 (how it interacts with "Include an app"). **Don't build yet** |
+| **Plan it first for Site Builder** | `site-builder-plan-first` | Built (Site Builder 0.75.0, saved format v27). Pushed for GitHub's 4-way browser CI run and Matthew's go-ahead to merge |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 

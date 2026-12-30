@@ -14,7 +14,7 @@ If you start one that others need to know about, add a line here (what, which br
 - **A form that sends to a real Google Form,** as built in (0.72.0). The test page it came from worked. `plans/google-form-plan.md`
 - **An app that fills in a form,** on a real phone and with a real Google Form (0.73.0).
 - **Update my site,** in Safari on an iPad, where the other tab may be asleep (0.74.0).
-- **Create with text / AI:** a real AI reply for a whole site with an app in it.
+- **Create with text / AI:** a real AI reply for a whole site with an app in it, and a real AI chat for **Plan it first** (0.75.0, `plans/plan-it-first-plan.md`).
 - **Safari, a real iPad and phone, and a screen reader,** for nearly everything since 0.50.1. `WEBKIT-REPORT.md` says what was tried in Safari's engine.
 - **A school network:** Google Forms and Sheets, and Report a problem.
 
@@ -27,7 +27,7 @@ If you start one that others need to know about, add a line here (what, which br
 
 ## Next
 
-Nothing is agreed. In plans already: **Plan it first** for Site Builder, planning the pages with an AI before they're made (`../app-builder/plans/design-first-plan.md`, step 3).
+Nothing is agreed. **Plan it first** for Site Builder is built on `site-builder-plan-first` (0.75.0, `plans/plan-it-first-plan.md`), waiting for CI and merge.
 
 **Waiting for a trial to show it's needed:** folders, Google Drive.
 
