@@ -176,7 +176,10 @@ export function initEvents(root) {
   // What just happened: everything the running app did, to look back through (a list, or a trace table)
   let jumping = false;
   const history = new History({ onChange: () => past.draw() });
-  const past = historyView(history, { notify: hooks.notify, onOpen: (at) => {
+  const past = historyView(history, { notify: hooks.notify,
+    canAsk: () => !S.locked && (S.rf?.level ?? 4) >= 4, // as Edit with AI
+    onPaste: () => openAiCreateDialog({ project: S.project, mode: 'edit', tab: 'paste', notify: hooks.notify, onMake: (p, opts, how) => hooks.madeApp(p, opts, how, 'Loaded the changed app. The app you had is in Recent.') }),
+    onOpen: (at) => {
     jumping = true; // only the sheet changes: the app, and its history, carry on
     if (at.screen) S.screenId = at.screen;
     S.sheet = at.sheet; S.sheetView = 'blocks';

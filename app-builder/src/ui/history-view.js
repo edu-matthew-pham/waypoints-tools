@@ -1,13 +1,18 @@
-// What just happened, under the preview in the Events tab: one recording (edu/history.js) shown as a list or as a
-// trace table. The same moment has the same number, and is open or closed, in both.
+// What just happened, along the bottom of the Events tab. First, a plain sentence about the last thing that happened, and a way to
+// get help from an AI chat when it wasn't right. Most people need no more. Behind Show the details: one recording
+// (edu/history.js) shown as a list or as a trace table. The same moment has the same number, and is open or closed, in both.
 import { h } from './dom.js';
-import { traceTable, historyText, checkWords, say } from '../edu/history.js';
+import { traceTable, historyText, fixGoal, plainSentence, lastDone, checkWords, say } from '../edu/history.js';
+import { modal } from './sheet-dialogs.js';
+import { buildCreatePrompt } from '../core/ai-prompt.js';
+import { enabledExtensions } from '../core/extensions.js';
+import { VERSION } from '../version.js';
 import { copyText } from './event-text-view.js';
 import { S } from '../state.js';
 
 const MARK = { check: '', data: '✎', worked: '=', gave: '↩', went: '→', did: '•', none: '○', problem: '⚠', screen: '▫', same: '•' };
 
-export function historyView(history, { notify, onOpen }) {
+export function historyView(history, { notify, onOpen, onPaste, canAsk = () => true }) {
   let as = 'list', due = 0;
   const open = new Map(); // moment number -> open? (the newest is open until something else happens)
   const fold = new Set(); // moments showing what changed on the screen
@@ -16,20 +21,37 @@ export function historyView(history, { notify, onOpen }) {
   const body = h('div', { class: 'past-body' });
   const seg = (id, label) => h('button', { class: 'seg', type: 'button', 'data-ab': 'past:' + id, onclick: () => { as = id; draw(true); } }, label);
   const segs = [seg('list', 'List'), seg('table', 'Trace table')];
-  const copy = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-copy', title: 'Copy this as words, to paste into your AI chat with what you expected instead',
-    onclick: async () => notify((await copyText(historyText(history.moments, S.project?.name))) ? 'Copied. Paste it into your AI chat, and say what you expected instead.' : 'Couldn’t copy it.') }, 'Copy for AI');
+  const copy = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-copy', title: 'Copy the whole list as words',
+    onclick: async () => notify((await copyText(historyText(history.moments, S.project?.name))) ? 'Copied the list.' : 'Couldn’t copy it.') }, 'Copy');
   const clear = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-clear', title: 'Empty this list. The app carries on', onclick: () => { history.clear(); draw(true); } }, 'Clear');
-  // along the bottom of the Events tab: one line until it's opened, so it's there without being in the way
   let shut = true;
   try { shut = localStorage.getItem('appbuilder.past') !== 'open'; } catch { /* ignore */ }
-  const latest = h('span', { class: 'past-latest' });
-  const opener = h('button', { class: 'past-open', type: 'button', 'data-ab': 'past-open', onclick: () => {
+  const latest = h('p', { class: 'past-latest', 'data-ab': 'past-latest' });
+  // Something's not right?: say what should have happened, and take everything the AI needs in one copy
+  const ask = () => {
+    const box = h('textarea', { class: 'ai-goal', rows: 3, 'data-ab': 'past-expected', placeholder: 'e.g. The late fee should be $30, because it was two days late.' });
+    const done = h('p', { class: 'past-next', role: 'status', hidden: true });
+    const paste = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-paste', hidden: true, onclick: () => { close(); onPaste(); } }, 'Paste its answer');
+    const go = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'past-ask-copy', onclick: async () => {
+      if (!box.value.trim()) { done.hidden = false; done.textContent = 'Say what you expected first. A few words is plenty.'; box.focus(); return; }
+      const p = S.project, ok = await copyText(buildCreatePrompt({ goal: fixGoal(history.moments, p.name, box.value), device: p.device || 'web', theme: p.theme || 'light', extensions: enabledExtensions(p), allowEmbed: !!p.pages?.length, agentTesting: true, version: VERSION, currentProject: p }));
+      done.hidden = false;
+      done.textContent = ok ? 'Copied. Paste it into your AI chat. When it answers, copy the whole answer, come back here and press Paste its answer.' : 'Couldn’t copy it. Try again.';
+      if (ok) { paste.hidden = false; go.classList.remove('primary'); paste.classList.add('primary'); go.textContent = 'Copy it again'; }
+    } }, 'Copy for my AI chat');
+    const { close } = modal('Something’s not right?', [h('p', { class: 'past-last' }, plainSentence(lastDone(history.moments))),
+      h('label', { class: 'ai-lbl' }, 'What did you expect to happen?', box),
+      h('p', { class: 'muted small' }, 'This copies what you typed here, your app, and what you just did in it, including anything you entered. If you entered someone’s private details, take them out before you send it.'), done], [paste, h('span', { class: 'spacer' }), go]);
+    box.focus();
+  };
+  const help = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-ask', onclick: ask }, 'Something’s not right?');
+  const opener = h('button', { class: 'btn past-open', type: 'button', 'data-ab': 'past-open', onclick: () => {
     shut = !shut;
     try { localStorage.setItem('appbuilder.past', shut ? 'shut' : 'open'); } catch { /* ignore */ }
     draw(); dispatchEvent(new Event('resize')); // the preview makes room for it
-  } }, h('span', { class: 'arrow', 'aria-hidden': 'true' }), h('strong', {}, 'What just happened'), latest);
+  } }, 'Show the details');
   const tools = h('div', { class: 'past-tools' }, h('div', { class: 'past-views', role: 'group', 'aria-label': 'Show it as' }, segs), h('span', { class: 'past-gap' }), copy, clear);
-  const el = h('section', { class: 'past', 'data-ab': 'past', 'aria-label': 'What just happened' }, h('div', { class: 'past-top' }, opener, tools), body);
+  const el = h('section', { class: 'past', 'data-ab': 'past', 'aria-label': 'What just happened' }, h('div', { class: 'past-top' }, h('div', { class: 'past-say' }, h('strong', {}, 'What just happened'), latest), h('div', { class: 'past-do' }, help, opener)), tools, body);
 
   const place = (l) => { const p = l.id && history.places.get(l.id); return p ? { id: l.id, sheet: p.sheet, screen: p.screen } : null; };
   const words = (l) => {
@@ -73,9 +95,10 @@ export function historyView(history, { notify, onOpen }) {
   const drawNow = () => {
     due = 0;
     const last = history.moments.at(-1);
-    el.classList.toggle('shut', shut); opener.setAttribute('aria-expanded', String(!shut)); opener.firstChild.textContent = shut ? '▸' : '▾';
+    el.classList.toggle('shut', shut); opener.setAttribute('aria-expanded', String(!shut)); opener.textContent = shut ? 'Show the details' : 'Hide the details';
     body.hidden = tools.hidden = shut;
-    latest.textContent = shut && last ? `${last.n}. ${last.title}` : '';
+    latest.textContent = last ? plainSentence(lastDone(history.moments)) : 'Try your app. What it does is explained here.';
+    help.hidden = !last || !canAsk();
     if (shut) { body.replaceChildren(); return; }
     for (const [i, b] of segs.entries()) { const on = (i ? 'table' : 'list') === as; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
     copy.disabled = clear.disabled = !history.moments.length;

@@ -2280,13 +2280,14 @@ select.step-join { padding: 2px 6px; }
 .view-events { flex-wrap: wrap; }
 .past { flex: 1 0 100%; min-width: 0; max-width: 100%; position: sticky; bottom: 0; z-index: 6; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; box-shadow: 0 -4px 16px rgba(16, 24, 40, .1); }
 .past-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.past-open { display: flex; align-items: baseline; gap: 8px; flex: 1 1 auto; min-width: 0; border: 0; background: none; padding: 5px 4px; text-align: left; border-radius: 6px; font-size: 14px; }
-.past-open strong { flex: none; }
-.past-open .arrow { color: var(--muted); }
-.past-latest { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.past-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.past-say { flex: 1 1 260px; min-width: 0; font-size: 14px; }
+.past-say strong { display: block; font-size: 12.5px; color: var(--muted); }
+.past-latest { margin: 1px 0 2px; line-height: 1.4; overflow-wrap: anywhere; max-height: 4.3em; overflow: auto; }
+.past-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.past-last { margin: 0 0 12px; padding: 8px 12px; background: var(--bg); border-radius: 8px; line-height: 1.45; }
+.past-next { margin: 10px 0 0; font-weight: 600; }
+.past-tools { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .past-tools[hidden] { display: none; }
-.past.shut .past-open { width: 100%; }
 .past-top .btn { padding: 4px 10px; font-size: 13px; }
 .past-gap { flex: 1; }
 .past-views { display: flex; gap: 4px; }

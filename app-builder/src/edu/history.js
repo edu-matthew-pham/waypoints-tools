@@ -14,6 +14,7 @@ import { lineText } from '../core/event-text.js';
 import { entryFor } from '../core/catalog.js';
 import { CALL, RETURN, NAME_IT } from '../../../event-core/events.js';
 import { functionsOf } from '../core/functions.js';
+import { asDate } from '../../../event-core/expr.js';
 
 const MOST = 200, LONG = 60;
 const isRec = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -63,12 +64,14 @@ export class History {
     if (this.now) { this.now.began = true; return; } // the click led to something else, such as a screen opening
     this.written = new Map(); this.test = null; this.set = false;
     this.now = { n: 0, occ, tick: !occ, screen: this.rt.screen?.name, title: this.#title(occ), lines: [], changes: new Map(), count: 1, began: true };
+    this.now.plain = this.#plainly(occ);
     const made = occ?.instance, kept = this.typed ??= new Map();
     if (occ?.name === 'changed' && made) {
       const p = ['text', 'on', 'value', 'chosen', 'tab'].find((k) => made.props[k] !== undefined && (k !== 'text' || made.kind === 'input'));
       if (p) { // what the person put in is part of the story
         const to = copy(made.props[p]), key = `o:${made.object}`, from = kept.has(made.id) ? kept.get(made.id) : undefined;
         kept.set(made.id, to);
+        this.now.plain = `You set ${made.props.label?.trim() || wordsOf(made.object.replace(KIND, '') || made.object)} to ${sayPlainly(to)}`;
         this.now.short = `${made.object} changed`; // the table has the value in its own column
         this.now.title = `${made.object} changed to ${say(to)}`;
         this.now.changes.set(key, { key, group: 'Put in', name: made.object, from, to });
@@ -81,8 +84,22 @@ export class History {
     const ev = occ.name === 'timer' ? this.places.get(occ.eventId ?? occ.wait?.ev.id)?.ev : null;
     return words[occ.name] || (ev && this.#words('cond', ev.conds[0])) || '';
   }
+  // the same, for someone who has never seen the event sheet: what they did, by what's written on the screen
+  #plainly(occ) {
+    if (!occ) return 'Your app is running';
+    const inst = occ.instance, name = inst && (String(inst.props?.text ?? '').trim().slice(0, 40) || wordsOf(inst.object));
+    if (occ.name === 'start') return this.moments.length ? 'A screen opened' : 'Your app opened';
+    if (occ.name === 'clicked') return `You pressed ${name}`;
+    if (occ.name === 'itemClicked') return `You chose ${this.#rowName(occ.clicked?.item) || sayPlainly(occ.clicked?.item)}`;
+    if (occ.name === 'keyDown') return `You pressed the ${occ.key} key`;
+    return occ.name === 'timer' ? 'A timer went off' : '';
+  }
   #words(kind, item) { try { return lineText(kind, item, this.rt.project.screens); } catch { return ''; } }
-  #rowName(row) { return isRec(row) ? Object.entries(row).find(([k, v]) => k !== 'id' && typeof v === 'string' && v.trim())?.[1] || '' : ''; }
+  #rowName(row) { // what people would call it: its first words, not an id, a tick or a date
+    const said = isRec(row) ? Object.entries(row).filter(([k, v]) => k !== 'id' && typeof v === 'string' && v.trim()).map(([, v]) => v) : [];
+    const name = said.find((v) => /\p{L}{2}/u.test(v) && !/^(data|media):/.test(v)) ?? said[0] ?? '';
+    return name.length > 40 ? name.slice(0, 40) + '…' : name;
+  }
 
   // a condition was checked. An event in a loop is checked once for each round, and is told once
   #answer(yes = null, index = 0) {
@@ -253,14 +270,50 @@ export function traceTable(moments) {
   }) };
 }
 
+// ---------- in a sentence or two, for anyone ----------
+const KIND = /(Input|Button|Text|Picker|Toggle|Slider|Dropdown|Box|List|Cards|Table)$/;
+const wordsOf = (name) => { const t = String(name).replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2'); return /[a-z] [A-Z]/.test(t) || /^[a-z]/.test(t) ? t[0] + t.slice(1).toLowerCase() : t; };
+function sayPlainly(v) {
+  if (v === undefined || v === null || v === '') return 'empty';
+  if (v === true || v === false) return v ? 'on' : 'off';
+  if (/^\d{4}-\d\d-\d\d$/.test(v)) { try { return asDate(v); } catch { return v; } }
+  if (typeof v === 'string') return /^data:|^media:/.test(v) ? 'a new one' : `\u201c${v}\u201d`;
+  if (typeof v === 'number') return String(Math.round(v * 100) / 100);
+  return Array.isArray(v) ? v.map(sayPlainly).join(', ') || 'empty' : say(v);
+}
+const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+// the last thing the person did. Timers carry on by themselves, and would push it off the screen
+export const lastDone = (moments) => moments.findLast((m) => m.occ && m.occ.name !== 'timer' && m.occ.name !== 'keyUp') || moments.at(-1);
+export function plainSentence(m) {
+  const out = [`${m.plain || m.title}.`], bad = m.lines.find((l) => l.kind === 'problem');
+  if (bad) return [...out, `Something went wrong: ${bad.text}`].join(' ');
+  if (m.occ?.name === 'start') return out[0]; // nobody did anything yet
+  // the few changes that mean most: what was kept, then what was worked out. Not the app's own bookkeeping
+  const all = [...m.changes.values()].filter((c) => c.key[0] !== 'o' && c.key[0] !== 'r' && !/(Id|Index)$|^(id|index)$/.test(c.name));
+  const short = all.filter((c) => !(c.computed && typeof c.to === 'string') && !(Array.isArray(c.to) && c.to.length > 3) && String(c.to ?? '').length <= 40);
+  const rank = (c) => (c.key[0] === 'c' ? 0 : 2) + (c.computed ? 1 : 0), picked = [...short].sort((a, b) => rank(a) - rank(b)).slice(0, 3);
+  const groups = new Map();
+  for (const c of picked) { const who = c.group.replace(/, in \w+$/, ''); groups.set(who, [...(groups.get(who) || []), `${wordsOf(c.name)} is now ${sayPlainly(c.to)}`]); }
+  for (const [who, said] of groups) { const t = list(said); out.push(who ? `${who}: ${t}.` : `${t[0].toUpperCase()}${t.slice(1)}.`); }
+  const rows = m.lines.filter((l) => l.kind === 'data' && !l.change);
+  if (rows.length) out.splice(1, 0, ...rows.slice(0, 2).map((l) => `${l.text}.`));
+  const went = m.lines.filter((l) => l.kind === 'went').at(-1), shown = went ? [] : m.lines.filter((l) => l.shows && typeof l.to === 'string' && l.to.trim() && l.to.length <= 60).slice(0, 3);
+  if (went) out.push(`Then the ${wordsOf(went.text.slice(8))} screen opened.`);
+  else if (shown.length && !picked.length) out.push(`It now shows ${list(shown.map((l) => `\u201c${l.to.replace(/\.$/, '')}\u201d`))}.`);
+  if (out.length === 1 && m.occ && !m.lines.some((l) => l.kind === 'screen' || l.kind === 'did') && !m.changes.size) out.push('Nothing changed.');
+  return out.join(' ');
+}
+
 // ---------- as words, to paste into an AI chat ----------
 export const checkWords = (l) => (l.loop ? (l.passed ? `yes for ${l.passed} of ${l.rounds} row${l.rounds === 1 ? '' : 's'}` : `no for ${l.rounds === 1 ? 'the only row' : `all ${l.rounds} rows`}`) : l.yes ? 'yes' : 'no');
+// What someone asks their AI when the app did the wrong thing: what they expected, then what happened, newest last
+export const fixGoal = (moments, name, expected) => ['Something in this app isn\u2019t right. Work out why from the record below and fix it, changing as little else as you can. Start your overview by saying, in plain words, what was wrong.',
+  '', `What I expected: ${String(expected || '').trim() || '(not said: ask me before changing anything)'}`, '', historyText(moments.slice(-12), name)].join('\n');
 export function historyText(moments, name = 'My app') {
   const out = [`What ${name} just did, in order:`, ''];
   for (const m of moments) {
     out.push(`${m.n}. ${m.title}${m.count > 1 && m.tick ? ` (${m.count} times)` : ''}   [on ${m.screen}]`);
     for (const l of m.lines) out.push(`   - ${l.fn && l.kind !== 'gave' ? `(in ${l.fn}) ` : ''}${l.kind === 'check' ? `${l.text}? ${checkWords(l)}${l.values.length ? ` (${l.values.join(', ')})` : ''}${l.because ? `, because of ${l.because}` : ''}` : l.kind === 'worked' ? `worked out again: ${l.text}` : l.text}`);
   }
-  out.push('', 'What I expected instead: ');
   return out.join('\n');
 }

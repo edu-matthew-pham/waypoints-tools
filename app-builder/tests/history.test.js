@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readEventText } from '../src/core/event-text-read.js';
 import { Runtime } from '../src/core/runtime.js';
-import { History, traceTable, historyText, checkWords } from '../src/edu/history.js';
+import { History, traceTable, historyText, checkWords, plainSentence, fixGoal } from '../src/edu/history.js';
 import { TEMPLATES, buildTemplate } from '../src/templates.js';
 
 const read = (src) => { const r = readEventText(src); assert.deepEqual(r.errors, []); return r.project; };
@@ -13,6 +13,9 @@ const run = (project, history = new History()) => {
   history?.watch(rt); rt.start();
   return { rt, history, id: (n) => rt.instancesOf(n)[0].id };
 };
+const SENTENCES = ['Your app opened.', 'You chose Hedge trimmer. Then the Hire screen opened.',
+  'You set Returned on to 4 May 2027. It now shows “Days late: 1” and “Late fee: $15.00”.',
+  'You pressed Save. Hedge trimmer: returned on is now 4 May 2027, days late is now 1 and late fee is now 15. Then the Hires screen opened.'];
 const texts = (m, kind) => m.lines.filter((l) => l.kind === kind).map((l) => l.text);
 
 test('the tool hire app: a save is one moment, with why, what changed and what was worked out', () => {
@@ -37,7 +40,10 @@ test('the tool hire app: a save is one moment, with why, what changed and what w
   assert.deepEqual(t.rows.map((r) => r.cells[col('lateFee')].value), [45, 45, 45, 15]);
   assert.deepEqual(t.rows.map((r) => r.cells[col('lateFee')].changed), [true, false, false, true]);
   assert.equal(t.start[col('lateFee')], 0);
-  assert.match(historyText(history.moments, 'Late hires'), /4\. SaveButton clicked[\s\S]*What I expected instead: $/);
+  assert.match(historyText(history.moments, 'Late hires'), /4\. SaveButton clicked/);
+  // and in a sentence or two, with nothing from the event sheet in it
+  assert.deepEqual(history.moments.map(plainSentence), SENTENCES);
+  assert.match(fixGoal(history.moments, 'Late hires', 'a fee of $30'), /What I expected: a fee of \$30[\s\S]*4\. SaveButton clicked/);
 });
 
 test('typing is one moment; rows added, removed and sorted are told; a button nothing listens for says so', () => {
@@ -83,6 +89,7 @@ test('typing is one moment; rows added, removed and sorted are told; a button no
   assert.deepEqual(texts(history.moments.at(-1), 'data'), ['Removed from songs: Bee (now 2 rows)']);
   rt.click(id('Help'));
   assert.match(history.moments.at(-1).lines[0].text, /Nothing happened/);
+  assert.equal(plainSentence(history.moments.at(-1)), 'You pressed Help. Nothing changed.');
 });
 
 test('watching an app changes nothing about how it runs: every template, with and without', () => {

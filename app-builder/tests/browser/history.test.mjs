@@ -14,8 +14,9 @@ for (const view of [[1300, 860], [390, 800]]) test(`what just happened at ${view
   await openApp(p); await loadProject(p, project);
   await p.click("[data-ab='tab:events']");
   const ab = (n) => p.locator(`[data-ab='${n}']`), w = (n) => p.locator(`.view-events .preview-col [data-ab='widget:${n}']`);
-  await p.waitForFunction(() => /The app opened/.test(document.querySelector('.past-latest')?.textContent));
+  await p.waitForFunction(() => /Your app opened/.test(document.querySelector('.past-latest')?.textContent));
   assert.equal(await ab('past-copy').isVisible(), false, 'one line until it is opened');
+  assert.equal(await p.locator('.past-moment').count(), 0);
   await w('OtherHiresCards').getByText('Floor sander').click();
   await ab('past-open').click();
   assert.match(await p.locator('.past-moment.open').innerText(), /Floor sander clicked in OtherHiresCards[\s\S]*hireId 0 → 2[\s\S]*Went to Hire/);
@@ -27,5 +28,18 @@ for (const view of [[1300, 860], [390, 800]]) test(`what just happened at ${view
   await p.waitForTimeout(500);
   assert.equal(await p.locator('.past-moment').count(), 2, 'looking at the event did not restart the app');
   assert.equal(await w('ToolInput').count(), 1);
+  assert.match(await ab('past-latest').innerText(), /^You chose Floor sander\. Then the Hire screen opened\.$/);
+  // Something's not right?: asks first, then copies the app, what happened and what was expected
+  await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } }); });
+  await ab('past-ask').click();
+  await ab('past-ask-copy').click();
+  assert.match(await p.locator('.past-next').innerText(), /Say what you expected first/);
+  await ab('past-expected').fill('The saw, not the sander');
+  await ab('past-ask-copy').click();
+  await ab('past-paste').waitFor();
+  const copied = await p.evaluate(() => window.__copied);
+  for (const part of [/What I expected: The saw, not the sander/, /Floor sander clicked in OtherHiresCards/, /# Screen Hires/]) assert.match(copied, part);
+  await ab('past-paste').click();
+  assert.equal(await ab('ai-tab-paste').getAttribute('aria-selected'), 'true');
   assert.deepEqual(p.errors, []);
 });
