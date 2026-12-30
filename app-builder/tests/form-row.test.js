@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
+import { eventsFor } from '../src/core/behaviour-events.js';
+import { lookOver } from '../src/core/look-over.js';
+import { duplicateInstance } from '../src/core/project.js';
 import { Runtime } from '../src/core/runtime.js';
 import { formProblems } from '../src/core/form-row.js';
 import { renameField, renameScreen, renameVariable } from '../src/core/rename.js';
@@ -252,4 +255,53 @@ test('event text comes back the same, and renaming keeps the form joined up', ()
   assert.match(now, /behaviour SavesForm; table: tasks/);
   assert.deepEqual(readEventText(now).errors, []);
   assert.deepEqual(formProblems(project), []);
+});
+
+// every form behaviour taken off, and the events App Builder shows for it put in
+function opened(text) {
+  const { project: p } = readEventText(text), adds = p.screens.map(() => []), remembers = new Map();
+  for (const [i, s] of p.screens.entries()) for (const o of s.objects) for (const b of (o.behaviours || []).filter((x) => ['opensForm', 'savesForm', 'removesRow'].includes(x.id))) {
+    const made = eventsFor(p, s, o, b);
+    assert.ok(made, `${o.name} ${b.id}`);
+    for (const [name, value] of made.appVars) remembers.set(name, value);
+    adds[i].push(made.text);
+  }
+  for (const s of p.screens) for (const o of s.objects) { o.behaviours = (o.behaviours || []).filter((x) => !['opensForm', 'savesForm', 'removesRow'].includes(x.id)); for (const n of o.instances) delete n.savesTo; }
+  for (const [name, value] of remembers) p.variables.push({ name, value });
+  const sections = eventText(p).split(/^(?=# Screen )/m);
+  return sections.map((t, i) => (i ? `${t.replace(/\n---\s*$/, '')}\n\n${adds[i - 1].join('\n\n')}\n\n` : t)).join('');
+}
+
+test('Show the events: they do the same job', () => {
+  const seen = (x) => ({ screen: x.screen(), form: x.one('TitleInput') && holds(x), remove: x.one('RemoveButton')?.props.visible, rows: x.rows('jobs').map((r) => ({ ...r, done: String(r.done || 'false').replace('yes', 'true').replace('no', 'false') })), errors: x.rt.errors });
+  const text = JOBS.replace('| yes |', '| true |'), a = app(text), b = app(opened(text)), both = same(a, b, seen);
+  both('open', (x) => x.tap('JobCards', 0));
+  both('changed and saved', (x) => { x.type('TitleInput', 'Painted'); x.type('PlacePicker', 'Yard'); x.click('SaveButton'); });
+  both('a card’s button', (x) => { x.rt.click(x.rt.instancesOf('EditButton')[1].id); x.rt.tick(); });
+  both('removed', (x) => x.click('RemoveButton'));
+  both('new', (x) => x.click('NewButton'));
+  both('new saved', (x) => { x.type('TitleInput', 'Mow'); x.type('HoursInput', '2'); x.click('SaveButton'); });
+  const hire = file('./fixtures/forms/tool-hire-form.md'), c = app(hire), d = app(opened(hire)), again = same(c, d, (x) => ({ rows: x.rows('hires'), screen: x.screen(), tool: x.text('ToolInput'), errors: x.rt.errors }));
+  again('new, not passed', (x) => { x.type('CountUpToInput', '2027-05-08'); x.click('NewHireButton'); x.click('SaveButton'); });
+  again('passed', (x) => { x.type('ToolInput', 'Saw'); x.type('WhoInput', 'Ana'); x.type('DueBackInput', '2027-05-01'); x.click('SaveButton'); });
+  const fix = file('./fixtures/forms/bakery-form.md').replace(/## ShiftTable\.item clicked\n.*\n/, '').replace(/## SaveFixButton\.SavesForm saved\n(- .*\n)+/, '');
+  assert.match(opened(fix), /shiftsOpen = indexOf\(shifts, ShiftTable.clickedItem\)\n### shiftsOpen >= 0\n- FixStart.text = shifts\[shiftsOpen\].start/);
+  assert.deepEqual(readEventText(opened(fix)).errors, []);
+});
+
+test('a copy of a box saves nowhere, and what is wrong shows beside the app', () => {
+  const { project } = readEventText(JOBS), form = project.screens[1], title = form.objects[0];
+  assert.equal(duplicateInstance(title, title.instances[0], undefined, form).savesTo, undefined);
+  assert.deepEqual(formProblems(project), []);
+  title.instances[1].savesTo = 'jobs.title';
+  assert.match(lookOver(project).map((x) => x.message).join(), /Two copies of TitleInput save to jobs.title/);
+});
+
+test('the form in LANGUAGE.md works, and a new row can be given its id', () => {
+  const doc = file('../../event-core/LANGUAGE.md'), at = doc.indexOf('**One row of a table on a form'), form = doc.slice(doc.indexOf('```text\n', at) + 8, doc.indexOf('\n```\n', at));
+  const x = app(`# App Hires\n\n- table hires: id (number), tool\n- computed nextId = if(count(hires) == 0, 1, max(hires, "id") + 1)\n\n${form.replace('- Toast "Saved"', '- Toast "Saved"\n### SaveButton.SavesForm.isNew == true\n- hires[SaveButton.SavesForm.place].id = nextId')}\n`);
+  for (const tool of ['Saw', 'Saw', 'Drill']) { if (x.screen() === 'Hires') x.click('NewButton'); x.type('ToolInput', tool); x.click('SaveButton'); }
+  assert.deepEqual([x.rows('hires'), x.toasts], [[{ id: 1, tool: 'Saw' }, { id: 2, tool: 'Drill' }], ['Saved', 'That tool is on the list already.', 'Saved']]);
+  x.tap('HireCards', 0); x.type('ToolInput', 'Drill bit'); x.click('SaveButton');
+  assert.deepEqual(x.rows('hires')[0], { id: 1, tool: 'Drill bit' });
 });

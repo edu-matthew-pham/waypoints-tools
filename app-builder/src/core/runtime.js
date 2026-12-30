@@ -601,7 +601,11 @@ export class Runtime extends EventRuntime {
   }
   // After a tap's own events, which may have gone somewhere else: that counts, and this doesn't
   handled(occ) {
-    if (occ.name === 'start') for (const inst of this.allInstances) { const t = columnOf(inst.props.savesTo)?.[0]; if (t && !inst.card && !this.openRows.has(t)) inst.fresh = structuredClone(boxHolds(inst.kind, inst.props)); }
+    // what a new form shows (Cards are left as they are: they aren't dealt out until something asks)
+    if (occ.name === 'start') for (const { instances } of this.objects.values()) for (const inst of instances) {
+      const table = columnOf(inst.props.savesTo)?.[0];
+      if (table && !this.openRows.has(table)) inst.fresh = structuredClone(boxHolds(inst.kind, inst.props));
+    }
     if ((occ.name !== 'clicked' && occ.name !== 'itemClicked') || !this.byId.has(occ.instance?.id)) return;
     const { instance: inst } = occ, opens = this.working(inst, 'opensForm');
     if (occ.name === 'clicked' && this.working(inst, 'savesForm')) this.#saveForm(inst);

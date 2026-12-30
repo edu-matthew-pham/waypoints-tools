@@ -103,6 +103,8 @@ sections:
         what: Runs every time the text in a text box changes, letter by letter.
       - type: onSubmitted
         what: Runs when someone presses Enter in a text box.
+      - type: onFormSaved
+        what: Runs after a button with the SavesForm behaviour has saved its form, and before it goes to another screen. For what comes next, such as adding up again.
       - type: onCountedDown
         what: Runs once when an object with the CountsDown behaviour gets to 0.
         watch: It runs again if you set its seconds remaining and it counts down again.
@@ -199,6 +201,14 @@ sections:
         what: Stops people putting the rows of something with the Reorders behaviour in a new order (false), or lets them again (true).
       - type: setChecksForm
         what: Lets a button with the ChecksForm behaviour go on without checking the boxes (false), or checks them again (true).
+      - type: setFormPassed
+        what: Says whether a form passed, for a check of your own, on a button with the ChecksForm behaviour. Under the button’s clicked event, set it to false and say why with a Toast. SavesForm then doesn’t save.
+      - type: setOpensForm
+        what: Stops a tap opening the form (false), or lets it again (true), on something with the OpensForm behaviour.
+      - type: setSavesForm
+        what: Stops a button with the SavesForm behaviour saving its form (false), or lets it again (true).
+      - type: setRemovesRow
+        what: Stops a button with the RemovesRow behaviour removing the row that’s open (false), or lets it again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell

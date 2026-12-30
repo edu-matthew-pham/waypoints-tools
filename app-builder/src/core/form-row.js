@@ -62,6 +62,7 @@ export function formProblems(project) {
       else if (!tables.has(table)) say(`${o.name} saves to ${i.savesTo}, but there's no table called ${table}.`);
       else if (!field) say(`${o.name} saves to ${i.savesTo}, but ${table} has no column called ${column}.`);
       else if (field.computed) say(`${o.name} saves to ${i.savesTo}, but ${column} is computed, so it works itself out.`);
+      else if (o.instances.find((n) => n.savesTo === i.savesTo) !== i) say(`Two copies of ${o.name} save to ${i.savesTo}. Only one box can.`);
       else {
         const twin = s.objects.find((x) => x !== o && x.instances.some((n) => n.savesTo === i.savesTo));
         if (twin && s.objects.indexOf(twin) < s.objects.indexOf(o)) say(`${o.name} and ${twin.name} both save to ${i.savesTo}. Only one box can.`);

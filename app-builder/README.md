@@ -361,6 +361,30 @@ Events can already do these, so they save writing them. **Show the events** open
 
 **In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
 
+### A form for one row (2.78.0; Level 4)
+Tap a row, change it in a form, save it. In events, that's the same dozens of lines in every app. Three behaviours and one setting do it.
+
+| What | Goes on | Settings | Its values and blocks |
+|---|---|---|---|
+| **Saves to** (`savesTo`) | Text input, Dropdown, Tick list, Toggle, Slider | A table and its column: `"hires.tool"` | |
+| **Opens a form** (`OpensForm`) | Cards, List, Table, Photo gallery, Button | `screen` (or `here`) | |
+| **Saves a form** (`SavesForm`) | Button | `table`, `then` (a screen, `here`, or `new`), `adds` | `Save.SavesForm.isNew` and `.place`, to read, and `## Save.SavesForm saved` |
+| **Removes what's open** (`RemovesRow`) | Button | `table`, `then` | |
+
+- **Each table can have one row open.** A tap opens a row, before the tap's own events. The boxes are filled in before `Screen starts` runs, so your events there can read them.
+- **Any other way to the form's screen starts a new row,** so nobody changes an old one by mistake. `Go back` to it has the same row open.
+- **The order on Save:** Checks form, then your own `clicked` events, then it saves, then your `saved` events, then it goes on. Only a form that passed is saved.
+- **For a check of your own,** put `Save.ChecksForm.passed = false` in the `clicked` event, with a Toast that says why. The old row is still in the table then, as `hires[Save.SavesForm.place]`.
+- **A `Go to` of your own** is used instead of `then`.
+- **It keeps to the same row** if the table is sorted or changed. A row that was removed while it was open is never saved over another, and the person is told.
+- **What it doesn't do.** It doesn't ask before removing, or before leaving with changes. It doesn't number new rows. A form with rows inside it, such as an invoice's lines, still needs events for those rows.
+- **Not needed for a form that only adds.** One `Add row to` line does that.
+- **Show the events** shows the same job in events.
+
+Three apps made by AI were built again with it, in `tests/fixtures/forms`. `tests/form-row.test.js` uses each pair the same way, step by step, and checks they give the same answers. Lines of events and functions, before and after, with the behaviours' own lines counted in the second number: tool hire 70 and 42, café menu costs 248 and 215, bakery hours 70 and 63. A box's `savesTo` is on a line that was there already.
+
+**In the code:** `src/core/form-row.js` has the rules for boxes and columns. The section *one row on a form* in `src/core/runtime.js` does the opening and saving.
+
 ## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
 
 **The rules for a line are in [`event-core/LANGUAGE.md`](../event-core/LANGUAGE.md)**, the standard this and Site Builder follow. Read it before you add or
@@ -1027,6 +1051,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.78.0 (31 Dec 2026):** a form for one row of a table, with no events to write. See *A form for one row*, under Behaviours.
+
+- **Opens a form, Saves a form and Removes what's open** are behaviours. **Saves to**, on a box, is its column.
+- **`## SaveButton.SavesForm saved`** runs after it saves, and `SaveButton.ChecksForm.passed = false` stops it.
 
 **2.77.0 (30 Dec 2026):** a function can name values of its own, as the steps of a computed value can.
 

@@ -92,6 +92,7 @@ export function duplicateInstance(obj, inst, size = DEVICES.web, screen = null) 
     inside.push([o, c]);
     boxes.push([i.id, c.id]);
   }
+  for (const [, c] of [[obj, copy], ...inside]) delete c.savesTo; // only one box can save to a column
   obj.instances.push(copy);
   for (const [o, c] of inside) o.instances.push(c);
   return copy;

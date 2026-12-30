@@ -30,8 +30,9 @@ import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
-import { BEHAVIOURS, hasSides, SIDES } from '../core/behaviours.js';
+import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
+import { BOX_KINDS, columnOf } from '../core/form-row.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
 import { screenItems } from '../ui/screen-items.js';
@@ -695,6 +696,15 @@ export function initDesign(root) {
       extra.push(h('div', { class: 'grid4' }, num('Smallest', 'min'), num('Largest', 'max'), num('Starts at', 'value')));
     }
 
+    // the column a box fills in from and saves to, for Opens a form and Saves a form (core/form-row.js)
+    if (BOX_KINDS.includes(obj.kind) && (inst.savesTo || ((!S.rf || S.rf.tables) && S.project.variables.some(isTable)))) {
+      const tables = S.project.variables.filter(isTable), names = tables.flatMap((v) => v.table.fields.filter((f) => !f.computed).map((f) => `${v.name}.${f.name}`)), now = inst.savesTo || '';
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Saves to'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:savesTo', onchange: (e) => { if (e.target.value) inst.savesTo = e.target.value; else delete inst.savesTo; hooks.commit(); } },
+          h('option', { value: '' }, 'Nothing'), names.map((n) => h('option', { value: n, selected: n === now }, n)), now && !names.includes(now) ? h('option', { value: now, selected: true }, `${now} (not there any more)`) : null)));
+      if (inst.savesTo && !screen().objects.some((o) => behaviourOf(o, 'savesForm')?.table === columnOf(inst.savesTo)?.[0])) extra.push(h('p', { class: 'muted small' }, 'Give a button the behaviour Saves a form, and pressing it saves this box.'));
+    }
+
     const sc = screen();
     const parentHit = inst.parent ? findInstance(sc, inst.parent) : null;
     // on a card: what comes from the row (core/cards.js)
@@ -797,7 +807,7 @@ export function initDesign(root) {
         inst, turned: { is: turned.has(inst.id), flip: () => { if (!turned.delete(inst.id)) turned.add(inst.id); hooks.refresh(); } },
         places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object', o.kind]), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],
         project: S.project, screen: sc,
-        can: !S.rf || S.rf.behaviours,
+        can: !S.rf || S.rf.behaviours, tables: !S.rf || S.rf.tables,
         changed: () => hooks.commit(),
       }),
       ...(showCopies || ivars.length ? [
