@@ -25,3 +25,22 @@ test('a false condition is marked when its event is checked; an unheard button g
   assert.match(await p.textContent('.view-events .ab-runnote'), /Nothing happens when Help is clicked/);
   assert.deepEqual(p.errors, []);
 });
+
+test('in a loop, an event that ran for one row is not called false for the others', async () => {
+  const p = await page(); p.setDefaultTimeout(5000);
+  await openApp(p);
+  await loadProject(p, { version: 2, name: 'Loop', device: 'web', features: { level: 4 },
+    variables: [{ name: 'pick', value: 2 }, { name: 'done', value: 0 }, { name: 'jobs', table: { fields: [{ name: 'id', type: 'number' }] }, value: [{ id: 1 }, { id: 2 }, { id: 3 }] }],
+    screens: [{ id: 'main', name: 'Home', objects: [W('Save', 'button'), W('Help', 'button')],
+      events: ['Save', 'Help'].map((target, n) => ({ id: 'top' + n, else: false, conds: [{ type: 'onClicked', target }], actions: [], children: [
+        { id: 'loop' + n, else: false, conds: [{ type: 'forEachRow', table: 'jobs' }, { type: 'compareValues', left: 'row.id', op: '=', right: n ? '9' : 'pick' }], actions: [{ type: 'addTo', var: 'done', value: '1' }], children: [] }] })) }] });
+  await p.click("[data-ab='tab:events']");
+  await p.click(".view-events .preview-col [data-ab='widget:Save']");
+  await p.waitForFunction(() => window.__app && document.querySelector("[data-now='done']")?.textContent === '1');
+  assert.equal(await p.locator('.view-events .ab-runnote:not([hidden])').count(), 0);
+  assert.equal(await p.locator('.view-events .item.cond.false').count(), 0);
+  await p.click(".view-events .preview-col [data-ab='widget:Help']"); // no row is 9, so nothing ran, and it says so
+  await p.waitForSelector('.view-events .ab-runnote:not([hidden])');
+  assert.match(await p.textContent('.view-events .ab-runnote'), /Help was clicked, but .*was false/);
+  assert.deepEqual(p.errors, []);
+});
