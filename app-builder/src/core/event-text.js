@@ -248,7 +248,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
 }
 
 const OWN_KEYS = new Set(['page', 'sends', 'listens']); // a ready-made part's: ready-made-text.js writes these when they're needed
-function objectLines(o, screen, project) {
+export function objectLines(o, screen, project) {
   const [first, ...copies] = o.instances || [], made = readyMadeOf(project, o);
   if (made) {
     const lines = (inst, lead, before, under) => {

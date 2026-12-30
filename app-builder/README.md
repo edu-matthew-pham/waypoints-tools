@@ -421,6 +421,20 @@ Matthew asked "Should there be a table to form workflow too?", and for the form 
 
 **In the code:** `src/core/table-form.js` has the rules, and `src/ui/table-form.js` shows them. The note sits above the Design view, so other ways of editing the screen can share it.
 
+### Text view, beside Design (2.87.0; Level 4)
+Matthew asked for "a text view toggle", with the form in sight, and for "highlighting the text" people are expected to fill in or change. So the Design tab has a switch, **Design** or **Text view**, on every screen. Both edit the same screen, and what's selected stays selected.
+
+- **It's the screen's objects in ordinary event text.** Events stay on the Events tab. On a wide window the screen is beside it. On a phone it's one tap away, under Design.
+- **Underlined is yours to change:** the words, a label, what people type, what it saves to, options, a colour, a box's kind. **A dashed box still needs filling in.** Tap either to see what fits, such as a table's columns, or a new column.
+- **Sizes and positions are left out** until **Show sizes and positions**. An object keeps the ones it has. A new line goes under the line above it, and what's below makes room.
+- **A line's name can be changed,** and events follow, as from the Project list. Only one at a time: two new names at once are two new objects.
+- **While a line can't be read,** the screen stays as it was, and the line says why. The text is still there after a look at Design.
+- **+ Add a box** adds a line with its label and Saves to empty. Those two don't count as mistakes while they're empty.
+- **Copy for an AI chat** copies the screen's text with a line saying what it is. Paste the answer over the text.
+- **Not in a lesson, or with a guided tutorial open,** since those point at Properties.
+
+**In the code:** `src/core/screen-text.js` prints and reads one screen, by putting it into a small whole app and using the usual reader. `src/ui/screen-text.js` is the editor. An object whose line hasn't changed isn't touched, so nothing the text doesn't show can be lost (tested on every sample and template).
+
 ### A Table that does more (2.79.0; Level 4)
 Three settings on a Table, all off to begin with. A Table without them is drawn and saved as it was.
 
@@ -1186,6 +1200,11 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.87.0 (31 Dec 2026):** a screen as text, beside Design. See *Text view, beside Design*, under Behaviours.
+
+- **Text view** underlines what people are meant to change, and offers what fits.
+- **Backspace and the arrow keys** in that text are the text's own, and don't move or delete the selected object.
 
 **2.86.0 (31 Dec 2026):** a form made from a table. See *A form from a table*, under Behaviours.
 

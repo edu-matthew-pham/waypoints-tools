@@ -39,6 +39,7 @@ import { behaviourProps } from '../ui/behaviour-props.js';
 import { BOX_KINDS, NOT_SAVED, columnOf } from '../core/form-row.js';
 import { formNotes, matchOffer, tagBoxes } from '../ui/form-match.js';
 import { tagAsk } from '../ui/table-form.js';
+import { createScreenText, showsText } from '../ui/screen-text.js';
 import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
@@ -116,12 +117,13 @@ function designCard(sc, inst, tbl) {
 }
 
 export function initDesign(root) {
+  const asText = createScreenText();
   const stageHost = h('div', { class: 'stage-host' });
   const title = h('div', { class: 'screen-title' });
   const props = h('div', { class: 'props' });
   const notes = h('div', { class: 'form-notes', hidden: true });
   const stageCol = h('div', { class: 'stage-col' }, title, stageHost, notes);
-  root.append(stageCol, props);
+  root.append(asText.pane, stageCol, props);
 
   const stage = new Stage(stageHost, {
     design: true,
@@ -997,8 +999,9 @@ export function initDesign(root) {
   }
 
   return {
-    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderNotes(); if (source !== 'settings') renderProps(); }, // 'settings': typed in that form, which keeps itself right
-    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); },
+    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderNotes(); if (source !== 'settings') renderProps(); root.classList.toggle('as-text', showsText()); asText.render(); }, // 'settings': typed in that form, which keeps itself right
+    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); asText.select(); },
     onKey,
+    typing: asText.typing,
   };
 }
