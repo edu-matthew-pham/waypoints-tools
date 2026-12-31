@@ -40,6 +40,8 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 
 The automatic tests pass for all of these. What's missing is the real thing.
 
+**`device-tests/README.md` has a step-by-step check for each one,** with what to expect, two ready-made test apps and a place for results. None has been done yet. Keep that page and this list in step.
+
 **Needs an account**
 - Google Sheets with Matthew's own sheet.
 - Google Form answers, as built in: signing in again another day, on a phone, and a form joined to a sheet that already existed.
