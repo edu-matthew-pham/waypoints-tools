@@ -27,7 +27,8 @@ export function footOf(project) {
   const screens = project.screens || [];
   const credits = (project.extensions || []).includes('instruments') || screens.some((s) => (s.objects || []).some((o) => o.kind === 'sound' && (o.instances || []).some((i) => i.player === false)));
   const keys = usesKeyboard(screens) || usesKeyboard(project.allScreens?.events || []);
-  const account = (project.variables || []).some((v) => v?.table && v.source?.kind === 'supabase' && v.source.table) && !!project.supabase; // who's signed in
+  const account = (project.variables || []).some((v) => v?.table && v.source?.kind === 'supabase' && v.source.table) && !!project.supabase // who's signed in
+    || (project.extensions || []).includes('supabase') && /\bPerson\.organiser\b/.test(JSON.stringify([project.screens, project.allScreens, project.functions])); // or which side to look at
   return (credits ? LINE : 0) + (keys ? LINE : 0) + (account ? LINE : 0);
 }
 

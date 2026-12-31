@@ -115,6 +115,16 @@ export class Account {
     }
   }
 
+  // Is the person signed in an organiser? undefined: not asked yet. Supabase's rules protect the rows: this only says what to show
+  get organiser() { return this.asked?.user === this.session?.user ? this.asked?.is : undefined; }
+  async askOrganiser() {
+    const user = this.session?.user;
+    let is = false;
+    try { is = !!(await this.#rows(ORGANISERS, { select: 'person', limit: '1' }))?.length; } catch (e) { if (e.code !== 'refused') throw e; } // no list in this project: nobody is one
+    this.asked = { user, is };
+    return is;
+  }
+
   // ---------- the rows ----------
   async #rows(table, query, options = {}) {
     return this.ask(`/rest/v1/${encodeURIComponent(table)}?${new URLSearchParams(query)}`, { ...options, token: await this.token() });

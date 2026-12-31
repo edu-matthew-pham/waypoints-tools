@@ -1908,6 +1908,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .ab-signin .btn { min-height: 42px; }
 .ab-account { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
 .ab-account button { border: 0; background: none; padding: 4px 2px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.ab-account button[aria-pressed=true] { font-weight: 600; text-decoration: none; color: var(--ink, #1b2333); }
 .play-fit .ab-account { height: calc(26px * var(--scale, 1)); margin: 0; flex-wrap: nowrap; justify-content: center; overflow: hidden; white-space: nowrap; font-size: max(7px, calc(13px * var(--scale, 1))); color: #596277; }
 .play-fit .ab-signin { margin: 0 auto; border: 0; max-height: 100vh; overflow: auto; }
 .supa-sql { max-height: 190px; overflow: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #f6f8fb; font: 12.5px/1.55 ui-monospace, monospace; }
@@ -2210,6 +2211,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 
 /* Rearrange on phones (ui/stage.js #layOut puts each thing in its place) */
 .run-area { width: 100%; }
+.run-area:has(.ab-account) { margin-bottom: 34px; } /* the line under the app hangs below it */
 .ab-run-full .run-area { display: flex; justify-content: center; }
 .run-area.as-phone { width: 390px; max-width: 100%; }
 [data-ab="run-phone"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }

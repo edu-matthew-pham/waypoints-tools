@@ -157,7 +157,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `item` | One thing in a list |
 | | `classes` | All the classes on a thing, not the thing itself |
 | **Kind** | `class` `param` `Key` `Dialog` | What sort of name comes next, when it isn't an object or part |
-| **Built-in thing** | `Screen` `Pointer` `MIDI` `Synth` `Model` `Backup` `Site` | A part of the tool, not something you made. `Site` holds the values every page shares. `Pointer.x` and `Pointer.y` are where the finger or mouse is |
+| **Built-in thing** | `Screen` `Pointer` `MIDI` `Synth` `Model` `Backup` `Person` `Site` | A part of the tool, not something you made. `Site` holds the values every page shares. `Pointer.x` and `Pointer.y` are where the finger or mouse is. `Person.organiser` is true when whoever is signed in is an organiser (App Builder, with Supabase) |
 | **Joiner** | `to` | Where it goes, or what it's matched with |
 | | `from` | Where it's taken out of |
 | | `on` | What's toggled, or what something is dropped on |

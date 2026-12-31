@@ -3,7 +3,7 @@
 **Read from commit** `920f50b` (31 Dec 2026, App Builder 2.90.0). It fills in layers 3 and 4 of `supabase-plan.md`.
 
 ## Where it's up to
-**Step 1 was chosen on 31 Dec 2026. Its database part is built on this branch, and not merged.** Steps 2 to 4 aren't approved.
+**Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** Steps 2 to 4 aren't approved.
 **Step 2 has a mock-up,** `roles/lock-mockup.html`, asked for on 31 Dec 2026 and waiting for an answer. Don't build it yet.
 
 Built: the fourth choice, **Private, with an organiser**; its setup text; Check it, which also checks the list of organisers; **Choose an organiser** under People; a third person in **Try to break the rules**; the sign-in box's words; and the AI instructions.
@@ -11,9 +11,8 @@ In the code it's `source.share = 'organiser'`. `sameKind` in `core/supabase.js` 
 
 **Left before it merges**
 1. Try it with a real project, on two devices. Ask first.
-2. **The app can't ask if someone is an organiser yet.** That part waits for pull request 107 (126, the PDFs, merged on 31 Dec 2026), and its wording goes in `LANGUAGE.md` first. Until then everyone sees the same screens, with different rows.
-3. Switching sides with the example rows, which needs the part above.
-4. Take in `main`, the next free version number, and its README entry.
+2. **The name `Person.organiser` isn't agreed yet.** `User.organiser` and `Person.role` were the others looked at. It's easy to change until this merges.
+3. Take in `main`, the next free version number, and its README entry.
 
 **Also fixed here:** an app that used Supabase and no Google Sheet sent nothing about Supabase to an AI chat, because the instructions looked only for a sheet.
 
@@ -51,6 +50,14 @@ Pictures in Supabase tables and rows that update by themselves are separate jobs
 - With the example rows (Run without signing in, Tests, play links), the maker can switch between the two to see both sides. It's clearly marked as pretend.
 
 **Why the list is in the database and not in the person's account details:** people can edit some of their own account details in Supabase, so a role there could be faked. Its protected kind works, but a change waits for the next sign-in or renewal, and the maker can't see everyone's in one place.
+
+## Person.organiser (step 1)
+`Person.organiser` is true when whoever is signed in is an organiser. It works wherever an event uses a value: `### Person.organiser = true`. It only changes what's shown. The rules in Supabase protect the rows.
+- The app asks Supabase after sign-in and before it starts, so **Screen starts** already knows. The **Refresh** button beside a table asks again.
+- If it can't ask (offline), it starts as for anyone else.
+- With the example rows, a line under the app offers **Anyone** or **An organiser**, so a maker can see both sides. It never reaches Supabase.
+- An app that already has something called `Person` keeps it, and can't use this one.
+- Not yet: the Tests tab always runs as someone who isn't an organiser, and a computed value can't read it.
 
 ## Step 2 in detail (suggested)
 A tick under **Private, with an organiser**: **Lock rows once they're sent**. Off, the table works as in step 1. The mock-up has the settings beside a pretend app to try them in.

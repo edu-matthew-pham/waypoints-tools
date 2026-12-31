@@ -12,7 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Step 1's database part is built. **Don't merge.** It needs a try with a real project, and a way for the app to ask who is an organiser, being added now. `app-builder/plans/roles-plan.md` |
+| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Pull request 128. Step 1 is built. **Don't merge.** It needs a try with a real project, and a yes to the name `Person.organiser`. `app-builder/plans/roles-plan.md` |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
 **Next:** What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.

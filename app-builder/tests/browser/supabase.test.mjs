@@ -307,8 +307,14 @@ test('an organiser sees everyone’s rows, and nobody else does', async () => {
   const db = PSQL ? realOne() : standIn(), net = { asked: [], down: false };
   const p = await page({ view: [1300, 900], dpr: process.env.SHOTS ? 2 : 1 }); p.setDefaultTimeout(8000);
   await connect(p, db, net); await openApp(p);
-  const app = reading(); app.supabase = { address: ADDRESS, key: KEY }; app.name = 'Requests';
-  await loadProject(p, app); db.closeSignUps();
+  const app = reading(); app.name = 'Requests';
+  app.screens[0].events[0].actions.push({ type: 'setText', target: 'Title', value: 'if(Person.organiser, "Everyone’s requests", "Your requests")' });
+  const title = async (want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [SEEN('.stage'), want]);
+  // not connected: the example rows, seen from either side
+  await loadProject(p, app); await p.click(ab('tab:run')); await title('Your requests'); await p.click(ab('side-organiser')); await title('Everyone’s requests');
+  assert.equal(await p.getAttribute(ab('side-organiser'), 'aria-pressed'), 'true'); await shot(p, 'organiser-sides');
+  const [under, kept] = await Promise.all([ab('sides'), ab('rows-kept')].map((s) => p.locator('.view-run ' + s).boundingBox())); assert.ok(under.y + under.height <= kept.y, 'the lines under the app don’t overlap'); await p.click(ab('side-anyone')); await title('Your requests'); await p.click(ab('tab:design'));
+  app.supabase = { address: ADDRESS, key: KEY }; await loadProject(p, app); db.closeSignUps();
   for (const n of ['ana', 'ben', 'olive']) await db.person(`${n}@example.com`, `made-up-${n}-1`);
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const line = async (id) => { await p.click(at(id)); await p.waitForFunction((s) => /^Copied/.test(document.querySelector(s).textContent), at('organiser-say')); return p.evaluate(() => navigator.clipboard.readText()); };
@@ -336,9 +342,9 @@ test('an organiser sees everyone’s rows, and nobody else does', async () => {
   await p.click(ab('tab:run')); assert.match(await p.textContent(ab('signin')), /and so can its organisers/); await shot(p, 'organiser-sign-in');
   const goIn = async (n) => { await signIn(p, `${n}@example.com`, `made-up-${n}-1`); await says(p, /^Updated/); }, out = async () => { await p.click(ab('sign-out')); await p.waitForSelector(ab('signin')); };
   const add = async (text) => { await p.fill(SEEN('.stage input'), text); await press(p, 'Add'); await says(p, /^Saved/); };
-  await goIn('ana'); await add('From Ana'); await out();
+  await goIn('ana'); await title('Your requests'); assert.equal(await p.locator(ab('sides')).count(), 0); await add('From Ana'); await out();
   await goIn('ben'); await shows(p, []); await add('From Ben'); await shows(p, ['From Ben 10']); await out();
-  await goIn('olive'); await shows(p, ['From Ana 10', 'From Ben 10']); await press(p, 'More'); await says(p, /^Saved/); await shot(p, 'organiser-sees'); await out();
+  await goIn('olive'); await title('Everyone’s requests'); await shows(p, ['From Ana 10', 'From Ben 10']); await press(p, 'More'); await says(p, /^Saved/); await shot(p, 'organiser-sees'); await out();
   await goIn('ana'); await shows(p, ['From Ana 15']); await out(); // what the organiser changed, in her own row
   assert.equal(await p.locator('.view-run ' + ab('online-problem')).filter({ hasText: /rules/ }).count(), 0);
   // private is a different table from here on
