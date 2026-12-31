@@ -1,6 +1,7 @@
 -- A trial for roles-plan.md, step 2. Not approved, and never run on a real project.
 -- Run after step 1's setup text, for a table called requests with title, amount, status and decision fields.
 -- People change their rows while status is Draft (or blank), and send one by making it Submitted.
+-- They can take a sent one back, by making it Draft again, until an organiser changes its status.
 -- decision is the organiser's. An organiser changes only status and decision.
 create function public.requests_lock() returns trigger language plpgsql set search_path = '' as $$
 declare theirs text[] := array['status', 'decision']; -- what an organiser may change in someone else's row
@@ -9,7 +10,8 @@ begin
     if tg_op = 'UPDATE' and (to_jsonb(new) - theirs) <> (to_jsonb(old) - theirs) then raise exception 'not the organiser''s to change' using errcode = '42501'; end if;
     return coalesce(new, old);
   end if;
-  if tg_op <> 'INSERT' and coalesce(old.status, '') not in ('', 'Draft') then raise exception 'sent' using errcode = '42501'; end if;
+  if tg_op <> 'INSERT' and coalesce(old.status, '') not in ('', 'Draft')
+    and not (tg_op = 'UPDATE' and old.status = 'Submitted' and new.status = 'Draft') then raise exception 'sent' using errcode = '42501'; end if;
   if tg_op = 'DELETE' then return old; end if;
   if coalesce(new.status, '') not in ('', 'Draft', 'Submitted') then raise exception 'only an organiser can set that' using errcode = '42501'; end if;
   if new.decision is distinct from (case when tg_op = 'UPDATE' then old.decision end) then raise exception 'only an organiser can fill that in' using errcode = '42501'; end if;

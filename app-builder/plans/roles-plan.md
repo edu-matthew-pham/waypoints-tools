@@ -57,6 +57,8 @@ A tick under **Private, with an organiser**: **Lock rows once they're sent**. Of
 
 - **The maker picks** the field that says where a row is up to, the word that means it can still be changed (Draft), and the word that sends it (Submitted). A blank counts as Draft, so an app that forgets to fill it in still works.
 - **Only an organiser** can set any other word, or fill in the fields the maker ticks. Changing the word back to Draft sends the row back.
+- **People can take a sent row back** (suggested, and a tick in the settings), until an organiser changes its status. They fix the same row and send it again. A second copy would count twice in any total.
+- **Still to solve:** an organiser approves from what's on their screen. If the person took the row back, changed it and sent it again a moment before, the organiser would approve figures they haven't seen. Changing the status to Assessing first mostly avoids it. The build should also refuse an approval if the row has changed since the organiser's screen loaded it.
 - **What an organiser can change** in someone's row: only those fields (suggested), or everything.
 - **An organiser follows the same rules as anyone else in their own rows,** so they can't approve their own.
 - **An organiser can remove any row,** sent or not. Turning that off would be another setting.
@@ -64,7 +66,7 @@ A tick under **Private, with an organiser**: **Lock rows once they're sent**. Of
 - **In Supabase** it's a trigger, because a rule can't compare a row before and after a change. Check it has to compare the trigger with the one App Builder wrote.
 - **It can be turned on later** for a table that already has an organiser. The rows stay.
 
-The trigger in `roles/step-2-lock.sql` was run on step 1's real setup text in a test database on 31 Dec 2026. All 22 tries gave the expected answer, including sending back, and an organiser trying to approve their own. It hasn't been run on a real project.
+The trigger in `roles/step-2-lock.sql` was run on step 1's real setup text in a test database on 31 Dec 2026. All 26 tries gave the expected answer, including taking back, sending back, and an organiser trying to approve their own. It hasn't been run on a real project.
 
 ## Found while checking the code
 - **Row numbers will clash.** An app that numbers its own rows (`id` 1, 2, 3) gives two submitters the same number, because neither can see the other's rows. The organiser then sees two number 2s, and lines joined by that number go to both. Step 3 needs links that use Supabase's own row id. Until then the guide and AI instructions should say so.
