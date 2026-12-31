@@ -6,7 +6,7 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.88.0 and Site Builder 0.76.0 (release checks to verify). The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.88.0 and Site Builder 0.76.0. The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
@@ -17,7 +17,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
-**Next:** Visual CSS PR 2 (visual controls and Any property) follows once 0.76.0's publication and main CI are verified. PR 1 passed all six jobs in run 52876785362 on 9a6ec4c2.
+**Next:** Visual CSS PR 2 (visual controls and Any property) is next, not started. PR 1 merged as 0.76.0 / format 28 in PR #125; branch CI 52876785362, main CI 52877553205 and publish 52877553207 all passed.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.
