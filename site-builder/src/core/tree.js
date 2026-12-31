@@ -20,7 +20,7 @@ import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 import { NAME, cleanMessages } from "../../../shared/app-messages.js";
 import { cleanEntry, cleanGoogle } from './google-form.js';
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 27; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form; 26: Number and Choices boxes, and an app that fills one in; 27: My components' looks live in Your CSS. Older files still open.
+export const VERSION = 28; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form; 26: Number and Choices boxes, and an app that fills one in; 27: saved AI site plan (project.plan); 28: My components’ looks live in Your CSS. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -34,9 +34,10 @@ export function linkShared(project) {
 }
 // The project as it's kept: each shared part once
 export const packed = (project) => {
-  const { navbar, footer, uploads, sounds, components, apps, ...rest } = project;
+  const { navbar, footer, uploads, sounds, components, apps, plan, ...rest } = project;
   return {
     ...rest,
+    ...(typeof plan === 'string' && plan.trim() ? { plan: plan.slice(0, 25000) } : {}),
     ...(navbar ? { navbar } : {}),
     ...(footer ? { footer } : {}),
     ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
@@ -459,7 +460,7 @@ export function readProject(data) {
       baseType: c.baseType,
       template,
     };
-    if (!(data.version >= 27) && c.look) {
+    if (!(data.version >= 28) && c.look) {
       const css = componentCss({ ...comp, look: readComponentLook(c.look) });
       if (css) migratedCss.push(css);
     }
@@ -494,7 +495,7 @@ export function readProject(data) {
   const customCss = migratedCss.length
     ? (rawCss?.trim() ? `${migratedCss.join('\n\n')}\n\n${rawCss.replace(/^\n+/, '')}` : migratedCss.join('\n\n'))
     : rawCss;
-  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof customCss === 'string' ? { customCss } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps, ...(data.values?.length ? { values: readValues(data.values), valuesKey: readKey(data.valuesKey) || uid() } : {}),
+  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof customCss === 'string' ? { customCss } : {}), ...(typeof data.plan === 'string' && data.plan.trim() ? { plan: data.plan.replace(/\r\n?/g, '\n').slice(0, 25000) } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps, ...(data.values?.length ? { values: readValues(data.values), valuesKey: readKey(data.valuesKey) || uid() } : {}),
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(p?.events !== undefined ? { events: readPageEvents(p.events) } : {}),
       ...(typeof p?.html !== 'string' && readBehaviours(p?.behaviours).length ? { behaviours: readBehaviours(p.behaviours) } : {}),

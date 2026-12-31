@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, exampleProject, newProject, packed, readProject, uid } from '../src/core/tree.js';
+import { VERSION, add, exampleProject, newProject, packed, readProject, uid } from '../src/core/tree.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, COMPONENT_TYPES, componentCss, createComponent, deleteComponent, renameComponent } from '../src/core/components.js';
 import { applyComponentLook, hasHandWrittenCss, readComponentCssLook } from '../src/core/component-looks.js';
 import { linesToText, siteCss } from '../src/core/generate.js';
@@ -73,7 +73,7 @@ test('renaming a component keeps its class name once it has a look in Your CSS',
   assert.equal(comp.className, 'club-card');
 });
 
-test('v26 to v27 migration produces identical style.css across component types and looks', () => {
+test('v26 to current migration produces identical style.css across component types and looks', () => {
   for (const baseType of COMPONENT_TYPES) {
     for (const [surface] of COMPONENT_SURFACES) {
       for (const [align] of COMPONENT_ALIGNS) {
@@ -88,7 +88,7 @@ test('v26 to v27 migration produces identical style.css across component types a
             if (existingCss) saved.customCss = existingCss;
 
             const loaded = readProject(saved);
-            assert.equal(loaded.version, 27);
+            assert.equal(loaded.version, VERSION);
             assert.equal('look' in loaded.components[0], false);
             assert.deepEqual(readComponentCssLook(loaded.components[0], loaded.customCss), { surface, align, border });
 
@@ -128,4 +128,19 @@ test('turning a button off leaves hand-edited declarations and their comments al
   const comp = { className: 'club-card', baseType: 'card' };
   project.customCss = '.club-card { border: 3px solid teal; /* my border */ padding: 2rem; }\n';
   assert.equal(applyComponentLook(project, comp, 'border', 'default'), project.customCss);
+});
+
+test('a v27 Plan it first site keeps its plan, looks and authored CSS when moving to v28', () => {
+  const original = newProject();
+  const saved = { ...packed(original), version: 27,
+    plan: '# Plan\nA saved plan', customCss: '.club-card { padding: 2rem; }',
+    components: [{ id: 'c1', name: 'Club card', className: 'club-card', baseType: 'card', look: { border: 'yes' }, template: { type: 'card', props: {}, children: [] } }]
+  };
+  const loaded = readProject(saved);
+  assert.equal(loaded.version, VERSION);
+  assert.equal(loaded.plan, saved.plan);
+  assert.match(loaded.customCss, /border: 1px solid var\(--line\);/);
+  assert.ok(loaded.customCss.endsWith(saved.customCss));
+  assert.equal('look' in loaded.components[0], false);
+  assert.deepEqual(packed(readProject(packed(loaded))), packed(loaded));
 });
