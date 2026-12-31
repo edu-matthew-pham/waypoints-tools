@@ -260,6 +260,7 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/views/design.js     Design tab: drag-and-drop stage + properties
     src/views/events.js     Events tab: editable sheet beside a live preview; on-screen picker
     src/views/run.js        Run tab: full-size app + read-only sheet that flashes as rows run
+    src/views/live-app.js   the one running app Events and Run share, and its What just happened
     src/views/map.js        Map tab: every screen as a small picture, arrows from Go to screen actions
     src/core/map.js         screenMap(project): links, start, unreachable screens, dead ends (no DOM; tests and checks use it)
     src/core/shared.js      the All screens sheet (event-core/shared.js with App Builder's catalog)
@@ -1158,7 +1159,25 @@ Pictures made while the app runs. Like an upload, each one is a file in the medi
 ## Run and Stop (26 Nov 2026)
 
 While the app runs, the Run tab reads **■ Stop**; clicking it stops the app and goes back to the tab you came from.
-Restart (on the Run tab) starts it again from the beginning. Leaving the Run tab any other way also stops it.
+Restart (on the Run tab) starts it again from the beginning. Going to Events doesn't stop it (2.92.0, below). Any other tab does.
+
+## What just happened, and one running app (31 Dec 2026, 2.92.0)
+
+The preview in Events and the app in Run used to be two apps that each started again when you opened their tab. Now they're
+one (`src/views/live-app.js`): it moves between them and carries on, with one history. It starts again when it's edited,
+stopped, or restarted, when you pick another screen to edit, when you go by any other tab, and in guided tutorials, whose
+steps count on a fresh start. A page inside an app (Embed) carries on too where the browser has `moveBefore`; without it the app starts again.
+
+**What just happened** is along the bottom of Events, and above the events in Run. Finished apps don't have it.
+
+- It says in a sentence what the last thing you did led to: "You pressed Book it. Clash is now “Noor”."
+- **Show the details** has every moment, as a list or a trace table. A line shows the event that did it, and the app carries on.
+  In Run, **Edit this event** opens it in Events.
+- **Something’s not right?** (Level 4) asks what you expected, then copies that, the app and the history for your AI chat.
+- Signing out of an app clears the history, as it could show that person's rows.
+
+`src/edu/history.js` records it, from the engine's hooks (`onHappening`, `onSettled`, `onAction` in `event-core/runtime.js`), and
+`src/ui/history-view.js` draws it. A test runs every template with and without the recording, to check it changes nothing.
 
 ## Versions (26 Nov 2026)
 
@@ -1213,6 +1232,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.92.0 (31 Dec 2026):** What just happened, and one running app in Events and Run (below).
 
 **2.91.0 (31 Dec 2026):** PDFs, an extension (`plans/pdf-plan.md`, Step 1).
 

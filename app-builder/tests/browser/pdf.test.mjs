@@ -121,7 +121,7 @@ test('a pin is dragged to a new place in its own row, a wobble only chooses it, 
   // 3 px is a tap
   await p.mouse.move(at.x, at.y); await p.mouse.down(); await p.mouse.move(at.x + 3, at.y); await p.mouse.up();
   assert.equal((await rows())[0].mark, 'pin:0.2800,0.3200');
-  await p.getByText('Chosen: Door catches on floor').waitFor();
+  await p.getByText('Chosen: Door catches on floor', { exact: true }).waitFor();
 
   at = await middle(first);
   await p.mouse.move(at.x, at.y); await p.mouse.down();
