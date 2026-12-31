@@ -2,7 +2,7 @@
 // break the rules themselves, not only be told that they hold.
 import { h } from './dom.js';
 import { SupabaseProblem } from '../supabase-client.js';
-import { tryRules } from '../rules-trial.js';
+import { tryRules, tryLinked } from '../rules-trial.js';
 
 const b = (text) => h('strong', {}, text);
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
@@ -21,6 +21,9 @@ const SAYS = {
   sent: { held: (a) => `${a} sent the row, then tried to change it. It stayed the same.`, broke: (a) => `${a} changed a row after sending it.` },
   rewrite: { held: (a, x, o) => `${o} tried to change what ${a} wrote. It stayed the same.`, broke: (a, x, o) => `${o} changed what ${a} wrote.` },
   erase: { held: (a, x, o) => `${o} tried to remove ${a}’s row. It’s still there.`, broke: (a, x, o) => `${o} removed ${a}’s row.` },
+  slip: { held: (a, x) => `${x} tried to add a row to what’s ${a}’s. Supabase refused it.`, broke: (a, x) => `${x} added a row to what’s ${a}’s.` },
+  fixed: { held: (a) => `${a} tried to change a row after adding it. It stayed the same.`, broke: (a) => `${a} changed a row after adding it.` },
+  late: { held: (a) => `${a} sent it, then tried to change a row in it. It stayed the same.`, broke: (a) => `${a} changed a row in something they’d sent.` },
   stranger: { held: () => 'Someone who hasn’t signed in asked to read the table. Supabase refused.', broke: () => 'Someone who hasn’t signed in could read the table.' },
 };
 
@@ -32,7 +35,7 @@ export function breakRules(project, source, field) {
     return { at, password, el: h('fieldset', {}, h('legend', {}, legend), at, password) };
   };
   const owner = person('Owns a row', 'owner', 'ana@example.com'), other = person('Tries to get at it', 'other', 'ben@example.com');
-  const organiser = source.share === 'organiser' ? person('An organiser', 'organiser', 'olive@example.com') : null, people = [owner, other, organiser].filter(Boolean);
+  const organiser = ['organiser', 'linked'].includes(source.share) ? person('An organiser', 'organiser', 'olive@example.com') : null, people = [owner, other, organiser].filter(Boolean);
   const say = h('p', { class: 'online-problem', role: 'alert', 'data-ab': 'supa-break-problem' }), out = h('div', { role: 'status', 'data-ab': 'supa-tries' });
   const go = h('button', { class: 'btn small', type: 'submit', 'data-ab': 'supa-break' }, 'Try to break them');
   const run = async (e) => {
@@ -41,7 +44,7 @@ export function breakRules(project, source, field) {
     const who = people.map((p) => ({ email: p.at.value, password: p.password.value }));
     go.disabled = true; go.textContent = 'Trying…'; say.textContent = ''; out.replaceChildren();
     try {
-      const { same, already, tries, left } = await tryRules(project, source, field, who[0], who[1], { organiser: who[2] });
+      const { same, already, tries, left } = await (source.follow ? tryLinked : tryRules)(project, source, field, who[0], who[1], { organiser: who[2] });
       for (const p of people) p.password.value = '';
       if (same) { say.textContent = organiser ? 'Two of those are the same person. Use three.' : 'Those are the same person. Use two.'; return; }
       const names = who.map((p) => p.email.trim().split('@')[0]);

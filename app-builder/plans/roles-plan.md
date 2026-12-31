@@ -3,7 +3,7 @@
 **Read from commit** `920f50b` (31 Dec 2026, App Builder 2.90.0). It fills in layers 3 and 4 of `supabase-plan.md`.
 
 ## Where it's up to
-**Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** **Step 2, locking, was approved on 1 Jan 2027** ("Build locking") and is built here too. Steps 3 and 4 aren't approved.
+**Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** **Step 2, locking, was approved on 1 Jan 2027** ("Build locking") and is built here too. So is **step 3, rows that belong to a row**, approved the same day ("Can we do linked rows now?"). Step 4 isn't approved.
 **Step 2 follows its mock-up,** `roles/lock-mockup.html`.
 
 Built: the fourth choice, **Private, with an organiser**; its setup text; Check it, which also checks the list of organisers; **Choose an organiser** under People; a third person in **Try to break the rules**; the sign-in box's words; and the AI instructions.
@@ -79,8 +79,24 @@ A tick under **Private, with an organiser**: **Lock rows once they're sent**. Of
 In the code it's `source.lock`, and the settings are in `ui/supabase-lock.js`. **Tested on 1 Jan 2027:** `tests/supabase-rules.test.js` goes through who can do what in a real Postgres, with other settings too. `tests/browser/supabase.test.mjs` sets it up, tries to break it, and uses it on two devices. Both passed, the second one against Supabase's own software as well. Not on a real project.
 **Not yet:** the example rows don't lock, so a maker sees it only after signing in.
 
+## Step 3 in detail (built)
+A fifth choice, **Goes with another table**, for lines, notes or a history. Each row belongs to a row in a table that's **Private, with an organiser**.
+
+- **The maker picks** the other table, the field here that says which row, and the field there that it matches. App Builder guesses all three (a link field, or a name like `requestNo`).
+- **Who sees what:** whoever can see the row can see what belongs to it.
+- **Locking:** the rows lock when their row does, by its settings. The maker ticks the fields only an organiser fills in, such as `checked`.
+- **Only add to it:** for notes or a history. The person and an organiser can add at any time, even after it's sent. Nobody changes or removes a row.
+- **Removing a row removes what belongs to it,** in Supabase and on the screen.
+- **A row can't move** to another one, or be added to one the person can't see.
+- **Numbers that clash are solved here.** Supabase keeps its own row id, not the app's number. If an organiser sees two number 1s, the later one shows as another number, or as "PC-01 (2)", on that screen only, and its lines stay with it.
+- **Saving in order:** a new row is saved, then what belongs to it, and only then is it sent, because sending locks it. If something in it is refused, it isn't sent, and the app says so.
+- **If the other table's lock changes,** its text to paste rewrites the rules of the tables that go with it.
+- **Not yet:** rows that belong to a row that itself belongs to another. The example rows don't lock here either.
+
+In the code it's `source.share = 'linked'` and `source.follow`. The settings are in `ui/supabase-linked.js`, the rules in `core/supabase.js`, and the saving in `TogetherRows` (`own-rows.js`). **Tested on 1 Jan 2027** in a real Postgres, and with three people signed in against Supabase's own software. The stand-in for Supabase in the browser tests keeps only one table, so there that test stops after the settings.
+
 ## Found while checking the code
-- **Row numbers will clash.** An app that numbers its own rows (`id` 1, 2, 3) gives two submitters the same number, because neither can see the other's rows. The organiser then sees two number 2s, and lines joined by that number go to both. Step 3 needs links that use Supabase's own row id. Until then the guide and AI instructions should say so.
+- **Row numbers will clash.** An app that numbers its own rows (`id` 1, 2, 3) gives two submitters the same number, because neither can see the other's rows. The organiser then sees two number 2s, and lines joined by that number go to both. Step 3 solves this for tables that go with another. Joining any other tables by such a number still clashes.
 - **The rules check is strict on purpose.** `rulesProblem` accepts exactly four known rules, so each new kind has to be added there. `lockedProblem` does the same for step 2's trigger.
 
 ## What has to come first

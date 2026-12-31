@@ -7,7 +7,8 @@
 //     table          its name in Supabase
 //     columns        the table's field -> its column in Supabase. A field that isn't here isn't kept there yet
 //     share          who can use the rows (SHARES). Left out: private
-//     lock           with an organiser: rows can't be changed once they're sent (LOCKING, below). Left out: they can
+//     lock           with an organiser: rows can't be changed once they're sent (locking, below). Left out: they can
+//     follow         the rows belong to another table's rows, and go by its rules (rows that belong to a row, below)
 //   Without a table it isn't set up yet: the app shows its example rows.
 import { typedFields } from '../../../event-core/computed.js';
 export const isOwn = (v) => !!v?.table && v.source?.kind === 'supabase';
@@ -20,10 +21,17 @@ export const SHARES = {
   own: { label: 'Shared, edit your own', says: 'Everyone who signs in sees every row. They can change or remove only the ones they added.' },
   all: { label: 'Shared, edit each other’s', says: 'Everyone who signs in sees every row, and can change or remove any of them.' },
   organiser: { label: 'Private, with an organiser', says: 'Each person sees and changes only their own rows. An organiser sees and changes everyone’s. You choose who is one.' },
+  linked: { label: 'Goes with another table', says: 'Each row belongs to a row in a table that has an organiser, like the lines of an order. Whoever can see and change that row can do the same here.' },
 };
 export const shareOf = (table) => (isOwn(table) && table.source.share) || '';
 export const isShared = (table) => ['own', 'all'].includes(shareOf(table)); // does everyone who signs in see the rows?
 export const hasOrganiser = (table) => shareOf(table) === 'organiser';
+export const isLinked = (table) => shareOf(table) === 'linked';
+// The table a linked one goes with, or undefined: it's been deleted, or isn't kept in Supabase with an organiser any more
+export const parentOf = (project, table) => { const f = isLinked(table) && table.source.follow; return f ? (project?.variables || []).find((v) => hasOrganiser(v) && v.source.table === f.table && soundTable(v.source) && Object.values(v.source.columns).includes(f.key)) : undefined; };
+export const linkedTo = (project, table) => (hasOrganiser(table) ? (project?.variables || []).filter((v) => isLinked(v) && soundTable(v.source) && parentOf(project, v) === table) : []);
+// Which tables count each row's changes (VERSION)
+export const counts = (source) => !!source.lock || source.share === 'linked';
 // Can a table change from one kind to the other? Only between the two shared ones: for the rest, people saved rows
 // expecting certain people to see them and nobody else
 export const sameKind = (a, b) => a === b || (['own', 'all'].includes(a) && ['own', 'all'].includes(b));
@@ -62,7 +70,8 @@ export function keyProblem(text) {
 export const soundProject = (p) => !!p?.address && readProjectAddress(p.address) === p.address && !keyProblem(p.key);
 export const soundTable = (s) => !tableNameProblem(s?.table) && (s.share === undefined || (s.share !== '' && Object.hasOwn(SHARES, s.share)))
   && (s.lock === undefined || (s.share === 'organiser' && soundLock(s.lock)))
-  && !!s.columns && typeof s.columns === 'object' && Object.values(s.columns).every((c) => COLUMN.test(c));
+  && !!s.columns && typeof s.columns === 'object' && Object.values(s.columns).every((c) => COLUMN.test(c))
+  && (s.share === 'linked' ? soundFollow(s.follow) && Object.values(s.columns).includes(s.follow.column) : s.follow === undefined);
 
 // ---------- names ----------
 const COLUMN = /^[A-Za-z_]\w{0,62}$/;
@@ -84,10 +93,11 @@ export function fieldsProblem(table) {
 // ---------- the setup text ----------
 const id = (name) => `"${String(name).replace(/"/g, '""')}"`;
 const words = (text) => `'${String(text).replace(/'/g, "''")}'`;
-const columnLine = (f, column = f.name) => { const type = TYPES[f.type] || 'text'; return `${id(column)} ${type}${type === 'text' ? ` check (char_length(${id(column)}) <= ${MOST_TEXT})` : ''}`; };
+const columnLine = (f, column = f.name, follow = null) => { if (follow?.column === column) return `${id(column)} uuid not null references public.${id(follow.table)} (${id(HIDDEN.id)}) on delete cascade`; const type = TYPES[f.type] || 'text'; return `${id(column)} ${type}${type === 'text' ? ` check (char_length(${id(column)}) <= ${MOST_TEXT})` : ''}`; };
 const MINE = `(select auth.uid()) = ${id(HIDDEN.owner)}`;
 const IS_ORGANISER = `exists (select 1 from public.${ORGANISERS} o where o.person = (select auth.uid()))`;
 const MINE_OR_ORGANISER = `${MINE} or ${IS_ORGANISER}`;
+const theirRow = (f) => `exists (select 1 from public.${id(f.table)} p where p.${id(HIDDEN.id)} = ${id(f.column)})`;
 const LOCK = 'waypoints_lock';
 const CHECKER = `-- Lets App Builder check that the rules are still in place. It shows the rules, never any rows.
 create or replace function public.waypoints_rules(table_name text) returns jsonb language sql stable set search_path = '' as $$
@@ -128,6 +138,9 @@ export function lockProblem(l) {
 const soundLock = (l) => !!l && typeof l === 'object' && Array.isArray(l.only) && [l.column, ...l.only].every((c) => typeof c === 'string' && COLUMN.test(c)) && !l.only.includes(l.column) && !lockProblem(l);
 // Why Supabase refused a change. The trigger answers with the name, and the person reads the words
 const REFUSED = {
+  waypoints_moved: () => 'This belongs to another row already, so it can’t be moved.',
+  waypoints_log: () => 'Rows here can’t be changed or removed once they’re added.',
+  waypoints_nowhere: () => 'This has to belong to a row that’s been saved.',
   waypoints_sent: (l) => `This has been sent, so it can’t be changed.${l.back ? ' Take it back first.' : ''}`,
   waypoints_taken: () => 'An organiser has this now, so it can’t be changed.',
   waypoints_decide: () => 'Only an organiser can do that.',
@@ -135,7 +148,7 @@ const REFUSED = {
   waypoints_theirs: () => 'Only the person who sent it can change that.',
   waypoints_keep: () => 'An organiser can’t remove other people’s rows here.',
 };
-export const lockSays = (detail, lock) => (lock && Object.hasOwn(REFUSED, detail) ? REFUSED[detail](lock) : '');
+export const lockSays = (detail, lock) => (Object.hasOwn(REFUSED, detail) ? REFUSED[detail](lock || {}) : '');
 const refuse = (why) => `raise exception '${why}' using errcode = '42501'`;
 const listOf = (names) => `array[${names.map(words).join(', ')}]::text[]`;
 // One question for each change. It has to be a trigger: a rule can't compare a row before and after
@@ -177,34 +190,109 @@ begin
     if organiser then ${refuse('waypoints_own')}; end if;
     ${refuse('waypoints_decide')};
   end if;
-  foreach field in array ${listOf(l.only)} loop
+${onlyCheck(l.only)}
+  return new;
+end
+`;
+// Does a person fill in a field that's the organiser's? A new row may come with a blank, a 0 or an empty list there
+const onlyCheck = (only) => `  foreach field in array ${listOf(only)} loop
     if coalesce(after_it ->> field, '') is distinct from coalesce(before_it ->> field, '') and not (tg_op = 'INSERT' and after_it ->> field in ('0', '[]')) then
       if organiser then ${refuse('waypoints_own')}; end if;
       ${refuse('waypoints_decide')};
     end if;
-  end loop;
-  return new;
-end
-`;
+  end loop;`;
 const locker = (name) => `public.${id(`${name}_row_lock`)}`;
-const lockPart = (name, lock) => ({ title: 'Lock rows once they’re sent', says: `Before each change, Supabase looks at ${lock.column}. While it says ${lock.open}, or nothing, people can change their row. ${lock.back ? `After ${lock.sent}, they can only take it back.` : `After ${lock.sent}, they can’t.`} Anything else is for an organiser to set${lock.only.length ? `, and so is ${list(lock.only)}` : ''}. It also counts each row’s changes, so an organiser can’t approve something that changed after they opened it.`, sql: `-- Rows can't be changed once they're sent.
-alter table public.${id(name)} add column if not exists ${VERSION} integer not null default 1;
-create or replace function ${locker(name)}() returns trigger language plpgsql set search_path = '' as $lock$${lockBody(lock)}$lock$;
+const triggerSql = (name, body) => `alter table public.${id(name)} add column if not exists ${VERSION} integer not null default 1;
+create or replace function ${locker(name)}() returns trigger language plpgsql set search_path = '' as $lock$${body}$lock$;
 revoke all on function ${locker(name)}() from public, anon, authenticated;
 drop trigger if exists ${LOCK} on public.${id(name)};
 create trigger ${LOCK} before insert or update or delete on public.${id(name)} for each row execute function ${locker(name)}();
-` });
+`;
+const lockPart = (name, lock) => ({ title: 'Lock rows once they’re sent', says: `Before each change, Supabase looks at ${lock.column}. While it says ${lock.open}, or nothing, people can change their row. ${lock.back ? `After ${lock.sent}, they can only take it back.` : `After ${lock.sent}, they can’t.`} Anything else is for an organiser to set${lock.only.length ? `, and so is ${list(lock.only)}` : ''}. It also counts each row’s changes, so an organiser can’t approve something that changed after they opened it.`, sql: `-- Rows can't be changed once they're sent.
+${triggerSql(name, lockBody(lock))}` });
 const unlockPart = (name) => ({ title: 'Stop locking rows', says: 'People can change their own rows at any time again, even ones they’ve sent. An organiser can change and remove any row.', sql: `-- Rows can be changed at any time again.
 drop trigger if exists ${LOCK} on public.${id(name)};
 drop function if exists ${locker(name)}();
 ` });
+
+// ---------- rows that belong to a row ----------
+// A table whose rows each belong to a row in a table with an organiser: an order's lines, or notes about it (plans/roles-plan.md, step 3).
+//   follow = { table: 'orders', key: 'number', column: 'order', only: ['checked'], log: false }
+//     table   the other table's name in Supabase
+//     column  the column here that says which of its rows this belongs to. In Supabase that's the other row's own id
+//     key     the column there that the app matches it with. Two people may both have a number 1, so Supabase never uses it
+//     only    the columns here that only an organiser fills in
+//     log     people and organisers add rows at any time, and nobody changes or removes one
+// Reading, and who's let in at all, comes from the other table's rules. The lock is that table's too
+export const followOf = (f) => (f ? { table: f.table, key: f.key, column: f.column, only: f.log ? [] : [...f.only], log: !!f.log } : null);
+const soundFollow = (f) => !!f && typeof f === 'object' && !tableNameProblem(f.table) && Array.isArray(f.only) && [f.key, f.column, ...f.only].every((c) => typeof c === 'string' && COLUMN.test(c)) && !f.only.includes(f.column);
+const followBody = (f, l) => `
+declare
+  me uuid := (select auth.uid());
+  organiser boolean := ${IS_ORGANISER};
+  before_it jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) else '{}' end;
+  after_it jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) else '{}' end;
+  whose uuid;
+  status text;
+  field text;
+begin
+  -- Count the changes, so nobody saves over one they haven't seen.
+  if tg_op = 'INSERT' then new.${VERSION} := 1; elsif tg_op = 'UPDATE' then new.${VERSION} := old.${VERSION} + 1; end if;
+
+  -- You, here in Supabase: nobody is signed in to the app, so nothing is refused.
+  if me is null then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+
+  -- The row it belongs to. It's held still until this is saved, so it can't be sent halfway through.
+  if tg_op = 'UPDATE' and before_it ->> ${words(f.column)} <> after_it ->> ${words(f.column)} then ${refuse('waypoints_moved')}; end if;
+  select p.${HIDDEN.owner}, ${l ? `coalesce(to_jsonb(p) ->> ${words(l.column)}, '')` : "''"} into whose, status from public.${id(f.table)} p
+    where p.${HIDDEN.id} = (coalesce(after_it ->> ${words(f.column)}, before_it ->> ${words(f.column)}))::uuid for share;
+  if not found then
+    if tg_op = 'DELETE' then return old; end if; -- that row is being removed, and this goes with it
+    ${refuse('waypoints_nowhere')};
+  end if;
+${f.log ? `
+  -- Rows are added at any time, and then they stay as they are.
+  if tg_op <> 'INSERT' then ${refuse('waypoints_log')}; end if;
+  return new;
+end
+` : `
+  -- An organiser, with what belongs to someone else.
+  if organiser and whose <> me then${l && !l.all ? `
+    if tg_op = 'INSERT' or (tg_op = 'UPDATE' and before_it - ${listOf([VERSION, ...f.only])} <> after_it - ${listOf([VERSION, ...f.only])}) then ${refuse('waypoints_theirs')}; end if;` : ''}${l && !l.remove ? `
+    if tg_op = 'DELETE' then ${refuse('waypoints_keep')}; end if;` : ''}
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+${l ? `
+  -- Anyone, with their own: has it been sent?
+  if status not in ('', ${words(l.open)}) then
+    if status = ${words(l.sent)} then ${refuse('waypoints_sent')}; end if;
+    ${refuse('waypoints_taken')};
+  end if;` : ''}
+  if tg_op = 'DELETE' then return old; end if;
+
+  -- These are for an organiser to fill in.
+${onlyCheck(f.only)}
+  return new;
+end
+`}`;
+// name, follow: the linked table. lock: the other table's, or null
+const followPart = (name, follow, lock) => ({ title: `Go by the rules on ${follow.table}`, says: `Before each change, Supabase looks at the row in ${follow.table} that this one belongs to. ${follow.log ? 'Whoever can see that row can add to it at any time. Nobody can change or remove what’s been added.' : `${lock ? `While its ${lock.column} says ${lock.open}, or nothing, its owner can add, change and remove rows here. After that they can’t.` : 'Its owner can add, change and remove rows here, and so can an organiser.'}${follow.only.length ? ` Only an organiser can fill in ${list(follow.only)}.` : ''}`}`, sql: `-- Rows here go by the row they belong to in ${follow.table}.
+${triggerSql(name, followBody(follow, lock))}` });
 export const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '');
+const sameTrigger = (there, body) => {
+  const text = (s) => String(s ?? '').replace(/\r/g, '').trim();
+  return !!there && ['O', 'A'].includes(there.on) && / BEFORE INSERT OR DELETE OR UPDATE ON \S+ FOR EACH ROW EXECUTE FUNCTION \S+\(\)$/.test(there.does) && text(there.says) === text(body);
+};
 // Is the lock in Supabase the one these settings make? answer.lock: null when there isn't one, undefined from before there could be
-function lockedProblem(there, name, lock) {
+function lockedProblem(there, name, lock, follow = null) {
+  if (follow) return sameTrigger(there, followBody(follow, lock)) ? '' : `${name} doesn’t go by the rules on ${follow.table} the way this table is set to. Run the setup text for it again.`;
   if (!lock) return there ? `${name} in Supabase locks rows once they’re sent, and this table isn’t set to. Tick “Lock rows once they’re sent”, or run the text that stops it.` : '';
   if (!there) return `${name} doesn’t lock rows yet. Run the setup text for it.`;
-  const text = (s) => String(s ?? '').replace(/\r/g, '').trim();
-  return ['O', 'A'].includes(there.on) && / BEFORE INSERT OR DELETE OR UPDATE ON \S+ FOR EACH ROW EXECUTE FUNCTION \S+\(\)$/.test(there.does) && text(there.says) === text(lockBody(lock)) ? ''
+  return sameTrigger(there, lockBody(lock)) ? ''
     : `${name} doesn’t lock rows the way this table is set to. Run the setup text for it again.`;
 }
 
@@ -213,15 +301,20 @@ const WHO = {
   own: 'everyone who signs in sees every row, and changes only their own.',
   all: 'everyone who signs in sees every row, and can change any of them.',
   organiser: 'each person who signs in sees and changes only their own rows. An organiser sees and changes everyone’s.',
+  linked: 'each row belongs to a row in another table, and goes by its rules.',
 };
 const RULES_SAY = {
   '': 'Each one asks the same question: is the person signed in, auth.uid(), the owner of this row?',
   own: 'Reading says true: anyone who has signed in sees every row. The other three ask a question: is the person signed in, auth.uid(), the owner of this row?',
   all: 'Reading, changing and deleting say true: anyone who has signed in can do them to any row. Adding still asks whether the row is in your own name, auth.uid().',
   organiser: 'Reading, changing and deleting ask: is the person signed in, auth.uid(), the owner of this row, or on the list of organisers? Adding asks only whether the row is in your own name.',
+  linked: 'Each one asks: can this person see the row this belongs to? The rules on that table decide. Adding also asks whether the row is in your own name.',
 };
 // Policies are named for who they let in: "change own", "change all"
-const editRules = (t, share) => (share === 'organiser'
+const editRules = (t, share, follow) => (share === 'linked'
+  ? `create policy "change with its row" on ${t} for update to authenticated using (${theirRow(follow)}) with check (${theirRow(follow)});
+create policy "delete with its row" on ${t} for delete to authenticated using (${theirRow(follow)});`
+  : share === 'organiser'
   ? `create policy "change own or organiser" on ${t} for update to authenticated using (${MINE_OR_ORGANISER}) with check (${MINE_OR_ORGANISER});
 create policy "delete own or organiser" on ${t} for delete to authenticated using (${MINE_OR_ORGANISER});`
   : share === 'all'
@@ -229,7 +322,7 @@ create policy "delete own or organiser" on ${t} for delete to authenticated usin
 create policy "delete all" on ${t} for delete to authenticated using (true);`
   : `create policy "change own" on ${t} for update to authenticated using (${MINE}) with check (${MINE});
 create policy "delete own" on ${t} for delete to authenticated using (${MINE});`);
-const othersToo = (share) => share === 'all' || share === 'organiser';
+const othersToo = (share) => share === 'all' || share === 'organiser' || share === 'linked';
 // When people may change each other's rows, they may change the app's fields and nothing else: not whose the row is
 const mayChange = (t, columns) => `grant update (${columns.map(id).join(', ')}) on ${t} to authenticated;`;
 
@@ -247,7 +340,8 @@ create policy "read own" on public.${ORGANISERS} for select to authenticated usi
 // A new table with its rules. It never replaces or deletes anything: if the table is there already, it stops.
 // In parts, each with what it does in plain words: a maker shouldn't have to run something they can't follow. The parts
 // joined up are the whole text -> [{ title, says, sql }]
-export function setupParts(table, name, share = '', lock = null) {
+// follow: for a linked table. lock is then the other table's
+export function setupParts(table, name, share = '', lock = null, follow = null) {
   const t = `public.${id(name)}`, fields = typedFields(table.table.fields).map((f) => f.name);
   return [
     { title: 'Start', says: 'It all happens together, or not at all. If you already have a table with this name, it stops and changes nothing.', sql: `-- ${name}: ${WHO[share]}
@@ -256,13 +350,13 @@ export function setupParts(table, name, share = '', lock = null) {
 begin;
 ` },
     ...(share === 'organiser' ? [{ title: 'Make the list of organisers', says: 'It starts empty, and only you can change it, here in Supabase. People who sign in can find out whether they’re on it, but not who else is, and they can’t add themselves.', sql: LIST }] : []),
-    { title: 'Make the table', says: 'Your fields, and three that App Builder hides: an id, who owns the row, and when it was added. Supabase fills in the owner from who is signed in. If you delete a person, their rows go too.', sql: `create table ${t} (
+    { title: 'Make the table', says: 'Your fields, and three that App Builder hides: an id, who owns the row, and when it was added. Supabase fills in the owner from who is signed in. If you delete a person, their rows go too.' + (follow ? ` ${follow.column} keeps the id of the row in ${follow.table} it belongs to, and if that row is removed, so is this one.` : ''), sql: `create table ${t} (
   ${id(HIDDEN.id)} uuid primary key default gen_random_uuid(),
   ${id(HIDDEN.owner)} uuid not null default auth.uid() references auth.users (id) on delete cascade,
   ${id(HIDDEN.added)} timestamptz not null default clock_timestamp(),
-  ${typedFields(table.table.fields).map((f) => columnLine(f)).join(',\n  ')}
+  ${typedFields(table.table.fields).map((f) => columnLine(f, f.name, follow)).join(',\n  ')}
 );
-create index on ${t} (${id(HIDDEN.owner)}, ${id(HIDDEN.added)});
+create index on ${t} (${id(HIDDEN.owner)}, ${id(HIDDEN.added)});${follow ? `\ncreate index on ${t} (${id(follow.column)});` : ''}
 ` },
     { title: 'Lock it', says: `Row level security means Supabase checks every row against the rules below. The second line takes everyone’s access away. The third lets people who have signed in ask, and the rules decide what they get.${othersToo(share) ? ' The last one names only your fields, so nobody can change who a row belongs to.' : ''}`, sql: `-- Nobody can use the table, then people who sign in can.
 alter table ${t} enable row level security;
@@ -270,23 +364,24 @@ revoke all on ${t} from public, anon, authenticated;
 ${othersToo(share) ? `grant select, insert, delete on ${t} to authenticated;
 ${mayChange(t, fields)}` : `grant select, insert, update, delete on ${t} to authenticated;`}
 ` },
-    { title: 'Four rules: read, add, change, delete', says: `${RULES_SAY[share]}${share === 'organiser' && !lock ? ' People can still change their own rows after an organiser has seen them.' : ''} Supabase checks this itself, so it still holds if someone skips your app and writes to your project directly.`, sql: `-- The rules: ${{ '': 'only rows you own', organiser: 'only rows you own, unless you’re an organiser' }[share] ?? 'every row can be read by anyone who has signed in'}.
-create policy "read ${{ '': 'own', organiser: 'own or organiser' }[share] ?? 'all'}" on ${t} for select to authenticated using (${{ '': MINE, organiser: MINE_OR_ORGANISER }[share] ?? 'true'});
-create policy "add own" on ${t} for insert to authenticated with check (${MINE});
-${editRules(t, share)}
+    { title: 'Four rules: read, add, change, delete', says: `${RULES_SAY[share]}${share === 'organiser' && !lock ? ' People can still change their own rows after an organiser has seen them.' : ''} Supabase checks this itself, so it still holds if someone skips your app and writes to your project directly.`, sql: `-- The rules: ${{ '': 'only rows you own', organiser: 'only rows you own, unless you’re an organiser', linked: 'only rows that belong to one you can see' }[share] ?? 'every row can be read by anyone who has signed in'}.
+create policy "read ${{ '': 'own', organiser: 'own or organiser', linked: 'with its row' }[share] ?? 'all'}" on ${t} for select to authenticated using (${{ '': MINE, organiser: MINE_OR_ORGANISER }[share] ?? (follow ? theirRow(follow) : 'true')});
+create policy "add own" on ${t} for insert to authenticated with check (${MINE}${follow ? ` and ${theirRow(follow)}` : ''});
+${editRules(t, share, follow)}
 ` },
-    ...(lock ? [lockPart(name, lock)] : []),
+    ...(follow ? [followPart(name, follow, lock)] : lock ? [lockPart(name, lock)] : []),
     { title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
 
 commit;
 ` },
   ];
 }
-export const setupText = (table, name, share, lock) => setupParts(table, name, share, lock).map((p) => p.sql).join('\n');
+export const setupText = (table, name, share, lock, follow) => setupParts(table, name, share, lock, follow).map((p) => p.sql).join('\n');
 // What a table that's in Supabase already still needs: new fields, or the other kind of sharing. Any other change
 // (sameKind) is a new table, because people saved their rows thinking nobody else would see them
 // lock: the settings it should have now, or null for none. again: what's in Supabase doesn't match them, so write that part anyway
-export function changeParts(table, share = shareOf(table), lock = table.source.lock ?? null, again = false) {
+// follow: the settings a linked table should have now (lock is then the other table's). linked: the tables that go with this one, which follow its lock
+export function changeParts(table, share = shareOf(table), lock = table.source.lock ?? null, again = false, { follow = table.source.follow ?? null, linked = [] } = {}) {
   const t = `public.${id(table.source.table)}`, columns = newColumns(table), was = shareOf(table), out = [];
   if (!sameKind(share, was)) throw new Error('Only the two shared kinds can change into each other');
   if (Object.keys(columns).length) out.push({ title: 'Add the new fields', says: 'The rows already there stay as they are, and the rules on the table cover the new fields too.', sql: `-- Adds the new fields to ${table.source.table}. The rows already there stay as they are.
@@ -298,7 +393,9 @@ ${editRules(t, share)}
 revoke update on ${t} from authenticated;
 ${share === 'all' ? mayChange(t, Object.values({ ...table.source.columns, ...columns })) : `grant update on ${t} to authenticated;`}
 ` });
-  if (again || (lock ? !same(lock, table.source.lock) : table.source.lock)) out.push(lock ? lockPart(table.source.table, lock) : unlockPart(table.source.table));
+  if (follow) { if (again || JSON.stringify(followOf(follow)) !== JSON.stringify(followOf(table.source.follow))) out.push(followPart(table.source.table, follow, lock)); } else if (again || (lock ? !same(lock, table.source.lock) : table.source.lock)) {
+    out.push(lock ? lockPart(table.source.table, lock) : unlockPart(table.source.table), ...linked.map((v) => followPart(v.source.table, v.source.follow, lock)));
+  }
   if (!out.length) return [];
   out[0].sql = 'begin;\n' + out[0].sql;
   out.push({ title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
@@ -306,7 +403,7 @@ commit;
 ` });
   return out;
 }
-export const changeText = (table, share, lock) => changeParts(table, share, lock).map((p) => p.sql).join('\n');
+export const changeText = (table, share, lock, again, more) => changeParts(table, share, lock, again, more).map((p) => p.sql).join('\n');
 // The fields App Builder has that Supabase doesn't yet -> { field: column }. A renamed field keeps its old column, so a new
 // field with that name needs another
 export function newColumns(table) {
@@ -349,27 +446,33 @@ export function madePassword(random = (n) => crypto.getRandomValues(new Uint32Ar
 // What waypoints_rules answers with (null: no such table) -> '' when they're the ones App Builder wrote, or what's wrong
 const WANT = { SELECT: ['using'], INSERT: ['check'], UPDATE: ['using', 'check'], DELETE: ['using'] };
 // share -> the rules that aren't "is it your row?" but "yes, if you've signed in"
-const OPEN = { '': [], own: ['SELECT'], all: ['SELECT', 'UPDATE', 'DELETE'], organiser: [] };
+const OPEN = { '': [], own: ['SELECT'], all: ['SELECT', 'UPDATE', 'DELETE'], organiser: [], linked: [] };
 const isMe = (column) => (x) => new RegExp(`^\\(+\\s*SELECT auth\\.uid\\(\\) AS uid\\) = ${column}\\)$`).test(x || '');
 const mine = isMe(HIDDEN.owner), myself = isMe('person');
 // Postgres gives a rule back in its own words: the same question, with its own brackets and line breaks
 const mineOrOrganiser = (x) => String(x || '').replace(/\s+/g, ' ').replace(/\( /g, '(')
   === `(((SELECT auth.uid() AS uid) = ${HIDDEN.owner}) OR (EXISTS (SELECT 1 FROM public.${ORGANISERS} o WHERE (o.person = (SELECT auth.uid() AS uid)))))`;
+// follow: which table and column a linked table should go by. Without it, any
+const plain = (x) => String(x || '').replace(/"/g, '').replace(/\s+/g, ' ').replace(/\( /g, '(');
+const withItsRow = (x, follow, adding) => {
+  const m = /^\(EXISTS \(SELECT 1 FROM public\.(\w+) p WHERE \(p\._row_id = \w+\.(\w+)\)\)\)$/.exec(adding ? plain(x).replace(/^\(\(\(SELECT auth\.uid\(\) AS uid\) = _row_owner\) AND (.*)\)$/, '$1') : plain(x));
+  return !!m && (!adding || plain(x).startsWith('(((SELECT auth.uid()')) && (!follow || (m[1] === follow.table && m[2] === follow.column));
+};
 // organisers: what waypoints_rules says about the list of organisers, for a table that has them
-export function rulesProblem(answer, name, columns = [], share = '', organisers = null, lock = null) {
+export function rulesProblem(answer, name, columns = [], share = '', organisers = null, lock = null, follow = null) {
   if (!answer) return `There’s no table called ${name} in that project yet. Run the setup text first. If you’ve just run it, wait a few seconds and check again.`;
   if (!answer.locked) return `The rules on ${name} are switched off, so everyone who signs in can see and change every row. In Supabase, turn on Row Level Security for it.`;
   if (answer.signed_out) return `People who haven’t signed in can use ${name}.`;
   const rules = Array.isArray(answer.rules) ? answer.rules : [];
   const are = (kind) => rules.length === 4 && new Set(rules.map((r) => r.for)).size === 4
-    && rules.every((r) => WANT[r.for]?.every((side) => (kind === 'organiser' && r.for !== 'INSERT' ? mineOrOrganiser(r[side]) : OPEN[kind].includes(r.for) ? r[side] === 'true' : mine(r[side]))) && String(r.to) === 'authenticated');
+    && rules.every((r) => WANT[r.for]?.every((side) => (kind === 'linked' ? withItsRow(r[side], follow, r.for === 'INSERT') : kind === 'organiser' && r.for !== 'INSERT' ? mineOrOrganiser(r[side]) : OPEN[kind].includes(r.for) ? r[side] === 'true' : mine(r[side]))) && String(r.to) === 'authenticated');
   if (!are(share)) {
     const other = Object.keys(SHARES).find(are);
     return other !== undefined ? `The rules on ${name} are for “${SHARES[other].label}”, and this table is set to “${SHARES[share].label}”.${isOpen(other) && !isOpen(share) ? ' People can see each other’s rows.' : ''}`
       : `The rules on ${name} aren’t the ones App Builder wrote. They may let people ${isOpen(share) ? 'change rows they shouldn’t' : 'see each other’s rows'}.`;
   }
   const gone = [...Object.values(HIDDEN), ...columns].filter((c) => !(answer.columns || []).includes(c));
-  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : (othersToo(share) && grantProblem(answer, name, columns)) || (share === 'organiser' ? listProblem(organisers) || lockedProblem(answer.lock, name, lock) : '');
+  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : (othersToo(share) && grantProblem(answer, name, columns)) || (['organiser', 'linked'].includes(share) ? listProblem(organisers) || lockedProblem(answer.lock, name, lock, follow) : '');
 }
 const isOpen = (share) => share === 'own' || share === 'all';
 // Anyone who can add themselves to the list can see every row, so it has one rule, for reading, and none for adding
@@ -414,10 +517,11 @@ export function changesBetween(rows, known, source) {
 export const projectOf = (project) => (soundProject(project?.supabase) ? project.supabase : null); // the connected one, or null
 export const ownTables = (project) => (project?.variables || []).filter((v) => isOwn(v) && soundTable(v.source));
 export const signsIn = (project) => (ownTables(project).length ? projectOf(project) : null); // does the app ask people to sign in, and to what?
-export function useSupabase(table, { name, columns = null, share = '', lock = null }) {
+export function useSupabase(table, { name, columns = null, share = '', lock = null, follow = null }) {
   table.source = { kind: 'supabase', table: name, columns: columns || Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) };
   if (share) table.source.share = share;
-  if (lock) table.source.lock = lockOf(lock);
+  if (lock && !follow) table.source.lock = lockOf(lock);
+  if (follow) table.source.follow = followOf(follow);
   delete table.remember;
 }
 // The tables keep their fields and example rows, and go back to being the app's own. Nothing in Supabase changes

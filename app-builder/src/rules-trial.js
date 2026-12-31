@@ -81,3 +81,44 @@ export async function tryRules(project, source, field, owner, other, { organiser
   }
   return { tries, left };
 }
+
+// The same for a table that goes with another. The first person adds a row to the other table and one here that belongs to it.
+// source also has { follow, parent: the other table's { table, columns, lock } }
+export async function tryLinked(project, source, field, owner, other, { organiser, ...options } = {}) {
+  const account = () => new Account(project, { ...options, tab: nowhere, kept: nowhere });
+  const a = account(), b = account(), c = account(), { follow, parent, lock } = source, top = newRowId(), key = newRowId(), late = newRowId();
+  const path = (table, query = {}) => `/rest/v1/${encodeURIComponent(table)}?${new URLSearchParams(query)}`, one = { [HIDDEN.id]: `eq.${key}` };
+  const tries = [], note = (what, held, allowed = false) => tries.push({ what, held, allowed });
+  const column = source.columns[field.name], typed = column !== follow.column && !follow.only.includes(column), value = { number: 1, list: ['x'] }[field.type] ?? 'x';
+  let left = false, open = null;
+  try {
+    const ana = await a.signIn(owner.email, owner.password), ben = await b.signIn(other.email, other.password), olive = await c.signIn(organiser.email, organiser.password);
+    if (new Set([ana.user, ben.user, olive.user]).size < 3) return { same: true, tries, left };
+    const listed = async (who) => !!(await who.ask(path(ORGANISERS, { select: 'person' }), { token: await who.token() }))?.length;
+    if (await listed(b)) return { already: true, tries, left };
+    left = true;
+    await a.add(parent, [{ key: top, now: {} }]); await a.add(source, [{ key, now: { [follow.column]: top } }]);
+    const as = async (who, query, more) => who.ask(path(source.table, query), { token: await who.token(), ...more }), quiet = 'return=minimal';
+    const look = async () => (await as(a, { ...one, select: `${HIDDEN.owner},${column}` }))?.[0], change = (who, body) => refused(() => as(who, one, { method: 'PATCH', body, prefer: quiet }));
+    if (!(await look())) throw new SupabaseProblem('unreachable');
+    note('read', !(await as(b, { ...one, select: HIDDEN.id })).length);
+    if (typed) { await change(b, { [column]: value }); note('change', (await look())?.[column] == null); }
+    await refused(() => as(b, one, { method: 'DELETE', prefer: quiet })); note('delete', !!(await look()));
+    note('slip', await refused(() => as(b, {}, { method: 'POST', body: [{ [HIDDEN.id]: late, [follow.column]: top }], prefer: quiet })));
+    const boss = await listed(c), set = (who, status) => who.change({ table: parent.table }, top, { [lock.column]: status });
+    if (typed && follow.log) { await change(a, { [column]: value }); note('fixed', (await look())?.[column] == null); }
+    if (typed && !follow.log && lock && (boss || lock.back)) {
+      open = () => set(boss ? c : a, lock.open);
+      await set(a, lock.sent); await change(a, { [column]: value }); note('late', (await look())?.[column] == null);
+    }
+    note('sees', !(await as(c, { ...one, select: HIDDEN.id })).length, true);
+    if (boss && typed && !follow.log && lock && !lock.all) { await change(c, { [column]: value }); note('rewrite', (await look())?.[column] == null); }
+    if (boss && (follow.log || (lock && !lock.remove))) { await refused(() => as(c, one, { method: 'DELETE', prefer: quiet })); note('erase', !!(await look())); }
+    note('stranger', await a.refusesStrangers(source.table));
+  } finally {
+    // the row here goes with the one it belongs to
+    if (left) try { await open?.(); await a.remove(parent, [top]); left = false; } catch { /* said in the answer */ }
+    await a.signOut(); await b.signOut(); await c.signOut();
+  }
+  return { tries, left };
+}

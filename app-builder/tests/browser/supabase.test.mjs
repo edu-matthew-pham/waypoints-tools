@@ -81,7 +81,7 @@ function standIn() {
 function realOne() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), head = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ role: 'service_role', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 });
   const admin = head + '.' + createHmac('sha256', SECRET).update(head).digest('base64url');
-  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list, public.club_list_organiser, public.requests, public.waypoints_organisers; drop function if exists public.requests_row_lock(); drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
+  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list, public.club_list_organiser, public.items, public.notes, public.requests, public.waypoints_organisers; drop function if exists public.requests_row_lock(); drop function if exists public.items_row_lock(); drop function if exists public.notes_row_lock(); drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
   return {
     sql(text) { psql(text); execSync('sleep 1.5'); }, // PostgREST reads the new table a moment later
     closeSignUps() { this.closed = true; }, // the program here has them off already: its answer is changed, below
@@ -441,4 +441,63 @@ test('rows lock once they’re sent: set up, tried, and used on two devices', as
   // opened again, it's as it was left
   await ana.click(ab('tab:design')); await ana.click(ab('supabase')); await ana.click(at('keep:requests')); assert.ok(await ana.isChecked(at('lock-only:decision'))); await ana.uncheck(at('lock-back')); assert.match(await ana.textContent(at('parts')), /After Submitted, they can’t/); await ana.uncheck(at('lock-on')); assert.match(await ana.textContent(at('parts')), /Stop locking rows/);
   assert.deepEqual([...(ana.errors || []), ...(olive.errors || [])], []);
+});
+
+// The stand-in above keeps one table, so without Supabase's own software this stops after the settings.
+// tests/supabase.test.js saves linked rows, and tests/supabase-rules.test.js tries their rules
+test('rows that go with another table: set up, tried, and used on two devices', async () => {
+  const db = PSQL ? realOne() : standIn(), net = { asked: [], down: false };
+  const p = await page({ view: [1300, 900], dpr: process.env.SHOTS ? 2 : 1 }); p.setDefaultTimeout(8000); await connect(p, db, net); await openApp(p);
+  const app = reading(), s = app.screens[0], LOCK = { column: 'status', open: 'Draft', sent: 'Submitted', only: ['decision'], back: true, all: false, remove: false };
+  const table = (name, fields) => ({ name, value: [], table: { fields: Object.entries(fields).map(([n, type]) => ({ name: n, type })) } });
+  const requests = table('requests', { id: 'number', status: 'text', decision: 'text' }), items = table('items', { requestId: 'number', what: 'text', checked: 'text' }), notes = table('notes', { requestId: 'number', words: 'text' });
+  app.name = 'Requests'; app.supabase = { address: ADDRESS, key: KEY }; app.variables = [items, notes, requests];
+  const set = (t, field, value) => ({ type: 'tableSet', table: t, index: '0', field, value }), add = (t, values) => ({ type: 'tableAdd', table: t, values });
+  const does = { New: [add('requests', { id: '1', status: '"Draft"' }), add('items', { requestId: '1', what: 'Book.text' })], Edit: [set('items', 'what', 'Book.text')], Send: [set('requests', 'status', '"Submitted"')], Back: [set('requests', 'status', '"Draft"')],
+    Tick: [set('items', 'checked', '"Yes"')], Note: [add('notes', { requestId: '1', words: 'Book.text' })], Drop: [{ type: 'tableRemove', table: 'requests', index: '0' }] };
+  s.objects = [s.objects[0], s.objects[1], ...Object.keys(does).map((n, i) => ({ name: n, kind: 'button', instanceVars: [], instances: [{ id: n, x: 30 + 105 * i, y: 120, w: 95, h: 44, text: n }] })),
+    ...['requests', 'items', 'notes'].map((t, i) => ({ name: 'List' + i, kind: 'table', instanceVars: [], instances: [{ id: 'list' + i, x: 30, y: 180 + 130 * i, w: 740, h: 120, source: t }] }))];
+  s.events = Object.entries(does).map(([n, a], i) => ev('b' + i, [{ type: 'onClicked', target: n }], ...a));
+  await loadProject(p, app);
+
+  // nothing for it to go with yet
+  await p.click(ab('supabase')); await p.click(at('keep:items')); assert.ok(!(await p.isVisible(ab('supa-linked')))); await p.check(at('share:linked'));
+  assert.match(await p.textContent(at('problem')), /First keep the other table in Supabase/); assert.ok(await p.isDisabled(at('check'))); await p.keyboard.press('Escape');
+  useSupabase(requests, { name: 'requests', share: 'organiser', lock: LOCK });
+  await loadProject(p, app); await p.click(ab('supabase')); await p.click(at('keep:items')); await p.check(at('share:linked'));
+  assert.deepEqual([await p.inputValue(at('linked-table')), await p.inputValue(at('linked-column')), await p.inputValue(at('linked-key'))], ['requests', 'requestId', 'id']); // it finds them
+  await p.check(at('linked-only:checked')); assert.match(await p.textContent(at('linked-says')), /only while requests says Draft\. An organiser can change only checked\./); await shot(p, 'linked-settings');
+  { await p.setViewportSize({ width: 390, height: 844 }); await p.locator(at('linked-says')).scrollIntoViewIfNeeded(); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390)); await shot(p, 'linked-phone'); await p.setViewportSize({ width: 1300, height: 900 }); }
+  await p.check(at('linked-log')); assert.ok(!(await p.isVisible(at('linked-only:checked')))); await p.uncheck(at('linked-log'));
+  const text = await p.textContent(at('copy-text')); assert.match(text, /references public\."requests"/);
+  if (!PSQL) { assert.deepEqual(p.errors || [], []); return; }
+
+  for (const n of ['ana', 'ben', 'olive']) await db.person(`${n}@example.com`, `made-up-${n}-1`);
+  db.sql(setupText(requests, 'requests', 'organiser', LOCK)); db.sql(makeOrganiserText('olive@example.com')); db.sql(text);
+  const keep = async () => { await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled'); };
+  const tryIt = async (...want) => {
+    await p.click(at('break-rules') + ' summary'); for (const [id, n] of [['owner', 'ana'], ['other', 'ben'], ['organiser', 'olive']]) await p.fill(at(id + '-password'), `made-up-${n}-1`);
+    await p.click(at('break')); await p.waitForSelector('.supa-tries'); const tries = await p.locator('.supa-tries li').allTextContents();
+    assert.ok(tries.every((t) => !t.startsWith('✗')), tries.join('\n')); for (const re of want) assert.ok(tries.some((t) => re.test(t)), re + '\n' + tries.join('\n')); assert.ok(!/may be left/.test(await p.textContent(at('tries'))));
+    assert.equal(db.rows('requests') + db.rows('items'), 0);
+  };
+  await keep(); await tryIt(/ben tried to add a row to what’s ana’s/, /ana sent it, then tried to change a row in it/, /olive tried to change what ana wrote/); await p.locator(at('tries')).scrollIntoViewIfNeeded(); await shot(p, 'linked-tries'); await p.click(at('keep'));
+  assert.match(await p.textContent(ab('supa-table:items')), /requests/);
+  await p.click(at('keep:notes')); await p.check(at('share:linked')); await p.check(at('linked-log')); db.sql(await p.textContent(at('copy-text'))); await keep(); await tryIt(/ana tried to change a row after adding it/, /olive tried to remove ana’s row/); await p.click(at('keep'));
+  const kept = await p.evaluate(() => window.__app.S.project); assert.deepEqual(kept.variables[0].source.follow, { table: 'requests', key: 'id', column: 'requestId', only: ['checked'], log: false });
+
+  // two devices
+  const device = async (n) => { const q = n === 'ana' ? p : await page({ view: [1300, 900] }); q.setDefaultTimeout(8000); if (q !== p) { await connect(q, db, net); await openApp(q); await loadProject(q, kept); } await q.click(ab('tab:run')); await signIn(q, `${n}@example.com`, `made-up-${n}-1`); await says(q, /^Updated/); return q; };
+  const ana = await device('ana'), ben = await device('ben'), olive = await device('olive');
+  const go = async (q, n, rows) => { await press(q, n); await shows(q, rows); await q.waitForFunction((s) => [...document.querySelectorAll(s)].every((x) => !/Saving/.test(x.textContent)), BAR); await q.waitForTimeout(700); }, type = (q, t) => q.fill(SEEN('.stage input'), t);
+  const fresh = async (q, rows) => { await q.locator(BAR + ' button', { hasText: 'Refresh' }).first().click(); await shows(q, rows); }, any = (q, re) => q.waitForFunction(([s, r]) => [...document.querySelectorAll(s)].some((x) => new RegExp(r).test(x.textContent)), [BAR, re.source]);
+  await type(ana, 'Lamp'); await go(ana, 'New', ['1 Draft', '1 Lamp']); await go(ana, 'Send', ['1 Submitted', '1 Lamp']);
+  await fresh(olive, ['1 Submitted', '1 Lamp']); await fresh(ben, []); assert.equal(psql('select status from public.requests'), 'Submitted');
+  await type(ana, 'Rug'); await press(ana, 'Edit'); await any(ana, /been sent/); await fresh(ana, ['1 Submitted', '1 Lamp']);
+  await go(olive, 'Tick', ['1 Submitted', '1 Lamp Yes']); await type(olive, 'Which room?'); await go(olive, 'Note', ['1 Submitted', '1 Lamp Yes', '1 Which room?']); await shot(ana, 'linked-app');
+  await fresh(ana, ['1 Submitted', '1 Lamp Yes', '1 Which room?']); await go(ana, 'Back', ['1 Draft', '1 Lamp Yes', '1 Which room?']); await go(ana, 'Edit', ['1 Draft', '1 Rug Yes', '1 Which room?']);
+  // Ben has a number 1 too. Olive sees both, told apart, with each one's items
+  await type(ben, 'Desk'); await go(ben, 'New', ['1 Draft', '1 Desk']); await fresh(olive, ['1 Draft', '2 Draft', '1 Rug Yes', '2 Desk', '1 Which room?']); await fresh(ana, ['1 Draft', '1 Rug Yes', '1 Which room?']);
+  await go(ana, 'Drop', []); await fresh(olive, ['1 Draft', '1 Desk']); assert.equal(db.rows('items') + db.rows('notes'), 1);
+  assert.deepEqual([ana, ben, olive].flatMap((q) => q.errors || []), []);
 });

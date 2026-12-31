@@ -18,7 +18,7 @@ test('the rules hold in a real database', { skip: !PSQL }, () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')};`);
   const check = (name, share, columns = ['title', 'amount']) => rulesProblem(rules(name), name, columns, share, rules(ORGANISERS));
-  for (const share of Object.keys(SHARES)) {
+  for (const share of Object.keys(SHARES).filter((s) => s !== 'linked')) { // linked has a test of its own, below
     run(setupText(table(), 't_' + (share || 'private'), share));
     for (const other of Object.keys(SHARES)) assert.equal(check('t_' + (share || 'private'), other) === '', share === other, `${share} looked at as ${other}`);
   }
@@ -91,4 +91,43 @@ test('rows lock once they’re sent, in a real database', { skip: !PSQL }, () =>
   use({ ...LOCK, back: false, all: true, remove: true, only: [] }); assert.equal(set('ana', OPEN, 'B'), 'sent'); assert.equal(set('olive', 'amount = 3', 'B'), '1'); assert.equal(del('olive', 'B'), '1');
   use(null); assert.equal(set('olive', 'amount = 1', 'O'), '1'); assert.equal(set('olive', `"Status" = 'Approved'`, 'O'), '1');
   use(LOCK); add('ana', 'title, "Status"', `'C', 'It''s sent'`); run(`delete from auth.users where email = 'ana@example.com'`); assert.equal(run(`select count(*) from ${T} where title = 'C'`), '0');
+});
+
+test('rows that belong to a row go by its rules, in a real database', { skip: !PSQL }, () => {
+  const LOCK = { column: 'status', open: 'Draft', sent: 'Submitted', only: ['decision'], back: true, all: false, remove: false }, F = { table: 't_orders', key: 'number', column: 'order', only: ['checked'], log: false }, LOG = { ...F, only: [], log: true };
+  run(`insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')} on conflict do nothing;`);
+  const make = (name, ...fields) => ({ name, table: { fields: fields.map(([n, type = 'text']) => ({ name: n, type })) }, value: [] });
+  const orders = make('orders', ['number', 'number'], ['status'], ['decision']), lines = make('lines', ['order', 'number'], ['item'], ['checked', 'number']), notes = make('notes', ['order', 'number'], ['text']);
+  run(setupText(orders, 't_orders', 'organiser', LOCK)); useSupabase(orders, { name: 't_orders', share: 'organiser', lock: LOCK });
+  for (const [v, name, follow] of [[lines, 't_lines', F], [notes, 't_notes', LOG]]) { run(setupText(v, name, 'linked', LOCK, follow)); useSupabase(v, { name, share: 'linked', follow }); }
+  run(makeOrganiserText('olive@example.com'));
+  const check = (v, lock = LOCK, follow = v.source.follow) => rulesProblem(rules(v.source.table), v.source.table, Object.values(v.source.columns), 'linked', rules(ORGANISERS), lock, follow);
+  assert.equal(check(lines), ''); assert.equal(check(notes), ''); assert.match(check(lines, LOCK, LOG), /doesn’t go by the rules on t_orders/); assert.match(check(lines, null), /doesn’t go by/); assert.match(check(lines, LOCK, { ...F, table: 't_other' }), /aren’t the ones/);
+
+  const A = uuid(8), B = uuid(9), why = (r) => /waypoints_\w+/.exec(r)?.[0].slice(10) ?? (r.startsWith('refused') ? 'refused' : r);
+  // both people have an order number 1, and Supabase keeps them apart
+  as('ana', `insert into t_orders (_row_id, number) values ('${A}', 1)`); as('ben', `insert into t_orders (_row_id, number) values ('${B}', 1)`);
+  const col = (t) => (t === 't_lines' ? 'item' : 'text'), add = (who, to, item, t = 't_lines', more = ['', '']) => why(as(who, `insert into ${t} ("order", ${col(t)}${more[0]}) values ('${to}', '${item}'${more[1]})`));
+  const line = (who, what, item = 'Lamp') => why(as(who, `update t_lines set ${what} where item = '${item}' returning 1`)), del = (who, item = 'Lamp') => why(as(who, `delete from t_lines where item = '${item}' returning 1`));
+  const send = (who, status) => why(as(who, `update t_orders set status = '${status}' where _row_id = '${A}' returning 1`)), sees = (who, t = 't_lines') => as(who, `select string_agg(${col(t)}, ',' order by ${col(t)}) from ${t}`);
+  assert.equal(add('ana', A, 'Lamp', 't_lines', [', checked', ', 0']), ''); assert.equal(add('ben', B, 'Desk'), '');
+  assert.deepEqual([sees('ana'), sees('ben'), sees('olive')], ['Lamp', 'Desk', 'Desk,Lamp']); assert.match(sees(null), /^refused/);
+  // someone else's order: nothing to see, change or add to
+  assert.ok(['refused', 'nowhere'].includes(add('ben', A, 'Mine'))); assert.equal(line('ben', `item = 'x'`), ''); assert.equal(del('ben'), ''); assert.equal(line('ben', `"order" = '${A}'`, 'Desk'), 'moved'); assert.equal(add('ben', uuid(7), 'Nowhere') === '', false);
+  assert.equal(add('ana', A, 'Rug', 't_lines', [', checked', ', 5']), 'decide'); assert.equal(line('ana', 'checked = 5'), 'decide'); assert.equal(line('ana', `item = 'Lamp'`), '1');
+  // sent: the lines are locked with it, and notes can still be added
+  assert.equal(send('ana', 'Submitted'), '1'); assert.equal(line('ana', `item = 'x'`), 'sent'); assert.equal(add('ana', A, 'Late'), 'sent'); assert.equal(del('ana'), 'sent');
+  assert.equal(add('ana', A, 'Please hurry', 't_notes'), ''); assert.equal(add('olive', A, 'On it', 't_notes'), ''); assert.ok(['refused', 'nowhere'].includes(add('ben', A, 'Me too', 't_notes'))); assert.equal(sees('ana', 't_notes'), 'On it,Please hurry'); assert.equal(sees('ben', 't_notes'), '');
+  for (const who of ['ana', 'olive']) { assert.equal(why(as(who, `update t_notes set text = 'x'`)), 'log'); assert.equal(why(as(who, 'delete from t_notes')), 'log'); }
+  assert.equal(line('olive', 'checked = 5'), '1'); assert.equal(line('olive', `item = 'x'`), 'theirs'); assert.equal(add('olive', A, 'Extra'), 'theirs'); assert.equal(del('olive'), 'keep');
+  assert.equal(send('olive', 'Assessing'), '1'); assert.equal(line('ana', `item = 'x'`), 'taken'); assert.equal(send('olive', 'Draft'), '1'); assert.equal(line('ana', `item = 'Lamp'`), '1');
+  // an order that's removed takes its lines and notes, even a log's
+  assert.equal(why(as('ana', `delete from t_orders where _row_id = '${A}' returning 1`)), '1'); assert.equal(run('select count(*) from t_notes'), '0'); assert.equal(sees('olive'), 'Desk');
+  // the other table's lock changes, and the lines go by the new one
+  const NEW = { ...LOCK, sent: 'Sent', all: true, remove: true }; run(changeText(orders, 'organiser', NEW, false, { linked: [lines, notes] })); assert.equal(check(lines), 't_lines doesn’t go by the rules on t_orders the way this table is set to. Run the setup text for it again.'); assert.equal(check(lines, NEW), '');
+  as('ben', `update t_orders set status = 'Sent'`); assert.equal(line('ben', `item = 'x'`, 'Desk'), 'sent'); assert.equal(line('olive', `item = 'Chair'`, 'Desk'), '1'); assert.equal(add('olive', B, 'Extra'), ''); assert.equal(del('olive', 'Extra'), '1');
+  run(changeText(orders, 'organiser', null, false, { linked: [lines, notes] })); assert.equal(check(lines, null), ''); assert.equal(line('ben', `item = 'Desk'`, 'Chair'), '1');
+  run(changeText(lines, 'linked', null, false, { follow: { ...F, only: [] } })); assert.equal(line('ben', 'checked = 3', 'Desk'), '1');
+  run(`create policy "z" on t_lines for select to authenticated using (true)`); assert.match(check(lines, null, { ...F, only: [] }), /aren’t the ones/); run('drop policy "z" on t_lines');
+  run(`delete from auth.users where email = 'ben@example.com'`); assert.equal(run('select count(*) from t_lines'), '0');
 });

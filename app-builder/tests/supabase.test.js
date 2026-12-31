@@ -2,7 +2,7 @@
 // (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, sameKind, makeOrganiserText, asksOrganiser, signsIn, soundProject, ROW, lockProblem, lockSays } from '../src/core/supabase.js';
+import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, sameKind, makeOrganiserText, asksOrganiser, signsIn, soundProject, ROW, lockProblem, lockSays, parentOf, linkedTo } from '../src/core/supabase.js';
 import { Account, SupabaseProblem } from '../src/supabase-client.js';
 import { OnlineData, canSignIn } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
@@ -387,7 +387,7 @@ test('the AI hears what locks, and people hear why a change was refused', () => 
   const p = app(), v = claims(); p.variables = [v]; useSupabase(v, { name: 'claims', share: 'organiser', lock: LOCK });
   assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /Log locks rows once they’re sent[^\n]+set `status` to anything else or fill in `decision`/);
   assert.match(lockSays('waypoints_sent', LOCK), /Take it back first/); assert.ok(!/back/.test(lockSays('waypoints_sent', { ...LOCK, back: false })));
-  assert.equal(lockSays('permission denied', LOCK), ''); assert.equal(lockSays('waypoints_sent', undefined), '');
+  assert.equal(lockSays('permission denied', LOCK), '');
 });
 test('a locked table: a stale change isn’t saved, and a refusal says why', async () => {
   const p = project([row(1, { _row_version: 1 }), row(2, { _row_version: 1 })]), real = p.fetch;
@@ -404,4 +404,80 @@ test('a locked table: a stale change isn’t saved, and a refusal says why', asy
   await t.online.refresh('Log'); pages(7); await t.save(); assert.equal(p.rows[0].pages, 7);
   t.act({ type: 'tableRemove', table: 'Log', index: '1' }); t.act({ type: 'tableRemove', table: 'Log', index: '0' }); await t.save();
   assert.deepEqual(p.rows.map((r) => r.book), ['B1']); assert.deepEqual(t.log().map((r) => r.book), ['B1']); assert.match(t.online.view('Log').text, /been sent, so it can’t be changed/);
+});
+
+// ---------- rows that belong to a row ----------
+const FOLLOW = { table: 'orders', key: 'number', column: 'orderNo', only: ['checked'], log: false };
+function ordersApp({ lock = LOCK, follow = FOLLOW } = {}) {
+  const p = app(), make = (name, fields) => ({ name, value: [], table: { fields: Object.entries(fields).map(([n, type]) => ({ name: n, type })) } });
+  const orders = make('Orders', { number: 'number', status: 'text', decision: 'text' }), lines = make('Lines', { orderNo: 'number', item: 'text', checked: 'number' });
+  p.variables = [lines, orders]; useSupabase(orders, { name: 'orders', share: 'organiser', lock }); useSupabase(lines, { name: 'lines', share: 'linked', follow }); return p;
+}
+// Two tables in Supabase, for one organiser who sees it all. busy: refuse(method, table, row) -> the message it refuses with
+async function orderDesk(rows = { orders: [], lines: [] }, refuse = () => '') {
+  const p = ordersApp(), log = [], reply = (status, data) => ({ ok: status < 300, status, text: async () => (data === undefined ? '' : JSON.stringify(data)) }), net = { down: false };
+  const fetch = async (url, { method, body }) => {
+    const u = new URL(url), t = u.pathname.split('/').pop(), b = body && JSON.parse(body), id = u.searchParams.get('_row_id');
+    if (net.down) throw new TypeError('offline');
+    if (t === 'token') return reply(200, { access_token: 'x', refresh_token: 'x', expires_in: 3600, user: { id: 'ana', email: 'ana@example.com' } });
+    if (!rows[t]) return reply(200, []);
+    if (method === 'GET') return reply(200, [...rows[t]].reverse());
+    const hit = method === 'POST' ? b : rows[t].filter((r) => id.includes(r._row_id)), no = hit.map((r) => refuse(method, t, { ...r, ...(method === 'PATCH' ? b : {}) })).find(Boolean);
+    if (no) return reply(403, { code: '42501', message: no });
+    log.push(`${method} ${t} ${JSON.stringify(b ? (Array.isArray(b) ? b.map(({ _row_id, ...r }) => r) : b) : '')}`);
+    if (method === 'POST') { rows[t].push(...b.map((r) => ({ ...r, _row_version: 1, _row_owner: 'ana' }))); return reply(201); }
+    if (method === 'PATCH') { hit.forEach((r) => Object.assign(r, b, { _row_version: r._row_version + 1 })); return reply(200, hit); }
+    rows[t] = rows[t].filter((r) => !hit.includes(r)); if (t === 'orders') rows.lines = rows.lines.filter((r) => rows.orders.some((o) => o._row_id === r.orderNo)); return reply(204);
+  };
+  const account = new Account({ address: ADDRESS, key: KEY }, { fetch, tab: box(), kept: box() }); await account.signIn('ana@example.com', 'x');
+  const online = new OnlineData({ signIn: true, account: () => account });
+  const rt = new Runtime(online.prepare(p), { hooks: { canChange: (t) => online.canChange(t), tableChanged: (t) => online.changed(t), refreshTable: (t) => online.refresh(t) } });
+  rt.start(); online.begin(rt, p); const wait = async () => { for (let i = 0; i < 60; i++) await flush(); }; await wait();
+  const act = (type, table, more) => ACTIONS[type].run(rt, { picked: new Map(), loop: [] }, { type, table, ...more });
+  return { rows, log, net, online, wait, save: async () => { online.save(); await wait(); }, get: (t) => rt.globals.get(t),
+    add: (table, values) => act('tableAdd', table, { values }), set: (table, index, field, value) => act('tableSet', table, { index: String(index), field, value }), drop: (table, index) => act('tableRemove', table, { index: String(index) }), text: (t) => online.view(t).text };
+}
+const O = (n) => `00000000-0000-4000-8000-0000000000a${n}`, L = (n) => `00000000-0000-4000-8000-0000000000b${n}`;
+const twoOrders = () => ({ orders: [1, 2].map((n) => ({ _row_id: O(n), _row_owner: 'p' + n, _row_version: 1, number: 1, status: 'Draft', decision: null })), lines: [1, 2].map((n) => ({ _row_id: L(n), _row_owner: 'p' + n, _row_version: 1, orderNo: O(n), item: 'Item ' + n, checked: 0 })) });
+test('a table that goes with another: only sound settings, and only with one that has an organiser', () => {
+  const p = ordersApp(), [lines, orders] = p.variables, s = lines.source;
+  assert.ok(soundTable(s)); assert.equal(parentOf(p, lines), orders); assert.deepEqual(linkedTo(p, orders), [lines]);
+  for (const bad of [{ table: 'x; drop' }, { key: "a'b" }, { column: 'gone' }, { only: ['orderNo'] }, { only: null }]) assert.ok(!soundTable({ ...s, follow: { ...FOLLOW, ...bad } }), JSON.stringify(bad));
+  assert.ok(!soundTable({ ...s, follow: undefined })); assert.ok(!soundTable({ ...s, share: 'own' }));
+  assert.match(setupText(lines, 'lines', 'linked', LOCK, FOLLOW), /"orderNo" uuid not null references public\."orders" \("_row_id"\) on delete cascade/);
+  assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /Each row of Lines belongs to a row of Orders[^\n]+They lock when it does\. Only an organiser can fill in `checked`/);
+  assert.match(changeText(orders, 'organiser', { ...LOCK, sent: 'Sent' }, false, { linked: [lines] }), /"lines_row_lock"/); assert.ok(!/lines_row_lock/.test(changeText(orders, 'organiser', { ...LOCK, sent: 'Sent' })));
+  orders.source.share = 'own'; delete orders.source.lock; assert.equal(parentOf(p, lines), undefined);
+});
+test('an organiser sees two orders with the same number, and the lines stay with the right one', async () => {
+  const d = await orderDesk(twoOrders());
+  assert.deepEqual(d.get('Orders').map((r) => r.number), [1, 2]); assert.deepEqual(d.get('Lines').map((r) => [r.orderNo, r.item]), [[1, 'Item 1'], [2, 'Item 2']]);
+  d.set('Lines', 1, 'checked', '5'); d.set('Orders', 1, 'decision', '"Yes"'); await d.save();
+  assert.deepEqual(d.log, ['PATCH lines {"checked":5}', 'PATCH orders {"decision":"Yes"}']); assert.equal(d.rows.orders[1].number, 1); assert.equal(d.rows.lines[1].checked, 5);
+  d.add('Lines', { orderNo: '2', item: '"New"' }); await d.save(); assert.equal(d.rows.lines[2].orderNo, O(2));
+  await d.online.refresh('Lines'); assert.deepEqual(d.get('Lines').map((r) => r.orderNo), [1, 2, 2]); assert.match(d.text('Lines'), /^Updated/);
+});
+test('a new order made and sent in one go: it’s saved, then its lines, and then it’s sent', async () => {
+  const d = await orderDesk();
+  d.add('Lines', { orderNo: '1', item: '"Lamp"' }); d.add('Orders', { number: '1', status: '"Submitted"' }); await d.save();
+  assert.deepEqual(d.log.map((x) => x.replace(/"orderNo":"[^"]+"/, '"orderNo":id')), ['POST orders [{"number":1,"status":"Draft","decision":""}]', 'POST lines [{"orderNo":id,"item":"Lamp","checked":0}]', 'PATCH orders {"status":"Submitted"}']);
+  // taken back before its line changes, and sent after
+  d.log.length = 0; d.set('Orders', 0, 'status', '"Draft"'); d.set('Lines', 0, 'item', '"Rug"'); await d.save(); assert.deepEqual(d.log, ['PATCH orders {"status":"Draft"}', 'PATCH lines {"item":"Rug"}']);
+  // removed: its lines go with it, without asking
+  d.log.length = 0; d.drop('Lines', 0); d.drop('Orders', 0); await d.save(); assert.deepEqual(d.log, ['DELETE orders ""']); assert.deepEqual(d.rows, { orders: [], lines: [] }); assert.match(d.text('Orders'), /^Saved/);
+  // and when the app removes only the order
+  d.add('Orders', { number: '1', status: '"Draft"' }); d.add('Lines', { orderNo: '1', item: '"Bed"' }); await d.save(); d.log.length = 0; d.drop('Orders', 0); await d.save(); await d.save(); assert.deepEqual(d.get('Lines'), []); assert.deepEqual(d.log, ['DELETE orders ""']);
+});
+test('a line that can’t be saved stops its order being sent', async () => {
+  const d = await orderDesk(twoOrders(), (method, t, r) => (t === 'lines' && r.item === 'BAD' ? 'waypoints_decide' : ''));
+  d.set('Lines', 0, 'item', '"BAD"'); d.set('Orders', 0, 'status', '"Submitted"'); d.set('Orders', 1, 'status', '"Submitted"'); await d.save();
+  assert.deepEqual(d.rows.orders.map((r) => r.status), ['Draft', 'Submitted']); assert.deepEqual(d.get('Orders').map((r) => r.status), ['Draft', 'Submitted']);
+  assert.match(d.text('Orders'), /Something in it couldn’t be saved/); assert.match(d.text('Lines'), /Only an organiser can do that/); assert.equal(d.get('Lines')[0].item, 'Item 1');
+  d.add('Lines', { orderNo: '9', item: '"Lost"' }); await d.save(); assert.match(d.text('Lines'), /has to belong to a row/); assert.equal(d.get('Lines').length, 2);
+});
+test('an order that can’t be removed keeps its lines, and offline changes wait', async () => {
+  const d = await orderDesk(twoOrders(), (method, t) => (method === 'DELETE' && t === 'orders' ? 'waypoints_sent' : ''));
+  d.drop('Lines', 0); d.drop('Orders', 0); await d.save(); assert.equal(d.get('Orders').length, 2); assert.deepEqual(d.get('Lines').map((r) => r.item), ['Item 1', 'Item 2']); assert.match(d.text('Orders'), /been sent/);
+  d.net.down = true; d.add('Orders', { number: '3', status: '"Draft"' }); d.add('Lines', { orderNo: '3', item: '"Late"' }); await d.save(); assert.match(d.text('Orders'), /Not saved yet/); assert.ok(d.online.unsaved);
+  d.net.down = false; await d.online.refresh('Orders'); await d.wait(); assert.equal(d.rows.lines.length, 3); assert.ok(!d.online.unsaved); assert.deepEqual(d.get('Lines').map((r) => r.item), ['Item 1', 'Item 2', 'Late']);
 });

@@ -51,7 +51,7 @@ and on **Refresh**; if Google can't be reached, the last copy shows with its tim
 address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
 prompt offers it since 2.66.0, and the person connects their own sheet afterwards. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
 `src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
-The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, private with an organiser who sees everyone's (and can lock once they're sent), or shared: `plans/supabase-plan.md`.
+The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, private with an organiser who sees everyone's (and can lock once they're sent), linked to a table like that and following its rules, or shared: `plans/supabase-plan.md`.
 
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
