@@ -84,7 +84,9 @@ The trigger in `roles/step-2-lock.sql` was run on step 1's real setup text in a 
 ## What has to come first
 Nothing, for agreeing the design.
 
-**Before step 1 merges:** someone signs in to a shared table from an app on two devices, and uses **Try to break the rules**, with a real project. Neither has been done, and step 1 stands on both.
+**Tried with Supabase's own software (1 Jan 2027):** its database, sign-in and API ran on this computer (`supabase/postgres` 17.6.1.176, `supabase/gotrue` v2.201.0, `postgrest/postgrest` v14.18, from Docker Hub). `tests/browser/supabase.test.mjs` passed against them: the setup text, **Try to break the rules**, and two browsers signed in at once, for all three kinds that share rows. It passed too when new tables start with no access. The address, the web gateway and the key were stand-ins.
+
+**Before step 1 merges:** the same with a real project, on two real devices. A hosted project's gateway, key and settings are what's left to find out.
 
 **Other open work.** Pull requests 107 and 126 don't touch the Supabase files, where most of step 1 goes. They do touch `player.js`, and 126 touches `catalog.js` and `LANGUAGE.md`, where the "is this an organiser?" part goes. So start with the database part, and do that part after they merge.
 

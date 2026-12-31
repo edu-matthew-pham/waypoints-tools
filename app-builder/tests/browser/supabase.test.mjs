@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { setupText, makeOrganiserText, stopOrganiserText, useSupabase } from '../../src/core/supabase.js';
 import { page, openApp, loadProject, close, BASE } from './helpers.mjs';
 
 after(close);
@@ -350,4 +351,30 @@ test('an organiser sees everyone’s rows, and nobody else does', async () => {
   // private is a different table from here on
   await p.click(ab('tab:design')); await p.click(ab('supabase')); await p.click(at('keep:readingLog')); await p.check(at('share:private')); assert.match(await p.textContent(at('new-table')), /for its owners and the organisers/);
   assert.deepEqual(p.errors || [], []);
+});
+
+// Two browsers that share nothing but the project, both signed in at once
+for (const share of ['organiser', 'own', 'all']) test(`two devices at once: ${share}`, async () => {
+  const db = PSQL ? realOne() : standIn(), net = { asked: [], down: false }, app = reading(), log = app.variables[0], TABLE = 'reading_log';
+  app.screens[0].events[0].actions.push({ type: 'setText', target: 'Title', value: 'if(User.organiser, "Everyone’s requests", "Your requests")' });
+  db.sql(setupText(log, TABLE, share)); useSupabase(log, { name: TABLE, share }); app.supabase = { address: ADDRESS, key: KEY };
+  for (const n of ['ana', 'olive']) await db.person(`${n}@example.com`, `made-up-${n}-1`);
+  if (share === 'organiser') db.sql(makeOrganiserText('olive@example.com'));
+  const device = async (n) => {
+    const p = await page({ view: [1300, 900] }); p.setDefaultTimeout(8000); await connect(p, db, net); await openApp(p); await loadProject(p, app);
+    await p.click(ab('tab:run')); await signIn(p, `${n}@example.com`, `made-up-${n}-1`); await says(p, /^Updated/); return p;
+  };
+  const ana = await device('ana'), olive = await device('olive'); // one after the other: the first starts the browser
+  const fresh = async (p, want) => { await p.locator(BAR + ' button', { hasText: 'Refresh' }).click(); await shows(p, want); await says(p, /^Updated/); };
+  const title = (p, want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [SEEN('.stage'), want]);
+  await title(olive, share === 'organiser' ? 'Everyone’s requests' : 'Your requests'); await title(ana, 'Your requests');
+  await ana.fill(SEEN('.stage input'), 'From Ana'); await press(ana, 'Add'); await says(ana, /^Saved/);
+  await shows(olive, []); await fresh(olive, ['From Ana 10']); // nothing arrives until she presses Refresh
+  await press(olive, 'More');
+  if (share === 'own') { await olive.waitForFunction((s) => /only they can change it/.test(document.querySelector(s).textContent), '.view-run'); await fresh(ana, ['From Ana 10']); } else { await says(olive, /^Saved/); await fresh(ana, ['From Ana 15']); }
+  if (share === 'organiser') { // Olive's own row stays hers, and when she stops being an organiser, Ana's goes from her screen
+    await olive.fill(SEEN('.stage input'), 'From Olive'); await press(olive, 'Add'); await says(olive, /^Saved/); await fresh(ana, ['From Ana 15']);
+    if (PSQL) { db.sql(stopOrganiserText('olive@example.com')); await fresh(olive, ['From Olive 10']); await title(ana, 'Your requests'); }
+  }
+  assert.deepEqual([...(ana.errors || []), ...(olive.errors || [])], []);
 });

@@ -9,7 +9,7 @@ An event-sheet app maker (*when this happens, do that*) for prototyping apps. It
 audience for the lessons. Since 28 December it's also for businesses and adults who want a full prototype they can build on. It's meant for any school. It's free for education; commercial use is by permission.
 
 - **Release:** the number is in `src/version.js`. `README.md` › Versions says what each one added, and `NOW.md` says what's live, untested and next. https://tools.learningwaypoints.com/app-builder/
-- **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
+- **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`. **The ideas behind the design:** `WHY.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.70.0** (published 29 Dec). It's a separate copy, so it's behind this one until someone updates it.
 
@@ -39,7 +39,7 @@ Students have used App Builder in class, but there's no record of a class trying
 ## Decisions to keep
 - **No game engine, no Blockly, no built-in AI.** AI help is a prompt to copy out and an answer to paste back.
 - **No App Builder accounts.** Work stays in the browser, in files, in a link or in the student's own drive.
-- **No built-in table filter.** Students build one with For each, because that's the algorithm.
+- **No built-in table filter in lessons.** Students build one with For each, because that's the algorithm. Adults making prototypes have filters on Cards and Tables (2.89.0, Level 4).
 - **One taught way for each thing,** even where others work: `{}` to put values in text, counting from 0, `Songs[0]`, `Results.clickedItem`.
 - **An event's words follow `../event-core/LANGUAGE.md`,** the standard Site Builder follows too. New wording goes there first. A block's `label` stays as it is, as the lesson checks read it; `says` is for other words in the Add menu and the dialog, `src/core/block-cells.js` has the event sheet's two cells, and `was` is an older line that still reads.
 - **Event text** uses headings for nesting. It lists its errors and makes no app if a line can't be read.
