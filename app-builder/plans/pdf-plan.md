@@ -1,7 +1,7 @@
 # PDFs in App Builder
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Not approved to build. Planning only.** Matthew agreed the linked-row model, Step 1 scope, naming and a broader document-reading scope. Adjustable box corners in Step 1 are agreed (4a). Waiting for his decisions on older iPads (4b), file opening and storage (4c), and the final plan/mock-up before any build. No source code or mock-up has changed.
+**Not approved to build. Planning only.** Matthew agreed the linked-row model, Step 1 scope, naming and a broader document-reading scope. Adjustable box corners in Step 1 are agreed (4a). Older iPads are a best-effort target, without using outdated dependencies (4b). Waiting for his decision on file opening and storage (4c), and the final plan/mock-up before any build. No source code or mock-up has changed.
 
 The original mock-up is in `pdf-mockup/`. It illustrates the earlier one-mark/one-row proposal, not this revised model. Its scripts have fixed paths to change before they run, and need `pdfjs-dist` 6.5.438 from npm.
 
@@ -65,8 +65,10 @@ Each stage gets its event text, AI instructions and tests. A scan has no existin
 ## Decision 4a: Touch and layout (agreed)
 Adjustable box corners are important and must be in Step 1, not deferred. Use Pan/Browse by default, choose Pin or Box to mark, allow zoom buttons and two-finger gestures even while marking, and reuse the existing record form and Pop-up panel. Redraw-only was turned down because refining a small selection matters on a phone or iPad. Check the controls and touch behaviour in the revised mock-up.
 
+## Decision 4b: Compatibility (agreed)
+Target iPadOS 16/17 on a best-effort basis without using an outdated or unmaintained dependency. Start with a current, maintained PDF.js legacy build, loaded only in apps that use a PDF. If needed, evaluate narrowly scoped compatibility fixes against real devices. Do not pin an old unsupported PDF.js version just to make an older iPad work. The official [PDF.js browser support table](https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions#which-browsersenvironments-are-supported) lists Safari 18+ for the legacy build; older devices are not officially supported and have not been tested. The [maintainer confirms 4.x is unsupported](https://github.com/mozilla/pdf.js/issues/20509). Recheck both guidance and security status when building. Use WebKit tests, but do not claim iPadOS 16/17 works until tested on real hardware. If reliable compatibility is not feasible with maintained software, show a clear unsupported-browser message and retain the current library.
+
 ## Decisions still open (one at a time)
-4b. Compatibility: proposed lazily loaded PDF.js legacy build; compare a supported compatible version with narrowly scoped polyfills. WebKit tests are useful but real iPadOS 16/17 remains untested until actual devices are tried. Decide how far back to support and how to report unsupported files/browsers.
 
 4c. Opening and storage: proposed design-attached PDFs, runtime Open PDF or table cell, and direct HTTPS PDF links where CORS permits. Prefer existing IndexedDB `media:` and `.app.zip` machinery after verifying file-size limits, reference collection, import/export, cleanup and picture-type detection. Distinguish local files from shared records and missing attachments after transfer; a shared record alone doesn't guarantee access to a locally stored PDF. Proposed gentle warning around 10 MB (not a hard size limit); blocked URL reading should explain how to download and open a file instead. Exact rules and sharing behaviour pending.
 

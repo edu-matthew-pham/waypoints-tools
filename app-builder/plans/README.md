@@ -8,7 +8,7 @@ Quotes are Matthew's words. Anything called a suggestion is an assistant's, not 
 | `table-to-form-plan.md` | **Live.** Make a form (2.86.0) is, and so are Text view (2.87.0) and Objects (2.88.0) |
 | `filters-plan.md` | **Not approved.** Mock-up only |
 | `rules-in-the-sheet/PLAN.md` | **Not approved.** Mock-up only |
-| `pdf-plan.md` | **Not approved.** Updated plan on `app-builder-pdf-plan`: linked marks, OCR/handwriting scope and adjustable boxes agreed; compatibility, files and final mock-up pending |
+| `pdf-plan.md` | **Not approved.** Updated plan on `app-builder-pdf-plan`: linked marks, OCR/handwriting scope adjustable boxes and best-effort older iPads agreed; files and final mock-up pending |
 | `layouts-plan.md` | **Not approved.** Plan only |
 | `shared-prototype-plan.md` | **On hold** |
 | `design-first-plan.md` | Live for App Builder. The Site Builder version isn't agreed |
