@@ -4,7 +4,7 @@
 //
 // say(state) -> phase: loading, loaded (saved: it was a save), saving, unsaved, undone, none, old
 import { MAX_ROWS } from './core/online-source.js';
-import { HIDDEN, ROW, changesBetween, toColumns } from './core/supabase.js';
+import { HIDDEN, ROW, VERSION, changesBetween, toColumns } from './core/supabase.js';
 import { fieldValue } from '../../event-core/values.js';
 import { SupabaseProblem } from './supabase-client.js';
 
@@ -19,6 +19,7 @@ export class OwnRows {
     this.user = user;
     this.theirs = new Set(); // rows someone else added, where only they can change them (Shared, edit your own)
     this.known = null; // row id -> the row as Supabase has it. null: not loaded yet
+    this.versions = new Map(); // row id -> which version of it this is, in a table that locks rows
     this.back = []; // rows whose deletion was refused
     this.pending = false; this.saving = null; this.loading = null; this.timer = null; this.stopped = false;
   }
@@ -40,6 +41,7 @@ export class OwnRows {
       const rows = got.map((r) => Object.assign(Object.fromEntries(fields.map((f) => [f.name, fieldValue(f.type, r[source.columns[f.name]]).value ?? null])), { [ROW]: r._row_id }));
       this.theirs = new Set(source.share === 'own' ? got.filter((r) => r[HIDDEN.owner] !== this.user).map((r) => r._row_id) : []);
       this.known = new Map(rows.map((r) => [r[ROW], toColumns(r, source)]));
+      this.versions = new Map(source.lock ? got.map((r) => [r._row_id, r[VERSION]]) : []);
       this.at = this.now(); this.more = got.length >= MAX_ROWS;
       this.#say({ phase: 'loaded' });
       this.rt.loadOwnRows(this.table.name, rows);
@@ -72,28 +74,36 @@ export class OwnRows {
       if (refused.size || this.back.length) undone = new SupabaseProblem('theirs');
       // Adding rows one at a time only when they can't all go together: one was refused, or an earlier answer got lost
       const addOne = async (x) => {
-        try { await this.send('add', source, [x]); } catch (e) {
+        try { await this.send('add', source, [x]); this.versions.set(x.key, 1); } catch (e) {
           if (e.why !== '23505') throw e;
-          if (!(await this.send('change', source, x.key, x.now))) throw new SupabaseProblem('refused');
+          const version = await this.send('change', source, x.key, x.now);
+          if (!version) throw new SupabaseProblem('refused');
+          this.versions.set(x.key, version);
         }
       };
       const attempt = async (x, fn) => {
         try { await fn(); this.known.set(x.key, x.now); sent = true; } catch (e) {
-          if (e.code !== 'refused') throw e;
+          if (e.code !== 'refused' && e.code !== 'stale') throw e;
           refused.set(x.key, !!e.gone); undone = e;
         }
       };
       try {
         for (let i = 0; i < add.length; i += 100) {
           const some = add.slice(i, i + 100);
-          try { await this.send('add', source, some); for (const x of some) this.known.set(x.key, x.now); sent = true; } catch (e) {
+          try { await this.send('add', source, some); for (const x of some) { this.known.set(x.key, x.now); this.versions.set(x.key, 1); } sent = true; } catch (e) {
             if (e.code !== 'refused') throw e;
             for (const x of some) await attempt(x, () => addOne(x));
           }
         }
-        for (const x of change) await attempt(x, async () => { if (!(await this.send('change', source, x.key, x.diff))) throw Object.assign(new SupabaseProblem('refused'), { gone: true }); });
-        for (let i = 0; i < remove.length; i += 100) {
-          const some = remove.slice(i, i + 100);
+        for (const x of change) await attempt(x, async () => {
+          const version = await this.send('change', source, x.key, x.diff, this.versions.get(x.key));
+          if (!version) throw source.lock ? new SupabaseProblem('stale') : Object.assign(new SupabaseProblem('refused'), { gone: true });
+          this.versions.set(x.key, version);
+        });
+        // where rows lock, one that can't be removed would stop the others going with it
+        const most = source.lock ? 1 : 100;
+        for (let i = 0; i < remove.length; i += most) {
+          const some = remove.slice(i, i + most);
           try { await this.send('remove', source, some); for (const k of some) this.known.delete(k); sent = true; } catch (e) {
             if (e.code !== 'refused') throw e;
             undone = e; this.back.push(...some);

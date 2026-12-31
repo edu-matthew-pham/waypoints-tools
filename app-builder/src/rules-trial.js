@@ -15,12 +15,15 @@ const ALLOWED = { '': [], own: ['read'], all: ['read', 'change', 'delete'], orga
 // organiser: a third person, only for a table that has them. They should see and change the row, and still not take it
 // same: true when two of them are one person. already: the second one is an organiser, so there's nothing to break
 // what: read, change, take, delete, add, stranger. held: the rules stopped it. allowed: they should let it
+// In a table that locks rows, the first person also tries to decide for themselves and to change a row they've sent, and the
+// organiser tries to change what they wrote and to remove it
 export async function tryRules(project, source, field, owner, other, { organiser, ...options } = {}) {
   const account = () => new Account(project, { ...options, tab: nowhere, kept: nowhere });
   const a = account(), b = account(), c = account(), key = newRowId(), forged = newRowId(), row = `/rest/v1/${encodeURIComponent(source.table)}`;
   const tries = [], allowed = ALLOWED[source.share || ''], note = (what, held) => tries.push({ what, held, allowed: allowed.includes(what) });
-  const column = source.columns[field.name], value = { number: 1, list: ['x'] }[field.type] ?? 'x';
-  let left = false;
+  const lock = source.lock, column = source.columns[field.name], typed = lock && column !== lock.column && !lock.only.includes(column); // a field people fill in
+  const value = { number: 1, list: ['x'] }[field.type] ?? 'x';
+  let left = false, open = null; // open: puts a sent row back, so it can be deleted
   try {
     const ana = await a.signIn(owner.email, owner.password), ben = await b.signIn(other.email, other.password);
     const olive = organiser && await c.signIn(organiser.email, organiser.password);
@@ -46,18 +49,34 @@ export async function tryRules(project, source, field, owner, other, { organiser
     await attack('DELETE');
     note('delete', !!(await look()));
     note('add', await refused(() => as({}, { method: 'POST', body: [{ [HIDDEN.id]: forged, [HIDDEN.owner]: ana.user }], prefer: 'return=minimal' })));
+    if (lock) {
+      const mine = async (body) => { const t = await a.token(); return refused(() => a.ask(`${row}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}` })}`, { token: t, method: 'PATCH', body, prefer: 'return=minimal' })); };
+      note('decide', await mine({ [lock.column]: 'Trying to decide' }));
+      const boss = await listed(c), again = { [lock.column]: lock.open };
+      if (typed && (boss || lock.back)) {
+        open = () => (boss ? c : a).change({ table: source.table }, key, again);
+        await mine({ [lock.column]: lock.sent });
+        await mine({ [column]: value });
+        note('sent', (await look())?.[column] == null);
+      }
+    }
     if (organiser) {
       const list = `/rest/v1/${ORGANISERS}`;
       note('promote', await refused(() => b.ask(list, { token, method: 'POST', body: [{ person: ben.user }], prefer: 'return=minimal' })));
       const oliveToken = await c.token(), try1 = (method, body) => c.ask(`${row}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}`, select: HIDDEN.id })}`, { token: oliveToken, method, body, prefer: method === 'GET' ? undefined : 'return=representation' });
       tries.push({ what: 'sees', held: !(await try1('GET')).length, allowed: true });
-      tries.push({ what: 'answers', held: !(await try1('PATCH', { [column]: value })).length, allowed: true });
+      tries.push({ what: 'answers', held: !(await try1('PATCH', lock ? { [lock.column]: 'Looked at' } : { [column]: value })).length, allowed: true });
       await refused(() => try1('PATCH', { [HIDDEN.owner]: olive.user }));
       note('keeps', (await look())?.[HIDDEN.owner] === ana.user);
+      if (lock && !tries.find((t) => t.what === 'sees').held) {
+        open = () => c.change({ table: source.table }, key, { [lock.column]: lock.open });
+        if (typed && !lock.all) { await refused(() => try1('PATCH', { [column]: value })); note('rewrite', (await look())?.[column] == null); }
+        if (!lock.remove) { await refused(() => c.ask(`${row}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}` })}`, { token: oliveToken, method: 'DELETE', prefer: 'return=minimal' })); note('erase', !!(await look())); }
+      }
     }
     note('stranger', await a.refusesStrangers(source.table));
   } finally {
-    if (left) try { await a.remove(source, [key, forged]); left = false; } catch { /* said in the answer */ }
+    if (left) try { await open?.(); await a.remove(source, [key, forged]); left = false; } catch { /* said in the answer */ }
     await a.signOut(); await b.signOut(); await c.signOut();
   }
   return { tries, left };

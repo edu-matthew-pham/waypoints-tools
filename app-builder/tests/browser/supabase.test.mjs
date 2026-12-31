@@ -33,6 +33,7 @@ function standIn() {
     sql(text) {
       if (/create table/.test(text)) s.columns = ['_row_id', '_row_owner', '_row_added', ...[...text.matchAll(/^ {2}"(\w+)" (?:text|double precision|jsonb)/gm)].map((m) => m[1])];
       for (const m of text.matchAll(/add column if not exists "(\w+)"/g)) s.columns.push(m[1]);
+      const lock = /\$lock\$([^]*)\$lock\$/.exec(text); if (lock) s.lock = { on: 'O', does: 'CREATE TRIGGER waypoints_lock BEFORE INSERT OR DELETE OR UPDATE ON public.requests FOR EACH ROW EXECUTE FUNCTION public.requests_row_lock()', says: lock[1] };
       if (/create policy/.test(text)) s.share = /or organiser/.test(text) ? 'organiser' : /"change all" on [^\n]+using/.test(text) ? 'all' : /"read all"/.test(text) || s.share ? 'own' : '';
       const made = /insert into public\.waypoints_organisers[^]*where email = '(.+?)'/.exec(text); if (made) s.organisers.add(made[1]);
       const pw = /crypt\('(.+?)'[^]*where email = '(.+?)'/.exec(text); if (pw) s.people.set(pw[2], pw[1]);
@@ -51,12 +52,25 @@ function standIn() {
       if (path.startsWith('/auth/')) return { status: 204 };
       if (path.endsWith('/waypoints_rules') && body.table_name === 'waypoints_organisers') return { status: 200, body: s.share === 'organiser' ? { locked: true, signed_out: false, rules: [{ for: 'SELECT', to: ['authenticated'], using: '(( SELECT auth.uid() AS uid) = person)' }] } : null };
       if (path.endsWith('/waypoints_organisers')) return method === 'GET' ? { status: 200, body: s.organisers.has(token) ? [{ person: 'id-' + token }] : [] } : fail(403, '42501');
-      if (path.endsWith('/waypoints_rules')) return s.columns ? { status: 200, body: { locked: true, signed_out: false, columns: s.columns, can_change: s.columns.slice(['all', 'organiser'].includes(s.share) ? 3 : 0), rules: [open(rule('DELETE', 'using'), s.share === 'all'), rule('INSERT', 'check'), open(rule('SELECT', 'using'), s.open || isOpen()), open(rule('UPDATE', 'using', 'check'), s.share === 'all')].map((r) => (s.share === 'organiser' && r.using === mine ? { ...r, using: orOrganiser, ...(r.check ? { check: orOrganiser } : {}) } : r)) } } : fail(404, 'PGRST202');
+      if (path.endsWith('/waypoints_rules')) return s.columns ? { status: 200, body: { locked: true, signed_out: false, lock: s.lock, columns: s.columns, can_change: s.columns.slice(['all', 'organiser'].includes(s.share) ? 3 : 0), rules: [open(rule('DELETE', 'using'), s.share === 'all'), rule('INSERT', 'check'), open(rule('SELECT', 'using'), s.open || isOpen()), open(rule('UPDATE', 'using', 'check'), s.share === 'all')].map((r) => (s.share === 'organiser' && r.using === mine ? { ...r, using: orOrganiser, ...(r.check ? { check: orOrganiser } : {}) } : r)) } } : fail(404, 'PGRST202');
       if (!token) return fail(401, '42501');
       const id = query.get('_row_id'), not = query.get('_row_owner')?.slice(4), sees = (r) => r.who === token || (s.share === 'organiser' && s.organisers.has(token)) || ((s.open || isOpen()) && method === 'GET') || s.share === 'all', hit = (r) => sees(r) && (!id || id.includes(r._row_id)) && 'id-' + r.who !== not;
       if (method === 'PATCH' && ['all', 'organiser'].includes(s.share) && body._row_owner) return fail(403, '42501');
       if (method === 'POST' && body.some((r) => r._row_owner && r._row_owner !== 'id-' + token)) return fail(403, '42501');
       if (Object.values(body || {}).flat().some((x) => x && Object.values(x).some((v) => String(v).length > 10000))) return fail(400, '23514');
+      if (s.lock && method !== 'GET') { // the settings the test below uses: tests/supabase-rules.test.js tries the real ones
+        const no = (message) => ({ status: 403, body: { code: '42501', message: 'waypoints_' + message } }), answers = (b) => b.decision || !['', 'Draft', 'Submitted', undefined, null].includes(b.status);
+        if (method === 'POST' && body.some(answers)) return no('decide');
+        for (const r of method === 'POST' ? [] : s.rows.filter(hit)) {
+          const status = r.status || 'Draft';
+          if (s.organisers.has(token) && r.who !== token) { if (method === 'DELETE') return no('keep'); if (Object.keys(body).some((k) => !['status', 'decision'].includes(k))) return no('theirs'); continue; }
+          if (status !== 'Draft' && !(status === 'Submitted' && body?.status === 'Draft')) return no(status === 'Submitted' ? 'sent' : 'taken');
+          if (method === 'PATCH' && answers(body)) return no('decide');
+        }
+        const version = query.get('_row_version');
+        if (method === 'PATCH') { const got = s.rows.filter((r) => hit(r) && (!version || version === `eq.${r._row_version}`)); got.forEach((r) => Object.assign(r, body, { _row_version: r._row_version + 1 })); return { status: 200, body: got }; }
+        if (method === 'POST') body.forEach((r) => { r._row_version = 1; });
+      }
       if (method === 'GET') return { status: 200, body: s.rows.filter(hit).map((r) => ({ ...r, _row_owner: 'id-' + r.who })).reverse() };
       if (method === 'POST') { s.rows.push(...body.map((r) => ({ _row_added: '2026-12-28T00:00:00Z', ...r, who: token }))); return { status: 201 }; }
       if (method === 'PATCH') { const got = s.rows.filter(hit); got.forEach((r) => Object.assign(r, body)); return { status: 200, body: got }; }
@@ -67,7 +81,7 @@ function standIn() {
 function realOne() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), head = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ role: 'service_role', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 });
   const admin = head + '.' + createHmac('sha256', SECRET).update(head).digest('base64url');
-  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list, public.club_list_organiser, public.waypoints_organisers; drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
+  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list, public.club_list_organiser, public.requests, public.waypoints_organisers; drop function if exists public.requests_row_lock(); drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
   return {
     sql(text) { psql(text); execSync('sleep 1.5'); }, // PostgREST reads the new table a moment later
     closeSignUps() { this.closed = true; }, // the program here has them off already: its answer is changed, below
@@ -376,5 +390,55 @@ for (const share of ['organiser', 'own', 'all']) test(`two devices at once: ${sh
     await olive.fill(SEEN('.stage input'), 'From Olive'); await press(olive, 'Add'); await says(olive, /^Saved/); await fresh(ana, ['From Ana 15']);
     if (PSQL) { db.sql(stopOrganiserText('olive@example.com')); await fresh(olive, ['From Olive 10']); await title(ana, 'Your requests'); }
   }
+  assert.deepEqual([...(ana.errors || []), ...(olive.errors || [])], []);
+});
+
+test('rows lock once they’re sent: set up, tried, and used on two devices', async () => {
+  const db = PSQL ? realOne() : standIn(), net = { asked: [], down: false };
+  const p = await page({ view: [1300, 900], dpr: process.env.SHOTS ? 2 : 1 }); p.setDefaultTimeout(8000); await connect(p, db, net); await openApp(p);
+  const app = reading(), s = app.screens[0], set = (field, value) => ({ type: 'tableSet', table: 'requests', index: '0', field, value });
+  app.name = 'Requests'; app.supabase = { address: ADDRESS, key: KEY };
+  app.variables = [{ name: 'requests', table: { fields: ['title', 'status', 'decision'].map((name) => ({ name, type: 'text' })) }, value: [] }];
+  const does = { Add: { type: 'tableAdd', table: 'requests', values: { title: 'Book.text', status: '"Draft"' } }, Edit: set('title', 'Book.text'), Send: set('status', '"Submitted"'), Back: set('status', '"Draft"'), Approve: set('status', '"Approved"'), Drop: { type: 'tableRemove', table: 'requests', index: '0' } };
+  s.objects = [s.objects[0], s.objects[1], ...Object.keys(does).map((n, i) => ({ name: n, kind: 'button', instanceVars: [], instances: [{ id: n, x: 30 + 120 * i, y: 120, w: 110, h: 44, text: n }] })), { name: 'List', kind: 'table', instanceVars: [], instances: [{ id: 'list', x: 30, y: 180, w: 740, h: 280, source: 'requests' }] }];
+  s.events = Object.entries(does).map(([n, a], i) => ev('b' + i, [{ type: 'onClicked', target: n }], a));
+  for (const n of ['ana', 'ben', 'olive']) await db.person(`${n}@example.com`, `made-up-${n}-1`);
+  await loadProject(p, app); await p.click(ab('supabase')); await p.click(at('keep:requests'));
+
+  // the settings
+  assert.ok(!(await p.isVisible(ab('supa-lock')))); await p.check(at('share:organiser')); assert.ok(!(await p.isVisible(at('lock-field')))); await p.check(at('lock-on'));
+  assert.equal(await p.inputValue(at('lock-field')), 'status'); // it finds a field called status
+  await p.fill(at('lock-sent'), 'Draft'); assert.match(await p.textContent(at('problem')), /need to be different/); assert.ok(await p.isDisabled(at('copy'))); assert.ok(await p.isDisabled(at('check')));
+  await p.fill(at('lock-sent'), 'Submitted'); assert.equal(await p.textContent(at('problem')), ''); await p.check(at('lock-only:decision'));
+  assert.match(await p.textContent(at('lock-sum')), /Can change title, send it or remove it[^]*Can change status and decision[^]*remove it, or approve their own/);
+  await shot(p, 'lock-settings'); await p.locator(at('lock-sum')).scrollIntoViewIfNeeded(); await shot(p, 'lock-settings-2');
+  assert.match(await p.textContent(at('parts')), /Lock rows once they’re sent/); db.sql(await p.textContent(at('copy-text')));
+  db.sql(makeOrganiserText('olive@example.com')); await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled');
+  // a setting that isn't what was run is noticed
+  await p.check(at('lock-remove')); await p.click(at('check')); await problem(p, /doesn’t lock rows the way this table is set to/); await p.uncheck(at('lock-remove')); await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled');
+
+  // trying to break it
+  await p.click(at('break-rules') + ' summary'); for (const [id, n] of [['owner', 'ana'], ['other', 'ben'], ['organiser', 'olive']]) await p.fill(at(id + '-password'), `made-up-${n}-1`);
+  await p.click(at('break')); await p.waitForSelector('.supa-tries'); const tries = await p.locator('.supa-tries li').allTextContents();
+  assert.ok(tries.every((t) => !t.startsWith('✗')), tries.join('\n')); for (const re of [/ana tried to approve their own/, /ana sent the row, then tried to change it/, /olive tried to change what ana wrote/, /olive tried to remove ana’s row/]) assert.ok(tries.some((t) => re.test(t)), re + '\n' + tries.join('\n'));
+  assert.ok(!/may be left/.test(await p.textContent(at('tries')))); assert.equal(PSQL ? db.rows('requests') : db.rows(), 0); await p.locator(at('tries')).scrollIntoViewIfNeeded(); await shot(p, 'lock-tries');
+  await p.click(at('keep')); const kept = await p.evaluate(() => window.__app.S.project); assert.deepEqual(kept.variables[0].source.lock, { column: 'status', open: 'Draft', sent: 'Submitted', only: ['decision'], back: true, all: false, remove: false });
+  assert.match(await p.textContent(ab('supa-table:requests')), /Rows lock once they’re sent/);
+
+  // two devices
+  const device = async (n) => { const q = n === 'ana' ? p : await page({ view: [1300, 900] }); q.setDefaultTimeout(8000); if (q !== p) { await connect(q, db, net); await openApp(q); await loadProject(q, kept); } await q.click(ab('tab:run')); await signIn(q, `${n}@example.com`, `made-up-${n}-1`); await says(q, /^Updated/); return q; };
+  const ana = await device('ana'), olive = await device('olive');
+  const does1 = async (q, n, re, rows) => { await press(q, n); await says(q, re); await shows(q, rows); }, type = (text) => ana.fill(SEEN('.stage input'), text);
+  const fresh = async (q, rows) => { await q.locator(BAR + ' button', { hasText: 'Refresh' }).click(); await shows(q, rows); await says(q, /^Updated/); };
+  await type('Lights'); await does1(ana, 'Add', /^Saved/, ['Lights Draft']); await does1(ana, 'Approve', /Only an organiser can do that/, ['Lights Draft']); await fresh(ana, ['Lights Draft']);
+  await does1(ana, 'Send', /^Saved/, ['Lights Submitted']); await fresh(olive, ['Lights Submitted']);
+  await type('Lamps'); await does1(ana, 'Edit', /been sent, so it can’t be changed\. Take it back first/, ['Lights Submitted']); await shot(ana, 'lock-refused'); await fresh(ana, ['Lights Submitted']); await does1(ana, 'Drop', /been sent/, ['Lights Submitted']); await fresh(ana, ['Lights Submitted']);
+  // Ana takes it back, changes it and sends it again. Olive still has the old one on her screen, so she can't approve it
+  await does1(ana, 'Back', /^Saved/, ['Lights Draft']); await does1(ana, 'Edit', /^Saved/, ['Lamps Draft']); await does1(ana, 'Send', /^Saved/, ['Lamps Submitted']);
+  await does1(olive, 'Approve', /has changed since it was loaded here/, ['Lights Submitted']); await fresh(olive, ['Lamps Submitted']);
+  await does1(olive, 'Drop', /can’t remove other people’s rows/, ['Lamps Submitted']); await fresh(olive, ['Lamps Submitted']); await does1(olive, 'Approve', /^Saved/, ['Lamps Approved']);
+  await fresh(ana, ['Lamps Approved']); await does1(ana, 'Back', /An organiser has this now/, ['Lamps Approved']);
+  // opened again, it's as it was left
+  await ana.click(ab('tab:design')); await ana.click(ab('supabase')); await ana.click(at('keep:requests')); assert.ok(await ana.isChecked(at('lock-only:decision'))); await ana.uncheck(at('lock-back')); assert.match(await ana.textContent(at('parts')), /After Submitted, they can’t/); await ana.uncheck(at('lock-on')); assert.match(await ana.textContent(at('parts')), /Stop locking rows/);
   assert.deepEqual([...(ana.errors || []), ...(olive.errors || [])], []);
 });

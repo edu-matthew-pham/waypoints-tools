@@ -3,8 +3,8 @@
 **Read from commit** `920f50b` (31 Dec 2026, App Builder 2.90.0). It fills in layers 3 and 4 of `supabase-plan.md`.
 
 ## Where it's up to
-**Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** Steps 2 to 4 aren't approved.
-**Step 2's mock-up,** `roles/lock-mockup.html`, was liked ("great", 31 Dec 2026) and has the answers since. Building it waits for step 1 to be tried with a real project.
+**Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** **Step 2, locking, was approved on 1 Jan 2027** ("Build locking") and is built here too. Steps 3 and 4 aren't approved.
+**Step 2 follows its mock-up,** `roles/lock-mockup.html`.
 
 Built: the fourth choice, **Private, with an organiser**; its setup text; Check it, which also checks the list of organisers; **Choose an organiser** under People; a third person in **Try to break the rules**; the sign-in box's words; and the AI instructions.
 In the code it's `source.share = 'organiser'`. `sameKind` in `core/supabase.js` says which kinds may change into each other.
@@ -60,26 +60,28 @@ Pictures in Supabase tables and rows that update by themselves are separate jobs
 - An app that already has something called `User` keeps it, and can't use this one.
 - Not yet: the Tests tab always runs as someone who isn't an organiser, and a computed value can't read it.
 
-## Step 2 in detail (suggested)
+## Step 2 in detail (built)
 A tick under **Private, with an organiser**: **Lock rows once they're sent**. Off, the table works as in step 1. The mock-up has the settings beside a pretend app to try them in.
 
 - **The maker picks** the field that says where a row is up to, the word that means it can still be changed (Draft), and the word that sends it (Submitted). A blank counts as Draft, so an app that forgets to fill it in still works.
 - **Only an organiser** can set any other word, or fill in the fields the maker ticks. Changing the word back to Draft sends the row back.
 - **People can take a sent row back** (suggested, and a tick in the settings), until an organiser changes its status. They fix the same row and send it again. A second copy would count twice in any total.
-- **Still to solve:** an organiser approves from what's on their screen. If the person took the row back, changed it and sent it again a moment before, the organiser would approve figures they haven't seen. Changing the status to Assessing first mostly avoids it. The build should also refuse an approval if the row has changed since the organiser's screen loaded it.
+- **Nobody approves something they haven't seen.** A locked table counts each row's changes, in `_row_version`. The app sends the count it loaded, and if the row has moved on, nothing is saved and it says to press **Refresh**. This part is the app being careful, not a rule: the count can be left out by someone who writes to Supabase directly.
 - **What an organiser can change** in someone's row: only those fields (suggested), or everything.
 - **An organiser follows the same rules as anyone else in their own rows,** so they can't approve their own.
 - **An organiser can't remove other people's rows,** so there's a record. A setting allows it, off to start with (chosen 31 Dec 2026). It covers unsent rows too, or an organiser could send one back and then remove it. The maker can always remove a row in Supabase.
 - **Refused changes say why:** "This has been sent, so it can't be changed."
-- **In Supabase** it's a trigger, because a rule can't compare a row before and after a change. Check it has to compare the trigger with the one App Builder wrote.
+- **In Supabase** it's a trigger, `waypoints_lock`, because a rule can't compare a row before and after a change. Check it compares it, word for word, with the one App Builder writes for these settings (`lockBody` in `core/supabase.js`), so any change to that text means everyone with a locked table has to run it again.
 - **It can be turned on later** for a table that already has an organiser. The rows stay.
 
-The trigger in `roles/step-2-lock.sql` was run on step 1's real setup text in a test database on 31 Dec 2026. All 30 tries gave the expected answer, including taking back, sending back, the maker removing a sent row, and an organiser trying to approve their own. It hasn't been run on a real project.
+- **Capital letters matter** in the two words, and the status has to be a text field.
+
+In the code it's `source.lock`, and the settings are in `ui/supabase-lock.js`. **Tested on 1 Jan 2027:** `tests/supabase-rules.test.js` goes through who can do what in a real Postgres, with other settings too. `tests/browser/supabase.test.mjs` sets it up, tries to break it, and uses it on two devices. Both passed, the second one against Supabase's own software as well. Not on a real project.
+**Not yet:** the example rows don't lock, so a maker sees it only after signing in.
 
 ## Found while checking the code
 - **Row numbers will clash.** An app that numbers its own rows (`id` 1, 2, 3) gives two submitters the same number, because neither can see the other's rows. The organiser then sees two number 2s, and lines joined by that number go to both. Step 3 needs links that use Supabase's own row id. Until then the guide and AI instructions should say so.
-- **The rules check is strict on purpose.** `rulesProblem` accepts exactly four known rules, so each new kind has to be added there. It doesn't look at triggers, which step 2 uses.
-- **A refused change is already handled.** The app puts the row back and says it couldn't be saved. Step 2 should say why: "It's been sent, so it can't be changed."
+- **The rules check is strict on purpose.** `rulesProblem` accepts exactly four known rules, so each new kind has to be added there. `lockedProblem` does the same for step 2's trigger.
 
 ## What has to come first
 Nothing, for agreeing the design.
@@ -93,7 +95,7 @@ Nothing, for agreeing the design.
 ## What was tested (31 Dec 2026)
 Postgres 16 on this computer, with a small stand-in for Supabase's sign-in. **Not a real project, not Supabase's own software, and not from an app.** Two submitters, Ana and Ben, and an organiser. All 23 checks gave the expected answer.
 **Since then, for step 1 as built:** `tests/supabase-rules.test.js` runs App Builder's own setup text for all four kinds of table in the same kind of database, and Check it tells them apart and spots four ways of loosening them. It's skipped unless given a database, and the top of the file says how.
-`tests/browser/supabase.test.mjs` goes through setup, three people and the app, with a stand-in for Supabase. Step 2's trial text is in `roles/`.
+`tests/browser/supabase.test.mjs` goes through setup, three people and the app, with a stand-in for Supabase.
 
 | Try | Step 1 | Step 2 |
 |---|---|---|

@@ -70,7 +70,7 @@ function connected(on) {
   const tables = S.project.variables.filter((v) => v.table);
   const row = (v) => {
     const there = ownTables(S.project).includes(v), missing = there ? Object.keys(newColumns(v)) : [];
-    const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : SHARES[shareOf(v)].label;
+    const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : SHARES[shareOf(v)].label + (v.source.lock ? '. Rows lock once they’re sent' : '');
     return h('div', { class: 'supa-table' + (there && !missing.length ? ' on' : ''), 'data-ab': `supa-table:${v.name}` },
       h('span', { class: 'supa-name' }, v.name), h('span', { class: 'muted small' }, says),
       isOnline(v) && !isOwn(v) ? null : button(!there ? 'Keep it there…' : missing.length ? 'Add…' : 'Check…', `keep:${v.name}`, () => openTableSetup(v.name), 'small' + (there && !missing.length ? '' : ' primary')));

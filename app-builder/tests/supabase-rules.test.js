@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
-import { setupText, changeText, rulesProblem, makeOrganiserText, stopOrganiserText, useSupabase, ORGANISERS, SHARES } from '../src/core/supabase.js';
+import { setupText, changeText, changeParts, rulesProblem, makeOrganiserText, stopOrganiserText, useSupabase, ORGANISERS, SHARES } from '../src/core/supabase.js';
 
 const PSQL = process.env.RULES_PSQL, IDS = { ana: 1, ben: 2, olive: 3 }, uuid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
 const run = (sql) => execSync(`${PSQL} -v ON_ERROR_STOP=1 -qAt`, { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
@@ -55,4 +55,40 @@ test('the rules hold in a real database', { skip: !PSQL }, () => {
 
   assert.equal(run(stopOrganiserText('olive@example.com')), 'olive@example.com'); assert.deepEqual(seen(), ['A', 'B', '', 'refused']);
   run(`delete from auth.users where email = 'ana@example.com'`); assert.equal(run(titles), 'B');
+});
+
+test('rows lock once they’re sent, in a real database', { skip: !PSQL }, () => {
+  const LOCK = { column: 'Status', open: 'Draft', sent: "It's sent", only: ['decision', 'mark'], back: true, all: false, remove: false }, T = 't_lock', LIST = () => rules(ORGANISERS);
+  run(`insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')} on conflict do nothing;`);
+  const v = { name: 'Claims', table: { fields: [['title', 'text'], ['amount', 'number'], ['Status', 'text'], ['decision', 'text'], ['mark', 'number']].map(([name, type]) => ({ name, type })) }, value: [] };
+  const check = (lock) => rulesProblem(rules(T), T, ['title', 'amount', 'Status', 'decision', 'mark'], 'organiser', LIST(), lock);
+  run(setupText(v, T, 'organiser')); useSupabase(v, { name: T, share: 'organiser' }); assert.equal(check(null), ''); assert.match(check(LOCK), /doesn’t lock rows yet/);
+  const use = (lock) => { run(changeText(v, 'organiser', lock)); useSupabase(v, { name: T, share: 'organiser', lock }); assert.equal(check(lock), ''); };
+  use(LOCK); run(makeOrganiserText('olive@example.com')); assert.match(check(null), /locks rows once/); assert.match(check({ ...LOCK, remove: true }), /the way this table is set/);
+
+  const set = (who, what, t = 'A') => { const r = as(who, `update ${T} set ${what} where title = '${t}' returning 1`); return /waypoints_\w+/.exec(r)?.[0].slice(10) ?? r; };
+  const del = (who, t = 'A') => { const r = as(who, `delete from ${T} where title = '${t}' returning 1`); return /waypoints_\w+/.exec(r)?.[0].slice(10) ?? r; };
+  const add = (who, cols, vals) => /waypoints_\w+/.exec(as(who, `insert into ${T} (${cols}) values (${vals})`))?.[0].slice(10) ?? '';
+  const SEND = `"Status" = 'It''s sent'`, OPEN = `"Status" = 'Draft'`;
+  // a blank counts as Draft, and so does what an app fills in for a new row
+  assert.equal(add('ana', 'title, decision, mark', `'A', '', 0`), ''); assert.equal(add('ana', 'title, decision', `'X', 'Yes'`), 'decide'); assert.equal(add('ana', 'title, "Status"', `'X', 'Approved'`), 'decide');
+  for (const [who, what, want] of [
+    ['ana', 'amount = 5', '1'], ['ana', `decision = 'Yes'`, 'decide'], ['ana', 'mark = 9', 'decide'], ['ana', `"Status" = 'Approved'`, 'decide'], ['ana', `"Status" = 'draft'`, 'decide'], ['ben', 'amount = 1', ''],
+    ['ana', SEND, '1'], ['ana', 'amount = 6', 'sent'], ['ana', `"Status" = 'Approved'`, 'sent'], ['ana', `${OPEN}, amount = 7`, '1'], ['ana', SEND, '1'],
+    ['olive', 'amount = 1', 'theirs'], ['olive', `"Status" = 'Assessing'`, '1'], ['ana', OPEN, 'taken'], ['ana', 'amount = 1', 'taken'],
+    ['olive', `decision = 'Fix the amount', ${OPEN}`, '1'], ['ana', 'amount = 8', '1'], ['ana', SEND, '1'], ['olive', `"Status" = 'Approved', mark = 7`, '1'], ['ana', OPEN, 'taken'],
+  ]) assert.equal(set(who, what), want, `${who}: ${what}`);
+  assert.equal(del('ana'), 'taken'); assert.equal(del('olive'), 'keep'); set('olive', OPEN); assert.equal(del('olive'), 'keep', 'sent back, then removed'); assert.equal(del('ben'), '');
+  // an organiser's own row, added or changed
+  assert.equal(add('olive', 'title, "Status"', `'O', 'Approved'`), 'own'); assert.equal(add('olive', 'title', `'O'`), ''); assert.equal(set('olive', `"Status" = 'Approved'`, 'O'), 'own'); assert.equal(set('olive', 'mark = 1', 'O'), 'own'); assert.equal(set('olive', SEND, 'O'), '1'); assert.equal(set('olive', 'amount = 1', 'O'), 'sent');
+  // each change is counted, and nobody can set the count
+  const count = () => Number(run(`select _row_version from ${T} where title = 'A'`)), n = count(); set('ana', 'amount = 9'); assert.equal(count(), n + 1); assert.match(set('ana', '_row_version = 1'), /^refused/);
+  // a sent row can still be removed by the maker, or with its owner
+  set('ana', SEND); assert.equal(run(`delete from ${T} where title = 'A' returning 1`), '1'); add('ana', 'title, "Status"', `'B', 'It''s sent'`);
+  // turned off behind the maker's back
+  for (const doIt of [`alter table ${T} disable trigger waypoints_lock`, `create or replace function public.${T}_row_lock() returns trigger language plpgsql as 'begin return new; end'`, `drop trigger waypoints_lock on ${T}`]) { run(doIt); assert.match(check(LOCK), /lock rows/, doIt); run(changeParts(v, 'organiser', LOCK, true).map((p) => p.sql).join('\n')); assert.equal(check(LOCK), ''); }
+  // the other settings
+  use({ ...LOCK, back: false, all: true, remove: true, only: [] }); assert.equal(set('ana', OPEN, 'B'), 'sent'); assert.equal(set('olive', 'amount = 3', 'B'), '1'); assert.equal(del('olive', 'B'), '1');
+  use(null); assert.equal(set('olive', 'amount = 1', 'O'), '1'); assert.equal(set('olive', `"Status" = 'Approved'`, 'O'), '1');
+  use(LOCK); add('ana', 'title, "Status"', `'C', 'It''s sent'`); run(`delete from auth.users where email = 'ana@example.com'`); assert.equal(run(`select count(*) from ${T} where title = 'C'`), '0');
 });

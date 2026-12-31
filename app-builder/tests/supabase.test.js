@@ -2,7 +2,7 @@
 // (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, sameKind, makeOrganiserText, asksOrganiser, signsIn, soundProject, ROW } from '../src/core/supabase.js';
+import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, sameKind, makeOrganiserText, asksOrganiser, signsIn, soundProject, ROW, lockProblem, lockSays } from '../src/core/supabase.js';
 import { Account, SupabaseProblem } from '../src/supabase-client.js';
 import { OnlineData, canSignIn } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
@@ -202,10 +202,11 @@ function project(rows = []) {
   p.account = () => new Account({ address: ADDRESS, key: KEY }, { fetch: p.fetch, now: () => p.clock, tab: p.tab, kept: p.kept });
   return p;
 }
-async function running(p, { who = 'ana', events = [], checkRules = null, share } = {}) {
+async function running(p, { who = 'ana', events = [], checkRules = null, share, lock } = {}) {
   const project1 = app(), account = p.account(), out = { signedOut: 0 };
   project1.screens[0].events = events;
   if (share) project1.variables[0].source.share = share;
+  if (lock) project1.variables[0].source.lock = lock;
   if (who) await account.signIn(who + '@example.com', 'x');
   const online = new OnlineData({ signIn: true, checkRules, account: () => account, now: () => p.clock, onSignedOut: () => { out.signedOut++; } });
   const rt = new Runtime(online.prepare(project1), { hooks: { canChange: (t) => online.canChange(t), tableChanged: (t) => online.changed(t), refreshTable: (t) => online.refresh(t) } });
@@ -359,4 +360,48 @@ test('its rows can be changed by events; a sheet’s can’t', () => {
 });
 test('the player leaves room for the line that says who is signed in', () => {
   assert.equal(footOf(app()) - footOf(app(false)), 26);
+});
+
+// ---------- rows that lock once they're sent ----------
+const LOCK = { column: 'status', open: 'Draft', sent: 'Submitted', only: ['decision'], back: true, all: false, remove: false };
+const claims = () => book({ value: [], table: { fields: ['title', 'status', 'decision'].map((name) => ({ name, type: 'text' })) } });
+test('locking: the text is made from the settings, and only sound ones are used', () => {
+  const sql = setupText(claims(), 'claims', 'organiser', LOCK);
+  assert.match(sql, /create trigger waypoints_lock before insert or update or delete on public\."claims"/); assert.ok(sql.indexOf('waypoints_lock before') < sql.indexOf('commit;'));
+  assert.ok(!/claims_row_lock/.test(setupText(claims(), 'claims', 'organiser')));
+  assert.match(setupText(claims(), 'claims', 'organiser', { ...LOCK, open: "Isn't sent" }), /'Isn''t sent'/);
+  const s = { kind: 'supabase', table: 'claims', columns: { title: 'title', status: 'status', decision: 'decision' }, share: 'organiser', lock: LOCK };
+  assert.ok(soundTable(s));
+  for (const bad of [{ open: 'Submitted' }, { open: '' }, { sent: 'a$lock$; drop' }, { sent: 'a\nb' }, { column: "x'; drop" }, { only: ["d'"] }, { only: ['status'] }, { only: null }]) assert.ok(!soundTable({ ...s, lock: { ...LOCK, ...bad } }), JSON.stringify(bad));
+  assert.ok(!soundTable({ ...s, share: 'own' })); assert.match(lockProblem({ ...LOCK, column: '' }), /Choose the field/); assert.match(lockProblem({ ...LOCK, sent: 'Draft' }), /different/);
+});
+test('locking can be turned on, changed and turned off later', () => {
+  const v = claims(); useSupabase(v, { name: 'claims', share: 'organiser' });
+  assert.deepEqual(changeParts(v), []); assert.match(changeText(v, 'organiser', LOCK), /add column if not exists _row_version[^]*create trigger/);
+  useSupabase(v, { name: 'claims', share: 'organiser', lock: LOCK }); assert.deepEqual(changeParts(v), []); assert.deepEqual(changeParts(v, 'organiser', { ...LOCK }), []);
+  assert.match(changeText(v, 'organiser', { ...LOCK, remove: true }), /create or replace function public\."claims_row_lock"/);
+  assert.match(changeText(v, 'organiser', null), /drop trigger if exists waypoints_lock/); assert.equal(changeParts(v, 'organiser', LOCK, true).length, 2);
+  v.table.fields.push({ name: 'note', type: 'text' }); assert.ok(!/create trigger/.test(changeText(v)), 'a new field leaves the lock alone');
+});
+test('the AI hears what locks, and people hear why a change was refused', () => {
+  const p = app(), v = claims(); p.variables = [v]; useSupabase(v, { name: 'claims', share: 'organiser', lock: LOCK });
+  assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /Log locks rows once they’re sent[^\n]+set `status` to anything else or fill in `decision`/);
+  assert.match(lockSays('waypoints_sent', LOCK), /Take it back first/); assert.ok(!/back/.test(lockSays('waypoints_sent', { ...LOCK, back: false })));
+  assert.equal(lockSays('permission denied', LOCK), ''); assert.equal(lockSays('waypoints_sent', undefined), '');
+});
+test('a locked table: a stale change isn’t saved, and a refusal says why', async () => {
+  const p = project([row(1, { _row_version: 1 }), row(2, { _row_version: 1 })]), real = p.fetch;
+  p.fetch = async (url, o) => {
+    const u = new URL(url), hit = p.rows.find((r) => u.searchParams.get('_row_id')?.includes(r._row_id)), says = (status, data) => ({ ok: status < 300, status, text: async () => JSON.stringify(data) });
+    if (o.method === 'DELETE' && hit._row_id === row(1)._row_id) return says(403, { code: '42501', message: 'waypoints_sent' });
+    if (o.method === 'PATCH') { if (u.searchParams.get('_row_version') !== `eq.${hit._row_version}`) return says(200, []); await real(url, o); hit._row_version++; return says(200, [{ _row_id: hit._row_id, _row_version: hit._row_version }]); }
+    return real(url, o);
+  };
+  const t = await running(p, { share: 'organiser', lock: LOCK }), pages = (n) => t.act({ type: 'tableSet', table: 'Log', index: '0', field: 'pages', value: String(n) });
+  pages(5); await t.save(); pages(6); await t.save(); assert.equal(p.rows[0].pages, 6); assert.match(t.online.view('Log').text, /^Saved/); // its own changes are never stale
+  p.rows[0].pages = 50; p.rows[0]._row_version++; pages(7); await t.save();
+  assert.equal(p.rows[0].pages, 50); assert.match(t.online.view('Log').text, /has changed since[^]*Refresh/); assert.equal(t.log()[0].pages, 6); assert.equal(t.log().length, 2);
+  await t.online.refresh('Log'); pages(7); await t.save(); assert.equal(p.rows[0].pages, 7);
+  t.act({ type: 'tableRemove', table: 'Log', index: '1' }); t.act({ type: 'tableRemove', table: 'Log', index: '0' }); await t.save();
+  assert.deepEqual(p.rows.map((r) => r.book), ['B1']); assert.deepEqual(t.log().map((r) => r.book), ['B1']); assert.match(t.online.view('Log').text, /been sent, so it can’t be changed/);
 });

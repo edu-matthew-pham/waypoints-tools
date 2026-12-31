@@ -15,7 +15,7 @@ import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.j
 import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
 import { isOnline, isSheet } from './online-source.js';
-import { isOwn, isShared, hasOrganiser } from './supabase.js';
+import { isOwn, isShared, hasOrganiser, list } from './supabase.js';
 import { ideaLines, MISSING, withoutMissing } from './idea-check.js';
 
 // One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
@@ -298,6 +298,10 @@ export function buildCreatePrompt({
     ...(online && currentProject.variables.some(isOwn) ? ['- A table marked `(own rows, from Supabase)` holds rows that belong to whoever has signed in, on any device. App Builder draws the sign-in box, so never add one, or anything that asks for a password. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can add, change and remove its rows as usual. Anything that needs the rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
     ...(online && currentProject.variables.some(isShared) ? ['- A table marked `(shared rows, from Supabase)` is the same, but everyone who signs in sees all of its rows, and may only be able to change the ones they added. Never put anything private in it.'] : []),
     ...(online && currentProject.variables.some(hasOrganiser) ? [`- An organiser sees and can change everyone’s rows in ${currentProject.variables.filter(hasOrganiser).map((v) => v.name).join(' and ')}. Everyone else sees only their own, so two people’s rows can have the same number: never use a number the app counts up to tell rows apart or to join two tables. Supabase decides who is an organiser. \`User.organiser\` is true when the person using the app is one, and works wherever a value does: \`### User.organiser = true\`. Use it to show the right screen or button. It only changes what’s shown: Supabase protects the rows. Never add a menu, password or setting that pretends to choose.`] : []),
+    ...(online ? currentProject.variables.filter((v) => hasOrganiser(v) && v.source.lock).map((v) => {
+      const l = v.source.lock, field = (c) => `\`${Object.keys(v.source.columns).find((f) => v.source.columns[f] === c) ?? c}\``, state = field(l.column);
+      return `- ${v.name} locks rows once they’re sent, in Supabase. ${state} says where a row is up to. People change or remove their own row only while ${state} is "${l.open}" or blank, and send it by setting ${state} to "${l.sent}", exactly like that.${l.back ? ` Until an organiser changes ${state}, they can take it back by setting it to "${l.open}" again.` : ''} Only an organiser can set ${state} to anything else${l.only.length ? ` or fill in ${list(l.only.map(field))}` : ''}, and never in their own row. An organiser can change ${l.all ? 'everything' : `only ${list([state, ...l.only.map(field)])}`} in someone else’s row${l.remove ? '' : ' and can’t remove it'}. Setting ${state} back to "${l.open}" sends it back to the person. Anything else is refused and undone, so show each button only when it will work.`;
+    }) : []),
     ...(online && currentProject.variables.some(isSheet) ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];

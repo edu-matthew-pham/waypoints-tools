@@ -553,7 +553,7 @@ export function rowsFrom(v, { short = false } = {}) {
     missing.length ? warn(`${missing.join(' and ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} in Supabase yet, so nothing there is saved.`, 'not-there') : null,
     online && !ready ? warn(own ? 'It isn’t set up in Supabase yet, so the app shows the example rows.' : 'No sheet is connected yet, so the app shows the example rows.') : null,
     own && ready && !projectOf(S.project) ? warn('No Supabase project is connected, so the app shows the example rows. Choose Supabase settings.') : null,
-    short ? null : h('p', { class: 'muted small' }, own ? `People sign in. ${SHARES[shareOf(v)].says}` : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
+    short ? null : h('p', { class: 'muted small' }, own ? `People sign in. ${SHARES[shareOf(v)].says}${v.source.lock ? ' Rows lock once they’re sent.' : ''}` : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
     ready && !own && !short ? warn('Anyone who uses your app can open the whole spreadsheet, every tab and column.') : null);
 }
 

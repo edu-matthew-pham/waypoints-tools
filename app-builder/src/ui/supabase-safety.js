@@ -17,6 +17,10 @@ const SAYS = {
   sees: { held: (a, x, o) => `${o} couldn’t see ${a}’s row, so they aren’t an organiser yet. Properties has a line that makes them one.`, shared: (a, x, o) => `${o} could see ${a}’s row.` },
   answers: { held: (a, x, o) => `${o} couldn’t change ${a}’s row.`, shared: (a, x, o) => `${o} could change ${a}’s row.` },
   keeps: { held: (a, x, o) => `${o} tried to make ${a}’s row their own. It’s still ${a}’s.`, broke: (a, x, o) => `${o} made ${a}’s row their own.` },
+  decide: { held: (a) => `${a} tried to approve their own row. Supabase refused it.`, broke: (a) => `${a} could set anything as the answer to their own row.` },
+  sent: { held: (a) => `${a} sent the row, then tried to change it. It stayed the same.`, broke: (a) => `${a} changed a row after sending it.` },
+  rewrite: { held: (a, x, o) => `${o} tried to change what ${a} wrote. It stayed the same.`, broke: (a, x, o) => `${o} changed what ${a} wrote.` },
+  erase: { held: (a, x, o) => `${o} tried to remove ${a}’s row. It’s still there.`, broke: (a, x, o) => `${o} removed ${a}’s row.` },
   stranger: { held: () => 'Someone who hasn’t signed in asked to read the table. Supabase refused.', broke: () => 'Someone who hasn’t signed in could read the table.' },
 };
 

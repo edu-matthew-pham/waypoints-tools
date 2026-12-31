@@ -14,7 +14,7 @@ button.p{background:#205fd6;border-color:#205fd6;color:#fff}button[aria-pressed=
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e2e6ef;vertical-align:top}
 :focus-visible{outline:3px solid #7fa8f5;outline-offset:1px}
 </style></head><body>
-<div class="note"><b>Mock-up only. Not approved, and not connected to anything.</b> Everything here is made up.</div>
+<div class="note"><b>Mock-up only, not connected to anything. App Builder has the real one now.</b> Everything here is made up.</div>
 <main>
 <section class="card"><h1>Keep requests in Supabase</h1>
  <label class="big"><input type="radio" checked aria-label="Private, with an organiser"><span><b>Private, with an organiser</b><span class="muted">Each person sees and changes only their own rows. An organiser sees everyone’s. The other three choices are hidden in this mock-up.</span></span></label>
@@ -44,7 +44,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 const $=(id)=>document.getElementById(id),F=['title','amount','decision'];let who,row;
 const cfg=()=>({on:$('on').checked,back:$('back').checked,del:$('del').checked,open:$('open').value.trim()||'Draft',sent:$('sent').value.trim()||'Submitted',only:[...document.querySelectorAll('[data-f]:checked')].map(x=>x.dataset.f),all:document.querySelector('[name=org]:checked').value==='all'});
 const list=(a)=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
-function refuse(next,c){ // the same questions as step-2-lock.sql
+function refuse(next,c){ // the same questions as lockBody in core/supabase.js
   const changed=F.filter(k=>String(next[k])!==String(row[k]));
   if(!c.on)return'';
   if(who==='olive'){const bad=changed.filter(k=>!c.only.includes(k));return !c.all&&bad.length?`Only Ana can change ${list(bad)}. Send it back if it needs fixing.`:'';}
