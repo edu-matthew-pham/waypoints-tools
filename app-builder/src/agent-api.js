@@ -126,7 +126,9 @@ export function createAgentApi({ getProject, allowed, review, applyProject, star
       const report = result(parsed);
       if (!report.ok) return report;
       // the layout, and every control tried, as Read it does; its own actions come after
-      const problems = raw === undefined ? [] : problemsIn(tryApp(parsed.project), parsed).map((p) => ({ line: p.line ?? null, text: String(p.text || '').trim(), message: p.did ? `When ${p.did}: ${p.message}` : p.message }));
+      const tried = raw === undefined ? { problems: [], dead: [] } : tryApp(parsed.project);
+      const warnings = tried.dead.map((d) => d.message); // buttons that do nothing yet
+      const problems = problemsIn(tried, parsed).map((p) => ({ line: p.line ?? null, text: String(p.text || '').trim(), message: p.did ? `When ${p.did}: ${p.message}` : p.message }));
       const toasts = [];
       const rt = new Runtime(parsed.project, { hooks: {
         toast: (msg) => toasts.push(String(msg)), synth: () => {}, sendToEmbed: () => {},
@@ -142,7 +144,7 @@ export function createAgentApi({ getProject, allowed, review, applyProject, star
         catch (e) { inputErrors.push({ index: i, message: e.message }); break; }
       }
       const state = runtimeState(rt);
-      return { ...report, ok: !state.errors.length && !inputErrors.length && !problems.length, problems, inputErrors, state, toasts };
+      return { ...report, ok: !state.errors.length && !inputErrors.length && !problems.length, problems, warnings, inputErrors, state, toasts };
     }),
     // Stage a replacement, never approve it from the API. Revision must come from getProject().
     apply: guarded((raw, expectedRevision) => {

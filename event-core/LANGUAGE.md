@@ -315,6 +315,14 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **How they combine:** inside one Tick list, any ticked choice matches (OR). Across controls, all active filters, the `search: yes` box, and any `Filter` action in events have to match (AND).
 - **`look: buttons` on a Tick list** draws selectable pill buttons instead of tick boxes.
 
+**How a Text looks (from 2.93.0).** `style` on its own line is `heading` or `caption`. Leave it out, or write `normal`, for ordinary words:
+
+```text
+- TitleText: text "Your jobs"; style: heading
+```
+
+- **Names, not sizes,** so headings match across an app and a screen reader knows what is a heading.
+
 **A Dropdown people type in (from 2.80.0).** Two settings on its own line, for a list too long to scroll:
 
 ```text

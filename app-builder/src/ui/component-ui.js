@@ -236,7 +236,13 @@ export const RENDER = {
     inner.style.background = p.color || ''; inner.style.borderColor = p.color || '';
     inner.style.color = p.color ? readableOn(inner) : '';
   } },
-  text: { make: () => h('div', { class: 't' }), write: (inner, p) => { setText(inner, p); if ((inner.style.color || '') !== (p.color || '')) inner.style.color = p.color || ''; } },
+  text: { make: () => h('div', { class: 't' }), write: (inner, p) => {
+    setText(inner, p);
+    if ((inner.style.color || '') !== (p.color || '')) inner.style.color = p.color || '';
+    if ((inner.dataset.style || '') === (p.style || '')) return;
+    if (p.style) inner.dataset.style = p.style; else delete inner.dataset.style;
+    if (p.style === 'heading') { inner.setAttribute('role', 'heading'); inner.setAttribute('aria-level', '2'); } else { inner.removeAttribute('role'); inner.removeAttribute('aria-level'); }
+  } },
   // A label (if it has one) above the box, which is the browser's own for a number, date or time (core/input-kinds.js)
   input: {
     make: (design) => {

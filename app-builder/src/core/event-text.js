@@ -187,7 +187,7 @@ function propWords(kind, key, v, inst = null) {
     case 'showBox': return `show box: ${yn(v)}`;
     case 'filterMode': return v === 'any' ? 'match: any' : '';
     case 'valign': return v === 'top' || v === 'bottom' ? `valign: ${v}` : '';
-    case 'gridStyle': return `style: ${word(v)}`;
+    case 'gridStyle': case 'style': return `style: ${word(v)}`; // a Grid's, and a Text's
     case 'on': return `on: ${yn(v)}`;
     case 'shutter': return `take-photo button: ${yn(v)}`;
     case 'look': return `look: ${word(v)}`;
