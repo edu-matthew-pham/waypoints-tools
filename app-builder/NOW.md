@@ -1,8 +1,8 @@
 # App Builder now
 
-Updated 29 December 2026, Sydney time, against `main`. Check each pull request's state on GitHub first, since this page can be out of date.
+Updated 31 December 2026, Sydney time, against `main`. What's half done, and on which branch, is at the top of `../AGENTS.md`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.82.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.56.1.
+**Live: App Builder 2.92.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -28,15 +28,21 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Small slips put right** when an AI's app is pasted, each one shown, and silent faults pointed out (2.72.0). `README.md` › Small slips put right
 - **Supabase** for private or shared rows (2.39.0). Off by default. `plans/supabase-plan.md`
 - **Computed values,** columns and variables that keep themselves up to date (2.75.0), with conditions picked from lists (2.76.0). Functions name values the same way (2.77.0). `README.md` › Computed values
+- **Design, Objects and Text view:** three ways to edit one screen (Text view 2.87.0, Objects 2.88.0). Everything in the agreed mock-up is built, except that the plain questions about a new form are above the screen and not on the box. Not yet tried by Matthew, on a real phone, with a screen reader, or by an AI. `README.md` › Text view, beside Design, and Objects, a screen as a list
+- **A form from a table** in one press, and a Label on Dropdowns (2.86.0). Not yet tried by Matthew, or on a real phone. `README.md` › A form from a table
 - **A form for one row of a table:** opens, fills in, saves and removes, with no events to write (2.78.0). Not yet tried by Matthew, or by an AI. `README.md` › A form for one row
 - **Undo after removing,** an app setting (2.82.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › Undo after removing
 - **Pop-up panels:** a Container that opens over the screen, for a form or details (2.81.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › Pop-up panels
 - **A Dropdown people type in** to find one in a long list, such as customers (2.80.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › A Dropdown people type in
 - **A Table people can sort, search and change** where it is, by ticking boxes in Properties (2.79.0). Not yet tried by Matthew, on a real phone, or by an AI. `README.md` › A Table that does more
 
+- **What just happened, and one running app** (2.92.0): a plain sentence about the last thing you did, the history behind it, and an app that carries on between Events and Run. Tried in the browser by the person who asked for it, before Events and Run were joined. Not yet tried on a real phone, or with a real AI chat. `README.md` › What just happened
+
 ## Not tested yet
 
 The automatic tests pass for all of these. What's missing is the real thing.
+
+**`device-tests/README.md` has a step-by-step check for each one,** with what to expect, two ready-made test apps and a place for results. None has been done yet. Keep that page and this list in step.
 
 **Needs an account**
 - Google Sheets with Matthew's own sheet.
@@ -64,6 +70,8 @@ The automatic tests pass for all of these. What's missing is the real thing.
 Nothing is agreed. On the coverage map, the batches left are **Movement** and **People**. Plan it first for Site Builder is next in its own plan.
 
 ## Ideas, not agreed
+
+- **PDFs:** Step 1 is live (2.91.0), and not yet tried on a real phone or iPad, in Safari, or with real PDFs. Steps 2 to 4 are only a plan: `plans/pdf-plan.md`
 
 - A flashcards or memory game lesson.
 - The behaviours Marks where you are (a Menu already marks the current screen) and Appears on scroll.

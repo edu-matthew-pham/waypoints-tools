@@ -51,8 +51,8 @@ export function hasAppLine(text) {
   return appRefs.length > 0 || errors.some((e) => /^\s*(?:[-*•+]|\d+[.)])\s+App\b/i.test(e.text));
 }
 
-export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false } = {}, appAi) {
-  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss }).trimEnd();
+export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false, finishFrom = '' } = {}, appAi) {
+  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss, finishFrom }).trimEnd();
   const appPart = appAi.buildCreatePrompt({
     goal: appWhat,
     device,

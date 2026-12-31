@@ -1,6 +1,7 @@
 // Only Your CSS belongs to this policy. Existing HTML has its own rules.
 // Token scanning is independent of syntax recovery: malformed CSS can still contain a valid URL.
-import { parse, walk, tokenize, tokenNames, ident } from 'css-tree';
+import { parse, walk, tokenize, tokenNames, ident, definitionSyntax, lexer } from 'css-tree';
+export { definitionSyntax, lexer };
 
 const lower = name => ident.decode(name).toLowerCase();
 const lineAt = (source, offset) => source.slice(0, offset).split('\n').length;
@@ -84,4 +85,34 @@ export function cssSyntax(text, inline, uncertain) {
   try {
     return parse(text, { context: inline ? 'declarationList' : 'stylesheet', positions: true, onParseError: uncertain });
   } catch { uncertain(); }
+}
+
+// For Preview: if a stylesheet has a resource-loading rule (such as url() or @import), leave out only the unsafe
+// top-level rules so safe rules (including My components' looks) still show. If the sheet can't be parsed cleanly,
+// fail closed and leave all of it out. Export and sharing still block on any unsafe issue via blockedCss().
+export function safePreviewCss(input, inline = false) {
+  const source = String(input ?? '');
+  if (!source.trim()) return '';
+  const { ok, issues } = analyzeCss(source, inline);
+  if (ok) return source;
+  if (inline || source.length > 50000) return '';
+  const unsafe = issues.filter((i) => i.unsafe);
+  let bad = false;
+  const ast = cssSyntax(source, false, () => { bad = true; });
+  if (bad || !ast) return '';
+  const nodes = [...ast.children];
+  if (nodes.some((n) => n.block && source[n.block.loc.end.offset - 1] !== '}')) return '';
+  const ranges = nodes
+    .filter((n) => n.loc && unsafe.some((u) => u.start < n.loc.end.offset && u.end > n.loc.start.offset))
+    .map((n) => [n.loc.start.offset, n.loc.end.offset]);
+  if (!ranges.length) return '';
+  let out = '', at = 0;
+  for (const [start, end] of ranges) {
+    if (start > at) out += source.slice(at, start);
+    at = Math.max(at, end);
+  }
+  out += source.slice(at);
+  out = out.trim();
+  if (!out || !analyzeCss(out, false).ok) return '';
+  return out;
 }

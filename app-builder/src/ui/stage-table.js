@@ -25,8 +25,11 @@ export function wireTable(stage) {
     return true;
   }
   el.addEventListener('click', (e) => {
-    const b = !stage.pick && e.target.closest('.tbl-sort');
-    if (b) on.input?.(idOf(b), { sort: b.dataset.field });
+    if (stage.pick) return;
+    const b = e.target.closest('.tbl-sort');
+    if (b) { on.input?.(idOf(b), { sort: b.dataset.field }); return; }
+    const clr = e.target.closest('.tbl-clear');
+    if (clr) on.input?.(idOf(clr), { clearFilters: true });
   });
   el.addEventListener('input', (e) => { if (e.target.matches('.tbl-find')) on.input?.(idOf(e.target), { find: e.target.value }); });
   el.addEventListener('change', (e) => { const c = cellOf(e.target); if (c?.tagName === 'SELECT') keep(c); });

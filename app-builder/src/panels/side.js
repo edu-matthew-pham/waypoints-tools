@@ -4,7 +4,8 @@ import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { insideLayout, isContainerKind, tabNames } from '../core/components.js';
 import { hasSides, SIDES } from '../core/behaviours.js';
-import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
+import { canOfferForm, formFor } from '../ui/table-form.js';
+import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView, tableFields } from '../core/project.js';
 import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
 import { openMenu } from '../ui/menu.js';
@@ -587,12 +588,15 @@ function answers() {
   if (now !== answersFor || !answersNow) { answersFor = now; answersNow = startAnswers(S.project); }
   return answersNow;
 }
-function editComputed(target) {
+export function editComputed(target, done = () => {}) { // done(name): before it's kept, for what else a new one changes
   const v = S.project.variables.find((x) => x.name === (target.table ?? target.variable)), f = target.field && v.table.fields.find((x) => x.name === target.field);
-  openComputed({ project: S.project, target, nameProblem: (n) => nameProblem(n, usedNames()),
+  const isNew = target.field === '';
+  openComputed({ project: S.project, target, nameProblem: (n) => nameProblem(n, isNew ? tableFields(v) : usedNames()),
     onSave: (name, computed) => {
-      if (target.variable === '') S.project.variables.push({ name, value: 0, computed }); else (f || v).computed = computed;
-      settleComputed(S.project); hooks.commit();
+      if (target.variable === '') S.project.variables.push({ name, value: 0, computed }); 
+      else if (isNew) v.table.fields.push({ name, type: 'text', computed });
+      else (f || v).computed = computed;
+      settleComputed(S.project); done(name); hooks.commit();
     },
     onTypeIn: (f || v)?.computed ? () => {
       const item = computedIn(S.project).find((i) => (f ? i.field === f : i.variable === v)), now = answers();
@@ -756,7 +760,7 @@ function tableSection() {
       h('div', { class: 'start-head' }, isOnline(v) ? 'Example rows (edit), for designing and tests' : 'Starting rows (edit)'),
       grid,
       ...columns.map((i) => problemOf(i.label)).filter((p, i, all) => p && all.indexOf(p) === i).map((p) => h('p', { class: 'computed-bad', 'data-ab': 'computed-bad' }, p)),
-      h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn),
+      h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn, canOfferForm(v) ? h('button', { class: 'btn small', type: 'button', 'data-ab': `make-form:${v.name}`, title: 'A screen with a box for each column, to add and change its rows', onclick: () => { if (S.tab !== 'design') hooks.setTab('design'); formFor(v.name); } }, 'Make a form') : null),
       jsonOpen.has(v.name) ? jsonView(v) : null,
       h('div', { class: 'tbl-live', 'data-now-table': v.name }, liveTable(v.name)));
   });

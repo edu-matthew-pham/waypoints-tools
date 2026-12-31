@@ -1,14 +1,16 @@
 // Builds index.html: one self-contained page (style.css inlined, src/ bundled and minified by esbuild).
 //   cd app-builder && npm install && npm run build
 import { build, transform } from 'esbuild';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
-const graphLicense = readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8');
-const css = readFileSync(new URL('src/style.css', here), 'utf8');
+const lf = (s) => String(s).replace(/\r\n/g, '\n');
+const graphLicense = lf(readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8'));
+const css = lf(readFileSync(new URL('src/style.css', here), 'utf8'));
 // An exported app carries the look with it, so that copy is made smaller (about 30 KB)
-const smallCss = (await transform(css, { loader: 'css', minify: true, legalComments: 'none' })).code.trim();
+// an exported app has no editor in it, so it doesn't carry the editor's look either
+const smallCss = (await transform(css.replace(/\/\* editor only:[\s\S]*?\/\* end editor only \*\//g, ''), { loader: 'css', minify: true, legalComments: 'none' })).code.trim();
 // The Add menus' purpose chips come from the guide's sections (guide-src/purposes.mjs); write them before bundling
 {
   const { load } = await import('js-yaml');
@@ -159,6 +161,18 @@ ${graphLicense}
   const js = `/* Reads QR codes and barcodes for App Builder's Scanner. Built from app-builder/src/scan-worker.js by tools/build.mjs.\n   ZXing for JavaScript (github.com/zxing-js/library):\n${readFileSync(new URL('node_modules/@zxing/library/LICENSE', here), 'utf8').replace(/\*\//g, '* /')}\n*/\n` + out.outputFiles[0].text;
   writeFileSync(new URL('scanner/1/reader.js', here), js);
   console.log(`scanner/1/reader.js: ${(js.length / 1024).toFixed(0)} KB`);
+}
+
+// PDF.js legacy build (pdf/1/): lazy-loaded only in apps with a PDF object. Apache-2.0.
+{
+  const pdfDir = new URL('pdf/1/', here);
+  mkdirSync(pdfDir, { recursive: true });
+  const srcBase = new URL('node_modules/pdfjs-dist/legacy/build/', here);
+  for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
+    copyFileSync(new URL(f, srcBase), new URL(f, pdfDir));
+  }
+  copyFileSync(new URL('node_modules/pdfjs-dist/LICENSE', here), new URL('LICENSE', pdfDir));
+  console.log('pdf/1/pdf.min.mjs + pdf.worker.min.mjs copied');
 }
 
 // Portable CLI checker (checker.mjs): zero-dependency Node 20+ bundle so coding agents or sandboxed LLMs

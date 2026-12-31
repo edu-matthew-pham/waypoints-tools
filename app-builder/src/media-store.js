@@ -224,3 +224,6 @@ export async function tidy(current) {
   for (const ref of gone) { const u = mediaUrl(ref); if (u) URL.revokeObjectURL(u); }
   return gone.length;
 }
+// A PDF someone opened. ref: the reference it takes the place of, when the app has one that isn't on this device, so
+// the rows and marks that point to it work again. Returns the reference used, or null if it couldn't be kept.
+export const keepPdf = async (blob, ref = '') => (ref && (await keepAs(ref, blob))) || keepBlob(blob);

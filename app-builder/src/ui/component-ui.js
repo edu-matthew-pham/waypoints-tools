@@ -8,7 +8,7 @@ import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } fro
 import { heldText } from '../core/input-kinds.js';
 import { choicesOf } from '../core/pick-list.js';
 import { pickUi } from './stage-pick.js';
-import { doesMore } from '../core/table-view.js';
+import { doesMore, headingsOf, shownAs, summaryOf, summaryValue } from '../core/table-view.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 import { codeBoxUi } from './code-box.js';
@@ -17,6 +17,8 @@ import { calendarUi } from './calendar-view.js';
 import { formattedUi } from './formatted-view.js';
 import { sensorUi } from './sensor-view.js';
 import { qrUi, scannerUi } from './scan-view.js';
+import { pdfUi } from './pdf-view.js';
+import { markLabel } from '../core/pdf.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const JUSTIFY_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' };
@@ -38,7 +40,7 @@ export const pictures = { lookup: () => '' };
 // name -> { src, title, credit } for sounds; link -> video source (core/assets.js videoSource). Set by the app.
 // camera, mic: are they allowed for this app (project.allowCamera, allowMic; off unless the teacher turns them on)
 // embed: an Embed's page -> core/assets.js embedSource
-export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), camera: () => false, mic: () => false, screens: () => [] };
+export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), pdf: () => ({ kind: 'none', why: 'No PDF chosen yet' }), keepPdf: null, keepPicture: null, camera: () => false, mic: () => false, screens: () => [] };
 const isPicValue = isPictureValue;
 const thumb = (v) => (isSoundValue(v) ? h('span', { class: 'cell-snd' }, '🔊 Recording') : h('img', { class: 'cell-pic', src: pictures.lookup(v), alt: '' }));
 let inputCount = 0; // joins each Text input's label to its box
@@ -77,6 +79,7 @@ export const ICONS = {
   formatted: svg('<path d="M8 11h22" stroke-width="5"/><path d="M8 21h32M8 28h28M16 36h22"/><circle cx="9" cy="36" r="1.5"/>'),
   qrcode:   svg('<rect x="7" y="7" width="13" height="13" rx="1"/><rect x="28" y="7" width="13" height="13" rx="1"/><rect x="7" y="28" width="13" height="13" rx="1"/><path d="M28 28h5v5h-5M41 28v5M33 41h8v-3M28 41v-2"/>'),
   scanner:  svg('<path d="M6 15V8h7M35 8h7v7M42 33v7h-7M13 40H6v-7"/><path d="M14 16v16M20 16v16M25 16v16M34 16v16" /><path d="M8 24h32" stroke-dasharray="3 3"/>'),
+  pdf:      svg('<path d="M12 6h16l10 10v26H12z"/><path d="M28 6v10h10"/><path d="M18 26h12M18 32h9"/>'),
   microbit: svg('<rect x="5" y="9" width="38" height="30" rx="6"/><path d="M19 17h.1M24 17h.1M29 17h.1M19 22h.1M24 22h.1M29 22h.1M19 27h.1M24 27h.1M29 27h.1" stroke-width="3.4" stroke-linecap="round"/><circle cx="11" cy="22" r="2"/><circle cx="37" cy="22" r="2"/><path d="M12 39v-4M24 39v-4M36 39v-4"/>'),
   phonesensors: svg('<rect x="16" y="7" width="16" height="30" rx="3" transform="rotate(16 24 22)"/><path d="M8 16a18 18 0 0 0-1 13M40 15a18 18 0 0 1 1 13M9 41h30"/>'),
   codebox:  svg('<rect x="5" y="8" width="38" height="32" rx="4"/><path d="M18 18l-6 6 6 6M30 18l6 6-6 6M26 16l-4 16"/>'),
@@ -147,31 +150,40 @@ const setText = (inner, p) => { if (inner.textContent !== p.text) inner.textCont
 // read(el) turns a user's change on the element into the value the interpreter wants (default: el.value).
 // A Table people can sort, search or change. The search box stays the same element, so typing isn't interrupted, and a cell
 // someone is in the middle of changing keeps what they've typed, and the keyboard, when the rows are drawn again.
+// the Summary row, for the rows showing, or null (core/table-view.js)
+function summaryRow(p, rows, fields) {
+  const sums = summaryOf(p);
+  if (!rows.length || !fields.some((f) => sums[f])) return null;
+  return h('tfoot', {}, h('tr', { role: 'row', class: 'tbl-sums' }, fields.map((f) => h('td', { role: 'cell' }, sums[f] ? [h('small', {}, sums[f]), summaryValue(sums[f], rows, f)] : null))));
+}
 function writeTable(inner, p, rows, fields) {
   inner.classList.add('more');
   if (!inner._parts) {
     const find = h('input', { type: 'search', class: 'tbl-find', placeholder: 'Search', autocomplete: 'off', 'aria-label': 'Search' });
-    const bar = h('div', { class: 'tbl-bar' }, find, h('span', { class: 'tbl-count', role: 'status' }));
-    inner._parts = { bar, find, scroll: h('div', { class: 'tbl-scroll' }) };
+    const clear = h('button', { type: 'button', class: 'tbl-clear', hidden: true }, 'Clear all');
+    const bar = h('div', { class: 'tbl-bar' }, find, h('span', { class: 'tbl-count', role: 'status' }), clear);
+    inner._parts = { bar, find, count: bar.children[1], clear, scroll: h('div', { class: 'tbl-scroll' }) };
     inner.replaceChildren(bar, inner._parts.scroll);
   }
-  const { bar, find, scroll } = inner._parts, view = p.view || {}, boxes = p.boxes || {}, words = view.find || '', total = p.total ?? rows.length;
-  bar.hidden = !p.search || !p.source;
+  const { bar, find, count: countEl, clear, scroll } = inner._parts, view = p.view || {}, boxes = p.boxes || {}, words = view.find || '', total = p.total ?? rows.length;
+  bar.hidden = (!p.search && !p.hasFilters) || !p.source;
+  find.hidden = !p.search;
   if (find.value !== words && document.activeElement !== find) find.value = words;
-  const count = words.trim() ? `${rows.length} of ${total}` : '';
-  if (bar.lastChild.textContent !== count) bar.lastChild.textContent = count;
+  const count = p.hasFilters ? `Showing ${rows.length} of ${total}` : (words.trim() ? `${rows.length} of ${total}` : '');
+  if (countEl.textContent !== count) countEl.textContent = count;
+  clear.hidden = !p.filtering;
   if (!p.source) { scroll.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
 
   const at = scroll.contains(document.activeElement) ? document.activeElement : null, was = at?.closest('.tbl-row')?._row, place = at?.dataset.place, field = at?.dataset.field;
   const typed = at?.matches('input.tbl-cell') && at.value !== at._was ? at.value : null, picked = at?.matches('input.tbl-cell') && at.type === 'text' ? [at.selectionStart, at.selectionEnd] : null;
   const top = scroll.scrollTop, left = scroll.scrollLeft;
-  const heading = (f) => {
+  const heads = headingsOf(p), heading = (f) => {
     const dir = view.sort?.field === f ? view.sort.dir : '';
-    return p.sorts ? h('th', { role: 'columnheader', 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader' }, f);
+    return p.sorts ? h('th', { role: 'columnheader', 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, heads[f] || f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader' }, heads[f] || f);
   };
   const box = (r, f, i) => {
     const { box: kind, options } = boxes[f], v = fmt(r?.[f] ?? ''), about = fields[0] === f ? `row ${i + 1}` : fmt(r?.[fields[0]] ?? '') || `row ${i + 1}`;
-    const attrs = { class: 'tbl-cell', 'data-field': f, 'data-place': String(p.places?.[i] ?? i), 'aria-label': `${f}, ${about}` };
+    const attrs = { class: 'tbl-cell', 'data-field': f, 'data-place': String(p.places?.[i] ?? i), 'aria-label': `${heads[f] || f}, ${about}` };
     let el;
     if (kind === 'pick') el = h('select', attrs, (options.includes(v) ? ['', ...options] : v ? ['', v, ...options] : ['', ...options]).map((o) => h('option', { value: o, selected: o === v }, o || '—')));
     else { el = h('input', { ...attrs, type: { number: 'number', date: 'date' }[kind] || 'text', autocomplete: 'off', ...(kind === 'number' ? { step: 'any', inputmode: 'decimal' } : {}) }); el.value = v; }
@@ -186,12 +198,13 @@ function writeTable(inner, p, rows, fields) {
       const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
         if (boxes[f]) return box(r, f, i);
         const v = (r && f in r ? r[f] : '') ?? '';
-        return h('td', { role: 'cell' }, (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : fmt(v));
+        const ml = markLabel(v);
+        return h('td', { role: 'cell' }, ml ? h('span', { class: 'cell-mark' }, ml) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : shownAs(p, v));
       }));
       tr._row = r;
       if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
       return tr;
-    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, words.trim() && total ? `Nothing here has “${words.trim()}”` : emptyWords(p, 'No rows yet')))])));
+    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, (words.trim() || p.filtering) && total ? (p.emptyText || (words.trim() ? `Nothing here has “${words.trim()}”` : 'Nothing matches')) : emptyWords(p, 'No rows yet')))]), summaryRow(p, rows, fields)));
   inner._drawing = false;
   scroll.scrollTop = top; scroll.scrollLeft = left;
   if (!at) return;
@@ -364,27 +377,28 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const more = doesMore(p); // people can sort, search or change it (core/table-view.js; ui/stage-table.js listens)
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
+      const more = doesMore(p) || !!p.hasFilters; // people can sort, search, filter or change it (core/table-view.js; ui/stage-table.js listens)
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.summary, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total, p.hasFilters, p.filtering, p.emptyText] : [])]);
       if (inner._key === key) return;
       inner._key = key;
       if (more) { writeTable(inner, p, rows, fields); return; }
       if (inner._parts) { inner._parts = null; inner.classList.remove('more'); }
-      const cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
+      const heads = headingsOf(p), cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
       inner.replaceChildren(h('div', { class: 'tbl-scroll' }, h('table', {},
-        h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', f)))),
+        h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', heads[f] || f)))),
         h('tbody', {}, rows.length
           ? rows.map((r, i) => {
             const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
             const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
               const v = (r && f in r ? r[f] : '') ?? '';
-              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', fmt(v));
+              const ml = markLabel(v);
+              return ml ? h('td', { role: 'cell' }, h('span', { class: 'cell-mark' }, ml)) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', shownAs(p, v));
             }));
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;
           })
-          : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, emptyWords(p, 'No rows yet')))]))));
+          : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, emptyWords(p, 'No rows yet')))]), summaryRow(p, rows, fields))));
     },
   },
   // A space to draw on. The lines (colour, size, points) are kept here, on the page; the runtime keeps how many there
@@ -559,36 +573,61 @@ export const RENDER = {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
     write: (inner, p) => {
       const opts = dropdownOptions(p, p.items, p.fields);
-      const want = dropdownChoice(p, opts, p._ask), ask = p._ask || (!want && !opts.includes('')); // _ask: it must be filled in, so it starts on “Choose one”
-      const key = JSON.stringify([ask, opts]);
+      const allOpt = !!(p._filterAll || p.filters);
+      const want = allOpt ? (opts.includes(p.value) ? p.value : '') : dropdownChoice(p, opts, p._ask);
+      const ask = !allOpt && (p._ask || (!want && !opts.includes(''))); // _ask: it must be filled in, so it starts on “Choose one”
+      const key = JSON.stringify([allOpt, ask, opts]);
       if (inner._key !== key) {
         inner._key = key;
-        inner.replaceChildren(...(opts.length ? [ask ? h('option', { value: '' }, 'Choose one') : null, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
+        const first = allOpt ? h('option', { value: '' }, 'All') : ask ? h('option', { value: '' }, 'Choose one') : null;
+        inner.replaceChildren(...(opts.length || allOpt ? [first, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
       }
       if (inner.value !== want) inner.value = want;
     },
     read: (el) => el.value,
   },
-  // The label, then a tick box for each option. The boxes stay the same elements while the options do, so the keyboard keeps its place
+  // The label, then a tick box (or pill button, when look === 'buttons') for each option.
   ticklist: {
     make: (design) => {
       const el = h('div', { class: 'tl', role: 'group' }, h('div', { class: 'tl-label', id: `ti${++inputCount}`, hidden: true }), h('div', { class: 'tl-rows' }));
       el._design = design;
+      if (!design) {
+        el.addEventListener('click', (e) => {
+          const btn = e.target.closest('button.tl-pill');
+          if (!btn || btn.disabled) return;
+          const next = btn.getAttribute('aria-pressed') !== 'true';
+          btn._pill = { option: btn.dataset.option, on: next };
+          btn.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
       return el;
     },
     write: (el, p) => {
-      const [label, rows] = el.children, options = [...new Set(dropdownOptions(p, p.items, p.fields))], key = JSON.stringify(options);
+      const [label, rows] = el.children, options = [...new Set(dropdownOptions(p, p.items, p.fields))], buttons = p.look === 'buttons', key = JSON.stringify([buttons, options]);
       if (label.textContent !== (p.label || '')) label.textContent = p.label || '';
       label.hidden = !p.label;
       if (p.label) { el.setAttribute('aria-labelledby', label.id); el.removeAttribute('aria-label'); } else el.removeAttribute('aria-labelledby');
+      rows.classList.toggle('tl-pills', buttons);
       if (el._key !== key) {
         el._key = key;
-        rows.replaceChildren(...(options.length ? options.map((o) => h('label', { class: 'tl-row' }, h('input', { type: 'checkbox', value: o, tabindex: el._design ? '-1' : null }), h('span', {}, o))) : [h('div', { class: 'lst-empty' }, 'No options')]));
+        if (buttons) {
+          rows.replaceChildren(...(options.length ? options.map((o) => h('button', { type: 'button', class: 'tl-pill', 'data-option': o, 'aria-pressed': 'false', tabindex: el._design ? '-1' : null }, o)) : [h('div', { class: 'lst-empty' }, 'No options')]));
+        } else {
+          rows.replaceChildren(...(options.length ? options.map((o) => h('label', { class: 'tl-row' }, h('input', { type: 'checkbox', value: o, tabindex: el._design ? '-1' : null }), h('span', {}, o))) : [h('div', { class: 'lst-empty' }, 'No options')]));
+        }
       }
       const on = new Set(tickedFrom(p.chosen, options));
-      for (const box of rows.querySelectorAll('input')) { const want = on.has(box.value); if (box.checked !== want) box.checked = want; if (!el._design) box.disabled = !!p.disabled; }
+      if (buttons) {
+        for (const btn of rows.querySelectorAll('button.tl-pill')) {
+          const want = on.has(btn.dataset.option);
+          if (btn.getAttribute('aria-pressed') !== String(want)) btn.setAttribute('aria-pressed', String(want));
+          if (!el._design) btn.disabled = !!p.disabled;
+        }
+      } else {
+        for (const box of rows.querySelectorAll('input')) { const want = on.has(box.value); if (box.checked !== want) box.checked = want; if (!el._design) box.disabled = !!p.disabled; }
+      }
     },
-    read: (box) => ({ option: box.value, on: box.checked }),
+    read: (el) => (el._pill ? el._pill : { option: el.value, on: el.checked }),
   },
   container: {
     make: () => {
@@ -670,6 +709,7 @@ export const RENDER = {
   microbit: sensorUi('microbit', { report, media }),
   phonesensors: sensorUi('phonesensors', { report, media }),
   scanner: scannerUi({ report, media, openCamera, drawnTo }),
+  pdf: pdfUi({ report, media }),
   progress: {
     make: () => h('div', { class: 'prog' }),
     write: (el, p) => {
@@ -766,36 +806,64 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
+      const hasBar = !!(p.search || p.hasFilters) && !!p.source;
+      let host = inner;
+      if (hasBar) {
+        inner.classList.add('more');
+        if (!inner._parts) {
+          const find = h('input', { type: 'search', class: 'tbl-find', placeholder: 'Search', autocomplete: 'off', 'aria-label': 'Search' });
+          const count = h('span', { class: 'tbl-count', role: 'status' });
+          const clear = h('button', { type: 'button', class: 'tbl-clear', hidden: true }, 'Clear all');
+          const bar = h('div', { class: 'tbl-bar cards-bar' }, find, count, clear);
+          const scroll = h('div', { class: 'cards-scroll', role: 'list' });
+          inner._parts = { bar, find, count, clear, scroll };
+          inner.replaceChildren(bar, scroll);
+          inner._cards = null;
+          inner._key = null;
+        }
+        const { find, count, clear, scroll } = inner._parts, words = p.view?.find || '', total = p.total ?? rows.length;
+        find.hidden = !p.search;
+        if (find.value !== words && document.activeElement !== find) find.value = words;
+        const label = p.hasFilters ? `Showing ${rows.length} of ${total}` : (words.trim() ? `${rows.length} of ${total}` : '');
+        if (count.textContent !== label) count.textContent = label;
+        clear.hidden = !p.filtering;
+        host = scroll;
+      } else if (inner._parts) {
+        inner._parts = null;
+        inner.classList.remove('more');
+        inner._cards = null;
+        inner._key = null;
+      }
       // cards someone designed: the stage puts each row's things on its own card, so a card stays as long as its row does
       const mine = p.designed && p.source && p.designed.keys.length ? p.designed : null;
       if (mine) {
         const had = inner._cards || new Map(), now = new Map();
-        inner.classList.toggle('stack', p.layout === 'stack');
-        inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
+        host.classList.toggle('stack', p.layout === 'stack');
+        host.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
         mine.keys.forEach((key, i) => {
           const card = had.get(key) || h('div', { class: 'lst-row card-item designed', role: 'listitem' }), row = rows[i], col = p.colourField && row && typeof row === 'object' ? rowColour(row[p.colourField]) : '';
           now.set(key, card);
           card.dataset.index = String(i); card.style.height = mine.height + 'px'; card.style.background = col;
           card.classList.toggle('sel', p.selected === i); card.classList.toggle('ghost', typeof key === 'number');
-          if (inner.children[i] !== card) inner.insertBefore(card, inner.children[i] || null);
+          if (host.children[i] !== card) host.insertBefore(card, host.children[i] || null);
         });
-        while (inner.children.length > mine.keys.length) inner.lastChild.remove();
+        while (host.children.length > mine.keys.length) host.lastChild.remove();
         inner._cards = now; inner._key = null;
         return;
       }
       inner._cards = null;
-      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields, p.online?.settled]);
+      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields, p.online?.settled, hasBar, p.filtering, p.total, p.emptyText]);
       if (inner._key === key) return;
       inner._key = key;
-      inner.classList.toggle('stack', p.layout === 'stack');
-      inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
-      if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
-      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, emptyWords(p, 'No cards yet'))); return; }
+      host.classList.toggle('stack', p.layout === 'stack');
+      host.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
+      if (!p.source) { host.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
+      if (!rows.length) { host.replaceChildren(h('div', { class: 'lst-empty' }, p.filtering && p.total ? (p.emptyText || 'Nothing matches') : emptyWords(p, 'No cards yet'))); return; }
       const picField = p.pictureField || p.pictureFields?.[0] || '';
       const nonPic = fields.filter((f) => f !== picField && f !== p.colourField);
       const tField = p.titleField || nonPic[0] || '';
       const bField = p.bodyField || nonPic[1] || '';
-      inner.replaceChildren(...rows.map((r, i) => {
+      host.replaceChildren(...rows.map((r, i) => {
         const rec = r && typeof r === 'object' && !Array.isArray(r);
         const title = fmt((rec ? r[tField] : r) ?? '');
         const body = rec && bField ? fmt(r[bField] ?? '') : '';

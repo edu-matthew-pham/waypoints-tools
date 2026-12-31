@@ -3,11 +3,31 @@
 Small classroom web tools, live at https://tools.learningwaypoints.com/ straight from `main`. Owner: Matthew, a teacher
 and an experienced developer. Each tool has its own folder and README; the root `README.md` lists them.
 
-**Start here, by tool**
+## Picking this up now (31 December 2026, Sydney time)
+Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
+
+**Live:** App Builder 2.92.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
+
+**Half done, on branches**
+
+| What | Where | What's left |
+|---|---|---|
+| **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
+
+**Next:** What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
+
+**Always ask Matthew first**
+- Publishing the tutorials site. Each yes he gave was for one publish.
+- Running anything on his Supabase project.
+- Running AI models to test the instructions. It costs a lot, and each yes was for one test.
+- A new name for a setting, type or part.
+- Merging, once the school holidays end. Until then, finished and tested work can merge if no existing functionality is lost (28 December).
+
+**Then read, by tool**
 
 | Tool | Read |
 |---|---|
-| App Builder | `app-builder/NOW.md` for what's live, untested and next. `app-builder/HANDOFF.md`, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
+| App Builder | `app-builder/NOW.md` for what's live, untested and next, and `app-builder/device-tests/README.md` for the checks a person does on real devices. `app-builder/HANDOFF.md`, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
 | Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report). `WEBKIT-REPORT.md` has problems found in Safari's engine |
 | Shared engine | `event-core/README.md`. Both builders depend on it: run both tools' tests after any change |
 | The words of an event, in either builder | `event-core/LANGUAGE.md`, the standard both follow. **New wording goes there first,** then in the tool |
@@ -26,8 +46,12 @@ These are defaults with reasons, not blanket rules.
 - **A question is often thinking aloud,** not a request for a change. Check what he means before acting.
 - **Look for a "both" option** (a switch, a filter, an optional layer) before an either/or. Give the reason and the cost of each option, and of waiting.
 - **"Not now" usually means later,** not never.
+- **His ideas add up.** When a design goes through several rounds, keep every earlier idea in the next version, and say so if one has to go.
 - **If a job grows or changes, stop and talk** rather than carrying on under an earlier yes.
 - **Plain, short language** in replies and docs. Text students read should sound like a teacher.
+- **Use the usual word for a setting, a type or a part, and one word for one thing everywhere.** Ask Matthew before making up a term or
+  swapping a standard one for a plainer one. "Plain language" is for explanations, not for names people already know. (31 Dec 2026: a box
+  said Words where a table's column said Text. Nobody had asked him.)
 - **Check a claim in the code before making it,** and say plainly what hasn't been tested.
 - An assistant's advice on licences, money or priorities is advice, not a decision. Label it that way in docs.
 
@@ -52,6 +76,8 @@ going quiet isn't.
 ## Keep the repo up to date
 Any AI should be able to take over at any point.
 - Push your branch after each working piece.
+- **Update *Picking this up now*, at the top of this file, whenever work starts, merges, stops or gets a yes from Matthew.** Do it in the same pull request as the work.
+- **Put plans, decisions and mock-ups in the repo,** not only in a chat or an assistant's own memory. Label a mock-up that isn't approved.
 - **When you start, and whenever you stop to ask Matthew something,** push your branch with "Where it's up to" saying so: "started", or
   "waiting for Matthew: [the question]". Do this even if there's no code yet. The orchestrator can't read every chat, so this is how it knows.
   Put it in your own plan or report, not `NOW.md`.

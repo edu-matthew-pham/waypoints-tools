@@ -7,8 +7,11 @@ import { History } from './history.js';
 import { S, screen, hooks, SUPABASE } from './state.js';
 import { renderSide } from './panels/side.js';
 import { initDesign } from './views/design.js';
+import { tableFormNote } from './ui/table-form.js';
+import { viewSwitch } from './ui/screen-text.js';
 import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
+import { createLiveApp } from './views/live-app.js';
 import { initMap } from './views/map.js';
 import { initTests } from './views/tests.js';
 import { initHowto } from './views/howto.js';
@@ -31,7 +34,7 @@ import { projectMedia, useMedia, Player, localStore } from './player.js';
 // extra.json (e.g. FreePD tracks; none is fine). Video links: core/assets.js videoSource (Commons; YouTube opt-in).
 const MEDIA_SOURCES = { soundBase: 'sounds/', extraSounds: 'sounds/extra.json' };
 sources.soundBase = MEDIA_SOURCES.soundBase;
-useMedia(projectMedia(() => S.project));
+useMedia({ ...projectMedia(() => S.project), keepPdf: mediaStore.keepPdf, keepPicture: (data) => mediaStore.keepNow(data) });
 fetch(MEDIA_SOURCES.extraSounds, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => { addBuiltinSounds(list); hooks.refresh?.(); }).catch(() => {});
 import { SAMPLES, sampleById } from './samples.js';
 import { TEMPLATE_TIERS, TEMPLATES, templateById, loadTemplate } from './templates.js';
@@ -151,17 +154,19 @@ const app = document.getElementById('app');
 els.top = h('header', { class: 'top' });
 els.side = h('aside', { class: 'side' });
 els.tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' });
+els.above = h('div', { class: 'above-design', hidden: true }); // over whichever way the screen is being edited
 els.design = h('section', { class: 'view view-design' });
 els.events = h('section', { class: 'view view-events' });
 els.run = h('section', { class: 'view view-run' });
 els.map = h('section', { class: 'view view-map' });
 els.tests = h('section', { class: 'view view-tests' });
 els.howto = h('section', { class: 'view view-howto' });
-app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.design, els.events, els.run, els.map, els.tests, els.howto));
+app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.above, els.design, els.events, els.run, els.map, els.tests, els.howto));
 
 const design = initDesign(els.design);
-const events = initEvents(els.events);
-const run = initRun(els.run);
+const live = createLiveApp(); // one running app, in Events or in Run
+const events = initEvents(els.events, live);
+const run = initRun(els.run, live);
 const map = initMap(els.map);
 const tests = initTests(els.tests);
 const howto = initHowto(els.howto);
@@ -172,7 +177,7 @@ const madeApp = async (p, opts, { fromPlan, piece } = {}, said = 'Made a new app
   if (fromPlan || piece) setTab('map');
   notify(piece ? `“${piece}” is in. Press Run to try it.` : fromPlan ? 'Your screens are ready to try. The app you had is in File › Recent.' : said);
 };
-Object.assign(hooks, { commit, refresh, select, notify, setTab, madeApp, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
+Object.assign(hooks, { commit, refresh, select, notify, setTab, madeApp, guided: () => !!tutorial, openSupabase: () => { S.selId = SUPABASE; S.designView = 'design'; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p, opts) => loadProject(p, opts) });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {
@@ -743,8 +748,11 @@ function renderTabs() {
   els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['tests', 'Tests'], ...(S.tab === 'howto' || (S.project.howto && !S.locked) ? [['howto', 'How-to']] : []), ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
     h('button', { class: 'tab' + (S.tab === id ? ' on' : '') + (id === 'run' && running ? ' stop' : ''), 'data-ab': 'tab:' + id, role: 'tab', 'aria-selected': String(S.tab === id),
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
-      onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
+      onclick: () => (id === 'run' && running ? setTab(lastTab !== 'run' ? lastTab : 'design', { stop: true }) : setTab(id)) }, label)));
   els.design.hidden = S.tab !== 'design';
+  const views = S.tab === 'design' && viewSwitch(), note = S.tab === 'design' && tableFormNote(), on = els.above.contains(document.activeElement) && document.activeElement.dataset.ab;
+  els.above.replaceChildren(...[views, note].filter(Boolean)); els.above.hidden = !views && !note;
+  if (on && on.startsWith('as:')) els.above.querySelector(`[data-ab="${on}"]`)?.focus({ preventScroll: true });
   els.events.hidden = S.tab !== 'events';
   els.run.hidden = S.tab !== 'run';
   els.map.hidden = S.tab !== 'map';
@@ -752,9 +760,10 @@ function renderTabs() {
   els.howto.hidden = S.tab !== 'howto';
 }
 let lastTab = 'design';
-function setTab(t) {
+// stop: end the running app (Stop, or an agent's fresh start). Otherwise Events and Run hand it to each other (views/live-app.js)
+function setTab(t, { stop = false } = {}) {
   if (S.tab !== 'run') lastTab = S.tab;
-  tabViews[S.tab]?.deactivate();
+  tabViews[S.tab]?.deactivate(t, stop);
   S.tab = t;
   renderTabs();
   refresh();
@@ -776,7 +785,7 @@ function refresh(source) {
 
 document.addEventListener('keydown', (e) => {
   if (S.playing || !history) return;
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || design.typing(e);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(e.shiftKey ? 1 : -1); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o' && !e.shiftKey) { e.preventDefault(); openFile(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey && Object.keys(drives).length) saveMenuAt(document.querySelector('[data-ab=save]')); else saveFile({ as: e.shiftKey }); return; }
@@ -883,7 +892,7 @@ async function playFinished(lesson, ref, { next = '', onNext } = {}) {
   player.stage.fitTo(area, () => innerHeight * 0.7);
   const start = () => { player.start(p); player.focus(); };
   start();
-  dlg.addEventListener('close', () => { player.stop(); dlg.remove(); useMedia(projectMedia(() => S.project)); refresh(); }); // then the editor's media lookups again, as at the top
+  dlg.addEventListener('close', () => { player.stop(); dlg.remove(); useMedia({ ...projectMedia(() => S.project), keepPdf: mediaStore.keepPdf, keepPicture: (data) => mediaStore.keepNow(data) }); refresh(); }); // then the editor's media lookups again, as at the top
 }
 
 // ---------------- boot ----------------
@@ -1006,7 +1015,7 @@ if (agentAllowed()) {
   const agent = createAgentApi({
     allowed: agentAllowed, getProject: () => S.project,
     applyProject: (p, guard) => loadProject(S.project.plan ? { ...p, plan: S.project.plan } : p, { guard, records: 'same' }),
-    start: (id) => { if (id) S.screenId = id; setTab('run'); },
+    start: (id) => { if (id) S.screenId = id; setTab('run', { stop: true }); },
     stop: () => { if (S.tab === 'run') setTab('design'); },
     getRunner: () => S.tab === 'run' ? run.getRunner() : null,
     review: ({ before, after, approve, reject }) => {

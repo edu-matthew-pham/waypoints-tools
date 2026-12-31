@@ -191,7 +191,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - WhyInput: text input; label: "Why do you want to join?"; takes: "long"
 ```
 
-- **`label` is the words above the box.** A screen reader says them too.
+- **`label` is the words above the box.** A screen reader says them too. A Dropdown has one as well (from App Builder 2.86.0): `SuburbPicker: dropdown; label: "Suburb"; options: "One, Two"`.
 - **`takes` is what fits in it:** `"long"`, `"number"`, `"date"` or `"time"`. One line of words is the usual, so it isn't written.
 - **`from` and `to` are the limits,** for a number, a date or a time. A number is written plain. A date is `"2027-01-01"` and a time is `"09:30"`, as in the rest of the language. They guide the box, and don't stop someone typing past them.
 - **`YearInput.value` is a number.** An empty box gives a blank, which works as an empty number cell in a table does: 0 in a sum or beside a number, and equal to `""`. Other boxes have only `.text`.
@@ -276,7 +276,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - Toast "Saved"
 ```
 
-- **`savesTo` is on the box, not a list on the button.** A new box is then added in one place. It's written out, never guessed from the box's name.
+- **`savesTo` is on the box, not a list on the button.** A new box is then added in one place. It's written out, never guessed from the box's name. `savesTo: "nothing"` says a box isn't meant to be saved, such as a search.
 - **`clicked` is before it saves, `saved` is after.** There's no third trigger for "about to save", as `clicked` already is that.
 - **`passed = false` says no.** The same word that ChecksForm sets, so there's one rule: a form that didn't pass isn't saved.
 - **`then` has two words that aren't screens:** `here` stays with the row still open, and `new` stays and empties the form. A screen of that name wins over `new`.
@@ -295,8 +295,25 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 
 - **Settings, not a new object or a behaviour.** It's still a Table, and a Table without them is as it was.
 - **`sorts` and `search` change what this Table is showing, not the table.** `Sort stock by count` still changes the table's own order, for everyone and every screen.
+- **`headings` and `dates` change how it looks (from 2.84.0).** `headings: "hiredBy: Hired by, dueBack: Due back"` gives a column's heading its words, with no commas in them, and a column left out shows its name. `dates: "words"` shows 2027-01-04 as 4 January 2027. Events still use the column's name and the date as it's kept.
+- **`summary` adds a row at the bottom (from 2.85.0),** for the rows showing: `summary: "days: Total, tool: Count"`. Total, Average, Biggest and Smallest are for number columns, and Count is for any.
 - **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
 - **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.
+
+**Filters on Cards and Tables (from 2.89.0).** Cards and Tables write `lists:` for the table they list (older apps with `shows:` still read). Two kinds of filter work without events:
+
+```text
+- TypeButtons: tick list; label: "Type"; look: buttons; filters: "HiresCards.type"
+- CustomerPicker: dropdown; label: "Customer"; filters: "HiresCards.customer"
+- DueFrom: text input; label: "Due from"; takes: "date"; filters: "HiresCards.dueBack >="
+- HiresCards: cards; x: 24; y: 200; width: 340; height: 320; lists: hires where row.status != "Returned"; search: yes
+```
+
+- **`lists:` replaces `shows:`** on Cards and Tables so `Show` and `Hide` mean visibility only. `shows:` still reads everywhere.
+- **`where` is the maker's filter,** always on, using the same `row.column` formula as `For each row in hires where …`. The total in "Showing 4 of 7" counts only rows that pass `where`.
+- **`filters:` goes on a control** (Tick list, Dropdown, Toggle or Text input) and names the Cards or Table and column it filters, as `savesTo` names where a box saves. A number or date input can add `>=` or `<=` for a range. With no `options:` or `shows:`, a Dropdown or Tick list offers the values in that column automatically.
+- **How they combine:** inside one Tick list, any ticked choice matches (OR). Across controls, all active filters, the `search: yes` box, and any `Filter` action in events have to match (AND).
+- **`look: buttons` on a Tick list** draws selectable pill buttons instead of tick boxes.
 
 **A Dropdown people type in (from 2.80.0).** Two settings on its own line, for a list too long to scroll:
 
@@ -389,6 +406,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **It's one way.** The card follows the table. To change the table, write the event, `## Done switched` and `tasks[Done.index].done = Done.on`. Turned down: a tick that quietly writes to the table, as nothing in the text would say so.
 - **`Likes.index` is the row's place in the table, even when the cards are filtered,** and `Likes.row` is the row itself. So neither needs `indexOf`.
 - **The card is as tall as what's on it.** There's no card height to keep right. With no `x` or `y`, each thing goes under the last.
+- **A Text anywhere keeps itself up to date the same way (from 2.85.0):** `- TotalText: text "Total: {asMoney(totalCost)}"`, with no event. If an event sets that Text's words, the event is in charge, and its own stay as they're written. So do words with a slip in their `{ }`, or a random value. A Button's own words aren't worked out.
 - **A tap on a card's words or picture still chooses the card** (`SongCards.item clicked`). A tap on a button or a box doesn't.
 - Not allowed: Cards inside Cards, and dragging things off a card.
 
@@ -854,6 +872,17 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 | **Say what to do if something fails** | Python and JavaScript's `try`, Construct's `On load failed` | The tool reports the problem |
 
 **Checked on 26 Dec 2026 against:** [CommonMark](https://spec.commonmark.org/0.30/) · MDN on [property accessors](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors) and [CSS selectors](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Basic_selectors) · Python on [functions and match](https://docs.python.org/3/tutorial/controlflow.html), [f-strings](https://docs.python.org/3/tutorial/inputoutput.html) and [`+=`](https://docs.python.org/3/reference/simple_stmts.html) · _hyperscript's [reference](https://hyperscript.org/reference/), [send](https://hyperscript.org/commands/send/), [toggle](https://hyperscript.org/commands/toggle/), [take](https://hyperscript.org/commands/take/), [wait](https://hyperscript.org/commands/wait/) and [on](https://hyperscript.org/features/on/) · Construct 3 on [system conditions](https://www.construct.net/en/make-games/manuals/construct-3/system-reference/system-conditions), [conditions](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/conditions) and [sub-events](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/sub-events) · Quorum on [loops](https://quorumlanguage.com/tutorials/language/repeat.html), [if](https://quorumlanguage.com/tutorials/language/if.html), [types](https://quorumlanguage.com/tutorials/language/types.html) and [comments](https://quorumlanguage.com/tutorials/language/comments.html) · Scratch's own block text, in the `scratch-blocks` 1.3.0 package · OCR's [GCSE pseudocode guide](https://sahumphreys.github.io/mkdocs-gcse/files/ocr_pseudocode.pdf) of February 2015, from a school's copy. **Checked on 27 Dec 2026, for the names of the parts:** Construct 3 on [conditions](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/conditions), [system conditions](https://www.construct.net/en/make-games/manuals/construct-3/system-reference/system-conditions) and [behaviours](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/objects/behaviors), and Construct 2 on [how events work](https://www.construct.net/en/construct-2/manuals/construct-2/project-primitives/events/events-work), for one trigger to an event and several in an `Or` block. **Not checked:** Construct 3's own pages on how events work and on system actions wouldn't open, and OCR's newer guide wasn't found on its own site.
+
+## PDFs (App Builder, PDFs extension)
+
+A `pdf` object displays a PDF document and links pins or boxes to rows of a table.
+
+- **Properties:** `file: "plan"` (an uploaded PDF name, `media:` reference, or `https://` link), `marks: jobs` (the table whose rows appear as marks on the PDF), `fills: "number, date, total"` (columns a box can fill on the selected row), `allow open: yes` (whether people can open another PDF from their device).
+- **Which marks show:** `marks: jobs where row.done == "no"`, the same `where` as Cards and Tables.
+- **Table columns:** a `page (number)` column and a `mark` text column store where each pin or box sits. `words`, `crop (picture)` and `file` are filled in when the table has them.
+- **Triggers:** `Plan.mark added`, `Plan.mark clicked`, `Plan boxed`, `Plan opened`.
+- **Actions:** `Open PDF Plan with file`, `Show mark Plan at Jobs.clickedItem` (a row, or its position in the table from 0).
+- **Readings:** `Plan.selectedRow` is the chosen mark's position in its table, so `jobs[Plan.selectedRow]` is its row, whatever is filtered or sorted. -1 for none.
 
 ## Adding something
 1. Look here and in the dictionary. If the form exists, use it.

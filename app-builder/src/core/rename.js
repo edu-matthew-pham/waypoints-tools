@@ -3,7 +3,9 @@
 import { COLUMN_SETTINGS } from './components.js';
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
+import { formatFilterSpec, parseFilterSpec } from './row-filters.js';
 import { columnOf } from './form-row.js';
+import { headingsOf, headingText } from './table-view.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { computedIn, mapFormulas } from '../../../event-core/computed.js';
 import { isIdentifier } from './project.js';
@@ -109,6 +111,10 @@ export function renameObject(screen, from, to, project) {
   const o = screen.objects.find((x) => x.name === from);
   if (!o) return;
   o.name = to;
+  for (const x of screen.objects) for (const i of x.instances) {
+    const spec = i.filters && parseFilterSpec(i.filters);
+    if (spec && spec.target === from) i.filters = formatFilterSpec({ ...spec, target: to });
+  }
   eachCard([screen], (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   renameTarget([screen], from, to);
   if (o.kind === 'container' && !project?.screens.some((s) => s.name === from)) renameTarget([screen], from, to, 'screen'); // the pop-up panel a form is on
@@ -121,6 +127,18 @@ export function renameObject(screen, from, to, project) {
     wholeAppSheets(project).forEach(fix);
     for (const g of project.groups || []) g.members = g.members.map((m) => (m === from ? to : m));
   }
+}
+
+// A Text input made into a Dropdown, or back: events that read or set what's in it go on doing that
+const HOLDS = { input: ['text', 'setText'], dropdown: ['value', 'setChoice'] };
+export function kindChanged(project, screen, name, was, now) {
+  const from = HOLDS[was], to = HOLDS[now];
+  if (!from || !to) return;
+  const word = (src) => rewrite(src, (t) => (t === `${name}.${from[0]}` ? `${name}.${to[0]}` : t));
+  eachCard([screen], word);
+  const fix = (events) => eachItem(events, (item, entry) => { eachExpr(item, entry, word); if (item.type === from[1] && item.target === name) item.type = to[1]; });
+  fix(screen.events);
+  if (!project.screens.some((s) => s !== screen && s.objects.some((x) => x.name === name))) wholeAppSheets(project).forEach(fix);
 }
 
 export function renameGroup(project, from, to) {
@@ -172,6 +190,7 @@ export function renameField(project, tableName, from, to) {
   });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['headings', 'summary']) if (i.source === tableName && i[k]) i[k] = headingText(Object.entries(headingsOf({ headings: i[k] })).map(([n, words]) => [n === from ? to : n, words]));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['columns', 'edits', 'also']) if (i.source === tableName && i[k]) i[k] = i[k].split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of COLUMN_SETTINGS) if (i.source === tableName && i[k] === from) i[k] = to;
   eachSavesTo(project, (table, column) => (table === tableName && column === from ? `${table}.${to}` : null));

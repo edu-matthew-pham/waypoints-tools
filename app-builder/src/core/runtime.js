@@ -15,6 +15,7 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { columnsFor, printPage } from './print-page.js';
+import { fieldValue } from '../../../event-core/values.js';
 import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
 import { CLOSEST, placeOf } from './geo.js';
 import { VIEWS, dayNow, whenOf } from './calendar.js';
@@ -25,9 +26,11 @@ import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
+import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
 import { doesMore, editBoxes, found, nextSort } from './table-view.js';
+import { FILTER_TARGET_KINDS, parseFilterSpec } from './row-filters.js';
 import { playSize } from '../../../shared/app-size.js';
 import { linkKeys, sizeOf, tableColumns } from './project.js';
 import { BY_PEOPLE, canUndo, dataNow, toUndo } from './undo-removing.js';
@@ -233,6 +236,7 @@ export class Runtime extends EventRuntime {
   // a list, table or grid showing a variable that changed: its clicked row can't stay picked
   changed(name) {
     if (name) for (const inst of this.allInstances) if (inst.selected != null && !inst.gridRows && inst.props.source === name) inst.selected = null;
+    if (name) this.#followMarks(name);
     super.changed(name);
   }
   // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
@@ -251,8 +255,13 @@ export class Runtime extends EventRuntime {
     const props = { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? kind.props.w, h: d.h ?? kind.props.h, text: d.text ?? kind.props.text, visible: d.visible !== false };
     for (const [k, v] of Object.entries(kind.extra || {})) props[k] = d[k] ?? v;
     if (d.filterMode) props.filterMode = d.filterMode;
+    if (d.where) props.where = d.where;
+    if (d.filters) props.filters = d.filters;
+    if (d.emptyText) props.emptyText = d.emptyText;
+    if (od.kind === 'table') for (const k of ['headings', 'dates', 'summary']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
+    if (od.kind === 'dropdown' && d.label) props.label = d.label;
     if (d.parent) props.parent = d.parent;
     if (isPopup(od.kind, d)) props.visible = false; // it opens when something shows it
     if (d.fromRow) props.fromRow = d.fromRow;
@@ -267,6 +276,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'calendar') Object.assign(props, { clickedDate: '', clickedRow: '' });
     if (SENSORS[od.kind]) Object.assign(props, { ...Object.fromEntries(SENSORS[od.kind].reads.map((r) => [r, 0])), ready: false, ...(od.kind === 'microbit' ? { button: '', sentName: '', sentValue: '', icon: '' } : {}) });
     if (od.kind === 'scanner') Object.assign(props, { code: '', ready: false });
+    if (od.kind === 'pdf') Object.assign(props, { page: 1, pageCount: 1, words: '', filledColumn: '', selectedRow: -1, crop: '' });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     if (d.savesTo) { props.savesTo = d.savesTo; this.#fillBox(od.kind, props); }
@@ -346,6 +356,8 @@ export class Runtime extends EventRuntime {
   // ---------- Cards you design (core/cards.js) ----------
   // What's inside a Cards object as the screen opens is the pattern: it comes off the screen, and each row showing gets
   // copies of it, kept with that row for as long as it's there (so what someone typed on a card stays on it).
+  // what someone typed or picked is new for a Text that names it, though nothing the app keeps has changed
+  fire(name, about) { if (name === 'changed' && this.liveNow?.length) this.changed(); return super.fire(name, about); }
   get allInstances() { this.#dealCards(); return super.allInstances; }
   instancesOf(name) { this.#dealCards(); return super.instancesOf(name); }
   // the cards of one Cards object: { keys: [one for each row showing], height }, or null when it has no pattern
@@ -361,6 +373,12 @@ export class Runtime extends EventRuntime {
     const gone = new Set([...this.decks.values()].flatMap((d) => d.parts));
     for (const o of this.objects.values()) o.instances = o.instances.filter((i) => !gone.has(i));
     for (const i of gone) this.byId.delete(i.id);
+    // and each Text whose own words are worked out
+    this.liveNow = [];
+    if (!this.screen) return;
+    if (!this.liveOn) { this.liveOn = new Map(); this.wordsSet = wordsSetByEvents(this.project); }
+    if (!this.liveOn.has(this.screen.id)) this.liveOn.set(this.screen.id, liveTexts(this.project, this.screen, this.wordsSet));
+    for (const name of this.liveOn.get(this.screen.id)) for (const inst of this.objects.get(name)?.instances || []) { inst.pattern = fromRowOf('text', { ...inst.props }); this.liveNow.push(inst); }
   }
   // A card's formula can call a function that changes a variable. While the cards are being worked out, that doesn't start them
   // again, and once they're done it doesn't count as a change since: otherwise it would never end.
@@ -371,7 +389,7 @@ export class Runtime extends EventRuntime {
   }
   #deal() {
     if (this.dealtFor !== this.objects) this.#findPatterns();
-    if (!this.decks.size || this.dealtAt === this.version) return;
+    if ((!this.decks.size && !this.liveNow.length) || this.dealtAt === this.version) return;
     for (const [id, deck] of this.decks) {
       const cards = this.byId.get(id);
       if (!cards) { for (const h of deck.hands) for (const i of h.parts) this.#takeOff(i); this.decks.delete(id); continue; }
@@ -396,6 +414,7 @@ export class Runtime extends EventRuntime {
       }
       for (const h of hands) for (const inst of h.parts) this.#fromRow(inst);
     }
+    for (const inst of this.liveNow) if (this.byId.has(inst.id)) this.#fromRow(inst);
     this.dealtAt = this.version;
   }
   #newHand(cards, deck, of) {
@@ -416,7 +435,7 @@ export class Runtime extends EventRuntime {
   }
   // what comes from the row, put in when its answer is new
   #fromRow(inst) {
-    const { row, index } = inst.card, ctx = { picked: new Map([[inst.object, [inst]]]), loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }], clicked: null, fn: null };
+    const { row, index } = inst.card || {}, ctx = { picked: new Map([[inst.object, [inst]]]), loop: inst.card ? [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] : [], clicked: null, fn: null };
     inst.worked ||= {};
     for (const [prop, work] of inst.pattern) {
       try {
@@ -963,9 +982,34 @@ export class Runtime extends EventRuntime {
     super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text));
     if (this.byId.has(id)) this.#lookAgain(this.byId.get(id));
   }
-  // what a Dropdown or Tick list offers now, from its own options or the list or table it shows
-  optionsOf(inst) { const { source } = inst.props; return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name)); }
-  choiceOf(inst) { return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn')); }
+  // what a Dropdown or Tick list offers now, from its own options, the list/table it shows, or the column it filters
+  optionsOf(inst) {
+    const { source, filters, options } = inst.props;
+    if (filters && !source && !options) return this.filterChoicesOf(inst);
+    return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name));
+  }
+  filterChoicesOf(ctrl) {
+    const spec = parseFilterSpec(ctrl?.props?.filters);
+    if (!spec) return [];
+    const target = this.objects.get(spec.target)?.instances?.[0];
+    const base = target ? this.#belong(target) : [];
+    const seen = new Set();
+    if (Array.isArray(base)) {
+      for (const r of base) {
+        if (!isRecord(r)) continue;
+        const v = r[spec.column];
+        if (Array.isArray(v)) { for (const x of v) { const s = fmt(x).trim(); if (s) seen.add(s); } }
+        else { const s = fmt(v ?? '').trim(); if (s) seen.add(s); }
+      }
+    }
+    if (ctrl.kind === 'ticklist') for (const x of ctrl.props.chosen || []) { const s = fmt(x).trim(); if (s) seen.add(s); }
+    else if (ctrl.kind === 'dropdown' && ctrl.props.value) seen.add(String(ctrl.props.value));
+    return [...seen].sort((a, b) => a.localeCompare(b));
+  }
+  choiceOf(inst) {
+    if (inst.props.filters) return String(inst.props.value ?? '');
+    return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn'));
+  }
   setTicked(inst, value) { this.setProp(inst, 'chosen', tickedFrom(value, this.optionsOf(inst))); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
@@ -986,7 +1030,7 @@ export class Runtime extends EventRuntime {
       const now = new Set(inst.props.chosen);
       if (value?.on) now.add(value.option); else now.delete(value?.option);
       inst.props.chosen = tickedFrom([...now], this.optionsOf(inst));
-    } else if (inst.kind === 'table') { this.#useTable(inst, value); return;
+    } else if (inst.kind === 'table' || inst.kind === 'repeater') { this.#useTable(inst, value); return;
     } else if (inst.kind === 'menu') { // the screen chosen; the one it's on already stays as it is
       const to = menuScreens(this.project, inst.props).find((s) => s.name === String(value));
       if (to && to.id !== this.screen.id) this.goTo(to.id);
@@ -1031,6 +1075,9 @@ export class Runtime extends EventRuntime {
       const code = typeof value?.code === 'string' ? value.code.trim() : '';
       if (code) { inst.props.code = code; this.changed(); this.fire('scanned', { object: inst.object, instance: inst }); }
       return;
+    } else if (inst.kind === 'pdf') {
+      this.#usePdf(inst, value);
+      return;
     } else if (SENSORS[inst.kind]) { // from the micro:bit or the phone: { set: readings }, { ready }, { press }, { shake } or { sent }
       const { reads, buttons } = SENSORS[inst.kind], about = { object: inst.object, instance: inst };
       for (const r of reads) if (Number.isFinite(value?.set?.[r])) inst.props[r] = value.set[r];
@@ -1064,6 +1111,7 @@ export class Runtime extends EventRuntime {
       }
     } else return;
     this.#lookAgain(inst);
+    if (inst.props.filters) this.changed();
     this.fire('changed', { object: inst.object, instance: inst });
   }
   itemClick(instanceId, index) {
@@ -1086,17 +1134,37 @@ export class Runtime extends EventRuntime {
     const { source } = inst.props, v = this.project.variables.find((x) => x.name === source && x.table);
     return editBoxes(inst.props, v, tableColumns(this.project, inst.props), this.globals.get(source) || [], (name) => { const key = this.tables.get(name)?.[0]?.name; return key ? this.tableOf(name).map((r) => fmt(r[key] ?? '')).filter(Boolean) : []; });
   }
-  // what's drawn as well as its rows
-  tableExtras(inst) {
+  // what's drawn as well as its rows (Table and Cards)
+  tableExtras(inst) { return this.listExtras(inst); }
+  listExtras(inst) {
+    const belong = this.#belong(inst), total = Array.isArray(belong) ? belong.length : 0;
+    const cf = this.#controlFiltersFor(inst), view = this.viewOf(inst), find = String(view.find || '').trim();
+    const hasFilters = !!(inst.props.search || cf.controls.length);
+    const filtering = !!(cf.active > 0 || (inst.props.search && find));
+    const base = { view, total, hasFilters, filtering, emptyText: inst.props.emptyText || '' };
+    if (inst.kind !== 'table') return base;
     const all = this.globals.get(inst.props.source) || [], at = new Map(all.map((r, i) => [r, i]));
-    return { view: this.viewOf(inst), boxes: this.editBoxesOf(inst), total: (this.#filtered(inst) || []).length, places: (this.viewItems(inst) || []).map((r) => at.get(r)) };
+    return { ...base, boxes: this.editBoxesOf(inst), places: (this.viewItems(inst) || []).map((r) => at.get(r)) };
   }
-  // value: { sort: 'due' }, { find: 'words' } or { edit: { row, field, text } }, where row is the row itself or its place among the ones showing
+  // value: { sort: 'due' }, { find: 'words' }, { clearFilters: true }, or { edit: { row, field, text } }
   #useTable(inst, value) {
     if (typeof value === 'string') value = { find: value };
-    if (value?.edit) { this.#editCell(inst, value.edit); return; }
+    if (value?.edit && inst.kind === 'table') { this.#editCell(inst, value.edit); return; }
+    if (value?.clearFilters) {
+      const view = this.viewOf(inst);
+      if (view.find) this.views.set(inst.id, { ...view, find: '' });
+      for (const { inst: c } of this.#controlFiltersFor(inst).controls) {
+        if (c.kind === 'ticklist') c.props.chosen = [];
+        else if (c.kind === 'dropdown') c.props.value = '';
+        else if (c.kind === 'toggle') c.props.on = false;
+        else if (c.kind === 'input') c.props.text = '';
+      }
+      inst.selected = null;
+      this.changed();
+      return;
+    }
     const view = this.viewOf(inst), row = inst.selected != null && this.viewItems(inst)?.[inst.selected];
-    if (value?.sort !== undefined && inst.props.sorts) this.views.set(inst.id, { ...view, sort: nextSort(view.sort, value.sort) });
+    if (value?.sort !== undefined && inst.kind === 'table' && inst.props.sorts) this.views.set(inst.id, { ...view, sort: nextSort(view.sort, value.sort) });
     else if (value?.find !== undefined && inst.props.search) this.views.set(inst.id, { ...view, find: String(value.find) });
     else return;
     if (row) { const at = this.viewItems(inst).indexOf(row); inst.selected = at < 0 ? null : at; }
@@ -1219,16 +1287,77 @@ export class Runtime extends EventRuntime {
     inst.selected = null;
     this.changed();
   }
-  // the rows an object is showing: what its filters leave, then what's been searched for, in the order chosen
+  // the rows an object is showing: maker's where -> filter controls -> event Filter -> search -> sort
   viewItems(inst) {
     const items = this.#filtered(inst), p = inst?.props;
-    if (inst?.kind !== 'table' || !doesMore(p) || !Array.isArray(items) || !this.tables.has(p.source)) return items;
-    const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p)) : items;
+    if (!Array.isArray(items)) return items;
+    if (inst?.kind === 'repeater') {
+      const { find } = this.viewOf(inst);
+      if (!p.search || !find) return items;
+      const fields = this.tables.has(p.source) ? this.fieldsOf(p.source).map((f) => f.name) : null;
+      if (fields) return found(items, find, fields, p);
+      const want = String(find).toLowerCase().split(/\s+/).filter(Boolean);
+      return want.length ? items.filter((r) => { const s = fmt(r).toLowerCase(); return want.every((w) => s.includes(w)); }) : items;
+    }
+    if (inst?.kind !== 'table' || !doesMore(p) || !this.tables.has(p.source)) return items;
+    const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p), p) : items;
     return p.sorts && sort && this.fieldsOf(p.source).some((f) => f.name === sort.field) ? [...rows].sort(this.#order(p.source, sort.field, sort.dir)) : rows;
   }
-  #filtered(inst) {
+  // Base rows that belong in this object after the maker's `where` filter (always on).
+  #belong(inst) {
     const items = this.globals.get(inst?.props?.source);
+    if (!Array.isArray(items) || !inst?.props?.where) return items;
+    const expr = `if(${inst.props.where}, true, false)`;
+    return items.filter((row, index) => {
+      try { return Boolean(this.evalExpr(expr, { loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] })); }
+      catch { return true; }
+    });
+  }
+  // Controls on the current screen whose `filters:` targets this Cards or Table.
+  #controlFiltersFor(inst) {
+    const controls = [];
+    if (!inst || !FILTER_TARGET_KINDS.includes(inst.kind)) return { controls, active: 0, matches: () => true };
+    const all = super.allInstances || [];
+    for (const c of all) {
+      const spec = c.props.filters && parseFilterSpec(c.props.filters);
+      if (spec && spec.target === inst.object) controls.push({ inst: c, spec });
+    }
+    const isActive = ({ inst: c }) => (
+      c.kind === 'ticklist' ? (c.props.chosen?.length || 0) > 0
+        : c.kind === 'dropdown' ? String(c.props.value ?? '') !== ''
+        : c.kind === 'toggle' ? !!c.props.on
+        : c.kind === 'input' ? String(c.props.text ?? '').trim() !== ''
+        : false
+    );
+    const activeList = controls.filter(isActive);
+    const matchCtrl = (row, { inst: c, spec }) => {
+      if (!isRecord(row) || !(spec.column in row)) return false;
+      const cell = row[spec.column];
+      if (c.kind === 'ticklist') {
+        const picks = c.props.chosen || [];
+        return Array.isArray(cell) ? picks.some((p) => cell.some((x) => fmt(x) === fmt(p))) : picks.some((p) => fmt(cell) === fmt(p));
+      }
+      if (c.kind === 'dropdown') return fmt(cell) === String(c.props.value);
+      if (c.kind === 'toggle') return cell === true || /^(true|yes)$/i.test(String(cell));
+      if (c.kind === 'input') {
+        const raw = String(c.props.text ?? '').trim();
+        const op = spec.op || 'contains';
+        if (op === 'contains') return fmt(cell).toLowerCase().includes(raw.toLowerCase());
+        if (typeof cell === 'string' && cell.trim() === '') return false;
+        const NORM = { '=': '=', '==': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥' };
+        const norm = NORM[op] || '=';
+        if (typeof cell === 'number' && Number.isFinite(Number(raw))) return compare(cell, norm, Number(raw));
+        return compare(fmt(cell), norm, raw);
+      }
+      return true;
+    };
+    return { controls, active: activeList.length, matches: (row) => activeList.every((entry) => matchCtrl(row, entry)) };
+  }
+  #filtered(inst) {
+    let items = this.#belong(inst);
     if (!Array.isArray(items)) return items;
+    const cf = this.#controlFiltersFor(inst);
+    if (cf.active > 0) items = items.filter(cf.matches);
     const entries = inst?.filters ? Object.entries(inst.filters) : [];
     if (!entries.length) return items;
     const matchOne = (cell, op, target) => {
@@ -1441,6 +1570,116 @@ export class Runtime extends EventRuntime {
     this.changed();
   }
 
+  // ---------- PDFs (pdf.js) ----------
+  openPdf(inst, file) {
+    if (inst.kind !== 'pdf') return;
+    inst.props.file = String(file ?? '').trim();
+    inst.props.page = 1;
+    this.changed();
+  }
+  // where: a row of its table, or a row's position in the table
+  gotoPdfMark(inst, where) {
+    if (inst.kind !== 'pdf' || !this.tables.has(inst.props.source)) return;
+    const rows = this.tableOf(inst.props.source), row = isRecord(where) ? where : rows[Math.trunc(Number(where))];
+    if (!rows.includes(row)) return;
+    this.#chooseMark(inst, row);
+    if (row.file && String(row.file) !== inst.props.file) this.openPdf(inst, row.file);
+    const pg = Number(row.page);
+    if (Number.isFinite(pg) && pg >= 1) Object.assign(inst.props, { page: pg, gotoPage: pg, gotoSeq: (inst.props.gotoSeq || 0) + 1 });
+    this.changed();
+  }
+  // The chosen mark is remembered as its row, not its place on the page, so sorting and filtering don't change which one it is.
+  // selectedRow is where that row is in the table, for formulas such as jobs[PlanPdf.selectedRow]
+  #chooseMark(inst, row) {
+    const rows = this.tables.has(inst.props.source) ? this.tableOf(inst.props.source) : [];
+    inst.mark = row && rows.includes(row) ? { row, at: rows.indexOf(row), of: rows.length } : null;
+    inst.props.selectedRow = inst.mark ? inst.mark.at : -1;
+  }
+  // a change to a row puts a new one in its place: the same place in a table that's no shorter is the same row
+  #followMarks(name) {
+    for (const inst of this.allInstances) {
+      if (inst.kind !== 'pdf' || inst.props.source !== name || !inst.mark) continue;
+      const rows = this.tableOf(name), { row, at, of } = inst.mark;
+      this.#chooseMark(inst, rows.includes(row) ? row : rows.length === of ? rows[at] : null);
+    }
+  }
+  // the chosen mark's place among the ones showing, for drawing it: null when it isn't showing
+  markShown(inst) { const at = inst.mark ? (this.viewItems(inst) || []).indexOf(inst.mark.row) : -1; return at < 0 ? null : at; }
+  // a change to the marks table. The app's other rules about changing a table all apply (a Google Sheet can't be)
+  #changeMarks(inst, change) {
+    try { this.tableChange(inst.props.source, change); return true; }
+    catch (e) { if (!(e instanceof ExprError)) throw e; this.reportError(null, `${inst.object}: ${e.message}`); this.toast(e.message); return false; }
+  }
+  // only the columns the table has, and nothing blank over something that's there
+  #markValues(table, values) { const has = new Set(this.fieldsOf(table).map((f) => f.name)); return Object.fromEntries(Object.entries(values).filter(([k, v]) => has.has(k) && v !== '' && v != null)); }
+  #newMark(inst, { page, mark, words = '', crop = '' }, more = {}) {
+    const table = inst.props.source, fields = this.fieldsOf(table);
+    const next = fields.some((f) => f.name === 'number' && f.type === 'number') && !(inst.props.fills || '').split(',').some((f) => f.trim() === 'number')
+      ? { number: this.tableOf(table).reduce((m, r) => Math.max(m, Number(r?.number) || 0), 0) + 1 } : {};
+    const row = this.#blankRow(table, { ...this.#markValues(table, { page: page || 1, mark, words, crop, file: inst.props.file, ...next }), ...more });
+    if (this.#changeMarks(inst, (rows) => rows.push(row))) this.#chooseMark(inst, this.tableOf(table).at(-1));
+  }
+  // what someone did in a PDF (ui/pdf-view.js). rowIndex is the mark's place among the ones showing
+  #usePdf(inst, value) {
+    const about = { object: inst.object, instance: inst }, { props } = inst;
+    const table = this.tables.has(props.source) ? props.source : '';
+    const showing = (i) => (table && Number.isInteger(i) ? this.viewItems(inst)?.[i] : null) || null;
+    if (Number.isFinite(value?.page)) props.page = value.page;
+    if (Number.isFinite(value?.pageCount)) props.pageCount = value.pageCount;
+    if (value?.opened) {
+      props.file = String(value.opened.file || '');
+      this.changed();
+      this.fire('pdfOpened', about);
+    } else if (value?.markClicked) {
+      this.#chooseMark(inst, showing(value.markClicked.rowIndex));
+      this.changed();
+      this.fire('pdfMarkClicked', about);
+    } else if (value?.markAdded) {
+      const { page, words = '', crop = '', kind } = value.markAdded;
+      Object.assign(props, { page: page || props.page, words, crop, filledColumn: '' });
+      if (table) this.#newMark(inst, value.markAdded);
+      this.changed();
+      this.fire('pdfMarked', about);
+      if (kind === 'box') this.fire('pdfBoxed', about);
+    } else if (value?.markDeleted) {
+      const row = showing(value.markDeleted.rowIndex);
+      if (!row) return;
+      this.happening({ name: 'clicked' }); // so Undo after removing covers it
+      this.#changeMarks(inst, (rows) => rows.splice(rows.indexOf(row), 1));
+      this.#offerUndo();
+    } else if (value?.markUpdated) { // moved, or its corners were: the same row, never a new one
+      const { rowIndex, page, mark, words = '', crop = '' } = value.markUpdated, row = showing(rowIndex), box = String(mark).startsWith('box');
+      props.page = page || props.page;
+      if (box) Object.assign(props, { words, crop, filledColumn: '' });
+      if (row) {
+        this.#chooseMark(inst, row);
+        const values = this.#markValues(table, { page: props.page, mark, ...(box ? { words, crop } : {}) });
+        this.#changeMarks(inst, (rows) => { rows[rows.indexOf(row)] = { ...row, ...values }; });
+      }
+      this.changed();
+      if (box) this.fire('pdfBoxed', about);
+    } else if (value?.boxed) { // fills one column: of the chosen row, or of a new one when none is chosen
+      const { page, mark, words = '', crop = '', fillColumn = '' } = value.boxed;
+      Object.assign(props, { page: page || props.page, words, crop, filledColumn: fillColumn });
+      const field = table && this.fieldsOf(table).find((f) => f.name === fillColumn);
+      if (field) {
+        let fill = {};
+        if (words) {
+          const got = field.type === 'number' ? fieldValue('number', words.replace(/[$,\s]/g, '')) : { value: words };
+          if (got.error) this.toast(`“${words}” isn’t a number, so ${fillColumn} wasn’t changed.`); else fill = { [fillColumn]: got.value };
+        }
+        const row = inst.mark?.row;
+        if (!row) this.#newMark(inst, value.boxed, fill);
+        else {
+          const values = { ...this.#markValues(table, { page: row.page ? '' : props.page, mark: row.mark ? '' : mark, crop }), ...fill };
+          this.#changeMarks(inst, (rows) => { rows[rows.indexOf(row)] = { ...row, ...values }; });
+        }
+      }
+      this.changed();
+      this.fire('pdfBoxed', about);
+    } else this.changed();
+  }
+
   // ---------- calendars (calendar.js) ----------
   showDay(inst, value) {
     const at = whenOf(fmt(value));
@@ -1484,6 +1723,7 @@ export class Runtime extends EventRuntime {
     if (!inst) return;
     this.setProp(inst, 'text', words);
     this.#lookAgain(inst);
+    if (inst.props.filters) this.changed();
     this.fire('changed', { object: inst.object, instance: inst });
   }
 

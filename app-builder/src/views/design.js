@@ -19,9 +19,13 @@ import { linksIn, placeFor } from '../core/formatted.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, SUPABASE, showSide, turned } from '../state.js';
 import { supabaseProps } from '../ui/supabase-props.js';
-import { rowsFrom } from '../panels/side.js';
+import { editComputed, rowsFrom } from '../panels/side.js';
+import { rowsNote, rowsProps } from '../ui/show-rows.js';
+import { filterProps } from '../ui/filter-props.js';
+import { lookOf } from '../core/show-rows.js';
+import { isOnline } from '../core/online-source.js';
 import { renameInput } from '../ui/rename-input.js';
-import { keep, keepPage, getFile } from '../media-store.js';
+import { keep, keepBlob, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { openObjectPicker } from '../ui/object-picker.js';
@@ -30,10 +34,15 @@ import { readyMadeProps } from '../ui/ready-made-props.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
-import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
+import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource, pdfNames, pdfAssetName } from '../core/assets.js';
+import { PDF_LARGE_BYTES } from '../core/pdf.js';
 import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
-import { BOX_KINDS, columnOf } from '../core/form-row.js';
+import { BOX_KINDS, NOT_SAVED, columnOf } from '../core/form-row.js';
+import { formNotes, matchOffer, tagBoxes } from '../ui/form-match.js';
+import { tagAsk } from '../ui/table-form.js';
+import { createScreenText, viewNow } from '../ui/screen-text.js';
+import { createObjectsView } from '../ui/objects-view.js';
 import { canChangeRows, canType, namesOf } from '../core/table-view.js';
 import { renameInstVar } from '../core/rename.js';
 import { drawGridLines } from '../ui/grid-lines.js';
@@ -111,11 +120,13 @@ function designCard(sc, inst, tbl) {
 }
 
 export function initDesign(root) {
+  const asText = createScreenText(), asLines = createObjectsView({ remove: confirmDeleteObject });
   const stageHost = h('div', { class: 'stage-host' });
   const title = h('div', { class: 'screen-title' });
   const props = h('div', { class: 'props' });
-  const stageCol = h('div', { class: 'stage-col' }, title, stageHost);
-  root.append(stageCol, props);
+  const notes = h('div', { class: 'form-notes', hidden: true });
+  const stageCol = h('div', { class: 'stage-col' }, title, stageHost, notes);
+  root.append(asLines.pane, asText.pane, stageCol, props);
 
   const stage = new Stage(stageHost, {
     design: true,
@@ -156,7 +167,7 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen(), turned);
-  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); tagBoxes(stage, S.project, screen()); tagAsk(stage); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
   addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
   // the Starting text box takes the same thing as the Text input itself
@@ -189,6 +200,15 @@ export function initDesign(root) {
     ].filter(Boolean);
   }
 
+  // suggestions are for people making their own app: a lesson says what to match itself
+  const offers = () => !S.locked && !S.rf?.custom && (!S.rf || S.rf.tables);
+  const showRows = (obj, inst, table) => rowsProps(S.project, screen(), obj, inst, { commit: hooks.commit, notify: hooks.notify, addComputed: isOnline(table) ? null : (done) => editComputed({ table: table.name, field: '' }, done) });
+  function renderNotes() {
+    const saves = !S.rf || !!S.rf.behaviours, found = offers() ? formNotes(S.project, screen(), S.selId, { commit: hooks.commit, remember: !S.rf || !!S.rf.remember, saves, inLines: viewNow() === 'objects' }) : [];
+    const more = !found.length && offers() && saves && rowsNote(S.project, screen(), { made: ({ screen: to, id }) => { S.screenId = to.id; S.selId = id; hooks.commit(); } });
+    if (more) found.push(more);
+     notes.replaceChildren(...found); notes.hidden = !found.length;
+  }
   function renderProps(light) {
     const hit = S.selId && findInstance(screen(), S.selId);
     if (S.selId === SUPABASE) { if (!light) props.replaceChildren(h('h3', {}, 'Properties'), ...supabaseProps()); return; }
@@ -366,16 +386,17 @@ export function initDesign(root) {
     }
     if (obj.kind === 'table') {
       const tables = S.project.variables.filter(isTable);
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Lists rows from table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; delete inst.where; hooks.commit(); } },
         h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
         tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
-      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table'), sel));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Lists rows from table'), sel));
       const from = tables.find((v) => v.name === inst.source);
       if (from) extra.push(rowsFrom(from, { short: true })); // the same choice as under Tables on the left
       const all = tableFields(from);
       if (all.length) {
         const shown = new Set(tableColumns(S.project, inst));
-        extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Columns to show'),
+        if (offers()) extra.push(...showRows(obj, inst, from));
+        else extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Columns to show'),
           all.map((f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: shown.has(f), 'data-ab': 'column:' + f, onchange: (e) => {
             const next = all.filter((x) => (x === f ? e.target.checked : shown.has(x)));
             inst.columns = next.length === all.length ? '' : next.join(', ');
@@ -387,7 +408,7 @@ export function initDesign(root) {
           h('select', { class: 'ctl', 'aria-label': 'Row colour field', onchange: (e) => { inst.colourField = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst.colourField }, 'None'),
             all.map((f) => h('option', { value: f, selected: inst.colourField === f }, f)))));
-        if (!S.rf || S.rf.tables) extra.push(peopleCan(inst, from, all.filter((f) => shown.has(f))));
+        if (!S.rf || S.rf.tables) extra.push(peopleCan(inst, from, all.filter((f) => shown.has(f))), ...filterProps(S.project, screen(), obj, inst, from, { commit: hooks.commit }));
       }
     }
     if (obj.kind === 'text' || obj.kind === 'button') { // '' is the app's own style; events can change it too
@@ -542,18 +563,20 @@ export function initDesign(root) {
     }
     if (obj.kind === 'repeater') {
       const sources = S.project.variables.filter((v) => isTable(v) || isList(v));
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; inst.colourField = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Lists rows from table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; inst.colourField = ''; delete inst.where; hooks.commit(); } },
         h('option', { value: '' }, sources.length ? '\u2014 choose \u2014' : 'Add a table or list on the left first'),
         sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       const layoutSel = h('select', { class: 'ctl', 'aria-label': 'Layout', 'data-ab': 'prop:layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
         h('option', { value: 'grid', selected: inst.layout !== 'stack' }, 'Grid (cards side by side)'),
         h('option', { value: 'stack', selected: inst.layout === 'stack' }, 'Stack (one column)'));
-      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table or list'), sel), h('label', { class: 'f' }, h('span', {}, 'Layout'), layoutSel));
+      const tbl = sources.find((v) => v.name === inst.source && isTable(v)), full = !!tbl && tableFields(tbl).length > 0 && offers();
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Lists rows from table or list'), sel));
+      if (full) extra.push(...showRows(obj, inst, tbl));
+      if (!full || lookOf(screen(), obj, inst) === 'own') extra.push(h('label', { class: 'f' }, h('span', {}, 'Layout'), layoutSel));
       if (inst.layout !== 'stack') {
         extra.push(h('label', { class: 'f' }, h('span', {}, 'Columns'), h('input', { class: 'ctl small', type: 'number', min: 1, max: 4, value: inst.cols ?? 2, 'aria-label': 'Columns',
           onchange: (e) => { inst.cols = Math.max(1, Math.min(4, Number(e.target.value) || 2)); hooks.commit(); } })));
       }
-      const tbl = sources.find((v) => v.name === inst.source && isTable(v));
       const fields = tableFields(tbl), parts = childrenOf(screen(), inst.id);
       if (parts.length) extra.push(h('p', { class: 'muted small wide' }, `You’ve designed this card. Select anything on the first one to change it; every ${tbl ? 'row' : 'item'} gets the same.`));
       else if (inst.source) extra.push(h('button', { class: 'btn', type: 'button', 'data-ab': 'design-card', onclick: () => designCard(screen(), inst, tbl) }, 'Design your own card'));
@@ -563,8 +586,9 @@ export function initDesign(root) {
           h('select', { class: 'ctl', 'aria-label': label, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst[key] }, 'Auto'),
             fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
-        extra.push(...(parts.length ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
+        extra.push(...(parts.length || full ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
       }
+      if (tbl && (!S.rf || S.rf.tables)) extra.push(...filterProps(S.project, screen(), obj, inst, tbl, { commit: hooks.commit }));
     }
     if (['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Match filters'),
@@ -581,8 +605,15 @@ export function initDesign(root) {
       const ticks = obj.kind === 'ticklist';
       // a Tick list that fits its options goes on fitting them
       const refit = (fn) => { const count = () => dropdownOptions(inst, bound?.value, fields).length, fitted = ticks && inst.h === ticksHeight(inst.label, count()); fn(); if (fitted) inst.h = ticksHeight(inst.label, count()); };
-      if (ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above them)'),
-        h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Which clubs?', 'data-ab': 'prop:label', onchange: (e) => { refit(() => { inst.label = e.target.value.trim(); }); hooks.commit(); } })));
+      if (!ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above the box)'),
+        h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Your suburb', 'data-ab': 'prop:label', onchange: (e) => { changeLabel(inst, e.target.value); hooks.commit(); } })));
+      if (ticks) extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above them)'),
+          h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Which clubs?', 'data-ab': 'prop:label', onchange: (e) => { refit(() => { inst.label = e.target.value.trim(); }); hooks.commit(); } })),
+        h('label', { class: 'f wide' }, h('span', {}, 'Look'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:look', 'aria-label': 'Look', onchange: (e) => { inst.look = e.target.value; hooks.commit(); } },
+            h('option', { value: 'ticks', selected: inst.look !== 'buttons' }, 'Tick boxes'),
+            h('option', { value: 'buttons', selected: inst.look === 'buttons' }, 'Buttons'))));
       if (!inst.source) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Options (separated by commas)'),
           h('input', { class: 'ctl', 'data-ab': 'prop:options', value: inst.options || '', placeholder: 'Option 1, Option 2, Option 3', 'aria-label': 'Options',
@@ -649,6 +680,38 @@ export function initDesign(root) {
       h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowCamera, 'data-ab': 'allow-camera', onchange: (e) => { S.project.allowCamera = e.target.checked; hooks.commit(); } }),
         h('span', {}, 'Allow camera in this app (off by default; the browser also asks the person)')),
       h('p', { class: 'muted small' }, 'Reads QR codes and the barcodes on packets. People can also type a code, or choose a picture of one, so it works with no camera. A hand-held reader that plugs in types the code for them. The camera’s picture stays on the device.'));
+    if (obj.kind === 'pdf') {
+      const tables = S.project.variables.filter(isTable);
+      const pdfs = pdfNames(S.project);
+      const pdfInput = h('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true, onchange: async () => {
+        const f = pdfInput.files?.[0];
+        pdfInput.value = '';
+        if (!f) return;
+        const ref = await keepBlob(f);
+        const name = pdfAssetName(S.project, f.name);
+        (S.project.pdfs ||= []).push({ name, data: ref || '', size: f.size });
+        inst.file = name;
+        if (f.size > PDF_LARGE_BYTES) hooks.notify?.(`Added ${name} (${(f.size / (1024 * 1024)).toFixed(1)} MB — large PDFs increase export size).`);
+        hooks.commit();
+      } });
+      extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'PDF file (uploaded name or https:// link)'),
+          h('input', { class: 'ctl', value: inst.file || '', placeholder: 'Upload below, or paste an https:// PDF link', 'data-ab': 'prop:file', onchange: (e) => { inst.file = e.target.value.trim(); hooks.commit(); } })),
+        pdfs.length ? h('label', { class: 'f wide' }, h('span', {}, 'Or pick an uploaded PDF'),
+          h('select', { class: 'ctl', onchange: (e) => { if (e.target.value) { inst.file = e.target.value; hooks.commit(); } } },
+            h('option', { value: '' }, '— uploaded PDFs —'), pdfs.map((n) => h('option', { value: n, selected: inst.file === n }, n)))) : null,
+        h('div', { class: 'f wide' }, h('button', { type: 'button', class: 'btn', onclick: () => pdfInput.click() }, 'Upload PDF…'), pdfInput),
+        h('label', { class: 'f wide' }, h('span', {}, 'Marks from table'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; delete inst.where; hooks.commit(); } },
+            h('option', { value: '' }, tables.length ? '— choose —' : 'Add a table on the left first'),
+            tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))),
+        ...(!S.rf || S.rf.tables ? filterProps(S.project, screen(), obj, inst, tables.find((v) => v.name === inst.source), { commit: hooks.commit }) : []),
+        h('label', { class: 'f wide' }, h('span', {}, 'Box fills columns (optional, comma-separated)'),
+          h('input', { class: 'ctl', value: inst.fills || '', placeholder: 'e.g. number, date, total', 'data-ab': 'prop:fills', onchange: (e) => { inst.fills = e.target.value.trim(); hooks.commit(); } })),
+        h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: inst.allowOpen !== false, 'data-ab': 'prop:allowOpen', onchange: (e) => { inst.allowOpen = e.target.checked; hooks.commit(); } }),
+          h('span', {}, 'Allow people to open a PDF from their device')),
+        h('p', { class: 'muted small' }, 'Marks are kept in your table’s page (number) and mark columns so filtering, sorting, and Form for one row work cleanly.'));
+    }
     if (SENSORS[obj.kind]) extra.push(
       obj.kind === 'microbit' ? h('div', { class: 'small wide' }, h('p', {}, 'First, put the program on your micro:bit V2 (once):'), h('ol', {}, h('li', {}, 'Plug it into the computer with a USB cable.'), h('li', {}, h('a', { href: programUrl(), download: 'app-builder-microbit.hex', 'data-ab': 'microbit-program' }, 'Get the program'), '.'), h('li', {}, 'Drag the file onto the MICROBIT drive. A dot shows when it’s ready.')), h('p', { class: 'muted' }, 'Then run the app and press Connect micro:bit. It needs Chrome, Edge or Firefox on a computer.'))
         : h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowMic, 'data-ab': 'allow-mic', onchange: (e) => { S.project.allowMic = e.target.checked; hooks.commit(); } }), h('span', {}, 'Allow microphone in this app, for how loud it is (off by default; the browser also asks the person)')),
@@ -728,8 +791,9 @@ export function initDesign(root) {
       const tables = S.project.variables.filter(isTable), names = tables.flatMap((v) => v.table.fields.filter((f) => !f.computed).map((f) => `${v.name}.${f.name}`)), now = inst.savesTo || '';
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Saves to'),
         h('select', { class: 'ctl', 'data-ab': 'prop:savesTo', onchange: (e) => { if (e.target.value) inst.savesTo = e.target.value; else delete inst.savesTo; hooks.commit(); } },
-          h('option', { value: '' }, 'Nothing'), names.map((n) => h('option', { value: n, selected: n === now }, n)), now && !names.includes(now) ? h('option', { value: now, selected: true }, `${now} (not there any more)`) : null)));
-      if (inst.savesTo && !screen().objects.some((o) => behaviourOf(o, 'savesForm')?.table === columnOf(inst.savesTo)?.[0])) extra.push(h('p', { class: 'muted small' }, 'Give a button the behaviour Saves a form, and pressing it saves this box.'));
+          h('option', { value: '' }, 'Nothing'), h('option', { value: NOT_SAVED, selected: now === NOT_SAVED }, 'Don’t save this box'), names.map((n) => h('option', { value: n, selected: n === now }, n)), now && now !== NOT_SAVED && !names.includes(now) ? h('option', { value: now, selected: true }, `${now} (not there any more)`) : null)));
+      if (offers()) extra.push(matchOffer(S.project, screen(), obj, inst, hooks.commit));
+      if (columnOf(inst.savesTo) && !screen().objects.some((o) => behaviourOf(o, 'savesForm')?.table === columnOf(inst.savesTo)?.[0])) extra.push(h('p', { class: 'muted small' }, 'Give a button the behaviour Saves a form, and pressing it saves this box.'));
     }
 
     const sc = screen();
@@ -820,7 +884,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'pdf', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
       inFlow || (obj.kind === 'container' && inst.popup)
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
@@ -976,8 +1040,9 @@ export function initDesign(root) {
   }
 
   return {
-    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); if (source !== 'settings') renderProps(); }, // 'settings': typed in that form, which keeps itself right
-    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); },
+    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderNotes(); if (source !== 'settings') renderProps(); root.classList.toggle('beside', viewNow() !== 'design'); asLines.render(); asText.render(); }, // 'settings': typed in that form, which keeps itself right
+    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); asLines.select(); asText.select(); },
     onKey,
+    typing: asText.typing,
   };
 }

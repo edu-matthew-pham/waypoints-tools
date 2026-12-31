@@ -39,7 +39,7 @@ export const DICTIONARY = {
 // The first word of every command (LANGUAGE.md, the five types of command), and the plain words that can follow one
 export const VERBS = ['Add', 'Centre', 'Classify', 'Clear', 'Confirm', 'Copy', 'Create', 'Destroy', 'Export', 'Filter', 'Find', 'Go', 'Hide', 'Highlight', 'Import', 'Listen', 'Match', 'Open',
   'Paste', 'Pause', 'Play', 'Print', 'Prompt', 'Refresh', 'Remove', 'Reset', 'Resume', 'Return', 'Run', 'Say', 'Send', 'Show', 'Shuffle', 'Sort', 'Stop', 'Take', 'Toast', 'Toggle', 'Undo'];
-export const NOUNS = ['note', 'drum', 'photo', 'form', 'CSV', 'Excel', 'backup', 'variables', 'prompt', 'answer', 'pictures', 'data', 'text', 'speech', 'location', 'email', 'call'];
+export const NOUNS = ['note', 'drum', 'photo', 'form', 'CSV', 'Excel', 'backup', 'variables', 'prompt', 'answer', 'pictures', 'data', 'text', 'speech', 'location', 'email', 'call', 'PDF', 'mark'];
 
 // One entry's words for a tool's catalog. `names` says what the tool calls a slot: { param: 'message' }
 export function wordsFor(id, names = {}) {

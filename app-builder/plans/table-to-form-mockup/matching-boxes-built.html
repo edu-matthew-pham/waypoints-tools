@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- A mock-up. Built since: see ../table-to-form-plan.md -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matching boxes to columns</title>
+<meta name="claude:search" content="A clickable mock-up of App Builder, using a made-up dog wash app. It shows moments when making a form: a box that fits a column, a box with no column, boxes that were missed, making a table from a whole form, then showing its records as cards or a table, with a column that works itself out, that people can add to, change and remove. Tap things to see their settings, or Run to use the app. Phone size, blue and white like App Builder.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e8f0fe,#22304f);--amber:light-dark(#7a4700,#ffd079);--amberbg:light-dark(#fff4d6,#3a2d10);--amberline:light-dark(#f0a500,#a87a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:560px;margin:auto;padding:18px 12px 60px}
+h1{font-size:24px;line-height:1.15;margin:0 4px 12px}
+h2{font-size:16px;margin:0 0 4px}p{margin:0}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+nav button{min-height:48px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600;font-size:15px;line-height:1.2}
+nav button:nth-child(5){grid-column:1/-1}
+nav [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+#say{margin:14px 4px;min-height:46px}
+.app{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.bar{display:flex;align-items:center;gap:10px;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}
+.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;color:#fff;min-height:44px;padding:0 16px}.bar button:disabled{opacity:.45}
+.in{padding:10px;display:grid;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.form{padding:8px}
+.box{display:block;width:100%;text-align:left;background:none;border:2px solid transparent;border-radius:10px;padding:6px 8px 8px}
+.box.on{border-color:var(--blue);background:var(--tint)}
+.box .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;font-size:15px}
+.tag{font-weight:500;font-size:13px;color:var(--blue);white-space:nowrap}
+.tag.no{color:var(--amber);background:var(--amberbg);border-radius:6px;padding:0 6px}.tag.ok{color:var(--soft)}
+.box i{display:block;height:34px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:5px 10px;font-style:normal;font-size:14px;color:var(--soft)}
+.save{margin:8px;background:var(--fill);color:#fff;border-radius:10px;text-align:center;font-weight:600;padding:9px}
+.note{border-radius:10px;padding:12px;background:var(--tint)}
+.note.warn{background:var(--amberbg);border:1px solid var(--amberline)}
+.note b{overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}
+.btn.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.miss+.miss{margin-top:14px;padding-top:14px;border-top:1px solid var(--amberline)}
+.kind{color:var(--soft);font-weight:400;font-size:14px}
+label.f{display:block;font-size:14px;color:var(--soft);margin:10px 0}
+label.f>*{display:block;width:100%;margin-top:3px;color:var(--ink)}
+.ctl{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 10px;font-size:16px;width:100%}
+.soft{color:var(--soft);font-size:14px}
+.cols{display:grid;gap:6px;margin-top:8px}
+.cols div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.cols span:last-child{color:var(--soft)}
+dialog{border:0;border-radius:16px 16px 0 0;padding:18px 14px calc(18px + env(safe-area-inset-bottom,0px));margin:auto auto 0;width:min(100%,560px);max-width:none;max-height:92dvh;overflow:auto;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#0b1020aa}
+.pick{display:grid;grid-template-columns:44px minmax(0,1fr) 104px;gap:4px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pick input[type=checkbox]{width:24px;height:24px;margin:auto;accent-color:#1f5fd6}
+.pick p{grid-column:2/4;font-size:14px;color:var(--soft)}
+.pick.off .ctl{visibility:hidden;height:0;min-height:0;padding:0;border:0}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line);padding:10px}.tick input{width:24px;height:24px;flex:none;accent-color:#1f5fd6}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-weight:600;font-size:15px;padding:4px 8px}
+.seg [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+#tabs{padding:10px 10px 0;display:grid;gap:8px}
+.new{font-size:13px;font-weight:600;color:var(--amber);background:var(--amberbg);border-radius:6px;padding:0 6px;margin-left:4px}
+.row1{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 10px}
+.row1 h2{font-size:19px}
+.list{border:2px solid transparent;border-radius:10px;padding:6px;display:grid;gap:8px}.list.on{border-color:var(--blue);background:var(--tint)}
+.list.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rec{width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;overflow-wrap:anywhere}
+.rec span{display:block}.rec span:first-child{font-weight:600}.rec span+span{font-size:15px;color:var(--soft)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--panel);font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th button{border:0;background:none;font-weight:600;padding:0;min-height:32px}tbody tr{cursor:pointer}
+.fld{display:block;padding:6px 8px}.fld .ctl{margin-top:4px}
+.rm{display:block;width:calc(100% - 16px);margin:8px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.save.b{display:block;width:calc(100% - 16px);border:0;min-height:44px}
+.tot{display:block;width:100%;text-align:left;font-weight:600;background:none;color:var(--ink);border:2px solid transparent;border-radius:10px;padding:8px;min-height:44px}.tot.on{border-color:var(--blue);background:var(--tint)}
+textarea{font:inherit;color:inherit}.sumof{grid-column:2/4;display:grid;grid-template-columns:4fr 5fr;gap:8px;align-items:center;color:var(--soft);font-size:14px;margin-bottom:6px}tfoot td{border:0;border-top:2px solid var(--ink);font-weight:600;vertical-align:top}tfoot small{display:block;font-size:13px;font-weight:400;color:var(--soft)}.fx{font:italic 600 14px Georgia,serif;color:light-dark(#0b6b3a,#7fdca6)}.btn:disabled{opacity:.35}.hd{color:var(--soft);font-size:14px}.dim label{color:var(--soft)}.col label{overflow-wrap:anywhere}
+.col{display:grid;grid-template-columns:26px minmax(0,4fr) minmax(0,5fr) 44px;gap:8px;align-items:center;margin-top:8px}.col input[type=checkbox],.chk input{width:22px;height:22px;accent-color:#1f5fd6}
+.col .btn{padding:0}.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.line{margin-top:8px}
+@media(min-width:700px){dialog{border-radius:16px;margin:auto}}
+</style>
+</head>
+<body>
+<main>
+<h1>Matching boxes to columns</h1>
+<nav id="nav" aria-label="Moments"></nav>
+<p id="say" aria-live="polite"></p>
+<div class="app">
+  <div class="bar"><span>Dog wash</span><button id="undo">Undo</button></div>
+  <div id="tabs" hidden></div>
+  <div class="in">
+    <div class="card form" id="form"></div>
+    <div id="notes"></div>
+    <div class="card" id="props"></div>
+    <div class="card" id="table"></div>
+  </div>
+</div>
+<p class="soft" style="margin:12px 4px">A mock-up with a made-up app and made-up customers. None of this is built yet. “New” marks settings App Builder doesn’t have. It already has the ones beside them.</p>
+</main>
+<dialog id="make" aria-labelledby="mt"></dialog>
+<script>
+{
+const $=(i)=>document.getElementById(i), esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const BOXES=[['NameInput','Name','Text'],['PhoneInput','Phone','Text'],['EmailInput','Email','Text'],['DogsInput','How many dogs','A number'],['LastWashInput','Last wash','A date'],['Input6','Notes','A long answer'],['SuburbSearchInput','Look up a suburb','Text']];
+const START=[
+ {name:'A column fits',say:'You’ve just added a Phone box, and customers already has a phone column.',use:2,cols:['name','phone','email'],to:{NameInput:'name'},sel:'PhoneInput'},
+ {name:'No column yet',say:'You’ve added an Email box, but customers has nowhere to keep it.',use:3,cols:['name','phone'],to:{NameInput:'name',PhoneInput:'phone'},sel:'EmailInput'},
+ {name:'Some were missed',say:'Most boxes are matched. Two aren’t, and one of those is only for looking something up.',use:7,cols:['name','phone','email','dogs','lastWash'],to:{NameInput:'name',PhoneInput:'phone',EmailInput:'email',DogsInput:'dogs',LastWashInput:'lastWash'},sel:null},
+ {name:'A whole form',say:'You’ve laid out the form first. There’s no table yet.',use:7,cols:null,to:{},sel:null},
+ {name:'See, change and remove them',say:'',use:7,cols:['name','phone','email','dogs','lastWash','notes'],to:{NameInput:'name',PhoneInput:'phone',EmailInput:'email',DogsInput:'dogs',LastWashInput:'lastWash',Input6:'notes'},fine:'SuburbSearchInput',comp:{name:'cost',f:'dogs * 25'},show:'stack',sel:null}];
+const PEOPLE=[['Priya Nair','0491 570 006','priya@example.com','2','2026-12-14','Nervous of the dryer'],['Tom Adler','0491 570 156','tom@example.com','1','2026-12-20','Small towel'],['Mei Tan','0491 570 157','mei@example.com','3','2026-11-29','Comes on Saturdays']];
+let at=0,s,past=[],live=null;
+const T=()=>esc(s.tname||'customers');
+const typeOf=(takes)=>takes==='A number'?'Number':'Text';
+// a box's own name, without Input on the end. A name App Builder gave it, such as Input6, says nothing, so its label is used
+const plain=(b)=>/^[A-Z][a-z]+\d+$/.test(b.name)?b.label:b.name.replace(/(Input|Box|Dropdown|Toggle|Slider|TickList)$/,'');
+const camel=(w)=>{const p=w.replace(/([a-z])([A-Z])/g,'$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean).map((x)=>x.toLowerCase());return p.map((x,i)=>i?x[0].toUpperCase()+x.slice(1):x).join('')||'column';};
+const guess=(b)=>camel(plain(b)), looksUp=(b)=>/search|find|filter|look ?up/i.test(b.name+' '+b.label);
+const an=(w)=>(/^[aeiou]/i.test(w)?'an ':'a ')+w;
+const free=(c)=>!s.boxes.some((b)=>b.to===c), fits=(b)=>s.cols?.find((c)=>!c.f&&c.name.toLowerCase()===guess(b).toLowerCase()&&free(c.name));
+const lost=()=>s.boxes.filter((b)=>!b.to&&!b.fine);
+function open(i){at=i;past=[];const d=START[i];s={sel:d.sel,boxes:BOXES.slice(0,d.use).map(([name,label,takes])=>({name,label,takes,to:d.to[name]||'',fine:d.fine===name})),cols:d.cols&&d.cols.map((n)=>({name:n,type:n==='dogs'?'Number':'Text'}))};live=null;if(d.comp)s.cols.push({...d.comp,type:'Number'});if(d.show)show(d.show);if(d.comp)s.total='Total for {count(customers)} customers: ${totalCost}';draw();}
+const change=(fn)=>{past.push(JSON.stringify(s));fn();draw();};
+// what App Builder offers for one box that isn't saved yet
+function offer(b,warn){
+  const c=fits(b),g=guess(b),q=esc(b.name),col=esc(g),who=`The <b>${esc(b.label)}</b> box`;
+  const text=c?`${who} looks like it belongs in <b>${T()}.${esc(c.name)}</b>.`:warn&&looksUp(b)?`${who} isn’t saved. If it’s only for looking things up, that’s fine.`:warn?`${who} isn’t saved, so what people type there will be lost.`:`${T()} has no <b>${col}</b> column yet.`;
+  const yes=c?`<button class="btn go" data-do="use" data-b="${q}">Yes, save it there</button>`:`<button class="btn${warn&&looksUp(b)?'':' go'}" data-do="add" data-b="${q}">Add ${an(col)} column</button>`;
+  const no=`<button class="btn${warn&&looksUp(b)?' go':''}" data-do="fine" data-b="${q}">Don’t save this box</button>`;
+  return `<p>${text}</p><div class="acts">${warn&&looksUp(b)?no+yes:yes+no}</div>`;
+}
+// ---- the records: which parts show them, and how
+const cap=(w)=>w[0].toUpperCase()+w.slice(1), one=(w)=>w.replace(/ies$/,'y').replace(/s$/,'');
+const dateCol=(n)=>s.boxes.some((b)=>b.to===n&&b.takes==='A date');
+const nice=(v)=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v);return m?+m[3]+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][m[2]-1]+' '+m[1]:v;};
+function show(kind){
+  const names=s.cols.map((c)=>c.name);
+  s.rows=PEOPLE.map((p)=>Object.fromEntries(s.boxes.slice(0,6).map((b,i)=>[b.to,p[i]]).filter(([k])=>k)));
+  const about=(n)=>cap(n.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase());
+  s.show={look:kind,own:null,cols:s.cols.map((c,i)=>{const more=c.type==='Number'||dateCol(c.name);return{n:c.name,on:i<2||more,head:about(c.name),sum:c.type==='Number'?'Total':'',pre:c.f?'Cost: $':more?about(c.name)+':':''};}),words:true,sorts:true,search:true,sums:true};s.scr='list';s.sel='list';
+}
+const LOOKS=[['stack','Cards, one under another'],['grid','Cards, side by side'],['short','Short list, one line each'],['table','Table'],['own','My own design']];
+// a look's lines, written as a card's words are
+const lines=()=>s.show.cols.filter((c)=>c.on).map((c)=>`${c.pre?c.pre+(/\$$/.test(c.pre)?'':' '):''}{${s.show.words&&dateCol(c.n)?`asDate(row.${c.n})`:`row.${c.n}`}}`);
+// a computed column's answer: names of columns, numbers, + - * / and brackets
+function answer(f,row){
+  const k=f.match(/[A-Za-z_]\w*|\d+(?:\.\d+)?|[-+*/()]/g)||[];let i=0;
+  if(k.join('')!==f.replace(/\s/g,''))throw Error('Use columns, numbers, + - * / and brackets.');
+  const one=()=>{const x=k[i++];if(x==='('){const v=sum();if(k[i++]!==')')throw Error('A bracket isn’t closed.');return v;}if(x==='-')return-one();if(/^\d/.test(x))return+x;
+    const c=s.cols.find((y)=>y.name===x);if(!c)throw Error(x&&/^\w/.test(x)?`There’s no column called ${x}.`:'Something’s missing.');if(c.type!=='Number')throw Error(`${x} is text, so it can’t be used in a sum.`);const v=c.f?answer(c.f,row):row[x];return v===''||v==null?NaN:+v;};
+  const times=()=>{let v=one();while(k[i]==='*'||k[i]==='/')v=k[i++]==='*'?v*one():v/one();return v;};
+  const sum=()=>{let v=times();while(k[i]==='+'||k[i]==='-')v=k[i++]==='+'?v+times():v-times();return v;};
+  const v=sum();if(i<k.length)throw Error('Something’s missing between two parts.');return v;
+}
+const shown=(v)=>Number.isFinite(v)?String(Math.round(v*100)/100):'';
+const full=(row)=>({...row,...Object.fromEntries(s.cols.filter((c)=>c.f).map((c)=>[c.name,shown(answer(c.f,row))]))});
+// a Text's words, with what's in { } worked out from every row
+const said=(rows)=>s.total.replace(/\{\s*(totalCost|count\(customers\))\s*\}/g,(m,w)=>w==='totalCost'?shown(rows.reduce((a,x)=>a+(+full(x).cost||0),0)):rows.length);
+function totalProps(){return `<h2>TotalText <span class="kind">Text</span></h2><label class="f"><div>Text</div><textarea id="tot" class="ctl" rows="2" autocomplete="off">${esc(s.total)}</textarea></label><p class="soft">What’s in { } is worked out, and stays up to date with no events.${NEW} On cards, { } works like this already.</p>`;}
+const FX='<b class="fx">fx</b>';
+function sumSheet(){
+  $('make').innerHTML=`<h2 id="mt" tabindex="-1" autofocus style="font-size:20px;outline:0">New computed column</h2><p class="soft" style="margin-top:6px">It works itself out for every ${esc(one(T()))}, and stays up to date.</p><label class="f">Name<input id="cn" class="ctl" placeholder="cost" autocomplete="off" autocapitalize="none" spellcheck="false"></label><label class="f">How it’s computed<input id="cf" class="ctl" value="" placeholder="dogs * 25" autocomplete="off" autocapitalize="none" spellcheck="false"></label><div class="acts" style="margin-top:0">${s.cols.filter((c)=>c.type==='Number').map((c)=>`<button class="btn" data-put="${esc(c.name)}">${esc(c.name)}</button>`).join('')}${['+','-','*','/'].map((o)=>`<button class="btn" data-put="${o}">${o}</button>`).join('')}</div><div id="try" style="margin-top:14px"></div><div class="acts"><button class="btn go" data-do="summed" id="cs">Save</button><button class="btn" data-do="shut">Cancel</button></div>`;
+  $('make').showModal();trySum();
+}
+function trySum(){
+  const n=$('cn').value.trim(),f=$('cf').value.trim();let why='',out='';
+  try{if(f)out=s.rows.map((r)=>`<div><span>${esc(Object.values(r)[0])}</span><span>${shown(answer(f,r))||'–'}</span></div>`).join('');}catch(e){why=e.message;}
+  if(!why&&n&&!/^[A-Za-z_]\w*$/.test(n))why='A name is one word, such as cost.';if(!why&&s.cols.some((c)=>c.name===n))why=`There’s already a column called ${n}.`;
+  $('try').innerHTML=(out?`<div class="cols">${out}</div>`:'')+(why?`<p style="color:var(--amber);margin-top:8px">${esc(why)}</p>`:'');$('cs').disabled=!!why||!n||!f;
+}
+const fill=(line,row)=>line.replace(/\{\s*(asDate\()?\s*row\.(\w+)\s*\)?\s*\}/g,(m,d,c)=>c in row?((d?nice(row[c]):row[c])||'–'):m);
+// the answers in a table's summary row, for the rows that are showing. Blanks are left out
+const SUMS={Total:(n)=>n.reduce((a,b)=>a+b,0),Average:(n)=>n.reduce((a,b)=>a+b,0)/n.length,Biggest:(n)=>Math.max(...n),Smallest:(n)=>Math.min(...n)};
+const isNum=(n)=>s.cols.find((x)=>x.name===n)?.type==='Number';
+const summary=(c,rows)=>{const has=rows.map((r)=>r[c.n]).filter((x)=>x!==''&&x!=null);return c.sum==='Count'?String(has.length):has.length?shown(SUMS[c.sum](has.map(Number))):'–';};
+function rowsHtml(rows){
+  const v=s.show,run=!!live,q=(live?.q||'').toLowerCase().split(/\s+/).filter(Boolean);
+  let list=rows.map((row,i)=>({row:full(row),i})).filter(({row})=>v.look!=='table'||q.every((w)=>v.cols.some((c)=>c.on&&String(row[c.n]??'').toLowerCase().includes(w))));
+  if(live?.sort&&v.look==='table'){const {c,up}=live.sort,num=s.cols.find((x)=>x.name===c)?.type==='Number';list.sort((a,b)=>(num?a.row[c]-b.row[c]:String(a.row[c]??'').localeCompare(String(b.row[c]??'')))*(up?1:-1));}
+  if(!list.length)return '<p class="soft" style="padding:12px">None to show</p>';
+  if(v.look!=='table')return list.map(({row,i})=>{const words=(v.look==='own'?v.own:lines()).map((l)=>fill(l,row)),parts=v.look==='short'?[words.join(' · ')]:words;return `<${run?'button':'div'} class="rec" ${run?`data-row="${i}"`:''}>${parts.map((l)=>`<span>${esc(l)}</span>`).join('')}</${run?'button':'div'}>`;}).join('');
+  const cols=v.cols.filter((c)=>c.on);
+  return `<div class="scroll"><table><thead><tr>${cols.map((c)=>`<th>${run&&v.sorts?`<button data-sort="${esc(c.n)}">${esc(c.head)}${live.sort?.c===c.n?(live.sort.up?' ↑':' ↓'):''}</button>`:esc(c.head)}</th>`).join('')}</tr></thead><tbody>${list.map(({row,i})=>`<tr ${run?`data-row="${i}" tabindex="0"`:''}>${cols.map((c)=>`<td>${esc(v.words?nice(row[c.n]??''):row[c.n]??'')}</td>`).join('')}</tr>`).join('')}</tbody>${v.sums&&cols.some((c)=>c.sum)?`<tfoot><tr>${cols.map((c)=>`<td>${c.sum?`<small>${c.sum}</small>${esc(summary(c,list.map((x)=>x.row)))}`:''}</td>`).join('')}</tr></tfoot>`:''}</table></div>${v.sums&&q.length?`<p class="soft" style="padding:8px">The summary is for the ${list.length} showing, not all ${rows.length}.</p>`:''}`;
+}
+const NEW=' <span class="new">New</span>';
+function listProps(){
+  const v=s.show,tab=v.look==='table';
+  let h=`<h2>${cap(T())} <span class="kind">${tab?'Table':'Cards'}</span></h2><label class="f"><div>Show them as${NEW}</div><select id="look" class="ctl">${LOOKS.map(([k,w])=>`<option value="${k}"${k===v.look?' selected':''}>${w}</option>`).join('')}</select></label>`;
+  if(v.look==='own')return h+`<p class="soft" style="margin-top:14px">Your card, line by line. Mix your own words with any column. In App Builder you can also drag things around the card, and add pictures and buttons.</p>${v.own.map((l,i)=>`<input id="l${i}" class="ctl line" aria-label="Line ${i+1}" value="${esc(l)}" autocomplete="off">`).join('')}<label class="f">Add a line<select id="addline" class="ctl"><option value="">+ a column</option>${s.cols.map((c)=>`<option>${esc(c.name)}</option>`).join('')}</select></label>`;
+  h+=`<p style="margin-top:16px;font-weight:600">What to show${NEW}</p><div class="col hd"><span></span><span>Column</span><span>${tab?'Heading':'Label'}</span><span>Order</span></div>${v.cols.map((c,i)=>`<div class="col${c.on?'':' dim'}"><input type="checkbox" id="c${i}" aria-label="Show ${esc(c.n)}"${c.on?' checked':''}><label for="c${i}">${esc(c.n)}${s.cols.find((x)=>x.name===c.n)?.f?' '+FX:''}</label><input id="h${i}" class="ctl" aria-label="${tab?'Heading':'Label for'} ${esc(c.n)}" value="${esc(tab?c.head:c.pre)}" autocomplete="off"><button class="btn" data-up="${i}" aria-label="Move ${esc(c.n)} up"${i?'':' disabled'}>↑</button>${tab&&v.sums&&c.on?`<label class="sumof">Summary<select id="u${i}" class="ctl" aria-label="Summary of ${esc(c.n)}">${['',...(isNum(c.n)?['Total','Average']:[]),'Count',...(isNum(c.n)?['Biggest','Smallest']:[])].map((o)=>`<option value="${o}"${o===c.sum?' selected':''}>${o||'None'}</option>`).join('')}</select></label>`:''}</div>`).join('')}<div class="acts"><button class="btn" data-do="compute">+ Computed column</button></div><label class="chk" style="margin-top:8px"><input type="checkbox" id="words"${v.words?' checked':''}><span>Write dates in words${tab?NEW:''}</span></label>`;
+  if(tab)return h+`<label class="chk"><input type="checkbox" id="sums"${v.sums?' checked':''}><span>Summary row at the bottom${NEW}</span></label><label class="chk"><input type="checkbox" id="sorts"${v.sorts?' checked':''}><span>People can tap a heading to sort</span></label><label class="chk"><input type="checkbox" id="search"${v.search?' checked':''}><span>People can search the rows</span></label>`;
+  return h+'<div class="acts"><button class="btn" data-do="own">Design it myself from here</button></div>';
+}
+function drawApp(){
+  const list=cap(T()),form=cap(one(T())),run=!!live,scr=run?live.scr:s.scr;
+  $('say').textContent=run?(scr==='list'?'This is the app working. Tap a customer to change or remove them, or add a new one.':'Save puts it back in the table. Remove takes it out.'):scr==='list'?`App Builder has guessed how to show them. Change it below, then press Run to try it.`:`The same form adds new ones and changes old ones. It now has a Remove button.`;
+  $('tabs').hidden=false;
+  $('tabs').innerHTML=`<div class="seg"><button data-run="0" aria-pressed="${!run}">Design</button><button data-run="1" aria-pressed="${run}">Run ▶</button></div>${run?'':`<div class="seg"><button data-scr="list" aria-pressed="${scr==='list'}">${list} screen</button><button data-scr="form" aria-pressed="${scr==='form'}">${form} screen</button></div>`}`;
+  $('undo').hidden=run;
+  if(scr==='list'){
+    const v=s.show;
+    $('form').innerHTML=`<div class="row1"><h2>${list}</h2>${run?`<button class="btn go" data-do="fresh">New ${one(T())}</button>`:`<span class="btn go" style="padding-top:9px">New ${one(T())}</span>`}</div>${v.look==='table'&&v.search?`<div style="padding:0 6px 6px"><input id="q" class="ctl" placeholder="Search" aria-label="Search"${run?'':' disabled'}></div>`:''}${s.total?`<button class="tot${!run&&s.sel==='total'?' on':''}" data-tot="1"${run?' disabled':''}>${esc(said(run?live.rows:s.rows))}</button>`:''}<div id="recs" data-list="1" class="list ${v.look==='grid'?'grid':''}${run||s.sel==='total'?'':' on'}">${rowsHtml(run?live.rows:s.rows)}</div>`;
+    $('notes').hidden=!live?.gone;$('notes').innerHTML=live?.gone?`<div class="note"><p>Removed.</p><div class="acts"><button class="btn" data-do="back">Undo</button></div></div>`:'';
+    $('props').hidden=run;if(!run)$('props').innerHTML=s.sel==='total'?totalProps():listProps();
+  }else if(run){
+    const row=live.open<0?{}:live.rows[live.open];
+    $('form').innerHTML=`<div class="row1"><h2>${form}</h2><button class="btn" data-do="leave">Back</button></div>${s.boxes.filter((b)=>b.to).map((b)=>`<label class="fld"><b>${esc(b.label)}</b><input id="f-${b.name}" class="ctl" autocomplete="off" type="${b.takes==='A date'?'date':b.takes==='A number'?'number':'text'}" value="${esc(row[b.to]??'')}"></label>`).join('')}<button class="save b" data-do="keep">Save</button>${live.open<0?'':'<button class="rm" data-do="remove">Remove</button>'}`;
+    $('notes').hidden=$('props').hidden=true;
+  }
+  if(s.total&&!run)$('table').innerHTML+=`<h2 style="margin-top:18px">Variables</h2><div class="cols"><div><span>totalCost <span class="kind">Number</span></span><span>${FX} sum(customers, "cost")</span></div></div>`;
+  $('table').hidden=run||$('table').hidden;
+}
+function draw(){
+  $('tabs').hidden=true;$('undo').hidden=false;
+  $('nav').innerHTML=START.map((d,i)=>`<button data-at="${i}" aria-pressed="${i===at}">${d.name}</button>`).join('');
+  $('say').textContent=at===3&&s.cols?'App Builder has made the table and matched the boxes. Undo takes it all back.':START[at].say;$('undo').disabled=!past.length;
+  $('form').innerHTML=s.boxes.map((b)=>`<button class="box${s.sel===b.name?' on':''}" data-box="${b.name}"><span class="top"><span>${b.label}</span>${!s.cols?'':b.to?`<span class="tag">→ ${esc(b.to)}</span>`:b.fine?'<span class="tag ok">not kept</span>':'<span class="tag no">not saved</span>'}</span><i>${b.takes==='A date'?'dd/mm/yyyy':''}</i></button>`).join('')+`<div class="save">Save</div>${s.show?'<div class="rm" style="text-align:center;padding-top:9px">Remove</div>':''}`;
+  const b=s.boxes.find((x)=>x.name===s.sel),miss=lost().filter((x)=>x!==b);
+  $('notes').innerHTML=!s.cols?`<div class="note"><h2>Nothing on this form is saved yet</h2><p>App Builder can make a table with a column for each box. Each time someone presses Save, it gets a new row.</p><div class="acts"><button class="btn go" data-do="make">Make a table to keep these in</button></div></div>`:
+    miss.length?`<div class="note warn"><h2 style="margin-bottom:10px">${miss.length===1?'One box isn’t':`${miss.length} boxes aren’t`} saved anywhere</h2>${miss.map((x)=>`<div class="miss">${offer(x,true)}</div>`).join('')}</div>`:
+    !lost().length?`<div class="note"><p>✓ Every box is saved, or left out on purpose.</p>${at===3&&!s.show?`<h2 style="margin-top:14px">Show them on a screen?</h2><p>App Builder can add a ${cap(T())} screen, where people see them all and tap one to change or remove it.</p><div class="acts"><button class="btn go" data-show="stack">Show as cards</button><button class="btn go" data-show="table">Show as a table</button></div>`:''}</div>`:'';
+  $('notes').hidden=!$('notes').innerHTML;
+  $('props').hidden=!b;
+  if(b)$('props').innerHTML=`<h2>${b.name} <span class="kind">Text input</span></h2><label class="f">Label (shown above the box)<input id="lab" class="ctl" value="${esc(b.label)}" readonly></label><label class="f">What people type<input id="takes" class="ctl" value="${b.takes}" readonly></label>${s.cols?`<label class="f">Saves to<select id="to" class="ctl"><option value="">${b.fine?'Nothing, on purpose':'Nothing yet'}</option>${s.cols.filter((c)=>!c.f).map((c)=>`<option value="${esc(c.name)}"${b.to===c.name?' selected':''}${b.to!==c.name&&!free(c.name)?' disabled':''}>${T()}.${esc(c.name)}</option>`).join('')}${b.to?'':'<option value="+">Add a new column</option>'}</select></label>${b.to||b.fine?'':`<div class="note">${offer(b)}</div>`}`:''}`;
+  $('table').hidden=!s.cols;
+  if(s.cols)$('table').innerHTML=`<h2>${T()} <span class="kind">Table</span></h2><div class="cols">${s.cols.map((c)=>{const x=s.boxes.find((y)=>y.to===c.name);return `<div><span>${esc(c.name)} <span class="kind">${c.type}</span></span><span>${c.f?`<b class="fx">fx</b> ${esc(c.f)}`:x?'from '+x.name:'no box yet'}</span></div>`;}).join('')}</div>`;
+  if(s.show)drawApp();
+}
+const boxOf=(n)=>s.boxes.find((b)=>b.name===n);
+function add(b){let n=guess(b);for(let i=2;s.cols.some((c)=>c.name===n);i++)n=guess(b)+i;s.cols.push({name:n,type:typeOf(b.takes)});b.to=n;b.fine=false;}
+function sheet(){
+  $('make').innerHTML=`<h2 id="mt" tabindex="-1" autofocus style="font-size:20px;outline:0">Make a table to keep these in</h2><label class="f">Table name (from the screen, Customer)<input id="tn" class="ctl" value="customers" autocomplete="off"></label><p class="soft" style="margin:12px 0 8px">Untick anything you don’t want to keep. You can change the names.</p>${s.boxes.map((b,i)=>{const on=!looksUp(b);return `<div class="pick${on?'':' off'}"><input type="checkbox" id="k${i}" aria-label="Keep ${esc(b.label)}"${on?' checked':''}><input id="n${i}" class="ctl" aria-label="Column for ${esc(b.label)}" value="${esc(guess(b))}" autocomplete="off"><select id="t${i}" class="ctl" aria-label="Kind of column for ${esc(b.label)}">${['Text','Number'].map((t)=>`<option${t===typeOf(b.takes)?' selected':''}>${t}</option>`).join('')}</select><p>${esc(b.label)} box${on?'':': looks like a search, so it’s left out'}</p></div>`;}).join('')}<label class="tick"><input type="checkbox" id="sv" checked><span>Make the Save button save this form</span></label><p id="bad" role="alert" style="color:var(--amber)"></p><div class="acts"><button class="btn go" data-do="made">Make the table</button><button class="btn" data-do="shut">Not now</button></div>`;
+  $('make').showModal();$('make').scrollTop=0;
+}
+function made(){
+  const good=/^[A-Za-z_]\w*$/,tn=$('tn').value.trim(),rows=s.boxes.map((b,i)=>({b,on:$('k'+i).checked,n:$('n'+i).value.trim(),t:$('t'+i).value})),keep=rows.filter((r)=>r.on),names=keep.map((r)=>r.n.toLowerCase());
+  const bad=![tn,...keep.map((r)=>r.n)].every((n)=>good.test(n))?'Names are one word, such as lastWash.':new Set(names).size<names.length?'Two columns have the same name.':!keep.length?'Tick at least one box.':'';
+  $('bad').textContent=bad;if(bad)return;
+  $('make').close();change(()=>{s.tname=tn;s.cols=keep.map((r)=>({name:r.n,type:r.t}));for(const r of rows){r.b.to=r.on?r.n:'';r.b.fine=!r.on;}});
+}
+const mine=()=>{s.show.own=lines();s.show.look='own';};
+const go=(scr,i)=>{Object.assign(live,{scr,open:i,gone:null,q:'',sort:null});draw();$('tabs').scrollIntoView({block:'nearest'});};
+addEventListener('keydown',(e)=>{const t=e.target.closest('tr[data-row]');if(t&&e.key==='Enter')go('form',+t.dataset.row);});
+addEventListener('input',(e)=>{if(/^c[nf]$/.test(e.target.id))trySum();if(e.target.id==='q'&&live){live.q=e.target.value;$('recs').innerHTML=rowsHtml(live.rows);}});
+addEventListener('click',(e)=>{
+  const rec=live&&e.target.closest('[data-row]');if(rec)return go('form',+rec.dataset.row);
+  if(!live&&s.sel==='total'&&e.target.closest('[data-list]')){s.sel='list';return draw();}
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.at)open(+d.at);
+  else if(d.show)change(()=>show(d.show));
+  else if(d.run){live=d.run==='1'?{rows:JSON.parse(JSON.stringify(s.rows)),scr:'list',open:-1}:null;draw();}
+  else if(d.scr){s.scr=d.scr;s.sel=null;draw();}
+  else if(d.tot){s.sel='total';draw();}
+  else if(d.up)change(()=>{const c=s.show.cols,i=+d.up;[c[i-1],c[i]]=[c[i],c[i-1]];});
+  else if(d.sort){live.sort={c:d.sort,up:live.sort?.c===d.sort?!live.sort.up:true};$('recs').innerHTML=rowsHtml(live.rows);}
+  else if(d.do==='own')change(mine);
+  else if(d.do==='compute')sumSheet();
+  else if(d.put){const x=$('cf');x.value=(x.value.trimEnd()+' '+d.put+' ').trimStart();trySum();}
+  else if(d.do==='summed'){const n=$('cn').value.trim(),f=$('cf').value.trim();$('make').close();change(()=>{s.cols.push({name:n,type:'Number',f});s.show.cols.push({n,on:true,sum:'Total',head:cap(n),pre:cap(n)+':'});});}
+  else if(d.do==='fresh')go('form',-1);
+  else if(d.do==='leave')go('list',-1);
+  else if(d.do==='keep'){const row=live.open<0?{}:live.rows[live.open];for(const b of s.boxes)if(b.to)row[b.to]=$('f-'+b.name).value.trim();if(live.open<0)live.rows.push(row);go('list',-1);}
+  else if(d.do==='remove'){const at=live.open,[row]=live.rows.splice(at,1);go('list',-1);live.gone={at,row};draw();}
+  else if(d.do==='back'){live.rows.splice(live.gone.at,0,live.gone.row);go('list',-1);}
+  else if(t.id==='undo'){if(past.length){s=JSON.parse(past.pop());draw();}}
+  else if(d.box){s.sel=s.sel===d.box?null:d.box;draw();}
+  else if(d.do==='use')change(()=>{const b=boxOf(d.b);b.to=fits(b).name;});
+  else if(d.do==='add')change(()=>add(boxOf(d.b)));
+  else if(d.do==='fine')change(()=>{boxOf(d.b).fine=true;});
+  else if(d.do==='make')sheet();else if(d.do==='made')made();else if(d.do==='shut')$('make').close();
+});
+addEventListener('change',(e)=>{const t=e.target;
+  if(t.id==='to')change(()=>{const b=boxOf(s.sel);if(t.value==='+')add(b);else{b.to=t.value;b.fine=false;}});
+  else if(t.id==='tot')change(()=>{s.total=t.value.trim()||' ';});
+  else if(t.id==='look')change(()=>{if(t.value==='own')mine();else s.show.look=t.value;});
+  else if(['words','sorts','search','sums'].includes(t.id))change(()=>{s.show[t.id]=t.checked;});
+  else if(t.id==='addline')change(()=>{s.show.own.push(dateCol(t.value)?`{asDate(row.${t.value})}`:`{row.${t.value}}`);});
+  else if(/^l\d+$/.test(t.id))change(()=>{const i=+t.id.slice(1);if(t.value.trim())s.show.own[i]=t.value;else s.show.own.splice(i,1);if(!s.show.own.length)s.show.own=lines();});
+  else if(/^u\d+$/.test(t.id))change(()=>{s.show.cols[+t.id.slice(1)].sum=t.value;});
+  else if(/^h\d+$/.test(t.id))change(()=>{const c=s.show.cols[+t.id.slice(1)];if(s.show.look==='table')c.head=t.value.trim()||c.n;else c.pre=t.value.trim();});
+  else if(/^c\d+$/.test(t.id))change(()=>{const v=s.show,i=+t.id.slice(1);v.cols[i].on=t.checked;if(!v.cols.some((c)=>c.on))v.cols[i].on=true;});
+  else if(/^k\d$/.test(t.id))t.closest('.pick').classList.toggle('off',!t.checked);
+});
+const hot=window.claude?.hot,begin=(d)=>{open(0);if(d?.s){at=d.at;s=d.s;draw();}};
+hot?.snapshot?.(()=>({at,s}));if(hot?.ready)hot.ready(begin);else begin(hot?.data);
+}
+</script>
+</body>
+</html>

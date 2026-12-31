@@ -73,7 +73,7 @@ test('a step with nowhere to happen is a gap in the plan', () => {
   assert.match(stuck(['Press Add a song']), /no Add a song on Rehearsals/); // it's on another screen
   assert.match(stuck(['Tap Wed 10 Feb']), /no Wed 10 Feb on Rehearsals/);
   assert.match(stuck(['Tap Tue 9 Feb', 'Tap River Road']), /nothing happens when it’s tapped on Set list/);
-  assert.match(stuck(['Tap Tue 9 Feb', 'Press Add a song', 'Type Sam in Singer']), /no box for Singer on Add a song/);
+  assert.match(stuck(['Tap Tue 9 Feb', 'Press Add a song', 'Type Sam in Singer']), /no Text input for Singer on Add a song/);
   assert.match(stuck(['Tap Tue 9 Feb', 'Press Add a song', 'Choose F in Key']), /Key has no F/);
 });
 

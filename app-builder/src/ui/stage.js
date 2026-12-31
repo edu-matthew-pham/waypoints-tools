@@ -26,6 +26,12 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // Under an object showing a Google Sheet's rows: how fresh they are, and a button to ask again (player.js, online-loader.js).
 // The button stays the same element, so it keeps the keyboard focus through a refresh.
+// A Dropdown's label, above it. (A Text input and a Tick list draw their own.)
+function drawLabel(n, text = '') {
+  if (!text) { if (n.label) { n.label.remove(); n.label = null; n.wrap.classList.remove('has-label'); } return; }
+  if (!n.label) { n.label = h('div', { class: 'inp-label', 'aria-hidden': 'true' }); n.wrap.prepend(n.label); n.wrap.classList.add('has-label'); } // the box says it itself, as its name
+  if (n.label.textContent !== text) n.label.textContent = text;
+}
 function drawOnline(n, online) {
   if (!online) { if (n.bar) { n.bar.remove(); n.bar = null; n.wrap.classList.remove('has-online'); } return; }
   if (!n.bar) {
@@ -186,7 +192,7 @@ export class Stage {
       }, true);
       this.el.addEventListener('input', (e) => {
         const w = e.target.closest('.w');
-        if (!w || e.target.closest('.tbl')) return; // stage-table.js's
+        if (!w || e.target.closest('.tbl, .cards-bar')) return; // stage-table.js's
         const read = RENDER[this.nodes.get(w.dataset.id)?.kind]?.read;
         this.on.input?.(w.dataset.id, read ? read(e.target) : e.target.value);
       });
@@ -316,12 +322,13 @@ export class Stage {
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
       (RENDER[n.as] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
       drawProblem(n, it);
+      if (it.kind === 'dropdown') drawLabel(n, p.label);
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
       const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select, :scope > textarea, .cbx-text'));
       if (it.kind === 'ticklist' && it.name && !p.label) n.inner.setAttribute('aria-label', spoken(it.name));
-      if (field && !field.closest('label')) field.setAttribute('aria-label', (it.kind === 'input' && p.label) || spoken(it.name));
+      if (field && !field.closest('label')) field.setAttribute('aria-label', (['input', 'dropdown'].includes(it.kind) && p.label) || spoken(it.name));
     }
 
     // Pass 2: remove deleted nodes (before mounting so stale wrappers don't interfere with order)
@@ -430,8 +437,12 @@ export class Stage {
     this.fitBox = box;
     this.maxHeight = maxHeight;
     this.maxScale = maxScale;
-    new ResizeObserver(() => this.#applyScale()).observe(box);
-    addEventListener('resize', () => this.#applyScale());
+    // on the next frame: fitting the screen changes the box's own height, and Safari reports a loop when that's done straight away
+    if (!this.fitWatch) { // called again when the app moves to another box
+      this.fitWatch = new ResizeObserver(() => requestAnimationFrame(() => this.#applyScale()));
+      addEventListener('resize', () => this.#applyScale());
+    }
+    this.fitWatch.disconnect(); this.fitWatch.observe(box);
     this.#applyScale();
   }
   #applyScale() {

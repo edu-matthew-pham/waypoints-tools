@@ -74,3 +74,45 @@ test('My components: save a card, add another copy, change shared look, detach, 
     await p.context().close();
   }
 });
+
+test('My components: buttons write Your CSS, stay hidden in Components set, and show Your own after hand edits', async () => {
+  const p = await open([1366, 650]);
+  try {
+    await p.goto(URL_ + '?level=2');
+    await p.getByRole('button', { name: 'Start with an example' }).click();
+    await p.locator('.tree [role=treeitem][data-tag="div.card-row"] .twist').click();
+    await p.locator('.tree [role=treeitem][data-tag="article.card"]').first().click();
+
+    await p.locator('[data-do=save-component]').click();
+    await p.locator('input[name=comp-name]').fill('Club banner');
+    await p.locator('[data-do=save-component-confirm]').click();
+    await p.locator('[data-comp-look="border:yes"]').click();
+
+    // In Components set, Your CSS does not appear just because a button wrote a rule
+    await p.locator('[data-do=look]').click();
+    assert.equal(await p.locator('.css-fold').count(), 0);
+
+    // Switch to Layout -> Your CSS has the rule; hand-edit border to 3px solid teal
+    await p.locator('[data-do=set]').selectOption('3');
+    if (!await p.locator('.css-fold').evaluate((e) => e.open)) await p.locator('.css-fold summary').click();
+    const cssBox = p.locator('.css-fold textarea');
+    assert.match(await cssBox.inputValue(), /\.club-banner \{[\s\S]*border: 1px solid var\(--line\);/);
+    await cssBox.fill('/* My component: Club banner */\n.club-banner {\n  border: 3px solid teal;\n  padding: 2rem;\n}\n');
+
+    // Back on the card: Border shows "Your own: 3px solid teal" and clicking Border: Show replaces only border
+    await p.locator('.tree [role=treeitem][data-tag="article.card.club-banner"]').first().click();
+    assert.match(await p.locator('.comp-own').textContent(), /Your own: 3px solid teal/);
+    assert.equal(await p.locator('[data-comp-look="border:yes"]').getAttribute('aria-checked'), 'false');
+    await p.locator('[data-comp-look="border:yes"]').click();
+    assert.equal(await p.locator('[data-comp-look="border:yes"]').getAttribute('aria-checked'), 'true');
+    assert.equal(await p.locator('.comp-own').count(), 0);
+
+    await p.locator('[data-do=look]').click();
+    const after = await p.locator('.css-fold textarea').inputValue();
+    assert.match(after, /border: 1px solid var\(--line\);/);
+    assert.match(after, /padding: 2rem;/);
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.context().close();
+  }
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newNode,newProject,readProject,packed} from '../src/core/tree.js';
+import {VERSION,newNode,newProject,readProject,packed} from '../src/core/tree.js';
 import {newPageEvent,resolvePageEvents,readPageEvents} from '../src/core/behaviour.js';
 import {behaviourDescription} from '../src/core/behaviour-script.js';
 import {pageHtml} from '../src/core/generate.js';
@@ -51,7 +51,7 @@ test('a real v15 project retains its HTML, CSS and four saved actions',async()=>
  const {siteFiles}=await import('../src/core/generate.js');
  const load=name=>readFileSync(new URL('fixtures/messages-v15/'+name,import.meta.url),'utf8');
  const old=JSON.parse(load('site.json')),project=readProject(old);
- assert.equal(old.version,15);assert.equal(project.version,26);
+ assert.equal(old.version,15);assert.equal(project.version,VERSION);
  assert.deepEqual(project.pages[0].events,old.pages[0].events);
  for(const f of siteFiles(project).filter(f=>f.name==='index.html'||f.name.endsWith('.css')))assert.equal(f.text,load(f.name.endsWith('.css')?'style.css':f.name));
 });

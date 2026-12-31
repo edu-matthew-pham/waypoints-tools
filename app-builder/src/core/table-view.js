@@ -5,7 +5,7 @@
 //   sorts   true: tapping a heading puts the rows in that order, on this Table only. The table itself keeps its own order
 //   search  true: a box above it, to find rows by the words showing in them
 //   edits   the columns people can change, with commas ("count, due"), or '' for none
-import { fmt } from '../../../event-core/expr.js';
+import { asDate, fmt } from '../../../event-core/expr.js';
 import { heldText } from './input-kinds.js';
 import { isOnline } from './online-source.js';
 import { isOwn } from './supabase.js';
@@ -13,6 +13,26 @@ import { isOwn } from './supabase.js';
 export const TABLE_SETTINGS = ['sorts', 'search', 'edits'];
 export const namesOf = (words) => String(words ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 export const doesMore = (p) => !!(p.sorts || p.search || p.edits);
+
+// Two more, kept only when they're set:
+//   headings  what a column's heading says, when it isn't its name: "hiredBy: Hired by, dueBack: Due back"
+//   dates     'words': dates are shown as 4 January 2027. A cell people can change keeps its date box
+export const headingsOf = (p) => Object.fromEntries(String(p?.headings ?? '').split(',').map((x) => x.match(/^\s*([A-Za-z_]\w*)\s*:\s*(.+?)\s*$/)).filter(Boolean).map((m) => [m[1], m[2]]));
+//   summary   a row of totals at the bottom: "days: Total, tool: Count", for the rows showing. Blanks are left out
+export const SUMMARIES = {
+  Total: (n) => n.reduce((a, b) => a + b, 0), Average: (n) => n.reduce((a, b) => a + b, 0) / n.length, Count: null,
+  Biggest: (n) => Math.max(...n), Smallest: (n) => Math.min(...n),
+};
+export const summariesFor = (field) => (field.type === 'number' ? Object.keys(SUMMARIES) : ['Count']);
+export const summaryOf = (p) => headingsOf({ headings: p?.summary });
+export function summaryValue(kind, rows, name) {
+  const filled = rows.map((r) => r?.[name]).filter((v) => v !== '' && v != null && !(Array.isArray(v) && !v.length));
+  if (kind === 'Count') return String(filled.length);
+  const n = filled.map(Number).filter(Number.isFinite);
+  return n.length ? String(Math.round(SUMMARIES[kind](n) * 100) / 100) : '–';
+}
+export const headingText = (pairs) => pairs.map(([name, words]) => [name, String(words ?? '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim()]).filter(([name, words]) => words && words !== name).map(([name, words]) => `${name}: ${words}`).join(', ');
+export const shownAs = (p, v) => (p?.dates === 'words' && typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && heldText('date', v) === v ? asDate(v) : fmt(v));
 
 // can this column be typed in? Not one that works itself out, or holds a file
 export const canType = (field) => !field.computed && field.type !== 'picture' && field.type !== 'sound';
@@ -35,15 +55,26 @@ export function editBoxes(inst, v, showing, rows, keysOf = () => []) {
   return out;
 }
 
-// Every word typed has to be somewhere in the row, in the columns showing
-export function found(rows, words, fields) {
+// Every word typed has to be somewhere in the row, in the columns showing (a date as it's kept, or in the words p shows it in)
+export function found(rows, words, fields, p = null) {
   const want = String(words ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!want.length) return rows;
-  return rows.filter((r) => { const text = fields.map((f) => fmt(r?.[f] ?? '')).join('\n').toLowerCase(); return want.every((w) => text.includes(w)); });
+  return rows.filter((r) => { const text = fields.map((f) => { const v = r?.[f] ?? '', said = p ? shownAs(p, v) : ''; return said && said !== fmt(v) ? `${fmt(v)}\n${said}` : fmt(v); }).join('\n').toLowerCase(); return want.every((w) => text.includes(w)); });
 }
 
 // Tapping a heading: up, then down, then back to the table's own order
 export const nextSort = (now, field) => (now?.field !== field ? { field, dir: 'up' } : now.dir === 'up' ? { field, dir: 'down' } : null);
+
+// What's wrong with a Table's summary, before it runs: sentences
+export function summaryProblems(project, o, inst) {
+  const v = project.variables.find((x) => x.name === inst.source && x.table), showing = namesOf(inst.columns);
+  return Object.entries(v ? summaryOf(inst) : {}).flatMap(([name, kind]) => {
+    const f = v.table.fields.find((x) => x.name === name);
+    if (!f) return []; // look-over.js says so, with the nearest name
+    if (showing.length && !showing.includes(name)) return [`${o.name} has ${name} in summary, but doesn’t show it. Add it to columns.`];
+    return summariesFor(f).includes(kind) ? [] : [`${o.name} has a ${kind} of ${name} in summary, but ${name} isn’t a number column. It can have a Count.`];
+  });
+}
 
 // What's wrong with a Table's edits, before it runs: sentences
 export function editProblems(project, o, inst) {

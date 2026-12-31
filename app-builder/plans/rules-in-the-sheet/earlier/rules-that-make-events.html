@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- An older version, kept for its ideas. Not to be built from -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules in App Builder</title>
+<meta name="claude:search" content="A clickable mock-up of a Rules page for App Builder, using a tool hire app. Fill in the blanks of a rule and see the events it makes, with no AI. It has three tabs: Plan, Rules and Events. Add a total, read the rules as event text, or take over a made event by hand and hand it back. Blue and white, phone size.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#12151d);--panel:light-dark(#fff,#1b202b);--line:light-dark(#d9dde6,#343b4a);--ink:light-dark(#1c2333,#eef1f7);--soft:light-dark(#565e70,#aab3c5);--blue:light-dark(#3563e9,#8fabff);--fill:light-dark(#3563e9,#3f68e0);--tint:light-dark(#e8eefd,#243056);--amber:light-dark(#7a4d00,#ffd27a);--amberbg:light-dark(#fff2d1,#3b2f12);--code:light-dark(#f0f2f7,#232936);--ok:light-dark(#dff5e6,#17392a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.in,main{max-width:720px;margin:auto;padding-inline:16px}
+.bar{display:flex;align-items:baseline;gap:10px;padding-top:12px}
+.bar b{font-size:17px}.bar span{color:var(--soft);font-size:14px}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:none;min-height:46px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+nav [aria-current]{color:var(--blue);border-color:var(--blue)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:9px;background:#e09a00;margin-left:6px}
+main{padding-block:20px 110px}
+h1{font-size:26px;line-height:1.15;margin:0 0 6px;text-wrap:balance}
+h2{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
+h3{font-size:15px;margin:16px 0 6px}
+p{margin:0 0 10px}.soft{color:var(--soft)}.small{font-size:14px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rule+.rule{border-top:1px solid var(--line)}
+.rule>button{display:flex;gap:12px;width:100%;text-align:left;border:0;background:none;padding:14px 16px;align-items:flex-start}
+.rule>button:focus-visible{outline-offset:-3px}
+.rule .w{flex:1;font-size:18px;line-height:1.35;font-weight:600}
+.rule.plain .w{font-size:16px;font-weight:400}
+.rule .n{display:block;font-size:14px;font-weight:400;color:var(--soft);margin-top:3px}
+.chev{flex:none;width:10px;height:10px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);margin:6px 4px 0}
+[aria-expanded=true] .chev{transform:rotate(225deg);margin-top:11px}
+.body{padding:0 16px 16px}
+.step{background:var(--code);border-radius:8px;padding:8px 10px;margin-top:6px;font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.step i{display:block;font:600 13px/1.4 system-ui,sans-serif;color:var(--amber);margin-bottom:2px}
+.step.hl{background:var(--tint);box-shadow:inset 0 0 0 2px var(--blue)}
+.btn{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 16px;font-weight:600;text-align:center}
+.main{background:var(--fill);border-color:var(--fill);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.link{border:0;background:none;color:var(--blue);font-weight:600;padding:10px 0;min-height:44px;text-align:left}
+.note{border:1px dashed var(--soft);border-radius:12px;padding:12px 14px;margin-top:28px;font-size:14px;color:var(--soft)}
+.note b{color:var(--ink)}.note p:last-child{margin:0}
+.look{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.look p{color:var(--ink)}
+.flag{color:var(--amber)!important;font-weight:600!important}
+textarea,input[type=number]{width:100%;background:var(--panel);border:1px solid var(--soft);border-radius:10px;padding:10px 12px;font-size:16px}
+label{font-weight:600;display:block;margin:12px 0 6px}
+.does{padding:14px 16px}.does+.does{border-top:1px solid var(--line)}.does p{margin:2px 0 0}
+.does .link{padding-bottom:0;min-height:36px}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.ev>b{display:block}
+.cm{background:var(--amberbg);border-radius:8px;padding:8px 12px;margin-top:10px;font-size:15px}
+.tag{display:block;width:100%;text-align:left;border:0;background:var(--tint);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:14px;min-height:44px}
+.tag b{color:var(--blue)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0}
+.seg button{flex:1;border:0;background:var(--panel);min-height:44px;font-weight:600;padding:6px}
+.seg [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.edit{display:flex;gap:8px;align-items:center;margin-top:8px;font-family:system-ui,sans-serif}
+.edit input{width:96px}.edit label{margin:0}
+.steps{display:flex;gap:6px;padding:0;margin:0 0 18px;list-style:none;font-size:14px}
+.steps li{flex:1;border-top:4px solid var(--line);padding-top:6px;color:var(--soft)}
+.steps .on{border-color:var(--blue);color:var(--ink);font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--code);border-radius:10px;padding:12px;font:14px/1.5 system-ui,sans-serif;max-height:300px;overflow:auto;margin:0}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.me,.ai{border-radius:14px;padding:10px 14px;margin-bottom:10px;width:fit-content;max-width:88%}
+.me{background:var(--fill);color:#fff;margin-left:auto}.ai{background:var(--code)}
+.ai p:last-child{margin:0}
+.txt{max-height:none;background:var(--panel);border:1px solid var(--line);font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin-top:10px}.txt b{color:var(--blue)}.nt{font-weight:600}.fold{color:var(--soft)}.st{background:var(--code)}
+.was{color:var(--soft);text-decoration:line-through}
+.cmp{padding:14px 16px}.cmp p{margin:0}.cmp .now{font-size:18px;font-weight:600;margin-top:6px}
+select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--soft);border-radius:10px;padding:9px 12px;font:inherit;font-size:16px;color:inherit}
+input[type=text]{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--soft);border-radius:10px;padding:9px 12px;font-size:16px}
+.vals{padding:14px 16px 0;font-size:18px;line-height:1.35;font-weight:600}
+.vals+button{padding-top:0!important}.vals+button .n{font-size:14px!important}
+input.val{display:inline-block;width:4.2em!important;min-height:44px;font-size:18px!important;font-weight:700;color:var(--blue);background:var(--tint)!important;border:2px solid var(--blue)!important;padding:4px 8px!important;margin:0 4px}
+.says{font-size:18px;line-height:3.1}.says input,.says select{line-height:1.4;height:46px;vertical-align:middle;margin:0 2px}.look textarea{color:var(--ink)}.says select,.says input[type=text]{width:auto;display:inline-block;max-width:100%}
+.parts{margin:4px 0 12px;display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px 12px;font-size:15px}
+.parts dt{color:var(--soft)}.parts dd{margin:0}.parts .by{grid-column:1/-1;font-weight:600;font-size:14px;color:var(--blue);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}.parts .by:first-child{border:0;padding-top:0}
+.ev .parts{background:var(--tint);border-radius:8px;padding:12px;margin:8px 0 0}
+summary{min-height:44px;padding:10px 0;font-weight:600;color:var(--blue);cursor:pointer}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:4px 0}.check input{width:22px;height:22px;accent-color:var(--fill)}
+.good{background:var(--ok);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+#toast{position:fixed;inset:auto 16px 16px;max-width:460px;margin:auto;background:#1c2333;color:#fff;border:1px solid #56607a;border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:3}
+#toast[hidden]{display:none}
+#toast{pointer-events:none}#toast button{pointer-events:auto;border:0;background:none;color:#a9bdff;font-weight:700;min-height:44px;padding:0 12px}
+.top{margin-top:0}.w.plain{font-size:16px!important;font-weight:400!important}
+.nm{display:block;font-size:14px;color:var(--blue);margin-bottom:2px}
+.says{font-size:17px;line-height:3;margin:0}.says select{margin:0}
+.now{background:var(--panel);border:2px solid var(--blue);border-radius:14px;padding:14px 16px}.now p{margin:4px 0 0;font-size:15px}
+.now dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin:8px 0}.now dt{font-size:14px;color:var(--soft)}.now dd{margin:0;font-size:28px;font-weight:700;line-height:1.1}
+.step.cond{font-weight:600}.step.in{margin-left:14px}
+.ev.by{border-color:var(--blue)}.who{font-size:14px;color:var(--soft);margin:0 0 4px}
+.inl{border:0;background:none;color:var(--blue);font-weight:600;padding:8px 0;text-align:left}
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:3px;margin:12px 0 6px}.split span{background:var(--fill)}.split i{background:var(--soft)}
+.cap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px;font-size:14px}
+#ed{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div class="bar"><b>Late hires</b><span>App Builder mock-up</span></div>
+<nav id="tabs" aria-label="Parts of the app"></nav>
+</div></header>
+<main id="main"></main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+// The generator: rules with blanks in, events out. The same blanks always make the same events.
+const PLAIN={dueBack:'due back',returnedOn:'returned on'};
+const RULES0=()=>({
+ fee:15,cap:null,plus:0,showDays:true,showFee:true,
+ groups:[{id:'late',name:'Late hires',list:'LateHiresCards',late:true,over:0,back:'out',says:'{row.who}, due back {asDate(row.dueBack)}, days late: {row.daysLate}, late fee: {asMoney(row.lateFee)}'},
+  {id:'returnedLate',name:'Returned late',list:'ReturnedLateCards',late:true,over:0,back:'back',says:'{row.who}, returned on {asDate(row.returnedOn)}, late fee: {asMoney(row.lateFee)}'}],
+ totals:[{id:'lateCount',name:'Late today',how:'count',of:'late',text:'LateTodayText'},{id:'totalFees',name:'Total late fees',how:'fees',of:'all',text:'TotalLateFeesText'}],
+ need:{Tool:true,Who:true,'Due back':true}});
+const OTHER={id:'other',name:'Other hires',list:'OtherHiresCards',says:'{row.who}, due back {asDate(row.dueBack)}'};
+const groupIf=g=>[g.late?`row.daysLate > ${g.over}`:'',g.back==='out'?'row.returnedOn == ""':g.back==='back'?'row.returnedOn != ""':''].filter(Boolean).join(' and ');
+// Each block: key, place, heading, lines [text, rule id], indented text exactly as App Builder reads it
+function made(r){
+ const T=(t,id)=>[t,id],o=[];
+ const daysSum=`max(0, daysBetween(dueBack, if(returnedOn == "", countUpTo, returnedOn))${r.plus?' + 1':''})`;
+ o.push({key:'DaysLate',place:'fn',head:'# Function DaysLate(dueBack, returnedOn)',lines:[T(`- Return if(dueBack == "", 0, ${daysSum})`,'days')]});
+ o.push({key:'LateFee',place:'fn',head:'# Function LateFee(daysLate)',lines:[T(r.cap==null?'- Return daysLate * feePerDay':`- Return min(${r.cap}, daysLate * feePerDay)`,'fee')]});
+ const set=g=>[T(`- hires[index].status = "${g.id}"`,'lists'),T(`- hires[index].details = "${g.says}"`,'lists')];
+ const w=[T('### For each row in hires',''),T('- hires[index].daysLate = DaysLate(row.dueBack, row.returnedOn)','days'),T('- hires[index].lateFee = LateFee(hires[index].daysLate)','fee'),...set(OTHER)];
+ for(const g of [...r.groups].reverse())w.push(T('### For each row in hires'+(groupIf(g)?' where '+groupIf(g):''),'lists'),...set(g));
+ w.push(T('### Always',''));
+ for(const t of r.totals){const src=t.of==='all'?'hires':`filter(hires, "status", "${t.of}")`;
+  w.push(T(`- ${t.id} = ${t.how==='count'?`count(${src})`:t.of==='all'?'sum(hires, "lateFee")':`sum(${src}, "lateFee")`}`,t.id));}
+ for(const t of r.totals)w.push(T(`- ${t.text}.text = "${t.name}: {${t.how==='count'?t.id:`asMoney(${t.id})`}}"`,t.id));
+ o.push({key:'WorkOutHires',place:'fn',head:'# Function WorkOutHires()',lines:w});
+ const show=[r.showDays&&T('- DaysLateText.text = "Days late: {DaysLate(DueBackInput.text, ReturnedOnInput.text)}"','days'),r.showFee&&T('- LateFeeText.text = "Late fee: {asMoney(LateFee(DaysLate(DueBackInput.text, ReturnedOnInput.text)))}"','fee')].filter(Boolean);
+ o.push({key:'h1',place:'Hires',head:'## Screen starts',lines:[T('- WorkOutHires()',''),...[...r.groups,OTHER].map(g=>T(`- Filter ${g.list} by "status" == "${g.id}"`,'lists'))]});
+ o.push({key:'h2',place:'Hires',head:'## CountUpToInput.text changed',lines:[T('- WorkOutHires()','')]});
+ if(show.length){o.push({key:'ShowHire',place:'fn',head:'# Function ShowHire()',lines:show});
+  for(const [k,x] of [['e1','Screen starts'],['e2','DueBackInput.text changed'],['e3','ReturnedOnInput.text changed']])o.push({key:k,place:'Hire',head:'## '+x,lines:[T('- ShowHire()','')]});}
+ return o;
+}
+// What's still written by hand, as it is in the app today
+const HAND=[
+ {place:'Hires',plain:'Count up to starts as today',text:`## Screen starts\n### countUpTo == ""\n- countUpTo = today()\n### Always\n- CountUpToInput.text = countUpTo`},
+ {place:'Hires',plain:'Remember the date you pick, or go back to today',text:`## CountUpToInput.text changed\n- countUpTo = CountUpToInput.text\n### countUpTo == ""\n- countUpTo = today()`},
+ {place:'Hires',plain:'Open a hire from Late hires',text:`## LateHiresCards.item clicked\n- hireId = LateHiresCards.clickedItem.id\n- Go to Hire`},
+ {place:'Hires',plain:'Open a hire from Returned late',text:`## ReturnedLateCards.item clicked\n- hireId = ReturnedLateCards.clickedItem.id\n- Go to Hire`},
+ {place:'Hires',plain:'Open a hire from Other hires',text:`## OtherHiresCards.item clicked\n- hireId = OtherHiresCards.clickedItem.id\n- Go to Hire`},
+ {place:'Hires',plain:'Start a new hire',note:'An id of 0 means a new hire',text:`## NewHireButton clicked\n- hireId = 0\n- Go to Hire`},
+ {place:'Hire',plain:'Fill in the boxes, and hide Remove on a new hire',text:`## Screen starts\n### For each row in hires where row.id == hireId\n- ToolInput.text = row.tool\n- WhoInput.text = row.who\n- DueBackInput.text = row.dueBack\n- ReturnedOnInput.text = row.returnedOn\n### hireId == 0\n- Hide RemoveButton`},
+ {place:'Hire',plain:'Save a new hire, or update the one you opened',text:`## SaveButton clicked\n### SaveButton.ChecksForm.passed == true\n#### hireId == 0\n- Add row to hires: id = if(count(hires) == 0, 1, max(hires, "id") + 1), tool = ToolInput.text, who = WhoInput.text, dueBack = DueBackInput.text, returnedOn = ReturnedOnInput.text\n#### For each row in hires where row.id == hireId\n- hires[index].tool = ToolInput.text\n- hires[index].who = WhoInput.text\n- hires[index].dueBack = DueBackInput.text\n- hires[index].returnedOn = ReturnedOnInput.text\n#### Always\n- Go to Hires`},
+ {place:'Hire',plain:'Remove a hire',text:`## RemoveButton clicked\n- Remove rows from hires where row.id == hireId\n- Go to Hires`},
+ {place:'Hire',plain:'Go back without saving',text:`## BackButton clicked\n- Go to Hires`}];
+const countLines=t=>t.split('\n').filter(x=>/^(##|- )/.test(x)).length;
+const blockText=b=>b.head+'\n'+b.lines.map(l=>l[0]).join('\n');
+
+const $=q=>document.querySelector(q);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const btn=(a,v,t,c='btn')=>`<button type="button" class="${c}" data-a="${a}" data-v="${v}">${t}</button>`;
+const seg=(a,l,o,v)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([k,t])=>`<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div>`;
+const step=(t,c='')=>`<div class="step ${/^#/.test(t)?'cond':''} ${c}">${esc(t)}</div>`;
+const fresh=()=>({tab:'rules',open:'fee',look:'cards',show:'all',edit:null,r:RULES0(),taken:{}});
+let s=fresh(),undo=null;
+
+// The example hires, worked out by the blanks, on 6 May
+const HIRES=[{who:'Priya',tool:'hedge trimmer',due:3,back:false},{who:'Tom',tool:'floor sander',due:10,back:false}];
+const days=(d,to=6)=>Math.max(0,to-d+(s.r.plus?1:0));
+const fee=n=>{const f=n*s.r.fee;return s.r.cap==null?f:Math.min(s.r.cap,f);};
+const listOf=h=>s.r.groups.find(g=>(!g.late||days(h.due)>g.over)&&(g.back==='any'||(g.back==='back')===h.back))||OTHER;
+const inList=(h,of)=>of==='all'||listOf(h).id===of;
+const totalOf=t=>{const x=HIRES.filter(h=>inList(h,t.of));return t.how==='count'?x.length:'$'+x.reduce((a,h)=>a+fee(days(h.due)),0);};
+const allLists=()=>[...s.r.groups,OTHER];
+const listName=id=>id==='all'?'every hire':allLists().find(g=>g.id===id).name;
+const and=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' and '+x.at(-1);
+
+const needs=()=>Object.entries(s.r.need).filter(x=>x[1]).map(x=>({Tool:'a tool',Who:'a name','Due back':'a due date'}[x[0]]));
+const groupSay=g=>[g.late?(g.over?`it’s more than ${plural(g.over,'day')} late`:'it’s late'):'',g.back==='out'?'still out':g.back==='back'?'back':''].filter(Boolean).join(' and ')||'always';
+function rulesNow(){
+ const r=s.r;
+ return [
+  ['Working things out',[
+   {id:'days',name:'Days late',sig:'DaysLate(dueBack, returnedOn)',say:`Count the days from the due date to the day it comes back${r.plus?', and count the due date too':''}. If it’s still out, count up to today.`},
+   {id:'fee',name:'Late fee',sig:'LateFee(daysLate)',say:`$${r.fee} for each day late${r.cap==null?'':`, but never more than $${r.cap}`}.`}]],
+  ['Sorting',[{id:'lists',name:'Which list a hire goes in',sig:'HireList(daysLate, returnedOn)',say:r.groups.map(g=>`${g.name} if ${groupSay(g)}.`).join(' ')+` Everything else goes in ${OTHER.name}.`}]],
+  ['Adding up',r.totals.map(t=>({id:t.id,total:t,name:t.name,sig:fn(t.name)+'(hires)',say:(t.how==='count'?'How many hires are in ':'Add up the late fees for ')+(t.of==='all'?(t.how==='count'?'the whole table':'every hire'):listName(t.of))+'.'}))],
+  ['Before saving',[{id:'need',name:'Before a hire is saved',sig:'BeforeSaving(hire)',say:needs().length?`It needs ${and(needs())}.`:'Nothing has to be filled in.'}]]];
+}
+const fn=n=>n.replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('')||'MyTotal';
+const flatRules=()=>rulesNow().flatMap(g=>g[1]);
+const opts=(o,v)=>o.map(([k,t])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('');
+const num=(k,v,l)=>`<input class="val" id="b-${k}" data-b="${k}" type="number" inputmode="decimal" min="0" max="999" value="${v}" aria-label="${l}">`;
+const tick=(k,on,t)=>`<label class="check"><input type="checkbox" id="b-${k}" data-b="${k}" ${on?'checked':''}> <span>${t}</span></label>`;
+const sel=(k,o,v,l)=>`<select id="b-${k}" data-b="${k}" aria-label="${l}">${opts(o,v)}</select>`;
+function blanks(x){
+ const r=s.r,t=x.total;
+ if(x.id==='days')return `<p class="says">Count the days from <b>Due back</b> to <b>Returned on</b>, or to <b>Count up to</b> if that’s empty.</p>${tick('plus',r.plus,'Count the due date as a late day too')}${tick('showDays',r.showDays,'Show it on the Hire screen')}`;
+ if(x.id==='fee')return `<p class="says"><b>Days late</b> times $${num('fee',r.fee,'Dollars for each day')}</p>${tick('capon',r.cap!=null,'Never more than an amount')}${r.cap==null?'':`<p class="says">Never more than $${num('cap',r.cap,'Most it can be, in dollars')}</p>`}${tick('showFee',r.showFee,'Show it on the Hire screen')}`;
+ if(x.id==='lists')return r.groups.map((g,i)=>`<h3>${esc(g.name)}</h3><p class="says">Late by more than ${num('over'+i,g.over,'Days late, for '+g.name)} days, and ${sel('back'+i,[['out','still out'],['back','back'],['any','out or back']],g.back,'Out or back, for '+g.name)}</p>`).join('')+`<h3>${OTHER.name}</h3><p>Everything else.</p>`;
+ if(x.id==='need')return Object.entries(r.need).map(([k,v])=>tick('need-'+k.replace(' ','_'),v,k)).join('');
+ return `<p class="says">${sel('how-'+t.id,[['count','How many hires'],['fees','Add up the late fees']],t.how,'What to add up')} ${sel('of-'+t.id,[['all','for every hire'],...allLists().map(g=>[g.id,'in '+g.name])],t.of,'Which hires')}</p>${t.extra?`<div class="row">${btn('deltotal',t.id,'Remove this rule')}</div>`:''}`;
+}
+// The smaller way: the setting that could do each rule's job, with no rule making events
+const INSTEAD={days:'a column in hires that works itself out, and words on the Hire screen that keep themselves up to date',fee:'a column in hires that works itself out, and words on the Hire screen that keep themselves up to date',lists:'a column that works itself out, and an “only show these rows” setting on each list',need:'nothing new. App Builder’s behaviours already do this'};
+const RUNS={days:'the Hires screen opens, Count up to changes, a hire is opened, and Due back or Returned on changes',fee:'the days late change',lists:'the Hires screen opens, and Count up to changes',need:'Save is pressed'};
+const blockOf=b=>s.taken[b.key];
+const drift=b=>blockOf(b)&&blockOf(b).from!==blockText(b);
+const mine=(b,id)=>b.lines.some(l=>l[1]===id);
+const takenFor=id=>made(s.r).filter(b=>blockOf(b)&&(mine(b,id)||b.lines.every(l=>!l[1])&&['days','fee'].includes(id)&&b.place==='Hire'));
+function makes(id){
+ if(id==='need')return `<p class="small">No events at all. It turns on two behaviours App Builder already has: Must be filled in, on ${needs().length?and(Object.keys(s.r.need).filter(k=>s.r.need[k])):'nothing yet'}, and Checks form, on Save.</p>`;
+ const bs=made(s.r).filter(b=>mine(b,id));
+ return bs.map(b=>step(b.head)+b.lines.filter((l,i)=>l[1]===id||(/^###/.test(l[0])&&b.lines[i+1]?.[1]===id)).map(l=>step(l[0],'in')).join('')).join('')+`<p class="small soft" style="margin-top:10px">It’s worked out again when ${RUNS[id]||RUNS.lists}. App Builder adds those events too.</p>`;
+}
+const madeCount=id=>made(s.r).reduce((n,b)=>n+b.lines.filter(l=>l[1]===id).length,0);
+function ruleHtml(x){
+ const open=s.open===x.id,tk=takenFor(x.id),n=madeCount(x.id);
+ return `<div class="rule"><button type="button" data-a="open" data-v="${x.id}" aria-expanded="${open}"><span class="w"><span class="nm">${esc(x.name)}</span>${esc(x.say)}<span class="n ${tk.length?'flag':''}">${tk.length?'You look after part of this by hand':x.id==='need'?'Uses behaviours, so no events':'Makes '+plural(n,'line')+' of events'}</span></span><span class="chev"></span></button>
+ ${open?`<div class="body"><h3 class="top">Fill in the blanks</h3>${blanks(x)}<details id="d-${x.id}" ${s.det?'open':''}><summary>${x.id==='need'?'What it turns on':'See the events it makes'}</summary>${makes(x.id)}</details><p class="small soft"><b>A smaller way to do it:</b> ${INSTEAD[x.id]||'words that keep themselves up to date'}.</p>${tk.length?`<p class="look">You changed ${plural(tk.length,'event')} by hand, so this rule leaves ${tk.length===1?'it':'them'} alone. ${btn('see',tk[0].key,'Show me','link')}</p>`:''}</div>`:''}</div>`;
+}
+function today(){
+ return `<div class="now" aria-live="polite"><b>Your app on 6 May</b><dl>${s.r.totals.map(t=>`<div><dt>${esc(t.name)}</dt><dd>${totalOf(t)}</dd></div>`).join('')}</dl>${HIRES.map(h=>`<p>${h.who}’s ${h.tool}, due ${h.due} May: <b>${listOf(h).name}</b>${days(h.due)?`, ${plural(days(h.due),'day')}, $${fee(days(h.due))}`:''}</p>`).join('')}${Object.keys(s.taken).length?'<p class="soft">This only follows the rules, not the events you changed by hand.</p>':''}</div>`;
+}
+const HGROUPS=[['Getting around',[2,3,4,5,9]],['The hire form: filling in, saving, removing',[6,7,8]],['The Count up to date',[0,1]]];
+const hlines=ix=>ix.reduce((a,i)=>a+countLines(HAND[i].text),0);
+function rules(){
+ const sg=seg('look','Show the rules as',[['cards','Fill in the blanks'],['text','As event text']],s.look);
+ if(s.look==='text')return `<h1>The rules this app follows</h1>${sg}<p class="soft">The app would save these rules and your own events. The events a rule makes aren’t saved as well, so the two can’t disagree.</p><pre class="txt" tabindex="0">${ruleText()}</pre>
+ <div class="note"><p>This wording is a first suggestion. App Builder can’t read # Rule yet.</p><p>Only fixed parts like these can make events. A free sentence can’t, because App Builder would have to guess what it means.</p></div>`;
+ return `<h1>The rules this app follows</h1>${sg}${today()}
+ ${rulesNow().map(([g,xs])=>`<h2>${g}</h2><div class="list">${xs.map(ruleHtml).join('')}</div>${g==='Adding up'?`<div class="row">${btn('addtotal','','+ Add another total')}</div>`:''}`).join('')}
+ <h2>Still written by hand</h2><div class="list">${HGROUPS.map(([n,ix],i)=>`<div class="rule"><button type="button" data-a="open" data-v="hand${i}" aria-expanded="${s.open==='hand'+i}"><span class="w plain">${n}<span class="n">${plural(hlines(ix),'line')} of events</span></span><span class="chev"></span></button>${s.open==='hand'+i?`<div class="body">${ix.map(j=>`<h3>${HAND[j].plain}</h3>${HAND[j].text.split('\n').map(t=>step(t)).join('')}`).join('')}</div>`:''}</div>`).join('')}</div>
+ <div class="note"><p><b>Try these:</b></p><p>1. Change the $15, or tick Never more than an amount.<br>2. Open See the events it makes, then change a blank and watch them change.<br>3. Press Add another total.<br>4. In Events, change a made event by hand.</p><p>No AI is used anywhere here. The same blanks always make the same events.</p></div>`;
+}
+function ruleText(){
+ const r=s.r,h=x=>`<b># Rule ${esc(x)}</b>\n`,o=[];
+ o.push(h('DaysLate(dueBack, returnedOn)')+`- days from: dueBack\n- to: returnedOn, or countUpTo if it's empty\n- count the first day: ${!!r.plus}\n`+(r.showDays?'- show in: DaysLateText\n':''));
+ o.push(h('LateFee(daysLate)')+`- value feePerDay = ${r.fee}\n- is: daysLate * feePerDay\n`+(r.cap==null?'':`- at most: ${r.cap}\n`)+(r.showFee?'- show in: LateFeeText\n':''));
+ o.push(h('HireList(daysLate, returnedOn)')+r.groups.map(g=>`- ${g.list}: ${esc(groupIf(g).replaceAll('row.',''))}\n`).join('')+`- ${OTHER.list}: everything else\n`);
+ for(const t of r.totals)o.push(h(fn(t.name)+'(hires)')+(t.how==='count'?'- count: ':'- add up: LateFee, in ')+(t.of==='all'?'every hire':allLists().find(g=>g.id===t.of).list)+`\n- show in: ${esc(t.text)}\n`);
+ o.push(h('BeforeSaving(hire)')+`- filled in: ${Object.keys(r.need).filter(k=>r.need[k]).map(k=>fn(k)+'Input').join(', ')||'nothing'}\n`);
+ return o.join('\n');
+}
+const nameOf=id=>flatRules().find(x=>x.id===id)?.name;
+function madeHtml(b){
+ const t=blockOf(b),d=drift(b),ids=[...new Set(b.lines.map(l=>l[1]).filter(Boolean))];
+ let h=`<div class="ev ${t?'':'by'}" id="k-${b.key}"><p class="who">${t?'Yours now':ids.length?'Made by: '+ids.map(i=>btn('goto',i,esc(nameOf(i)),'inl')).join(', '):'Made by the rules, so they’re worked out in time'}</p>`;
+ if(s.edit===b.key)return h+`<label for="ed">Change it by hand</label><textarea id="ed" rows="${Math.min(14,b.lines.length+5)}" spellcheck="false">${esc(t?t.text:blockText(b))}</textarea><p class="small soft" style="margin-top:8px">Once you save, this event is yours and the rule won’t touch it. You can hand it back any time.</p><div class="row">${btn('savehand',b.key,'Save as mine','btn main')}${btn('canceledit','','Cancel')}</div></div>`;
+ h+=(t?t.text:blockText(b)).split('\n').map(x=>step(x)).join('');
+ if(d)h+=`<div class="look" style="margin:10px 0 0"><b>The rule has changed since you took this over</b><p class="small" style="margin:6px 0">It would write this now:</p>${blockText(b).split('\n').map(x=>step(x)).join('')}</div>`;
+ return h+`<div class="row">${t?btn('handback',b.key,'Hand it back to the rule',d?'btn main':'btn')+btn('edit',b.key,'Edit'):btn('edit',b.key,'Change it by hand')}</div></div>`;
+}
+function events(){
+ const m=made(s.r),mk=m.filter(b=>!blockOf(b)).reduce((a,b)=>a+countLines(blockText(b)),0),hd=HAND.reduce((a,h)=>a+countLines(h.text),0)+m.filter(blockOf).reduce((a,b)=>a+countLines(blockOf(b).text),0);
+ let h=`<h1>The exact steps</h1><div class="split" role="img" aria-label="${mk} lines made by rules, ${hd} written by hand"><span style="flex:${mk||.001}"></span><i style="flex:${hd}"></i></div><p class="cap"><span><b>${mk} lines</b> made by rules</span><span><b>${hd} lines</b> written by hand</span></p>${seg('show','Show',[['all','All'],['made','Made by rules'],['hand','By hand']],s.show)}`;
+ for(const [p,n] of [['Hires','Hires screen'],['Hire','Hire screen'],['fn','Worked out once, used by both screens']]){
+  let x='';
+  if(s.show!=='made')x+=HAND.filter(e=>e.place===p).map(e=>`${e.note?`<div class="cm">${e.note}</div>`:''}<div class="ev"><p class="who">Written by hand</p>${e.text.split('\n').map(t=>step(t)).join('')}</div>`).join('');
+  x+=m.filter(b=>b.place===p&&(s.show==='all'||(s.show==='hand')===!!blockOf(b))).map(madeHtml).join('');
+  if(x)h+=`<h2>${n}</h2>${x}`;
+ }
+ return h+`<div class="note"><p><b>Why show them?</b> So you can see how a rule really works, and learn to write your own. They’re real App Builder events, not something hidden.</p></div>`;
+}
+function plan(){
+ return `<h1>What the app is for</h1><p>A hire shop wants to know what’s late, who has it, and what they owe.</p>${today()}<h2>What it does for you</h2><div class="list">${[['Late today','lateCount','Which tools should be back by now but aren’t.'],['Late fee','fee','What each late hire owes.'],['Total late fees','totalFees','Everything you’re owed.']].map(([n,id,t])=>`<div class="does"><b>${n}</b><p>${t}</p>${btn('goto',id,'See the rule for this','link')}</div>`).join('')}</div>`;
+}
+function render(focus){
+ const dt=!!document.querySelector('.rule details[open]');if(document.querySelector('.rule details'))s.det=dt;
+ $('#tabs').innerHTML=[['plan','Plan'],['rules','Rules'],['events','Events']].map(([v,t])=>`<button type="button" data-a="tab" data-v="${v}" ${s.tab===v?'aria-current="page"':''}>${t}</button>`).join('');
+ $('#main').innerHTML=(s.tab==='plan'?plan():s.tab==='events'?events():rules())+`<div class="row" style="justify-content:center">${btn('reset','','Start the mock-up again','link')}</div>`;
+ if(focus)$(focus)?.focus({preventScroll:true});
+}
+const top0=()=>scrollTo(0,0);
+const to=q=>{const e=$(q);if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-$('header').offsetHeight-12);};
+let timer;
+function toast(t,u){undo=u||null;const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${u?btn('undo','','Undo',''):''}`;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{e.hidden=true},7000);}
+const snap=()=>JSON.stringify({r:s.r,taken:s.taken});
+function setBlank(k,el){
+ const r=s.r,u=snap(),before=JSON.stringify(made(r)),n=()=>{const v=parseFloat(el.value);return v>=0&&v<1000?v:null;};
+ let m;
+ if(k==='fee'||k==='cap'){if(n()==null){render();return toast('Type a number from 0 to 999.');}r[k]=n();}
+ else if(k==='capon')r.cap=el.checked?40:null;
+ else if(k==='plus')r.plus=el.checked?1:0;
+ else if(k==='showDays'||k==='showFee')r[k]=el.checked;
+ else if(m=k.match(/^over(\d)$/)){if(n()==null){render();return toast('Type a number from 0 to 999.');}r.groups[m[1]].over=Math.floor(n());}
+ else if(m=k.match(/^back(\d)$/))r.groups[m[1]].back=el.value;
+ else if(m=k.match(/^need-(.+)$/))r.need[m[1].replace('_',' ')]=el.checked;
+ else if(m=k.match(/^(how|of)-(.+)$/))r.totals.find(t=>t.id===m[2])[m[1]]=el.value;
+ render(el.type==='number'?null:'#'+CSS.escape('b-'+k));
+ if(snap()!==u)toast(k==='fee'?'Changed the value. The events stay the same.':/^need/.test(k)?'Save will check that now.':JSON.stringify(made(r))!==before?'The events changed to match.':'Changed.',u);
+}
+const act={
+ tab(v){s.tab=v;s.edit=null;render(`[data-a=tab][data-v=${v}]`);top0();},
+ open(v){s.open=s.open===v?null:v;render(`[data-a=open][data-v=${v}]`);},
+ goto(v){s.tab='rules';s.look='cards';s.open=v;render(`[data-a=open][data-v=${v}]`);to(`.rule:has([data-a=open][data-v=${v}])`);},
+ look(v){s.look=v;render(`[data-a=look][data-v=${v}]`);},
+ show(v){s.show=v;render(`[data-a=show][data-v=${v}]`);},
+ see(v){s.tab='events';s.show='all';render();to('#k-'+v);},
+ edit(v){s.edit=v;render('#ed');to('#k-'+v);},
+ canceledit(){const k=s.edit;s.edit=null;render();to('#k-'+k);},
+ savehand(k){const b=made(s.r).find(b=>b.key===k),t=$('#ed').value.trim();s.edit=null;if(!t||t===blockText(b)&&!s.taken[k]){render();to('#k-'+k);return toast('Nothing changed, so the rule still looks after it.');}const u=snap();s.taken[k]={text:t,from:s.taken[k]?.from??blockText(b)};render();to('#k-'+k);toast('This one is yours now.',u);},
+ handback(k){const u=snap();delete s.taken[k];render();to('#k-'+k);toast('The rule looks after it again.',u);},
+ addtotal(){const u=snap(),used=s.r.totals.map(t=>t.name),name=used.includes('Fees still to collect')?'New total '+[2,3,4,5,6,7,8,9,10,11,12].find(i=>!used.includes('New total '+i)):'Fees still to collect',id=fn(name)[0].toLowerCase()+fn(name).slice(1);s.r.totals.push({id,name,how:'fees',of:'late',text:fn(name)+'Text',extra:true});s.open=id;render();to(`.rule:has([data-v=${id}])`);toast('Added, with its events.',u);},
+ deltotal(id){const u=snap();s.r.totals=s.r.totals.filter(t=>t.id!==id);render();toast('Removed, and its events went too.',u);},
+ undo(){if(!undo)return;Object.assign(s,JSON.parse(undo));$('#toast').hidden=true;undo=null;render();},
+ reset(){s=fresh();render();top0();}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a!=='undo')$('#toast').hidden=true;act[b.dataset.a](b.dataset.v);});
+document.addEventListener('change',e=>{const k=e.target.dataset?.b;if(k)setBlank(k,e.target);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('input.val'))e.target.blur();});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({v:2,s:{...s,edit:null}}));
+const start=d=>{if(d?.v===2)s=d.s;render();};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

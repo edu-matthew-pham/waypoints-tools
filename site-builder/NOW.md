@@ -1,10 +1,10 @@
 # Site Builder now
 
-Updated 29 December 2026, Sydney time, against `main`. The code and `HANDOFF.md` say what's there; this says what's untested, waiting and next.
+Updated 31 December 2026, Sydney time, against `main`. The code and `HANDOFF.md` say what's there; this says what's untested, waiting and next.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge.
 
-**Live: Site Builder 0.74.4**, saved format 26. `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
+**Live: Site Builder 0.77.0**, saved format 28. `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
 If you start one that others need to know about, add a line here (what, which branch, what it changes) and take it out when it merges.
 
 **Merging.** Whoever merges second brings in `main`, rebuilds `index.html` and tests again. App Builder's text and AI code is built into `app-ai.js`, so a change there can mean rebuilding both.
@@ -14,7 +14,7 @@ If you start one that others need to know about, add a line here (what, which br
 - **A form that sends to a real Google Form,** as built in (0.72.0). The test page it came from worked. `plans/google-form-plan.md`
 - **An app that fills in a form,** on a real phone and with a real Google Form (0.73.0).
 - **Update my site,** in Safari on an iPad, where the other tab may be asleep (0.74.0).
-- **Create with text / AI:** a real AI reply for a whole site with an app in it.
+- **Create with text / AI:** a real AI reply for a whole site with an app in it, and a real AI chat for **Plan it first** (0.75.0, `plans/plan-it-first-plan.md`).
 - **Safari, a real iPad and phone, and a screen reader,** for nearly everything since 0.50.1. `WEBKIT-REPORT.md` says what was tried in Safari's engine.
 - **A school network:** Google Forms and Sheets, and Report a problem.
 
@@ -22,12 +22,11 @@ If you start one that others need to know about, add a line here (what, which br
 
 - **A ready-made Google Form to copy.** It has to be in his account. It adds the easiest setup, **Help me make one**; everything else works without it.
 - **Learn a song** (branch `learn-a-song`): listen, check the chords and try the export. Its `README.md` has 8 findings about the tools.
-- **Visual controls for CSS:** the plan and mock-up are finished, and no build is approved. `plans/visual-css-plan.md`
 - **A setting:** in this repo's Settings › Pages, set Source to **GitHub Actions**, then check the custom domain is still there. It keeps the lesson audit page from disappearing.
 
 ## Next
 
-Nothing is agreed. In plans already: **Plan it first** for Site Builder, planning the pages with an AI before they're made (`../app-builder/plans/design-first-plan.md`, step 3).
+Visual CSS PR 1 (0.76.0 / format 28, PR #125) and PR 2 (0.77.0, branch CI 52888172009) are merged and live. `plans/visual-css-plan.md` **Plan it first** (0.75.0) is merged and live. See `plans/plan-it-first-plan.md` for the release checks.
 
 **Waiting for a trial to show it's needed:** folders, Google Drive.
 

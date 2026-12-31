@@ -5,12 +5,13 @@
 // sheet = which event sheet the Events tab shows: 'screen' (the open screen's), 'all' (the All screens sheet) or
 //         'fn:<id>' (a function's body, core/functions.js) or 'code:<id>' (a code part, core/code-parts.js).
 // sheetView = 'blocks' or 'text' (the Events tab's switch); textWhole = the text view shows the whole app.
+// designView = 'design', 'objects' or 'text': how the Design tab shows the open screen (ui/screen-text.js).
 // storeKey = where the open app's "Remember between visits" values are kept (records.js); app.js sets it with each project.
 import { findInstance } from './core/project.js';
 import { hasExtension } from './core/extensions.js';
 import { hasSides, onSide } from './core/behaviours.js';
 
-export const S = { project: null, screenId: null, selId: null, tab: 'design', rf: null, locked: false, guided: true, sheet: 'screen', sheetView: 'blocks', textWhole: false, storeKey: 'appbuilder.prototype.v1' };
+export const S = { project: null, screenId: null, selId: null, tab: 'design', rf: null, locked: false, guided: true, sheet: 'screen', designView: 'design', sheetView: 'blocks', textWhole: false, storeKey: 'appbuilder.prototype.v1' };
 // the cards (a Container with Flips) that show their back in Design: only a way of looking, so it isn't saved
 export const turned = new Set();
 // turn the cards round something so that it shows
@@ -46,5 +47,6 @@ export const hooks = {
   openSupabase: () => {}, // Supabase's own settings, in Properties
   notify: (/* message */) => {},
   setTab: (/* tab */) => {},
+  guided: () => false, // a guided tutorial is open, pointing at things in Design
   load: (/* project */) => {}, // open another app (the one you had goes into Recent)
 };

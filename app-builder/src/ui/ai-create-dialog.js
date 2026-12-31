@@ -17,7 +17,7 @@ const GUIDE_HREF = /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'm
 let editing = null; // the app the last prompt copied asks to change (its name and records), for a reply pasted after closing the window
 const whose = (p) => (p ? `${p.appId || ''} ${p.name}` : null);
 
-export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
+export function openAiCreateDialog({ project, mode = 'new', tab = 'prompt', onMake, notify }) {
   let activeTab = 'prompt';
   // 'logic': the open app was made from a plan, and the AI is asked for what the plan says and the app doesn't do yet
   const { jobs, next, rest } = project?.plan ? planJobs(readPlan(project.plan), project) : { jobs: [], next: '', rest: [] };
@@ -256,4 +256,5 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   closeFn = close;
   footWords();
   goalBox.focus();
+  if (tab === 'paste') setTab('paste');
 }
