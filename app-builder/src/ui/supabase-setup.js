@@ -11,14 +11,14 @@ import { Account, SupabaseProblem } from '../supabase-client.js';
 import { lockSettings } from './supabase-lock.js';
 import { linkedSettings } from './supabase-linked.js';
 import { breakRules, whatCouldGoWrong } from './supabase-safety.js';
-import { isOwn, projectOf, useSupabase, fieldsProblem, tableNameFor, tableNameProblem, setupParts, changeParts, newColumns, rulesProblem, SHARES, shareOf, sameKind, lockOf, followOf, linkedTo } from '../core/supabase.js';
+import { isOwn, projectOf, useSupabase, fieldsProblem, tableNameFor, tableNameProblem, setupParts, changeParts, newColumns, missingFields, photoColumns, rulesProblem, SHARES, shareOf, sameKind, lockOf, followOf, linkedTo } from '../core/supabase.js';
 
 // share: open it with this choice of who can use the rows (core/supabase.js, SHARES)
 export function openTableSetup(tableName, { share } = {}) {
   const table = S.project.variables.find((v) => v.name === tableName), on = projectOf(S.project);
   if (!on) { hooks.openSupabase(); hooks.notify('Connect your Supabase project first. Then choose the table.'); return; }
-  const there = isOwn(table) && !!table.source.table, was = shareOf(table), extra = there ? Object.keys(newColumns(table)) : [], stopped = fieldsProblem(table);
-  let chosen = share ?? was, checked = false, closed = false, typed = '', parts = [], again = false;
+  const there = isOwn(table) && !!table.source.table, was = shareOf(table), extra = there ? missingFields(table) : [], stopped = fieldsProblem(table);
+  let chosen = share ?? was, checked = false, closed = false, typed = '', parts = [], again = false, photosAgain = false;
   // Only the two shared kinds change into each other (sameKind says why), so that's a new table beside the old one
   const fresh = () => !there || !sameKind(chosen, was);
   const suggested = () => tableNameFor(table.name).slice(0, 42) + (there ? ({ '': '_private', organiser: '_organiser', linked: '_linked' }[chosen] ?? '_shared') : '');
@@ -30,6 +30,7 @@ export function openTableSetup(tableName, { share } = {}) {
   const follow = () => (chosen === 'linked' ? followOf(following.value()) : null);
   const kids = () => (there && was === 'organiser' ? linkedTo(S.project, table) : []);
   // a new table names its columns after the fields, whatever the old one called them
+  const photos = () => photoColumns(table, columns(), fresh() ? [] : table.source.photos);
   const lock = () => {
     if (chosen === 'linked') return following.parent()?.source.lock ?? null;
     const l = chosen === 'organiser' ? locking.value() : null;
@@ -60,16 +61,17 @@ export function openTableSetup(tableName, { share } = {}) {
     whole.hidden = ok; copy.textContent = ok ? 'Copied. Paste it into Supabase' : 'Couldn’t copy. Select it below and press Ctrl+C';
   }, 'small');
   const check = btn('Check it', 'check', async () => {
-    const asked = { name: name(), columns: columns(), chosen, lock: lock(), follow: follow(), parent: following.parent()?.source };
+    const asked = { name: name(), columns: columns(), chosen, lock: lock(), follow: follow(), parent: following.parent()?.source, photos: photos() };
     say.textContent = ''; check.textContent = 'Checking…'; hold(true);
     try {
-      const a = new Account(on), [answer, organisers] = await a.rulesFor(asked.name, asked.chosen);
-      const problem = rulesProblem(answer, asked.name, Object.values(asked.columns), asked.chosen, organisers, asked.lock, asked.follow) || (await a.refusesStrangers(asked.name) ? '' : `People who haven’t signed in can read ${asked.name}.`);
+      const a = new Account(on), [answer, organisers, pictures] = await a.rulesFor(asked.name, asked.chosen, asked.photos);
+      const problem = rulesProblem(answer, asked.name, Object.values(asked.columns), asked.chosen, organisers, asked.lock, asked.follow, { columns: asked.photos, answer: pictures }) || (await a.refusesStrangers(asked.name) ? '' : `People who haven’t signed in can read ${asked.name}.`);
       if (closed) return;
       // the rows aren't locked the way these settings say, and nothing here has changed: offer that part of the text again
       if (problem && !fresh() && !parts.length && ['organiser', 'linked'].includes(asked.chosen) && / lock(s|ing)? rows | go by the rules /.test(problem)) { again = true; draw(); }
+      if (problem && !fresh() && !parts.length && /pictures/.test(problem) && /setup text/.test(problem)) { photosAgain = true; draw(); }
       checked = !problem; say.textContent = problem;
-      if (checked) attack.replaceChildren(breakRules(on, { table: asked.name, columns: asked.columns, share: asked.chosen, lock: asked.lock, ...(asked.follow ? { follow: asked.follow, parent: asked.parent } : {}) }, fields.find((f) => (asked.follow || asked.lock) && ![(asked.follow || asked.lock).column, ...(asked.follow || asked.lock).only].includes(asked.columns[f.name])) ?? fields[0]));
+      if (checked) attack.replaceChildren(breakRules(on, { table: asked.name, columns: asked.columns, share: asked.chosen, lock: asked.lock, photos: asked.photos, ...(asked.follow ? { follow: asked.follow, parent: asked.parent } : {}) }, fields.find((f) => f.type !== 'picture' && (asked.follow || asked.lock) && ![(asked.follow || asked.lock).column, ...(asked.follow || asked.lock).only].includes(asked.columns[f.name])) ?? fields.find((f) => f.type !== 'picture') ?? fields[0]));
     } catch (e) {
       if (!(e instanceof SupabaseProblem)) throw e;
       if (!closed) { checked = false; say.textContent = e.message + (e.detail ? ` It said: “${e.detail}”` : ''); }
@@ -98,14 +100,14 @@ export function openTableSetup(tableName, { share } = {}) {
     checked = false; say.textContent = '';
     lockBox.hidden = chosen !== 'organiser'; linkBox.hidden = chosen !== 'linked';
     const bad = stopped || (chosen === 'organiser' ? locking.problem() : chosen === 'linked' ? following.problem() : ''), changes = !fresh() && (again || (chosen === 'linked' ? JSON.stringify(follow()) !== JSON.stringify(followOf(table.source.follow)) : JSON.stringify(lockOf(lock())) !== JSON.stringify(lockOf(table.source.lock))));
-    parts = bad ? [] : fresh() ? setupParts(table, name(), chosen, lock(), follow()) : changeParts(table, chosen, lock(), again, { follow: follow(), linked: kids() });
+    parts = bad ? [] : fresh() ? setupParts(table, name(), chosen, lock(), follow()) : changeParts(table, chosen, lock(), again, { follow: follow(), linked: kids(), photos: photosAgain });
     whole.textContent = parts.map((p) => p.sql).join('\n'); whole.hidden = true; copy.textContent = 'Copy the setup text';
     shown.replaceChildren(...parts.map((p, n) => h('section', { class: 'supa-part' },
       h('div', {}, h('h4', {}, `${n + 1}. ${p.title}`), h('p', {}, p.says)),
       h('pre', { class: 'supa-sql', tabindex: '0', 'aria-label': `The SQL for: ${p.title}` }, p.sql.trim()))));
     shown.hidden = steps.hidden = !parts.length; nameField.hidden = already.hidden = !fresh();
     intro.textContent = fresh() ? `App Builder has written this from your table’s fields. It makes one new table in your project${chosen === 'organiser' ? ', and a list of who the organisers are if there isn’t one' : ''}. You don’t need to know SQL, the language on the right: each part says what it does.`
-      : [extra.length ? `Supabase doesn’t have ${extra.join(' or ')} yet, so nothing typed there is saved.` : '', chosen !== was ? 'The rules in Supabase need to change too. This does it, and the rows stay as they are.' : '', changes ? `Supabase needs to know about ${chosen === 'linked' ? 'this too. The rows stay as they are' : lock() ? 'the locking. This does it, and the rows stay as they are. Any row already past ' + lock().open + ' is locked straight away' : 'this too. The rows stay as they are'}.` : ''].filter(Boolean).join(' ')
+      : [extra.length ? `Supabase doesn’t have ${extra.join(' or ')} yet, so nothing typed there is saved.` : '', chosen !== was ? 'The rules in Supabase need to change too. This does it, and the rows stay as they are.' : '', photosAgain ? 'The rules on its pictures need putting back. This does it, and the pictures already there stay.' : '', changes ? `Supabase needs to know about ${chosen === 'linked' ? 'this too. The rows stay as they are' : lock() ? 'the locking. This does it, and the rows stay as they are. Any row already past ' + lock().open + ' is locked straight away' : 'this too. The rows stay as they are'}.` : ''].filter(Boolean).join(' ')
         || `${table.name} is kept in ${table.source.table}, and every field is there. Check that its rules are still the ones App Builder wrote.`;
     beside.hidden = !there || !fresh();
     beside.textContent = beside.hidden ? '' : `This makes a new, empty table. ${{ '': `People saved their rows in ${table.source.table} privately, so they stay private`, organiser: `What’s in ${table.source.table} stays there, for its owners and the organisers`, linked: `What’s in ${table.source.table} stays there, with the rows it belongs to` }[was] ?? 'What’s in the shared one stays shared'}, and this app stops using ${table.source.table}. To have both, close this and add another table to your app instead.`;

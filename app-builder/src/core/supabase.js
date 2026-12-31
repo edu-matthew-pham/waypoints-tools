@@ -9,6 +9,7 @@
 //     share          who can use the rows (SHARES). Left out: private
 //     lock           with an organiser: rows can't be changed once they're sent (locking, below). Left out: they can
 //     follow         the rows belong to another table's rows, and go by its rules (rows that belong to a row, below)
+//     photos         its columns that hold pictures, which are files in Supabase (pictures, below). Left out: none
 //   Without a table it isn't set up yet: the app shows its example rows.
 import { typedFields } from '../../../event-core/computed.js';
 export const isOwn = (v) => !!v?.table && v.source?.kind === 'supabase';
@@ -70,6 +71,7 @@ export function keyProblem(text) {
 export const soundProject = (p) => !!p?.address && readProjectAddress(p.address) === p.address && !keyProblem(p.key);
 export const soundTable = (s) => !tableNameProblem(s?.table) && (s.share === undefined || (s.share !== '' && Object.hasOwn(SHARES, s.share)))
   && (s.lock === undefined || (s.share === 'organiser' && soundLock(s.lock)))
+  && (s.photos === undefined || (Array.isArray(s.photos) && s.photos.length > 0 && s.photos.every((c) => typeof c === 'string' && COLUMN.test(c))))
   && !!s.columns && typeof s.columns === 'object' && Object.values(s.columns).every((c) => COLUMN.test(c))
   && (s.share === 'linked' ? soundFollow(s.follow) && Object.values(s.columns).includes(s.follow.column) : s.follow === undefined);
 
@@ -83,9 +85,9 @@ export function tableNameProblem(name) {
 }
 // What stops a table being kept in Supabase at all, in the maker's words, or ''
 export function fieldsProblem(table) {
-  const fields = typedFields(table.table.fields), files = fields.filter((f) => f.type === 'picture' || f.type === 'sound').map((f) => f.name);
+  const fields = typedFields(table.table.fields), files = fields.filter((f) => f.type === 'sound').map((f) => f.name);
   if (!fields.length) return 'This table has no fields yet. Add them first.';
-  if (files.length) return `Pictures and sounds can’t be kept in Supabase yet. Delete ${files.join(' and ')} from this table first, or change ${files.length === 1 ? 'its' : 'their'} kind.`;
+  if (files.length) return `Sounds can’t be kept in Supabase yet. Delete ${files.join(' and ')} from this table first, or change ${files.length === 1 ? 'its' : 'their'} kind.`;
   const taken = fields.map((f) => f.name).filter((n) => [...Object.values(HIDDEN), VERSION].includes(n.toLowerCase()) || !COLUMN.test(n));
   return taken.length ? `Rename ${taken.join(' and ')} first. Supabase can’t use ${taken.length === 1 ? 'that name' : 'those names'}.` : '';
 }
@@ -214,6 +216,77 @@ const unlockPart = (name) => ({ title: 'Stop locking rows', says: 'People can ch
 drop trigger if exists ${LOCK} on public.${id(name)};
 drop function if exists ${locker(name)}();
 ` });
+
+// ---------- pictures ----------
+// A picture field holds photo:<row's id>/<file>. The file is in a private bucket of Supabase's Storage, one for each table, and its
+// rules ask the table's: whoever can see the row can get its pictures (plans/photos-plan.md). The row's column is locked like
+// any other, a file can't be written over, and one that a row still says can't be deleted. So a locked row's picture stays put.
+export const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+export const MOST_PHOTO = 5_000_000; // bytes in one file
+export const photoBucket = (name) => `${name}_photos`;
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', PHOTO = new RegExp(`^photo:((${UUID})/${UUID}\\.(?:jpg|png|webp|gif))$`);
+export const photoValue = (path) => 'photo:' + path;
+export const photoPath = (value, row) => { const m = PHOTO.exec(value ?? ''); return m && m[2] === row ? m[1] : ''; }; // another row's file isn't this row's to show
+const pictureFields = (table) => typedFields(table.table.fields).filter((f) => f.type === 'picture').map((f) => f.name);
+// The columns that hold pictures, once everything here is in Supabase. A column stays one, so a check needs only these
+export function photoColumns(table, columns = { ...table.source?.columns, ...newColumns(table) }, had = table.source?.photos || []) {
+  return [...new Set([...had, ...pictureFields(table).map((f) => columns[f] ?? f)])];
+}
+// Picture fields whose rules aren't in Supabase yet: the field used to be another kind
+export const unsetPhotos = (table) => pictureFields(table).filter((f) => table.source?.columns?.[f] && !table.source.photos?.includes(table.source.columns[f]));
+// Everything this app has for the table that Supabase doesn't yet, by the field's name
+export const missingFields = (table) => [...Object.keys(newColumns(table)), ...unsetPhotos(table)];
+const photoRule = (name, what) => id(`${name} photos: ${what}`), usedName = (name) => `public.${id(`${name}_photo_used`)}`;
+const FILE_MINE = '(select auth.uid())::text = owner_id';
+// Besides whoever can see its row, who can get a file, and tidy it away once no row says it? The one who added it, and:
+const fileOf = (share) => (['organiser', 'linked'].includes(share) ? `(${FILE_MINE} or ${IS_ORGANISER})` : FILE_MINE);
+const usedBody = (name, columns) => ` select exists (select 1 from public.${id(name)} r where r.${id(HIDDEN.id)}::text = split_part(file, '/', 1) and 'photo:' || file in (${columns.map((c) => `r.${id(c)}`).join(', ')})) `;
+const PHOTO_CHECKER = `create or replace function public.waypoints_photo_rules(table_name text) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'bucket', (select jsonb_build_object('open', b.public) from storage.buckets b where b.id = table_name || '_photos'),
+    'locked', (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = 'storage.objects'::regclass),
+    'used', (select jsonb_build_object('all', f.prosecdef, 'does', f.prosrc) from pg_catalog.pg_proc f where f.pronamespace = 'public'::regnamespace and f.proname = table_name || '_photo_used'),
+    'rules', (select coalesce(jsonb_agg(jsonb_build_object('name', p.policyname, 'for', p.cmd, 'to', p.roles, 'using', p.qual, 'check', p.with_check)), '[]')
+              from pg_catalog.pg_policies p where p.schemaname = 'storage' and p.tablename = 'objects' and starts_with(p.policyname, table_name || ' photos: ')),
+    'others', (select coalesce(jsonb_agg(p.policyname), '[]') from pg_catalog.pg_policies p
+               where p.schemaname = 'storage' and p.tablename = 'objects' and p.permissive = 'PERMISSIVE' and not starts_with(p.policyname, table_name || ' photos: ')
+                 and exists (select 1 from unnest(array[p.qual, p.with_check]) x where x is not null
+                             and (x !~ '^\\((\\(bucket_id = ''[^'']+''::text\\) AND .*|bucket_id = ''[^'']+''::text)\\)$' or x like '%(bucket_id = ''' || table_name || '_photos''::text)%'))))
+$$;
+revoke all on function public.waypoints_photo_rules(text) from public;
+grant execute on function public.waypoints_photo_rules(text) to anon, authenticated;
+`;
+const photoPart = (name, share, columns) => {
+  const bucket = words(photoBucket(name)), objects = 'storage.objects', inIt = `bucket_id = ${bucket}`, who = fileOf(share);
+  return { title: `Keep the pictures in ${list(columns)}`, says: `Pictures are files, so they go in Supabase’s Storage, in a private folder of their own called ${photoBucket(name)}. Whoever can see a row can see its pictures, and nobody else. A picture can’t be swapped for another behind a row’s back, and one that a row still uses can’t be deleted. If you delete a person or a table in Supabase, delete their pictures in Storage too: Supabase doesn’t do that for you.`, sql: `-- The pictures are files in Supabase's Storage. They go by the rules on ${name}.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (${bucket}, ${bucket}, false, ${MOST_PHOTO}, array[${Object.keys(PHOTO_TYPES).map(words).join(', ')}])
+on conflict (id) do nothing;
+-- Does a row still use this picture? It looks at every row, and answers only yes or no.
+create or replace function ${usedName(name)}(file text) returns boolean language sql stable security definer set search_path = '' as $$${usedBody(name, columns)}$$;
+revoke all on function ${usedName(name)}(text) from public, anon;
+grant execute on function ${usedName(name)}(text) to authenticated;
+${['read', 'add', 'delete'].map((w) => `drop policy if exists ${photoRule(name, w)} on ${objects};`).join('\n')}
+create policy ${photoRule(name, 'read')} on ${objects} for select to authenticated using (${inIt}${share === 'all' ? '' : ` and (${who} or exists (select 1 from public.${id(name)} r where r.${id(HIDDEN.id)}::text = split_part(objects.name, '/', 1)))`});
+create policy ${photoRule(name, 'add')} on ${objects} for insert to authenticated with check (${inIt} and ${FILE_MINE});
+create policy ${photoRule(name, 'delete')} on ${objects} for delete to authenticated using (${inIt}${share === 'all' ? '' : ` and ${who}`} and not ${usedName(name)}(objects.name));
+-- Lets App Builder check the rules on the pictures. It never shows a picture.
+${PHOTO_CHECKER}` };
+};
+// What waypoints_photo_rules answers with -> '' when it's what photoPart wrote, or what's wrong
+export function photosProblem(answer, name, share, columns) {
+  if (!answer?.rules) return `${name} isn’t set up for pictures yet. Run the setup text for it.`;
+  if (!answer.bucket) return `The folder for the pictures in ${name} isn’t there. Run the setup text for it again.`;
+  if (answer.bucket.open) return `Anyone on the internet can see the pictures in ${name}. In Supabase, open Storage, then ${photoBucket(name)}, and make it private.`;
+  if (answer.others?.length) return `Another rule in Supabase’s Storage may let people see or change the pictures in ${name}: ${list(answer.others)}. In Supabase, open Storage, then Policies, and make it name one bucket.`;
+  // the rules above, the way Postgres says them back
+  const at = `(bucket_id = '${photoBucket(name)}'::text)`, me = '(SELECT auth.uid() AS uid)', own = `((${me})::text = owner_id)`, all = share === 'all';
+  const boss = ['organiser', 'linked'].includes(share) ? ` OR (EXISTS (SELECT 1 FROM public.${ORGANISERS} o WHERE (o.person = ${me})))` : '', row = `(EXISTS (SELECT 1 FROM public.${name} r WHERE ((r.${HIDDEN.id})::text = split_part(objects.name, '/'::text, 1))))`;
+  const want = { SELECT: all ? at : `(${at} AND (${own}${boss} OR ${row}))`, INSERT: `(${at} AND ${own})`, DELETE: `(${at} AND ${all ? '' : `${boss ? `(${own}${boss})` : own} AND `}(NOT public.${name}_photo_used(name)))` };
+  const right = answer.locked && answer.used?.all && answer.used.does.trim() === usedBody(name, columns).trim() && answer.rules.length === 3 && new Set(answer.rules.map((r) => r.for)).size === 3
+    && answer.rules.every((r) => String(r.to) === 'authenticated' && plain(r.for === 'INSERT' ? r.check : r.using) === want[r.for]);
+  return right ? '' : `The rules on the pictures in ${name} aren’t the ones App Builder wrote for this table. Run the setup text for them again.`;
+}
 
 // ---------- rows that belong to a row ----------
 // A table whose rows each belong to a row in a table with an organiser: an order's lines, or notes about it (plans/roles-plan.md, step 3).
@@ -370,6 +443,7 @@ create policy "add own" on ${t} for insert to authenticated with check (${MINE}$
 ${editRules(t, share, follow)}
 ` },
     ...(follow ? [followPart(name, follow, lock)] : lock ? [lockPart(name, lock)] : []),
+    ...(pictureFields(table).length ? [photoPart(name, share, pictureFields(table))] : []),
     { title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
 
 commit;
@@ -381,7 +455,7 @@ export const setupText = (table, name, share, lock, follow) => setupParts(table,
 // (sameKind) is a new table, because people saved their rows thinking nobody else would see them
 // lock: the settings it should have now, or null for none. again: what's in Supabase doesn't match them, so write that part anyway
 // follow: the settings a linked table should have now (lock is then the other table's). linked: the tables that go with this one, which follow its lock
-export function changeParts(table, share = shareOf(table), lock = table.source.lock ?? null, again = false, { follow = table.source.follow ?? null, linked = [] } = {}) {
+export function changeParts(table, share = shareOf(table), lock = table.source.lock ?? null, again = false, { follow = table.source.follow ?? null, linked = [], photos: rewrite = false } = {}) {
   const t = `public.${id(table.source.table)}`, columns = newColumns(table), was = shareOf(table), out = [];
   if (!sameKind(share, was)) throw new Error('Only the two shared kinds can change into each other');
   if (Object.keys(columns).length) out.push({ title: 'Add the new fields', says: 'The rows already there stay as they are, and the rules on the table cover the new fields too.', sql: `-- Adds the new fields to ${table.source.table}. The rows already there stay as they are.
@@ -396,6 +470,8 @@ ${share === 'all' ? mayChange(t, Object.values({ ...table.source.columns, ...col
   if (follow) { if (again || JSON.stringify(followOf(follow)) !== JSON.stringify(followOf(table.source.follow))) out.push(followPart(table.source.table, follow, lock)); } else if (again || (lock ? !same(lock, table.source.lock) : table.source.lock)) {
     out.push(lock ? lockPart(table.source.table, lock) : unlockPart(table.source.table), ...linked.map((v) => followPart(v.source.table, v.source.follow, lock)));
   }
+  const pictures = photoColumns(table); // their rules name the columns, and who may see every row
+  if (pictures.length && (rewrite || share !== was || pictures.length !== (table.source.photos || []).length)) out.push(photoPart(table.source.table, share, pictures));
   if (!out.length) return [];
   out[0].sql = 'begin;\n' + out[0].sql;
   out.push({ title: 'Let App Builder check the rules', says: 'This is what Check it uses. It can show the rules on a table, but never a row. Then everything above is saved.', sql: `${CHECKER}
@@ -458,8 +534,9 @@ const withItsRow = (x, follow, adding) => {
   const m = /^\(EXISTS \(SELECT 1 FROM public\.(\w+) p WHERE \(p\._row_id = \w+\.(\w+)\)\)\)$/.exec(adding ? plain(x).replace(/^\(\(\(SELECT auth\.uid\(\) AS uid\) = _row_owner\) AND (.*)\)$/, '$1') : plain(x));
   return !!m && (!adding || plain(x).startsWith('(((SELECT auth.uid()')) && (!follow || (m[1] === follow.table && m[2] === follow.column));
 };
+// photos: { columns, answer }, for a table with pictures. answer: what waypoints_photo_rules says
 // organisers: what waypoints_rules says about the list of organisers, for a table that has them
-export function rulesProblem(answer, name, columns = [], share = '', organisers = null, lock = null, follow = null) {
+export function rulesProblem(answer, name, columns = [], share = '', organisers = null, lock = null, follow = null, photos = null) {
   if (!answer) return `There’s no table called ${name} in that project yet. Run the setup text first. If you’ve just run it, wait a few seconds and check again.`;
   if (!answer.locked) return `The rules on ${name} are switched off, so everyone who signs in can see and change every row. In Supabase, turn on Row Level Security for it.`;
   if (answer.signed_out) return `People who haven’t signed in can use ${name}.`;
@@ -472,7 +549,8 @@ export function rulesProblem(answer, name, columns = [], share = '', organisers 
       : `The rules on ${name} aren’t the ones App Builder wrote. They may let people ${isOpen(share) ? 'change rows they shouldn’t' : 'see each other’s rows'}.`;
   }
   const gone = [...Object.values(HIDDEN), ...columns].filter((c) => !(answer.columns || []).includes(c));
-  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : (othersToo(share) && grantProblem(answer, name, columns)) || (['organiser', 'linked'].includes(share) ? listProblem(organisers) || lockedProblem(answer.lock, name, lock, follow) : '');
+  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : (othersToo(share) && grantProblem(answer, name, columns)) || (['organiser', 'linked'].includes(share) ? listProblem(organisers) || lockedProblem(answer.lock, name, lock, follow) : '')
+    || (photos?.columns?.length ? photosProblem(photos.answer, name, share, photos.columns) : '');
 }
 const isOpen = (share) => share === 'own' || share === 'all';
 // Anyone who can add themselves to the list can see every row, so it has one rule, for reading, and none for adding
@@ -518,10 +596,12 @@ export const projectOf = (project) => (soundProject(project?.supabase) ? project
 export const ownTables = (project) => (project?.variables || []).filter((v) => isOwn(v) && soundTable(v.source));
 export const signsIn = (project) => (ownTables(project).length ? projectOf(project) : null); // does the app ask people to sign in, and to what?
 export function useSupabase(table, { name, columns = null, share = '', lock = null, follow = null }) {
+  const kept = photoColumns(table, columns || Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])), table.source?.table === name ? table.source.photos : []);
   table.source = { kind: 'supabase', table: name, columns: columns || Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) };
   if (share) table.source.share = share;
   if (lock && !follow) table.source.lock = lockOf(lock);
   if (follow) table.source.follow = followOf(follow);
+  if (kept.length) table.source.photos = kept;
   delete table.remember;
 }
 // The tables keep their fields and example rows, and go back to being the app's own. Nothing in Supabase changes

@@ -13,8 +13,9 @@ import { playSize } from '../../shared/app-size.js';
 import { rearranges } from './core/phone-layout.js';
 import { imageData, soundInfo, videoSource, embedSource, pdfSource } from './core/assets.js';
 import { Stage } from './ui/stage.js';
-import { pictures, media as mediaLookups } from './ui/component-ui.js';
+import { pictures, media as mediaLookups, drawnTo } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
+import { dataUrlToBytes, mediaUrl, newRef, refTaken, setMediaUrl } from './core/media.js';
 import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { getWebData } from './web-data-loader.js';
@@ -29,7 +30,7 @@ import { getFormAnswers } from './ui/form-answers.js';
 import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
-import { SupabaseProblem } from './supabase-client.js';
+import { Account, SupabaseProblem } from './supabase-client.js';
 import { ownTables, isShared, hasOrganiser, asksOrganiser } from './core/supabase.js';
 import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
@@ -74,6 +75,18 @@ export function useMedia(m) {
 }
 
 import { messageFacts, pageId, readPageMessage } from "./core/web-page.js";
+
+// A picture made while the app runs, kept only as long as the page is open -> its reference
+function keepHere(data) {
+  const { type, bytes } = data instanceof Blob ? {} : dataUrlToBytes(data), blob = data instanceof Blob ? data : new Blob([bytes], { type }), ref = newRef(refTaken);
+  setMediaUrl(ref, URL.createObjectURL(blob), blob.type);
+  return ref;
+}
+// One that's too big to send, or a kind Supabase isn't set up for
+async function smallerPicture(blob) {
+  const url = URL.createObjectURL(blob);
+  try { const c = await drawnTo(url, 1800); return await new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.82); }); } finally { URL.revokeObjectURL(url); }
+}
 
 export class Player {
   // options: store (an object, or a function giving one at each start), media ({ picture, sound, video, camera }; leave
@@ -155,10 +168,12 @@ export class Player {
     this.rt = null;
     this.dirty = false;
     this.raf = 0;
+    // Pictures in someone's rows arrive after the rows do. Whatever is showing one swaps it in place
+    Account.pictures = { shrink: smallerPicture, onArrive: (ref, url) => { for (const img of document.querySelectorAll('img')) if (img.src.endsWith('#' + ref)) img.src = url; this.dirty = true; } };
     this.synth = createSynthEngine();
     this.midi = null;
     this.modelEngine = createModelEngine({
-      resolvePicture: (v) => pictures.lookup(v) || v,
+      resolvePicture: async (v) => { await this.#pictures([v]); return pictures.lookup(v) || v; },
       onResult: (res) => this.rt?.modelResult(res),
       onError: (msg) => { if (this.rt) { this.rt.errors.push({ eventId: null, message: msg, count: 1 }); this.dirty = true; } },
       trainerBase,
@@ -181,6 +196,9 @@ export class Player {
     if (account && asks && account.organiser === undefined) { this.#askOrganiser(account); return; } // so Screen starts knows
     if (account) this.#showAccount(account);
     else if (asks && !this.examples) this.#showSides();
+    // A picture for a row in Supabase isn't left behind in this browser, unless a remembered table here holds pictures too
+    const lasts = !account || !ownTables(project).some((v) => v.source.photos) || project.variables.some((v) => v.remember && v.table?.fields.some((f) => f.type === 'picture'));
+    const keep = this.keepMade = (d) => (lasts ? this.keepMedia(d) : keepHere(d));
     const rt = new Runtime(structuredClone(this.online.prepare(project)), {
       store: this.storeFor(project),
       hooks: {
@@ -195,8 +213,8 @@ export class Player {
         canChange: (table) => this.online.canChange(table),
         tableChanged: (table) => this.online.changed(table),
         openForm: (form) => this.#openForm(form),
-        snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
-        keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
+        snapshot: (id) => { const d = this.stage.snapshot(id); return d ? keep(d) : null; },
+        keepPicture: (dataUrl) => keep(dataUrl), // Choose a photo
         sendToEmbed: (id, name, value) => this.webPageId && id === this.webPageId ? this.toPage?.(name, value) : this.stage.sendToEmbed(id, name, value),
         synth: (cmd, data) => this.synth.handle(cmd, data),
         classify: (model, picture) => this.modelEngine.classify(model, picture),
@@ -210,7 +228,7 @@ export class Player {
         copyPrompt: (prompt) => sayCopied(this, prompt),
         pasteAnswer: (ask) => chooseAnswer(this, ask),
         pickPictures: () => choosePictures(this),
-        savePictures: (batch) => savePictures(this, batch),
+        savePictures: async (batch) => { await this.#pictures(batch.files.map((f) => f.src)); savePictures(this, batch); },
         pickCsv: (ask) => openCsv(this, ask),
         formAnswers: (ask) => getFormAnswers(this, ask),
         pickText: (id) => openText(this, id),
@@ -289,6 +307,11 @@ export class Player {
   }
   focus() { if (this.signInEl) return; this.stage.el.focus({ preventScroll: true }); }
 
+  // Waits for pictures that are still in Supabase. Something is about to use them, not only show them
+  async #pictures(values) {
+    const account = this.last && this.online.accountFor(this.last[0]);
+    return account?.session ? account.photos.ensure(values) : 0;
+  }
   // Where "Remember between visits" keeps things. When people sign in, each has their own
   storeFor(project) {
     const store = typeof this.store === 'function' ? this.store() : this.store, user = this.online.accountFor(project)?.session?.user;
@@ -481,10 +504,12 @@ export class Player {
     inp.click();
   }
 
-  #printHtml(html) {
+  async #printHtml(html) {
     try {
       const w = window.open('', '_blank');
       if (!w) { this.#showToast('Allow pop-ups to print this.'); return; }
+      const coming = /data:image\/svg\+xml,[^"]*#(media:[0-9a-f]{8})/g, refs = [...html.matchAll(coming)].map((m) => m[1]);
+      if (refs.length) { w.document.write('Getting the pictures…'); await this.#pictures(refs); html = html.replace(coming, (_, ref) => mediaUrl(ref)); }
       w.document.open(); w.document.write(html); w.document.close();
       const print = () => { w.focus(); w.print(); }, waiting = [...w.document.images].filter((i) => !i.complete);
       if (!waiting.length) { print(); return; }

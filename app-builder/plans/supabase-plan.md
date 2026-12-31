@@ -44,7 +44,7 @@ Changing a shared table from one kind to the other and back gave the same answer
 - Sign-in works in Run, an exported page and the maker's own site. Never on a play link: links leave the project out and show the example rows. In a sealed frame (Site Builder's preview), the example rows show too.
 - "Remember between visits" is kept for each person who signs in.
 - The hidden columns are `_row_id`, `_row_owner` and `_row_added`, so a field can be called `id`.
-- Pictures and sounds can't be fields in these tables yet.
+- Sounds can't be fields in these tables yet. Pictures can on the photos branch: `photos-plan.md`.
 - App Builder checks the rules in setup and each time the maker uses Run. An exported page doesn't check them.
 
 **Agreed** means Matthew chose it. Everything else is **suggested**. All names and rows are made up.

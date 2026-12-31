@@ -5,13 +5,19 @@
 // A table can go with another (core/supabase.js, rows that belong to a row). The two load and save together, in an order Supabase
 // accepts: TogetherRows, at the end.
 //
+// A picture is a file of its own: it's sent before the row that says where it is, and tidied away after no row does (row-photos.js).
+//
 // say(state) -> phase: loading, loaded (saved: it was a save), saving, unsaved, undone, none, old
 import { MAX_ROWS } from './core/online-source.js';
 import { HIDDEN, ROW, VERSION, changesBetween, counts, toColumns } from './core/supabase.js';
 import { fieldValue } from '../../event-core/values.js';
 import { SupabaseProblem } from './supabase-client.js';
+import { isMade } from './row-photos.js';
 
 export const PAUSE = 250; // changes made close together go in one save
+export const UNDO = 20000; // where an app offers Undo after removing, a picture stays in Supabase a little longer than the offer
+// only this change can't be saved, so it's undone and the others carry on
+const ONLY_THIS = ['refused', 'stale', 'nowhere', 'photo', 'photogone', 'nophotos'];
 
 export class OwnRows {
   constructor({ rt, table, account, say, onSignedOut, now = () => Date.now(), pause = PAUSE }) {
@@ -20,6 +26,10 @@ export class OwnRows {
     const user = account.session?.user;
     this.send = (what, ...args) => { if (account.session?.user !== user) throw new SupabaseProblem('signedout'); return account[what](...args); };
     this.user = user;
+    this.account = account;
+    this.pictures = table.table.fields.filter((f) => f.type === 'picture' && !f.computed && table.source.columns[f.name]).map((f) => table.source.columns[f.name]);
+    this.files = new Map(); // a picture's file -> the id of its row, for the ones here and any still to tidy away
+    this.tidying = null;
     this.theirs = new Set(); // rows someone else added, where only they can change them (Shared, edit your own)
     this.known = null; // row id -> the row as Supabase has it. null: not loaded yet
     this.versions = new Map(); // row id -> which version of it this is, in a table that locks rows
@@ -32,6 +42,7 @@ export class OwnRows {
   get ready() { return !!this.known; }
   get unsaved() { return this.pending || !!this.saving || !!this.together?.saving; }
   get differs() { const { add, change, remove } = this.changes(); return !!(add.length || change.length || remove.length); }
+  get photos() { return this.account.photos; }
   get rows() { return this.rt.globals.get(this.table.name); }
 
   load() { this.loading ??= (this.together ? this.together.load() : this.loadAlone()).finally(() => { this.loading = null; }); return this.loading; }
@@ -47,6 +58,7 @@ export class OwnRows {
       if (this.unsaved) continue; // changed while it was asking
       const { source, table: { fields } } = this.table;
       if (this.parent) got = this.#named(got);
+      if (this.pictures.length) got = this.#shown(got);
       const rows = got.map((r) => Object.assign(Object.fromEntries(fields.map((f) => [f.name, fieldValue(f.type, r[source.columns[f.name]]).value ?? null])), { [ROW]: r._row_id }));
       for (const key of new Set(this.kids.map((k) => k.table.source.follow.key))) this.#tellApart(rows, key);
       this.theirs = new Set(source.share === 'own' ? got.filter((r) => r[HIDDEN.owner] !== this.user).map((r) => r._row_id) : []);
@@ -78,6 +90,7 @@ export class OwnRows {
   }
   start() { this.undone = null; this.sent = false; }
   finish() {
+    this.#tidy();
     if (this.undone) this.#failed(this.undone, 'undone');
     else if (this.sent) { this.at = this.now(); this.#say({ phase: 'loaded', saved: true }); }
     return true;
@@ -110,10 +123,10 @@ export class OwnRows {
     this.back = removed.filter((key) => !mine(key));
     if (refused.size || this.back.length) this.undone = new SupabaseProblem('theirs');
     for (const x of changed) if (held(x)) { refused.set(x.key, false); this.undone = new SupabaseProblem('held'); }
-    const added = (x) => { this.known.set(x.key, x.now); this.versions.set(x.key, 1); if (this.parent) this.belongs.set(x.key, this.#sending(x.now)[source.follow.column]); this.sent = true; };
+    const added = (x) => { this.known.set(x.key, x.now); this.versions.set(x.key, 1); if (this.parent) this.belongs.set(x.key, this.#whose(x.now)[source.follow.column]); this.sent = true; };
     // Adding rows one at a time only when they can't all go together: one was refused, or an earlier answer got lost
     const addOne = async (x) => {
-      const now = this.#sending(x.now);
+      const now = await this.#sending(x.key, x.now);
       try { await this.send('add', source, [{ key: x.key, now }]); added(x); } catch (e) {
         if (e.why !== '23505') throw e;
         const version = await this.send('change', source, x.key, now);
@@ -123,20 +136,24 @@ export class OwnRows {
     };
     const attempt = async (x, fn) => {
       try { await fn(); this.known.set(x.key, x.now); this.sent = true; } catch (e) {
-        if (!['refused', 'stale', 'nowhere'].includes(e.code)) throw e;
+        if (!ONLY_THIS.includes(e.code)) throw e;
         refused.set(x.key, !!e.gone); this.undone = e; this.stuck?.add(this.belongs.get(x.key) ?? this.#rowFor(x.now));
       }
     };
     try {
       for (let i = 0; i < add.length; i += 100) {
         const some = add.slice(i, i + 100);
-        try { await this.send('add', source, some.map((x) => ({ key: x.key, now: this.#sending(x.now) }))); some.forEach(added); } catch (e) {
-          if (e.code !== 'refused' && e.code !== 'nowhere') throw e;
+        try {
+          const ready = [];
+          for (const x of some) ready.push({ key: x.key, now: await this.#sending(x.key, x.now) });
+          await this.send('add', source, ready); some.forEach(added);
+        } catch (e) {
+          if (!ONLY_THIS.includes(e.code)) throw e;
           for (const x of some) await attempt(x, () => addOne(x));
         }
       }
       for (const x of change) await attempt(x, async () => {
-        const version = await this.send('change', source, x.key, this.#sending(x.diff), this.versions.get(x.key));
+        const version = await this.send('change', source, x.key, await this.#sending(x.key, x.diff), this.versions.get(x.key));
         if (!version) throw counts(source) ? new SupabaseProblem('stale') : Object.assign(new SupabaseProblem('refused'), { gone: true });
         this.versions.set(x.key, version);
       });
@@ -169,8 +186,53 @@ export class OwnRows {
     const { follow } = this.table.source, key = this.#field(this.parent, follow.key).name, want = String(columns[follow.column] ?? '');
     return want === '' ? undefined : this.parent.rows.find((r) => String(r[key] ?? '') === want && this.parent.known.has(r[ROW]))?.[ROW];
   }
+  // What Supabase keeps for a row: its pictures as files, and the id of the row it belongs to
+  async #sending(key, columns) {
+    const out = { ...this.#whose(columns) };
+    for (const c of this.pictures) if (c in out && isMade(out[c])) {
+      if (!this.table.source.photos?.includes(c)) throw new SupabaseProblem('nophotos');
+      if (this.account.session?.user !== this.user) throw new SupabaseProblem('signedout');
+      const { table } = this.table.source, value = out[c];
+      out[c] = await this.photos.put(table, key, value);
+      this.files.set(this.photos.pathOf(table, key, value), key);
+    }
+    return out;
+  }
+  // and back again: each file as a picture the app can show, once something does
+  #shown(got) {
+    const { table, photos = [] } = this.table.source;
+    this.photos.retry();
+    this.files = new Map([...this.files].filter(([path, key]) => !this.#used(path, key))); // only the ones still to tidy away
+    return got.map((r) => {
+      const row = { ...r };
+      for (const c of this.pictures) if (photos.includes(c) && typeof r[c] === 'string') {
+        row[c] = this.photos.show(table, r._row_id, r[c]);
+        const path = this.photos.pathOf(table, r._row_id, row[c]); if (path) this.files.set(path, r._row_id);
+      }
+      return row;
+    });
+  }
+  // Does the row say this file, in Supabase or on the screen?
+  #used(path, key) {
+    const says = (columns) => this.pictures.some((c) => this.photos.pathOf(this.table.source.table, key, columns?.[c]) === path);
+    return says(this.known?.get(key)) || this.rows.some((r) => r[ROW] === key && says(toColumns(r, this.table.source)));
+  }
+  // Pictures that were replaced, or went with their row. If this doesn't happen (the page closed), a file is left over that
+  // only the people who could see it already can get
+  #tidy() {
+    if (!this.pictures.length || this.tidying) return;
+    const go = async () => {
+      this.tidying = null;
+      const old = [...this.files].filter(([path, key]) => !this.#used(path, key)).map(([path]) => path);
+      if (!old.length || this.account.session?.user !== this.user) return;
+      try { await this.photos.remove(this.table.source.table, old); } catch (e) { if (!(e instanceof SupabaseProblem)) throw e; if (e.code !== 'refused') return; } // offline: the next save tries again
+      for (const path of old) this.files.delete(path);
+    };
+    this.tidyNow = () => { clearTimeout(this.tidying); return go(); };
+    if (this.rt.project?.undo && !this.stopped) this.tidying = setTimeout(go, UNDO); else return void (this.gone = go());
+  }
   // The app matches rows by a number or a name. Supabase keeps the other row's id
-  #sending(columns) {
+  #whose(columns) {
     const column = this.table.source.follow?.column;
     if (!this.parent || !(column in columns)) return columns;
     const to = this.#rowFor(columns);
@@ -225,7 +287,7 @@ export class OwnRows {
   }
   #say(state) { if (!this.stopped) this.say({ at: this.at, more: this.more, ...state }); }
   // The app stopped or started again. Changes already made are still sent -> settled when they have been
-  async stop() { this.stopped = true; if (this.unsaved) await this.save(); }
+  async stop() { this.stopped = true; if (this.unsaved) await this.save(); if (this.tidying) await this.tidyNow(); }
 }
 
 // A table and the ones that go with it. New rows are saved before what belongs to them, and a row is sent off only once

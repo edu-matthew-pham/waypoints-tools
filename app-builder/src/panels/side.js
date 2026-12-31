@@ -31,7 +31,7 @@ import { validateHead } from '../core/pattern-model.js';
 import { nowText, liveTable, rememberStore } from '../run-engine.js';
 import { openOnlineSetup } from '../ui/online-setup.js';
 import { useSource, isOnline, isConnected, isSheet, sheetPage } from '../core/online-source.js';
-import { isOwn, isLinked, parentOf, projectOf, newColumns, SHARES, shareOf } from '../core/supabase.js';
+import { isOwn, isLinked, parentOf, projectOf, missingFields, SHARES, shareOf } from '../core/supabase.js';
 import { openTableSetup } from '../ui/supabase-setup.js';
 import { forgetCopies } from '../online-loader.js';
 import { newEvent } from '../core/project.js';
@@ -529,7 +529,7 @@ export function rowsFrom(v, { short = false } = {}) {
     hooks.commit(); // the sheet, its fields and the button: one step for Undo
     hooks.notify(`${name} now reads its rows from the sheet.${added ? ` Added a “${added}” button to this screen.` : ''}`);
   } }) };
-  const missing = own && ready ? Object.keys(newColumns(v)) : [], id = (what) => `${short ? 'props-' : ''}${what}:${name}`;
+  const missing = own && ready ? missingFields(v) : [], id = (what) => `${short ? 'props-' : ''}${what}:${name}`;
   const pick = h('select', { class: 'ctl', 'data-ab': id('rows-from'), 'aria-label': `Rows of ${name} come from`, onchange: () => {
     const to = pick.value;
     if (to !== 'app') { pick.value = now; setUp[to](); return; } // nothing changes until setup is finished
