@@ -23,7 +23,7 @@ import { createRulesPanel } from '../ui/rules-panel.js';
 import { createHowItWorks } from '../ui/how-it-works.js';
 import { appTests } from '../edu/app-tests.js';
 import { History } from '../edu/history.js';
-import { historyView } from '../ui/history-view.js';
+import { historyView, pointAt } from '../ui/history-view.js';
 
 export function initEvents(root) {
   // the app's own tests (Tests tab): how many pass, shortly after each edit; click to see them
@@ -200,9 +200,7 @@ export function initEvents(root) {
     if (at.screen) S.screenId = at.screen;
     S.sheet = at.sheet; S.sheetView = 'blocks';
     try { hooks.refresh(); } finally { jumping = false; }
-    const row = sheet.querySelector(`.ev[data-id="${CSS.escape(at.id)}"]`);
-    row?.scrollIntoView({ block: 'center' }); row?.classList.add('found');
-    setTimeout(() => row?.classList.remove('found'), 2500);
+    pointAt(sheet, at.id);
   } });
   const runner = new Runner(stageHost, { history, problems, flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) });
   const restart = () => { if (active) { cancelPick(); runner.start(S.project, S.screenId); } };

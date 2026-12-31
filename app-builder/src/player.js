@@ -284,6 +284,7 @@ export class Player {
     return store && user ? { load: (name) => store.load(`${user}.${name}`), save: (name, value) => store.save(`${user}.${name}`, value) } : store;
   }
   #askToSignIn(project, account, screenId) {
+    this.history?.clear(); // it could show the rows of whoever was signed in
     this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
     this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some((v) => shareOf(v)), onDone: () => { this.start(...this.last); this.focus(); } });
     this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;

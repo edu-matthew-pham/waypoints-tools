@@ -1,11 +1,14 @@
-// Run tab: the app at full size, with a read-only event sheet that flashes as rows run.
+// Run tab: the app at full size, with a read-only event sheet that flashes as rows run, and What just happened above it.
 import { h } from '../ui/dom.js';
 import { Runner } from '../run-engine.js';
 import { pageTester } from '../ui/web-page-settings.js';
 import { notePast } from '../ui/fit-settings.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
-import { sharedEventsFor } from '../core/shared.js';
-import { S } from '../state.js';
+import { allObjectsScreen, sharedEventsFor } from '../core/shared.js';
+import { S, hooks } from '../state.js';
+import { History } from '../edu/history.js';
+import { historyView, pointAt } from '../ui/history-view.js';
+import { openAiCreateDialog } from '../ui/ai-create-dialog.js';
 import { isOnline } from '../core/online-source.js';
 import { hasExtension } from '../core/extensions.js';
 
@@ -28,6 +31,43 @@ export function initRun(root) {
   const sheet = document.createElement('event-sheet');
   const shared = document.createElement('event-sheet'); // the All screens events that apply here
   const sharedHead = h('h3', { hidden: true }, 'Events on all screens');
+  const sheetHead = h('h3', {}, 'Events on this screen');
+  // What just happened (ui/history-view.js). A line shows its event in the sheet beside the app, which carries on.
+  // An event of another screen, or in a function, takes the sheet's place until the app is used again.
+  let at = null, away = false, showing = null;
+  const editBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'run-edit-event', hidden: true, title: 'Stop the app and open this event in the Events tab', onclick: () => {
+    const to = at;
+    if (to.screen) S.screenId = to.screen;
+    S.sheet = to.sheet; S.sheetView = 'blocks';
+    hooks.setTab('events');
+    pointAt(document.querySelector('.view-events event-sheet'), to.id);
+  } }, 'Edit this event');
+  const back = () => { at = null; editBtn.hidden = true; if (away) { away = false; showing?.(); } };
+  const showEvent = (place) => {
+    back();
+    at = place;
+    editBtn.hidden = false;
+    root.style.setProperty('--past', `${pastBox.offsetHeight + 10}px`);
+    // the app stays in sight while the events scroll: all of it, or its lower end if it's taller than the window
+    const app = root.querySelector('.stage-col');
+    app.style.setProperty('--app-top', `${Math.min(0, root.clientHeight - app.offsetHeight - 36)}px`); app.classList.add('stays');
+    if (!pointAt(sheet, at.id, 'start') && !pointAt(shared, at.id, 'start')) {
+      const p = S.project, fn = at.sheet.startsWith('fn:') ? p.functions.find((f) => 'fn:' + f.id === at.sheet) : null;
+      const scr = p.screens.find((s) => s.id === at.screen), from = fn || at.sheet === 'all' ? allObjectsScreen(p) : scr;
+      sheetHead.textContent = fn ? `Function: ${fn.name}` : at.sheet === 'all' ? 'Events on all screens' : `Events on ${scr.name}`;
+      sharedHead.hidden = shared.hidden = true;
+      sheet.setData({ events: fn ? fn.events : at.sheet === 'all' ? p.allScreens.events : scr.events, scope: scopeFor(p, from, fn), exprScope: exprScopeFor(p, from, fn), mode: 'readonly' });
+      away = true;
+      pointAt(sheet, at.id, 'start');
+    }
+  };
+  for (const type of ['pointerdown', 'keydown']) stageArea.addEventListener(type, back, true);
+  const history = new History({ onChange: () => past.draw() });
+  const past = historyView(history, { notify: hooks.notify,
+    canAsk: () => !S.locked && (S.rf?.level ?? 4) >= 4, // as Edit with AI
+    onPaste: () => openAiCreateDialog({ project: S.project, mode: 'edit', tab: 'paste', notify: hooks.notify, onMake: (p, opts, how) => hooks.madeApp(p, opts, how, 'Loaded the changed app. The app you had is in Recent.') }),
+    onOpen: showEvent });
+  const pastBox = h('div', { class: 'run-past' }, past.el, editBtn); // it stays in sight, so the events scroll under it
   const restartBtn = h('button', { class: 'btn', 'data-ab': 'restart' }, '↻ Restart');
   const fullBtn = h('button', { class: 'btn', 'data-ab': 'run-fullscreen', 'aria-pressed': 'false', title: 'Fill the window with the running app (Esc to exit)' }, '⛶ Full screen');
   const phoneBtn = h('button', { class: 'btn', 'data-ab': 'run-phone', 'aria-pressed': 'false', hidden: true, title: 'See the app at the width of a phone' }, 'Phone');
@@ -38,18 +78,21 @@ export function initRun(root) {
     h('div', { class: 'stage-col' },
       h('div', { class: 'run-bar' }, restartBtn, fullBtn, phoneBtn, forgetBtn, runHint, h('span', { class: 'run-screen', 'data-now-screen': '' })),
       stageArea, keptEl),
-    h('div', { class: 'run-side' }, problems, sharedHead, shared, h('h3', {}, 'Events on this screen'), sheet));
+    h('div', { class: 'run-side' }, pastBox, problems, sharedHead, shared, sheetHead, sheet));
 
   const runner = new Runner(stageHost, {
-    problems,
+    problems, history,
     flash: (id) => { sheet.flash(id); shared.flash(id); },
     falseAt: (id, i) => { sheet.falseAt(id, i); shared.falseAt(id); },
     onScreen: (scr, project) => {
-      const scope = scopeFor(project, scr), exprScope = exprScopeFor(project, scr);
-      sheet.setData({ events: scr.events, scope, exprScope, mode: 'readonly' });
-      const evs = sharedEventsFor(project, scr);
-      sharedHead.hidden = shared.hidden = !evs.length;
-      shared.setData({ events: evs, scope, exprScope, mode: 'readonly' });
+      away = false; at = null; editBtn.hidden = true; showing = () => {
+        sheetHead.textContent = 'Events on this screen';
+        const scope = scopeFor(project, scr), exprScope = exprScopeFor(project, scr);
+        sheet.setData({ events: scr.events, scope, exprScope, mode: 'readonly' });
+        const evs = sharedEventsFor(project, scr);
+        sharedHead.hidden = shared.hidden = !evs.length;
+        shared.setData({ events: evs, scope, exprScope, mode: 'readonly' });
+      }; showing();
     },
   });
   runner.afterDraw = (rt) => notePast(stageHost, rt, S.project);

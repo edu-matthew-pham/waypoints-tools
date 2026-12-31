@@ -12,7 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. Level with `main` at 2.90.0 (31 December) |
+| **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it, now in Run as well as Events. One running app shared by Run and Events' preview is a separate idea he's thinking about: mock-up first, not agreed. Level with `main` at 2.90.0 (31 December) |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
 **Mock-ups only. Don't build these until Matthew says yes:** PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.

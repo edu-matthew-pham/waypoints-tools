@@ -1,4 +1,4 @@
-// What just happened, along the bottom of the Events tab. First, a plain sentence about the last thing that happened, and a way to
+// What just happened, along the bottom of the Events tab, and beside the app in Run. First, a plain sentence about the last thing that happened, and a way to
 // get help from an AI chat when it wasn't right. Most people need no more. Behind Show the details: one recording
 // (edu/history.js) shown as a list or as a trace table. The same moment has the same number, and is open or closed, in both.
 import { h } from './dom.js';
@@ -12,6 +12,18 @@ import { S } from '../state.js';
 
 const MARK = { check: '', data: '✎', worked: '=', gave: '↩', went: '→', did: '•', none: '○', problem: '⚠', screen: '▫', same: '•' };
 
+// open or shut, the same in both tabs
+let shut = true;
+try { shut = localStorage.getItem('appbuilder.past') !== 'open'; } catch { /* ignore */ }
+
+// the event a line came from, found in a sheet and outlined for a moment
+export function pointAt(sheet, id, block = 'center') {
+  const row = sheet.querySelector(`.ev[data-id="${CSS.escape(id)}"]`);
+  row?.scrollIntoView({ block }); row?.classList.add('found');
+  setTimeout(() => row?.classList.remove('found'), 2500);
+  return !!row;
+}
+
 export function historyView(history, { notify, onOpen, onPaste, canAsk = () => true }) {
   let as = 'list', due = 0;
   const open = new Map(); // moment number -> open? (the newest is open until something else happens)
@@ -24,8 +36,6 @@ export function historyView(history, { notify, onOpen, onPaste, canAsk = () => t
   const copy = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-copy', title: 'Copy the whole list as words',
     onclick: async () => notify((await copyText(historyText(history.moments, S.project?.name))) ? 'Copied the list.' : 'Couldn’t copy it.') }, 'Copy');
   const clear = h('button', { class: 'btn', type: 'button', 'data-ab': 'past-clear', title: 'Empty this list. The app carries on', onclick: () => { history.clear(); draw(true); } }, 'Clear');
-  let shut = true;
-  try { shut = localStorage.getItem('appbuilder.past') !== 'open'; } catch { /* ignore */ }
   const latest = h('p', { class: 'past-latest', 'data-ab': 'past-latest' });
   // Something's not right?: say what should have happened, and take everything the AI needs in one copy
   const ask = () => {
