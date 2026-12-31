@@ -1,38 +1,72 @@
 # PDFs in App Builder
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Not approved. Plan and mock-up only: don't build it until Matthew says yes.** Two questions wait for him: is "a mark becomes a row" the right centre, and should step 1 be built?
-Pictures and source of the mock-up: `pdf-mockup/`. Its scripts have fixed paths to change before they run, and need `pdfjs-dist` 6.5.438 from npm.
+**Not approved to build. Planning only.** Matthew agreed the linked-row model, Step 1 scope, naming and a broader document-reading scope. Waiting for his decisions on touch controls (4a), older iPads (4b), file opening and storage (4c), and the final plan/mock-up before any build. No source code or mock-up has changed.
+
+The original mock-up is in `pdf-mockup/`. It illustrates the earlier one-mark/one-row proposal, not this revised model. Its scripts have fixed paths to change before they run, and need `pdfjs-dist` 6.5.438 from npm.
 
 ## What he said
 - "more general purpose use cases first". A test paper with writing spaces is "a slithgly harder niche case test".
 - "this is essentially kami though or no", and "it's not useless to have drawing tools but many things do it".
-- On never using outside libraries: "i'm not sure that rule is reliable". So compare the choices each time.
+- On never using outside libraries: "i'm not sure that rule is reliable". Compare the choices each time.
+- In the follow-up discussion he chose both creating and attaching/filling rows, the fuller Step 1 without Pen, the names below, and asked to incorporate OCR, student answer boxes, handwritten notes and flexible document reading.
 
-## The idea (a suggestion)
-Put a PDF in an app and tap or draw a box on it. **Each mark becomes a row in a table.** A pin on a plan becomes a job, and a box around an invoice total becomes an expense. Highlighting, stickers and marking up together stay with tools such as Kami.
+## The idea (agreed direction)
+A PDF is a document in an app, not just a picture or a drawing surface. **Marks are linked to table rows.** A pin or box can create a row, attach evidence to an existing record, or fill a field on that record. A box identifies a region of the document regardless of how that region is read. General collaborative markup, stickers and highlighting remain with tools such as Kami.
 
-- **One new object** shows the file, turns pages, and has Pin, Box and a simple Pen.
-- **A pin** gives its page and place. **A box** also gives the words inside it, or a picture of that part.
-- **Four actions:** open a PDF, go to a mark, use these boxes on more files, save a copy with the marks on.
-- Each part gets its event text and AI instructions at the same time.
+Examples:
+- Construction plans: pin a defect, assign it and attach completion evidence.
+- Invoices and progress claims: fill multiple fields of one invoice row; reuse boxes for other invoices. Variable-length line-item tables are a later design problem, not promised by fixed boxes.
+- Student answers: define boxes for questions; connect extracted answers or images to question, submission or rubric records. Keep the original evidence and let a teacher review the result.
+- Scanned paper forms: reuse boxes for similarly laid-out forms.
+- Handwritten notes and work: capture a region, then read it with handwriting recognition or a user-selected AI workflow when available.
+- Moderation: link several evidence marks to an existing criterion or review record.
 
-## Libraries compared
-- **Showing a PDF: PDF.js** (Apache, about 0.55 MB, needs Safari 18 or later). PDFium is a good second choice at about 2.2 MB. MuPDF is AGPL. The browser's own viewer gives no words or taps.
-- **Pins, boxes and pen: our own.** PDF.js keeps marks inside the PDF, and we want them in a table.
-- **Saving a copy: Cantoo's version of pdf-lib** (MIT, about 0.25 MB). The original hasn't had a release since 2021.
-- Both load only in apps that use them.
+## Decisions already agreed
+- **PDF** in Design, `pdf` in Text view.
+- **Marks from table**, `marks: jobs` (with `where` where appropriate). Use the same source/filter plumbing as Cards and Tables so filtering, renaming and Rules stay consistent. This is not a second filtering system. Coordinate with the Filters/Rules work, which is not yet approved on main.
+- Store marks in table data, not viewer memory. Use a normal number column `page` and a single `mark` column for geometry, with a readable Pin or Box pill in Table views. Use stable row IDs, not row positions or pin numbers. When many marks belong to one record, use a linked marks table with existing `(links to ...)` rather than a new nested structure.
+- **Box fills columns**, `fills: "number, date, total"` in Text view: a toolbar field picker writes the extracted text into the selected row's configured field; an event still fires for custom logic.
+- Record the agreed new terminology in `event-core/LANGUAGE.md` first when building. No changes to event-core in this planning pass.
+- Step 1 includes zoom/pan, both row modes, and no Pen. Reuse Form for one row and Pop-up panels instead of a PDF-specific record editor.
+- Keep the region separate from its reading method: digital text extraction first, capture of a selected region as an image early, then OCR and handwriting recognition.
 
-## What was tried
+## A region and its readings
+The following are design requirements, not additional approved property names.
+- The mark identifies its source file, page, kind and geometry in page-relative coordinates. It remains attached to that file/page across zoom, pan, sorting, filtering, reopening and row deletion; multiple PDFs must not accidentally share marks. Exact serialization, file reference and lifecycle are to be specified before building.
+- Digital text: read the existing text layer inside the box. If text is absent, do not invent an answer.
+- Image: offer a cropped image of the region early (planned for Step 1, with its exact UI to confirm). This works for diagrams, handwriting and scans even without recognition. Reuse the existing media store where suitable rather than putting large images in text cells.
+- Printed OCR: later recognise text from an image or scan, comparing local options with an explicit, optional user-controlled AI workflow.
+- Handwriting recognition: later support handwritten notes and answers, including an image/AI handoff. Mathematical notation, diagrams and difficult handwriting need human review; recognition is not automatic grading.
+- Keep the original region available alongside a reading so people can check and correct it. Before batch filling, flag missing or inconsistent values. A failed reading must not silently overwrite a confirmed answer; do not treat uncertain handwriting as reliable marks or grades.
+- Never automatically send private documents or identifiable student work to an external AI service. The optional copy/paste handoff follows existing App Builder practice; use non-sensitive or appropriately authorised material only. No integrated paid AI provider is required.
+
+## Build order (scope agreed; implementation still NOT approved)
+1. **One PDF and structured marks.** View a PDF, go to a page (previous/next and page jump), zoom and pan, create Pin and Box marks, extract existing digital text, and plan early image capture. Pin/Box creates a row, including in a linked marks table; Box also fills a selected row's field. Display the marks matching the active filter. Clicking a mark selects its row; selecting a row jumps to and highlights its mark. Reuse Form for one row and Pop-up panels. Include Text view, event text, Rules integration and AI instructions. File opening and storage choices are pending below. Check empty/ambiguous selections and incompatible values before writing, without silently discarding the user's data.
+2. **Reusable boxes and batch reading.** Reuse a template across PDFs with the same layout, shift boxes relative to printed anchors (not just a single exact word to the left), set an expected type (text, date, money, number), flag slipped/empty or suspicious values, and jump to the region to correct them. Keep multiple fields of one document together in the same row. Test both ordinary forms and question boxes. Variable layouts, variable-length line-item tables and template authoring UI need further design. Batch OCR is not required for this stage.
+3. **Save a marked copy.** Pen strokes and signatures, plus exporting a new PDF with marks baked in. Keep the original file intact. Do not add visual-only Pen to Step 1.
+4. **Scanned paper and broader reading.** Support general printed OCR and handwriting recognition with explicit review, and align repeated scanned forms/answer sheets when layout shifts or is skewed. Corner registration squares are one optional technique for designed forms; arbitrary scans and handwritten notes should not require them. Compare local recognition approaches and the existing user-controlled AI handoff before selecting a library/service. Decide what is feasible for school devices, privacy and accuracy; no automatic grading or assumed perfect recognition.
+
+Each stage gets its event text, AI instructions and tests. A scan has no existing digital text layer; it still works as an image region. Each different layout needs its own template unless reliable matching is demonstrated. The object won't edit words already in a PDF.
+
+## Libraries compared (prior investigations, not a commitment to a version)
+- **Showing a PDF: PDF.js** (Apache, about 0.55 MB in the prototype, Safari 18+ for the tested version). PDFium is a second choice at about 2.2 MB; MuPDF is AGPL. The browser's own viewer gives no words or taps. Consider the legacy build and check dependencies/compatibility before choosing a version; don't claim older Safari works just because the build is called legacy.
+- **Pins, boxes and pen: our own overlay.** PDF.js keeps annotations inside the PDF; we need marks in tables.
+- **Saving a copy: Cantoo's version of pdf-lib** (MIT, about 0.25 MB in the earlier comparison). The original hadn't had a release since 2021 at the time of that comparison.
+- Lazy-load libraries only in apps using the features.
+- OCR/handwriting libraries and performance, licenses and browser support still need investigation. Do not add a recognition model in Step 1 merely to reserve a place for it.
+
+## What was tried (original mock-up)
 - Nine details came out right from three made-up invoices with one layout.
-- **A box slightly out of place put a customer's name in the date column and said nothing.** So each box should say what it expects, and ask people to check anything that doesn't fit.
+- **A box slightly out of place put a customer's name in the date column and said nothing.** Expected types and visible corrections matter.
 - On 200 pretend scans, boxes landed up to 10 mm out. Lined up by a black square in each corner, 0.7 mm at worst.
-- Not tried: phones, an iPad, Safari, real invoices or scans, very long PDFs.
+- Not tried: phones, an iPad, Safari, real invoices or scans, very long PDFs, student answers, handwriting, image crops, OCR or any of the revised model. The mock-up used hard-coded files and viewer-memory marks; it does not prove persistence, filtering or accessibility.
 
-## Order (a suggestion)
-1. One PDF: show it, pins, boxes, words, each mark a row.
-2. The same boxes on many PDFs, with a check.
-3. Save a copy, with the pen and a signature.
-4. Scanned paper, lined up by corner squares.
+## Decisions still open (one at a time)
+4a. Touch and layout: proposed default Pan/Browse; Pin and Box as chosen tools; zoom buttons and two-finger gestures even while marking; adjustable corner handles for boxes. Desktop form beside PDF, phone uses existing Pop-up panel. Confirm adjustable handles in Step 1 versus redraw-only.
 
-**Limits:** a scan has no words in it, so it goes through the person's own AI chat. Each layout needs its own boxes. It won't change words already in a PDF.
+4b. Compatibility: proposed lazily loaded PDF.js legacy build; compare a supported compatible version with narrowly scoped polyfills. WebKit tests are useful but real iPadOS 16/17 remains untested until actual devices are tried. Decide how far back to support and how to report unsupported files/browsers.
+
+4c. Opening and storage: proposed design-attached PDFs, runtime Open PDF or table cell, and direct HTTPS PDF links where CORS permits. Prefer existing IndexedDB `media:` and `.app.zip` machinery after verifying file-size limits, reference collection, import/export, cleanup and picture-type detection. Distinguish local files from shared records and missing attachments after transfer; a shared record alone doesn't guarantee access to a locally stored PDF. Proposed gentle warning around 10 MB (not a hard size limit); blocked URL reading should explain how to download and open a file instead. Exact rules and sharing behaviour pending.
+
+5. Review the revised mock-up and final scope (including image capture), then ask Matthew explicitly whether to build Step 1. Test construction job/evidence linking, an invoice with multiple fields, student answer regions/rubric evidence and a scanned note image. Use synthetic documents. Test stable IDs, deletion, filtering, multiple files/pages, save/reopen, touch gestures, keyboard access and clear failure states. Keep actual device tests outstanding until performed.

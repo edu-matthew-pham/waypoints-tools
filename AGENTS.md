@@ -15,6 +15,8 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
+**PDF plan:** `app-builder-pdf-plan` records agreed linked marks, document regions and broader OCR/handwriting scope. Waiting for touch, compatibility and file-opening decisions; no build approved.
+
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
 **Next:** Visual CSS PR 2 (visual controls and Any property) is next, not started. PR 1 merged as 0.76.0 / format 28 in PR #125; branch CI 52876785362, main CI 52877553205 and publish 52877553207 all passed.
