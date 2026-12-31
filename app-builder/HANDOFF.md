@@ -39,7 +39,7 @@ Students have used App Builder in class, but there's no record of a class trying
 ## Decisions to keep
 - **No game engine, no Blockly, no built-in AI.** AI help is a prompt to copy out and an answer to paste back.
 - **No App Builder accounts.** Work stays in the browser, in files, in a link or in the student's own drive.
-- **No built-in table filter.** Students build one with For each, because that's the algorithm.
+- **No built-in table filter in lessons.** Students build one with For each, because that's the algorithm. Adults making prototypes have filters on Cards and Tables (2.89.0, Level 4).
 - **One taught way for each thing,** even where others work: `{}` to put values in text, counting from 0, `Songs[0]`, `Results.clickedItem`.
 - **An event's words follow `../event-core/LANGUAGE.md`,** the standard Site Builder follows too. New wording goes there first. A block's `label` stays as it is, as the lesson checks read it; `says` is for other words in the Add menu and the dialog, `src/core/block-cells.js` has the event sheet's two cells, and `was` is an older line that still reads.
 - **Event text** uses headings for nesting. It lists its errors and makes no app if a line can't be read.
