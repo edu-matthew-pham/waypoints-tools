@@ -405,6 +405,7 @@ Design suggests where each box on a form saves. It only suggests: a box saves no
 - **Columns to show** has a line for each column: tick it, write its label (or a Table's heading), and move it up. Dates are written in words.
 - **The looks are ordinary cards.** Each column is a Text on a card you design, such as `Days: {row.days}`, and App Builder reads the look back from them. So nothing new is saved, a part's colour and size are kept, and a card with anything else on it is *My own design*.
 - **Changing to a Table, or back,** changes the object and its name (`HiresCards`, `HiresTable`). It isn't done when events use the object, or a part that would go, and it says so.
+- **Money** on a number column (2.94.0) is `money: "cost, paid"`, for $1,450.00.
 - **Two settings on a Table,** left out until they're used: `headings: "hiredBy: Hired by, dueBack: Due back"`, and `dates: "words"` for 4 January 2027. A search finds a date written either way. Events still use the column's own name.
 - **Summary row at the bottom** (2.85.0) is `summary: "days: Total, tool: Count"`. It has Total, Average, Biggest and Smallest for a number column, and Count for any. It's for the rows showing, so a search or filter changes it, and blanks are left out.
 - **Show them on a screen?** is offered under a form whose Save button saves to a table that nothing shows. It adds a screen before the form, with the rows and a button for a new one. On the form it adds Back and Remove, and saving goes back to the rows. All of it is ordinary objects and behaviours, to change or delete.
@@ -1232,6 +1233,13 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.94.0 (1 Jan 2027):** money in a Table.
+- **Money** is a tick under each number column in Properties (`money: "cost, paid"`): 1450 is shown as $1,450.00, lined up on the right, and so are its Total, Average, Biggest and Smallest. A search finds it written either way. Events, sorting and a cell people can change still use the plain number. A Table without the setting is as it was.
+- **Print** of a Table prints its money columns as money, unless the action names its own.
+- **Said before it runs:** a money column that isn't there, or isn't a number column.
+- **The instructions for an AI** ask for `money` and `dates: "words"` on every table with money or dates. *Budget* and *Receipts to expenses* use them.
+- **Code:** `isMoney`, `shownAs` and `moneyProblems` in `src/core/table-view.js`. Tests: `tests/table-money.test.js`.
 
 **2.93.0 (31 Dec 2026):** words that fit, three styles for a Text, and buttons that do nothing are named.
 - **Words that fit:** in a Container or Tabs that stacks its things, a Text gets taller when its words need more room, and Formatted text does while there's room. What's under them moves down, and the Container grows into the empty space below it. With none left, what's in it scrolls. Design shows the same. Nothing changes where the words already fit, for a thing set to fill, or for a Text placed freely on a screen. The height you give is the least it will be.

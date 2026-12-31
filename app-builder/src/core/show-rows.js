@@ -56,11 +56,11 @@ export function lookOf(screen, obj, inst) {
   return !card ? 'own' : card.short ? 'short' : inst.layout === 'stack' ? 'stack' : 'grid';
 }
 
-// The grid: every column of the table, those showing first and in their order. [{ name, on, label, heading, computed }]
+// The grid: every column of the table, those showing first and in their order. [{ name, on, label, heading, sum, money, computed }]
 export function gridOf(project, screen, obj, inst) {
   const table = tableOf(project, inst.source);
   if (!table) return [];
-  const fields = table.table.fields.filter((f) => f.type !== 'sound'), heads = headingsOf(inst), sums = summaryOf(inst);
+  const fields = table.table.fields.filter((f) => f.type !== 'sound'), heads = headingsOf(inst), sums = summaryOf(inst), money = namesOf(inst.money);
   let on;
   if (obj.kind === 'table') on = (namesOf(inst.columns).length ? namesOf(inst.columns) : table.table.fields.map((f) => f.name)).map((name) => ({ name, label: '' }));
   else {
@@ -72,7 +72,7 @@ export function gridOf(project, screen, obj, inst) {
   }
   const known = on.filter((x) => fields.some((f) => f.name === x.name));
   return [...known.map((x) => ({ ...x, on: true })), ...fields.filter((f) => !known.some((x) => x.name === f.name)).map((f) => ({ name: f.name, label: '', on: false }))]
-    .map(({ name, label, on: showing }) => ({ name, label, on: showing, heading: heads[name] || '', sum: sums[name] || '', computed: !!fields.find((f) => f.name === name).computed, picture: fields.find((f) => f.name === name).type === 'picture' }));
+    .map(({ name, label, on: showing }) => ({ name, label, on: showing, heading: heads[name] || '', sum: sums[name] || '', money: money.includes(name), computed: !!fields.find((f) => f.name === name).computed, picture: fields.find((f) => f.name === name).type === 'picture' }));
 }
 
 // What to start from: the first two columns, and any numbers and dates, with a label where a value on its own wouldn't say what it is
@@ -93,6 +93,8 @@ export function useGrid(project, screen, obj, inst, rows, look = lookOf(screen, 
     if (heads) inst.headings = heads; else delete inst.headings;
     const known = (r) => summariesFor(table.table.fields.find((f) => f.name === r.name)).includes(r.sum), sums = on.filter((r) => r.sum && known(r)).map((r) => `${r.name}: ${r.sum}`).join(', ');
     if (sums) inst.summary = sums; else delete inst.summary;
+    const money = rows.filter((r) => r.money).map((r) => r.name).join(', ');
+    if (money) inst.money = money; else delete inst.money;
     if (inst.edits) inst.edits = namesOf(inst.edits).filter((n) => names.includes(n)).join(', ');
     return true;
   }

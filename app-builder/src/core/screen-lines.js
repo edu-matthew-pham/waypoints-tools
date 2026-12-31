@@ -8,7 +8,7 @@ import { INPUT_KINDS, changeKind, changeLabel } from './input-kinds.js';
 import { USUAL, lineAs, makeWay, newBox, objectLine, readScreenText, screenText } from './screen-text.js';
 
 export const WORDED = ['text', 'button', 'toggle'], LABELLED = ['input', 'dropdown', 'ticklist'];
-const SHOWS = { table: ['columns', 'edits', 'summary'], repeater: ['titleField', 'bodyField', 'pictureField', 'colourField'], chart: ['xField', 'yField'] };
+const SHOWS = { table: ['columns', 'edits', 'money', 'summary'], repeater: ['titleField', 'bodyField', 'pictureField', 'colourField'], chart: ['xField', 'yField'] };
 export const kindName = (k) => COMPONENTS[k]?.label || k;
 
 // Top to bottom, with what's inside something under it. [{ o, i, deep, copy }]
