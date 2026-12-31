@@ -6,19 +6,18 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.88.0 and Site Builder 0.75.0 (release approved; publication to verify). The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.88.0 and Site Builder 0.76.0 (release checks to verify). The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
-| **Visual controls for CSS — PR 1 (core CSS helpers + My components in Your CSS)** | `site-builder-visual-css` | Built (Site Builder 0.76.0, format v28). Run 52852472078 passed on the earlier commit; two pre-merge CSS-preservation fixes and bringing in Plan it first need a fresh full CI pass before merge and PR 2 |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
-**Next:** nothing is agreed, so ask Matthew.
+**Next:** Visual CSS PR 2 (visual controls and Any property) follows once 0.76.0's publication and main CI are verified. PR 1 passed all six jobs in run 52876785362 on 9a6ec4c2.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.
