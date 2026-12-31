@@ -1,11 +1,11 @@
 # Rules and filters in the event sheet: plan
 
-**Status: approved to build Stage 2 after Stage 1 (Filters) merges.** Open `index.html` in a browser to try it. It's one page with no server.
+**Status: Live in App Builder 2.90.0.** Open `index.html` in a browser to see the original mock-up.
 
 ## Where it's up to (31 Dec 2026, Sydney)
 
-- Layout and names decided by Matthew (31 Dec 2026). Stage 1 (Filters + `lists:`) is built on `app-builder-filters`; Matthew approved merging it once both CI runs pass and then starting Stage 2 (Rules & How it works in the event sheet). Both runs passed on 801b3e12; main has since changed, so both workflows must pass again.
-- The mock-up works on a phone and is up to date with earlier decisions.
+- **Live** in App Builder 2.90.0 (merged from `app-builder-rules-sheet`; App Builder CI `52891258145` and Site Builder CI `52891258109` both passed). Stage 1 (Filters + `lists:`) is live in App Builder 2.89.0.
+- Not tried yet by Matthew or on a real phone/Safari.
 
 ## Decided by Matthew (31 Dec 2026)
 
