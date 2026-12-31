@@ -108,7 +108,7 @@ export function initEvents(root) {
   const drawView = () => {
     viewBar.hidden = !showText();
     const btn = (id, label, title) => h('button', { class: 'seg' + (S.sheetView === id ? ' on' : ''), type: 'button', 'data-ab': 'view:' + id, 'aria-pressed': String(S.sheetView === id), title,
-      onclick: () => { if (S.sheetView !== id) { S.sheetView = id; hooks.refresh(); } } }, label);
+      onclick: () => { if (S.sheetView !== id) { S.sheetView = id; jumping = true; try { hooks.refresh(); } finally { jumping = false; } } } }, label); // reading it another way: the app, and its history, carry on
     viewBar.replaceChildren(
       btn('blocks', 'Blocks', 'Edit the events as blocks'),
       btn('text', 'Text', 'Read the events as text, and copy them'),

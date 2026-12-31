@@ -28,6 +28,8 @@ for (const view of [[1300, 860], [390, 800]]) test(`what just happened at ${view
   await p.waitForTimeout(500);
   assert.equal(await p.locator('.past-moment').count(), 2, 'looking at the event did not restart the app');
   assert.equal(await w('ToolInput').count(), 1);
+  for (const v of ['how', 'text', 'blocks']) { await ab('view:' + v).click(); await p.waitForTimeout(500); }
+  assert.equal(await p.locator('.past-moment').count(), 2, 'reading the events another way did not restart the app');
   assert.match(await ab('past-latest').innerText(), /^You chose Floor sander\. Then the Hire screen opened\.$/);
   // Something's not right?: asks first, then copies the app, what happened and what was expected
   await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } }); });
