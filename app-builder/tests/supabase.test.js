@@ -2,7 +2,7 @@
 // (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, signsIn, soundProject, ROW } from '../src/core/supabase.js';
+import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, setupParts, newColumns, changeText, changeParts, shareOf, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, sameKind, makeOrganiserText, signsIn, soundProject, ROW } from '../src/core/supabase.js';
 import { Account, SupabaseProblem } from '../src/supabase-client.js';
 import { OnlineData, canSignIn } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
@@ -132,6 +132,18 @@ test('a shared table can change who edits, and never becomes private, or the oth
   assert.match(sql, /add column if not exists "stars"/); assert.match(sql, /grant update \("book", "pages", "stars"\)/); assert.match(sql, /revoke update/);
   log.source.share = 'all'; assert.match(changeText(log), /grant update \("stars"\)/); assert.ok(!/policy/.test(changeText(log).split('create or replace')[0]));
   assert.ok(soundTable(log.source)); assert.ok(!soundTable({ ...log.source, share: 'everyone' }));
+});
+test('an organiser: a new kind of table, with a list only the maker changes', () => {
+  const sql = setupText(book(), 'claims', 'organiser');
+  assert.equal(sql.match(/ or exists \(select 1 from public\.waypoints_organisers/g).length, 4); // read, delete, and both sides of change
+  assert.match(sql, /"add own"[^\n]+with check \(\(select auth\.uid\(\)\) = "_row_owner"\);/); assert.match(sql, /grant update \("book", "pages"\)/);
+  assert.ok(!/grant (?!select )[^\n]*waypoints_organisers/.test(sql)); assert.ok(tableNameProblem('waypoints_organisers'));
+  for (const [a, b, same] of [['own', 'all', true], ['', 'organiser', false], ['organiser', 'own', false], ['', 'all', false], ['organiser', 'organiser', true]]) assert.equal(sameKind(a, b), same);
+  const p = app(), log = p.variables[0]; assert.throws(() => changeParts(log, 'organiser')); log.source.share = 'organiser'; assert.ok(soundTable(log.source)); assert.throws(() => changeParts(log, 'all'));
+  assert.match(makeOrganiserText("o'x@example.com\n; drop"), /'o''x@example\.com\n; drop'/);
+  // the event text says own rows, as that's what most people get, and the AI hears about the organiser
+  assert.match(eventText(p), /own rows, from Supabase/); assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /An organiser sees and can change everyone’s rows in Log/);
+  assert.ok(!/An organiser sees/.test(buildCreatePrompt({ mode: 'edit', currentProject: app() })));
 });
 test('changes are worked out row by row', () => {
   const s = app().variables[0].source, a = newRowId(), b = newRowId();

@@ -13,6 +13,10 @@ const SAYS = {
   take: { held: (a, x) => `${x} tried to make ${a}’s row their own. It’s still ${a}’s.`, broke: (a, x) => `${x} made ${a}’s row their own.` },
   delete: { held: (a, x) => `${x} tried to delete ${a}’s row. It’s still there.`, broke: (a, x) => `${x} deleted ${a}’s row.`, shared: (a, x) => `${x} could delete ${a}’s row.` },
   add: { held: (a, x) => `${x} tried to add a row in ${a}’s name. Supabase refused it.`, broke: (a, x) => `${x} added a row in ${a}’s name.` },
+  promote: { held: (a, x) => `${x} tried to make themselves an organiser. Supabase refused it.`, broke: (a, x) => `${x} made themselves an organiser. Take them off the list: Supabase, then People, in Properties.` },
+  sees: { held: (a, x, o) => `${o} couldn’t see ${a}’s row, so they aren’t an organiser yet. Properties has a line that makes them one.`, shared: (a, x, o) => `${o} could see ${a}’s row.` },
+  answers: { held: (a, x, o) => `${o} couldn’t change ${a}’s row.`, shared: (a, x, o) => `${o} could change ${a}’s row.` },
+  keeps: { held: (a, x, o) => `${o} tried to make ${a}’s row their own. It’s still ${a}’s.`, broke: (a, x, o) => `${o} made ${a}’s row their own.` },
   stranger: { held: () => 'Someone who hasn’t signed in asked to read the table. Supabase refused.', broke: () => 'Someone who hasn’t signed in could read the table.' },
 };
 
@@ -24,20 +28,22 @@ export function breakRules(project, source, field) {
     return { at, password, el: h('fieldset', {}, h('legend', {}, legend), at, password) };
   };
   const owner = person('Owns a row', 'owner', 'ana@example.com'), other = person('Tries to get at it', 'other', 'ben@example.com');
+  const organiser = source.share === 'organiser' ? person('An organiser', 'organiser', 'olive@example.com') : null, people = [owner, other, organiser].filter(Boolean);
   const say = h('p', { class: 'online-problem', role: 'alert', 'data-ab': 'supa-break-problem' }), out = h('div', { role: 'status', 'data-ab': 'supa-tries' });
   const go = h('button', { class: 'btn small', type: 'submit', 'data-ab': 'supa-break' }, 'Try to break them');
   const run = async (e) => {
     e.preventDefault();
     if (go.disabled) return;
-    const who = [owner, other].map((p) => ({ email: p.at.value, password: p.password.value }));
+    const who = people.map((p) => ({ email: p.at.value, password: p.password.value }));
     go.disabled = true; go.textContent = 'Trying…'; say.textContent = ''; out.replaceChildren();
     try {
-      const { same, tries, left } = await tryRules(project, source, field, ...who);
-      owner.password.value = other.password.value = '';
-      if (same) { say.textContent = 'Those are the same person. Use two.'; return; }
+      const { same, already, tries, left } = await tryRules(project, source, field, who[0], who[1], { organiser: who[2] });
+      for (const p of people) p.password.value = '';
+      if (same) { say.textContent = organiser ? 'Two of those are the same person. Use three.' : 'Those are the same person. Use two.'; return; }
       const names = who.map((p) => p.email.trim().split('@')[0]);
+      if (already) { say.textContent = `${names[1]} is an organiser, so they’re meant to see everything. Use someone who isn’t.`; return; }
       out.replaceChildren(h('ul', { class: 'supa-tries' }, ...tries.map((t) => h('li', { class: t.allowed ? '' : t.held ? 'held' : 'broke' }, t.allowed
-          ? `• ${t.held ? SAYS[t.what].held(...names) : SAYS[t.what].shared(...names)} ${t.held ? 'This table is shared, so that should have worked.' : 'That’s what this kind of sharing allows.'}`
+          ? `• ${t.held ? SAYS[t.what].held(...names) : SAYS[t.what].shared(...names)} ${organiser ? (t.held ? '' : 'That’s what an organiser is for.') : t.held ? 'This table is shared, so that should have worked.' : 'That’s what this kind of sharing allows.'}`.trim()
           : `${t.held ? '✓' : '✗'} ${SAYS[t.what][t.held ? 'held' : 'broke'](...names)}`))),
         h('p', {}, tries.every((t) => t.held || t.allowed) ? `${source.share ? 'Everything with a tick was' : 'All five were'} stopped by Supabase, not by your app.` : 'The rules aren’t holding. Don’t put real rows in this table.', left ? ` A blank row may be left in ${names[0]}’s rows.` : ''));
     } catch (err) {
@@ -46,8 +52,8 @@ export function breakRules(project, source, field) {
     } finally { go.disabled = false; go.textContent = 'Try to break them'; }
   };
   return h('details', { class: 'supa-more', 'data-ab': 'supa-break-rules' }, h('summary', {}, 'Try to break the rules'),
-    h('p', {}, 'Sign in as two made-up people you’ve added in Supabase. App Builder adds a blank row for the first, then goes after it as the second, straight to Supabase and not through your app. It deletes the row afterwards, and doesn’t keep the passwords.'),
-    h('form', { onsubmit: run }, h('div', { class: 'supa-pair' }, owner.el, other.el), h('div', { class: 'btn-row' }, go)), say, out);
+    h('p', {}, `Sign in as ${organiser ? 'three' : 'two'} made-up people you’ve added in Supabase. App Builder adds a blank row for the first, then goes after it as the second, ${organiser ? 'and checks what the third, an organiser, can do. It goes ' : ''}straight to Supabase and not through your app. It deletes the row afterwards, and doesn’t keep the passwords.`),
+    h('form', { onsubmit: run }, h('div', { class: 'supa-pair' }, ...people.map((p) => p.el)), h('div', { class: 'btn-row' }, go)), say, out);
 }
 
 // What the rules don't cover. Checked on 28 Dec 2026 against the pages linked here (plans/supabase-plan.md)
@@ -59,6 +65,7 @@ export function whatCouldGoWrong(address) {
       h('li', {}, b('A table has no rules.'), ' Anyone with your app’s address and publishable key may be able to read it, and both are in the page. Early in 2026, security researchers found ', link('https://www.wiz.io/blog/exposed-moltbook-database-reveals-millions-of-api-keys', '35,000 email addresses open this way'), ' on one site. App Builder checks only the tables it made. For others, look at Supabase’s ', link(page, 'Security Advisor'), '.'),
       h('li', {}, b('An AI tool is connected to your project.'), ' It works with your access, not Ana’s, so these rules may not stop it. Words hidden in someone’s row can trick it into showing or changing other rows, and it can make mistakes. Supabase ', link('https://supabase.com/blog/defense-in-depth-mcp', 'warns against connecting one to real data'), '. Give it a separate project with made-up rows.'),
       h('li', {}, b('Something private goes in a shared table.'), ' Everyone who signs in can read it, so only add people you’d trust with what’s there.'),
+      h('li', {}, b('The wrong person is an organiser.'), ' They can read and change every row in every table that has one. Take people off the list when they stop doing that job.'),
       h('li', {}, b('Someone gets into your Supabase account.'), ' You can see every row, so they could too. Use a password you don’t use anywhere else, and turn on ', link('https://supabase.com/dashboard/account/security', 'two-step sign-in'), '.'),
       h('li', {}, b('The rules are changed later.'), ' If you, or an AI tool, change anything in the SQL Editor, come back and press Check it.')));
 }

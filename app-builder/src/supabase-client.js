@@ -1,6 +1,6 @@
 // Talks to the maker's own Supabase project (core/supabase.js says what one is): signing in, and reading and saving a
 // person's rows. Ordinary web requests, no library. The password goes to that project and nowhere else.
-import { HIDDEN } from './core/supabase.js';
+import { HIDDEN, ORGANISERS } from './core/supabase.js';
 
 export const WAIT = 15000;
 
@@ -147,6 +147,8 @@ export class Account {
       throw e;
     }
   }
+  // The same for a table and, if it has organisers, the list of them -> the answers rulesProblem needs
+  async rulesFor(table, share) { return Promise.all([this.rules(table), share === 'organiser' ? this.rules(ORGANISERS) : null]); }
   // Does Supabase turn away someone who hasn't signed in? The key is accepted and the table isn't
   async refusesStrangers(table) {
     try { await this.ask(`/rest/v1/${encodeURIComponent(table)}?select=${HIDDEN.id}&limit=1`); return false; } catch (e) {

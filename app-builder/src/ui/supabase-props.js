@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { copyText } from './event-text-view.js';
 import { Account, SupabaseProblem } from '../supabase-client.js';
 import { isOnline } from '../core/online-source.js';
-import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, SHARES, shareOf, newPasswordText, madePassword } from '../core/supabase.js';
+import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, SHARES, shareOf, newPasswordText, madePassword, hasOrganiser, makeOrganiserText, stopOrganiserText } from '../core/supabase.js';
 import { openTableSetup } from './supabase-setup.js';
 import { whatCouldGoWrong } from './supabase-safety.js';
 
@@ -109,11 +109,23 @@ function people(on) {
     const password = madePassword();
     made.textContent = (await copyText(newPasswordText(email.value, password))) ? `Copied. Run it in Supabase’s SQL Editor, then give them this password: ${password}` : 'Couldn’t copy.';
   });
+  const who = h('input', { class: 'ctl', type: 'email', autocomplete: 'off', placeholder: 'olive@example.com', 'aria-label': 'The organiser’s email', 'data-ab': 'supa-organiser' });
+  const told = h('p', { class: 'muted small', role: 'status', 'data-ab': 'supa-organiser-say' });
+  const copyLine = (text, does) => async () => {
+    if (!/^\S+@\S+$/.test(who.value.trim())) { told.textContent = 'Type their email first.'; who.focus(); return; }
+    told.textContent = (await copyText(text(who.value))) ? `Copied. Run it in Supabase’s SQL Editor. It ${does}` : 'Couldn’t copy.';
+  };
+  const organisers = !ownTables(S.project).some(hasOrganiser) ? null : h('details', { class: 'supa-forgot', 'data-ab': 'supa-organisers' }, h('summary', {}, 'Choose an organiser'),
+    muted('An organiser sees and can change everyone’s rows in ', b(ownTables(S.project).filter(hasOrganiser).map((v) => v.name).join(' and ')), ', and in any other app’s tables in this project that have an organiser. Add them as a user first.'),
+    who, h('div', { class: 'btn-row' }, button('Copy a line that makes them one', 'organiser-make', copyLine(makeOrganiserText, 'answers with their email. They then press Refresh in the app.')),
+      button('Copy a line that stops it', 'organiser-stop', copyLine(stopOrganiserText, 'works straight away, but rows already on their screen stay until they refresh.'))), told,
+    muted('To see who the organisers are, open ', b('waypoints_organisers'), ' in Supabase’s Table Editor.'));
   return [
     h('h4', {}, 'People'), open,
     h('p', { class: 'small' }, 'Only people you add can sign in. In Supabase, open ', link(page(on.address, '/auth/users'), 'Users', 'supa-users'), ', choose ', b('Add user'), ', and type their email and a first password. They can change it in your app.'),
     muted('Try it first with two made-up people, such as ana@example.com and ben@example.com. Neither should see the other’s rows in a private table. If Supabase can’t add someone, wait a few minutes and try again.'),
+    organisers,
     h('details', { class: 'supa-forgot' }, h('summary', {}, 'Someone forgot their password'),
       muted('Set a new one for them. Don’t delete them and add them again, because that deletes their rows.'), email, h('div', {}, reset), made),
-  ];
+  ].filter(Boolean);
 }

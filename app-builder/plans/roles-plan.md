@@ -3,8 +3,18 @@
 **Read from commit** `920f50b` (31 Dec 2026, App Builder 2.90.0). It fills in layers 3 and 4 of `supabase-plan.md`.
 
 ## Where it's up to
-**Not approved. Nothing is built in App Builder.** Waiting for an answer: is step 1 the right first step? Everything here is a suggestion.
-The database rules for steps 1 and 2 were tried on this computer, and held (see **What was tested**).
+**Step 1 was chosen on 31 Dec 2026. Its database part is built on this branch, and not merged.** Steps 2 to 4 aren't approved.
+
+Built: the fourth choice, **Private, with an organiser**; its setup text; Check it, which also checks the list of organisers; **Choose an organiser** under People; a third person in **Try to break the rules**; the sign-in box's words; and the AI instructions.
+In the code it's `source.share = 'organiser'`. `sameKind` in `core/supabase.js` says which kinds may change into each other.
+
+**Left before it merges**
+1. Try it with a real project, on two devices. Ask first.
+2. **The app can't ask if someone is an organiser yet.** That part waits for pull requests 107 and 126, and its wording goes in `LANGUAGE.md` first. Until then everyone sees the same screens, with different rows.
+3. Switching sides with the example rows, which needs the part above.
+4. Take in `main`, the next free version number, and its README entry.
+
+**Also fixed here:** an app that used Supabase and no Google Sheet sent nothing about Supabase to an AI chat, because the instructions looked only for a sheet.
 
 ## What it's for
 An app where many people send something in, and one person decides. A submitter sees only their own requests. The assessor sees everyone's, and answers them.
@@ -54,7 +64,9 @@ Nothing, for agreeing the design.
 **Other open work.** Pull requests 107 and 126 don't touch the Supabase files, where most of step 1 goes. They do touch `player.js`, and 126 touches `catalog.js` and `LANGUAGE.md`, where the "is this an organiser?" part goes. So start with the database part, and do that part after they merge.
 
 ## What was tested (31 Dec 2026)
-Postgres 16 on this computer, with a small stand-in for Supabase's sign-in. **Not a real project, not Supabase's own software, and not from an app.** Two submitters, Ana and Ben, and an organiser. All 23 checks gave the expected answer. The text is in `roles/`.
+Postgres 16 on this computer, with a small stand-in for Supabase's sign-in. **Not a real project, not Supabase's own software, and not from an app.** Two submitters, Ana and Ben, and an organiser. All 23 checks gave the expected answer.
+**Since then, for step 1 as built:** `tests/supabase-rules.test.js` runs App Builder's own setup text for all four kinds of table in the same kind of database, and Check it tells them apart and spots four ways of loosening them. It's skipped unless given a database, and the top of the file says how.
+`tests/browser/supabase.test.mjs` goes through setup, three people and the app, with a stand-in for Supabase. Step 2's trial text is in `roles/`.
 
 | Try | Step 1 | Step 2 |
 |---|---|---|
@@ -70,7 +82,7 @@ Postgres 16 on this computer, with a small stand-in for Supabase's sign-in. **No
 ## To decide
 | Question | Suggested | Why, and what it costs |
 |---|---|---|
-| Is step 1 the first step? | Yes | It's the smallest one that keeps submitters apart. Real decisions need step 2 as well |
+| Is step 1 the first step? | **Yes, chosen 31 Dec 2026** | It's the smallest one that keeps submitters apart. Real decisions need step 2 as well |
 | One organiser role, or roles the maker names? | One | Two sides cover most apps. Named roles need a rule for each role and table, which is much harder to check |
 | What is the role called? | Organiser | `supabase-plan.md` already uses it. Admin is the more usual word |
 | Can an organiser change what someone sent, or only answer it? | Everything in step 1, then a choice in step 2 | Changing someone's figures without their knowing matters for money or marks |

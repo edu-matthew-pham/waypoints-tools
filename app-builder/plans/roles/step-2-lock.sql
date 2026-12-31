@@ -1,4 +1,4 @@
--- A trial for roles-plan.md, step 2. Run after step 1. Not approved, and never run on a real project.
+-- A trial for roles-plan.md, step 2. Run after step 1's setup text, for a table called requests with status and decision fields. Not approved, and never run on a real project.
 create function public.requests_guard() returns trigger language plpgsql set search_path='' as $$
 begin
   if exists (select 1 from public.waypoints_organisers o where o.person=(select auth.uid())) then return coalesce(new,old); end if;

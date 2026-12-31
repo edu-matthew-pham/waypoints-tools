@@ -9,7 +9,7 @@ import { rememberStore } from '../run-engine.js';
 import { forgetCopies } from '../online-loader.js';
 import { Account, SupabaseProblem } from '../supabase-client.js';
 import { breakRules, whatCouldGoWrong } from './supabase-safety.js';
-import { isOwn, projectOf, useSupabase, fieldsProblem, tableNameFor, tableNameProblem, setupParts, changeParts, newColumns, rulesProblem, SHARES, shareOf } from '../core/supabase.js';
+import { isOwn, projectOf, useSupabase, fieldsProblem, tableNameFor, tableNameProblem, setupParts, changeParts, newColumns, rulesProblem, SHARES, shareOf, sameKind } from '../core/supabase.js';
 
 // share: open it with this choice of who can use the rows (core/supabase.js, SHARES)
 export function openTableSetup(tableName, { share } = {}) {
@@ -17,9 +17,9 @@ export function openTableSetup(tableName, { share } = {}) {
   if (!on) { hooks.openSupabase(); hooks.notify('Connect your Supabase project first. Then choose the table.'); return; }
   const there = isOwn(table) && !!table.source.table, was = shareOf(table), extra = there ? Object.keys(newColumns(table)) : [], stopped = fieldsProblem(table);
   let chosen = share ?? was, checked = false, closed = false, typed = '', parts = [];
-  // Private and shared never change into each other (changeParts says why), so that's a new table beside the old one
-  const fresh = () => !there || !!chosen !== !!was;
-  const suggested = () => tableNameFor(table.name).slice(0, 42) + (there ? (chosen ? '_shared' : '_private') : '');
+  // Only the two shared kinds change into each other (sameKind says why), so that's a new table beside the old one
+  const fresh = () => !there || !sameKind(chosen, was);
+  const suggested = () => tableNameFor(table.name).slice(0, 42) + (there ? ({ '': '_private', organiser: '_organiser' }[chosen] ?? '_shared') : '');
   const name = () => (fresh() ? typed || suggested() : table.source.table);
   const columns = () => (fresh() ? Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) : { ...table.source.columns, ...newColumns(table) });
   const b = (text) => h('strong', {}, text);
@@ -47,8 +47,8 @@ export function openTableSetup(tableName, { share } = {}) {
     const asked = { name: name(), columns: columns(), chosen };
     say.textContent = ''; check.textContent = 'Checking…'; hold(true);
     try {
-      const a = new Account(on);
-      const problem = rulesProblem(await a.rules(asked.name), asked.name, Object.values(asked.columns), asked.chosen) || (await a.refusesStrangers(asked.name) ? '' : `People who haven’t signed in can read ${asked.name}.`);
+      const a = new Account(on), [answer, organisers] = await a.rulesFor(asked.name, asked.chosen);
+      const problem = rulesProblem(answer, asked.name, Object.values(asked.columns), asked.chosen, organisers) || (await a.refusesStrangers(asked.name) ? '' : `People who haven’t signed in can read ${asked.name}.`);
       if (closed) return;
       checked = !problem; say.textContent = problem;
       if (checked) attack.replaceChildren(breakRules(on, { table: asked.name, columns: asked.columns, share: asked.chosen }, typedFields(table.table.fields)[0]));
@@ -69,7 +69,7 @@ export function openTableSetup(tableName, { share } = {}) {
     if (t && (fresh() || parts.length)) {
       forgetCopies({ variables: [t] }, rememberStore());
       useSupabase(t, { name: name(), columns: columns(), share: chosen }); hooks.commit();
-      hooks.notify(!fresh() ? `${tableName} is up to date in Supabase.` : `${tableName} is now kept in Supabase. Use Run to sign in and try it.`);
+      hooks.notify(chosen === 'organiser' && fresh() ? `${tableName} is now kept in Supabase. Nobody is an organiser yet: select Supabase, then look under People.` : !fresh() ? `${tableName} is up to date in Supabase.` : `${tableName} is now kept in Supabase. Use Run to sign in and try it.`);
     }
     close();
   }, 'primary');
@@ -84,11 +84,11 @@ export function openTableSetup(tableName, { share } = {}) {
       h('div', {}, h('h4', {}, `${n + 1}. ${p.title}`), h('p', {}, p.says)),
       h('pre', { class: 'supa-sql', tabindex: '0', 'aria-label': `The SQL for: ${p.title}` }, p.sql.trim()))));
     shown.hidden = steps.hidden = !parts.length; nameField.hidden = already.hidden = !fresh();
-    intro.textContent = fresh() ? 'App Builder has written this from your table’s fields. It makes one new table in your project. You don’t need to know SQL, the language on the right: each part says what it does.'
+    intro.textContent = fresh() ? `App Builder has written this from your table’s fields. It makes one new table in your project${chosen === 'organiser' ? ', and a list of who the organisers are if there isn’t one' : ''}. You don’t need to know SQL, the language on the right: each part says what it does.`
       : [extra.length ? `Supabase doesn’t have ${extra.join(' or ')} yet, so nothing typed there is saved.` : '', chosen !== was ? 'The rules in Supabase need to change too. This does it, and the rows stay as they are.' : ''].filter(Boolean).join(' ')
         || `${table.name} is kept in ${table.source.table}, and every field is there. Check that its rules are still the ones App Builder wrote.`;
     beside.hidden = !there || !fresh();
-    beside.textContent = beside.hidden ? '' : `This makes a new, empty table. ${was ? 'What’s in the shared one stays shared' : `People saved their rows in ${table.source.table} privately, so they stay private`}, and this app stops using ${table.source.table}. To have both, close this and add another table to your app instead.`;
+    beside.textContent = beside.hidden ? '' : `This makes a new, empty table. ${{ '': `People saved their rows in ${table.source.table} privately, so they stay private`, organiser: `What’s in ${table.source.table} stays there, for its owners and the organisers` }[was] ?? 'What’s in the shared one stays shared'}, and this app stops using ${table.source.table}. To have both, close this and add another table to your app instead.`;
     done.textContent = fresh() ? 'Keep it there' : 'Done';
     check.disabled = copy.disabled = !!stopped;
     ready();

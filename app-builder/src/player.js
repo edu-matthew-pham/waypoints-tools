@@ -29,7 +29,7 @@ import { getFormAnswers } from './ui/form-answers.js';
 import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
-import { ownTables, shareOf } from './core/supabase.js';
+import { ownTables, isShared, hasOrganiser } from './core/supabase.js';
 import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
@@ -283,7 +283,7 @@ export class Player {
   }
   #askToSignIn(project, account, screenId) {
     this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
-    this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some((v) => shareOf(v)), onDone: () => { this.start(...this.last); this.focus(); } });
+    this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some(isShared), organiser: ownTables(project).some(hasOrganiser), onDone: () => { this.start(...this.last); this.focus(); } });
     this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;
     this.stage.el.before(this.signInEl);
   }

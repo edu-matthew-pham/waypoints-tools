@@ -107,7 +107,7 @@ export class OnlineData {
     this.#say(run, v.name, { phase: 'loading' });
     this.leaving.then(() => (this.run === run ? this.refresh(v.name) : null));
     if (!this.checkRules) return;
-    account.rules(v.source.table).then((answer) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v)), () => '') // no answer: loading says why
+    account.rulesFor(v.source.table, shareOf(v)).then(([answer, organisers]) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v), organisers), () => '') // no answer: loading says why
       .then((problem) => { if (problem && this.run === run) { run.rules.push(problem); this.onState?.(v.name, run.states.get(v.name)); } });
   }
   // Can an event change this table's rows yet? changed: one has
