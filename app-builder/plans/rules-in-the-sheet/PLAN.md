@@ -1,15 +1,20 @@
 # Rules and filters in the event sheet: plan
 
-**Status: mock-up only. Matthew hasn't approved building it.** Open `index.html` in a browser to try it. It's one page with no server.
+**Status: approved to build Stage 2 after Stage 1 (Filters) merges.** Open `index.html` in a browser to try it. It's one page with no server.
 
 ## Where it's up to (31 Dec 2026, Sydney)
 
-- The mock-up works on a phone and is up to date with everything below. No App Builder code has changed.
-- Next step: get Matthew's answers to the open questions, then his yes to building.
+- Layout and names decided by Matthew (31 Dec 2026). Stage 1 (Filters + `lists:`) is built on `app-builder-filters`; Matthew approved merging it once both CI runs pass and then starting Stage 2 (Rules & How it works in the event sheet). Both runs passed on 801b3e12; main has since changed, so both workflows must pass again.
+- The mock-up works on a phone and is up to date with earlier decisions.
+
+## Decided by Matthew (31 Dec 2026)
+
+- **Layout:** **Rules, then Events** (two sections), with a quiet cross-link (`Also has 1 event ↓` / `Also has a rule ↑`) when an object has both a rule and a custom event, to mitigate button behaviours sitting apart from button events. Turned down: one page of Always and When… (clashes with App Builder's existing `Always` event).
+- **Names:** Section heading **`Rules`** (with `+ Add rule`); reading view tab **`How it works`** (turned down: `English`, `Summary`, `Overview`); Cards/Table setting **`Lists rows from table`** in Design, **`lists:`** in text (still reading `shows:` for older apps), and **`Lists rows…`** in Rules (turned down: `Has a card for each row…`, which doesn't fit Tables). In prose, "self-updating text" is fine.
 
 ## What it is
 
-One event sheet with two kinds of block. Rules (computed values, filters, Texts that keep themselves up to date, form behaviours) sit above the events you write. Underlined parts are tapped to change them, with pickers. **+ Add rule** sits beside **+ Add event**. A rule on the sheet is the same thing as the setting on its column, Cards or button, never a copy. Each rule opens to its text and to the events that would do the same job. **English** is a view for reading, made from the text by fixed patterns, with no AI.
+One event sheet with two kinds of block. Rules (computed values, filters, Texts that keep themselves up to date, form behaviours) sit above the events you write. Underlined parts are tapped to change them, with pickers. **+ Add rule** sits beside **+ Add event**. A rule on the sheet is the same thing as the setting on its column, Cards or button, never a copy. Each rule opens to its text and to the events that would do the same job. **How it works** is a view for reading, made from the text by fixed patterns, with no AI.
 
 It includes both filters from the filters mock-up: the one the maker sets, always on, and the controls people use.
 

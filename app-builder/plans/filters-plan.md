@@ -1,7 +1,7 @@
 # Filters for Cards and Tables
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Not approved. Mock-up only: don't build it until Matthew says yes.** He has seen the mock-up and hasn't decided.
+**Live** in App Builder 2.89.0 (merged from `app-builder-filters`; App Builder CI `52877355404` and Site Builder CI `52889017255` passed). Next: Stage 2 (`rules-in-the-sheet/PLAN.md`).
 Mock-up: `filters-mockup/index.html` (open it in a browser).
 
 ## What he said

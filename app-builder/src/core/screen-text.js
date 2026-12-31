@@ -151,7 +151,7 @@ function moveDown(project, screen, inst, below, not = null) {
 // ---- what people are meant to change ----
 // Matthew: "highlighting the text in effect view that should [be] expected [or] configured". Each is a part of a line:
 // { key, a, b, v, need }: from a to b, what it says, and whether it still needs filling in
-export const SPOTS = { screen: 'Screen name', kind: 'Kind', words: 'Words', label: 'Label', takes: 'What people type', options: 'Options', savesTo: 'Saves to', shows: 'Shows', colour: 'Colour' };
+export const SPOTS = { screen: 'Screen name', kind: 'Kind', words: 'Words', label: 'Label', takes: 'What people type', options: 'Options', savesTo: 'Saves to', shows: 'Shows', lists: 'Lists', colour: 'Colour' };
 const KINDS = Object.values(COMPONENTS).map((c) => c.label.toLowerCase()).sort((a, b) => b.length - a.length);
 const unquoted = (v) => { try { const x = JSON.parse(v); return typeof x === 'string' ? x : v; } catch { return v; } };
 export function spots(line) {
@@ -170,13 +170,13 @@ export function spots(line) {
     } else {
       const s = /^(\s*)([\w ]+?)(\s*:\s*)(.*?)\s*$/.exec(p), key = s && Object.keys(SPOTS).find((k) => k.toLowerCase() === s[2].toLowerCase());
       if (key && !['screen', 'kind', 'words'].includes(key)) {
-        const a = at + s[1].length + s[2].length + s[3].length, v = key === 'shows' ? s[4].split(/\s+where\s/i)[0] : s[4]; // shows: hires where …: only the table is picked here
+        const a = at + s[1].length + s[2].length + s[3].length, v = (key === 'shows' || key === 'lists') ? s[4].split(/\s+where\s/i)[0] : s[4]; // lists: hires where …: only the table is picked here
         out.push({ key, a, b: a + v.length, v: unquoted(v) });
       }
     }
     at += p.length + 1;
   });
-  if (out.some((o) => o.key === 'shows')) { const n = out.findIndex((o) => o.key === 'options'); if (n >= 0) out.splice(n, 1); } // a table's rows are its options
+  if (out.some((o) => o.key === 'shows' || o.key === 'lists')) { const n = out.findIndex((o) => o.key === 'options'); if (n >= 0) out.splice(n, 1); } // a table's rows are its options
   for (const o of out) o.need = !o.v.trim() || (o.key === 'options' && o.v === USUAL);
   return out;
 }
@@ -190,7 +190,7 @@ export function picksFor(project, screen, obj, spot) {
   switch (spot.key) {
     case 'takes': return { title, picks: INPUT_KINDS.map((k) => pick(k.label, k.id ? q(k.id) : null, k.id)) };
     case 'kind': return { title, picks: ['text input', 'dropdown'].map((k) => pick(k === 'dropdown' ? 'Dropdown' : 'Text input', k, k)) };
-    case 'shows': return { title, picks: (obj?.kind === 'dropdown' || obj?.kind === 'ticklist' ? project.variables.filter((v) => isTable(v) || Array.isArray(v.value)) : tables).map((v) => pick(v.name, v.name, v.name)) };
+    case 'shows': case 'lists': return { title, picks: (obj?.kind === 'dropdown' || obj?.kind === 'ticklist' ? project.variables.filter((v) => isTable(v) || Array.isArray(v.value)) : tables).map((v) => pick(v.name, v.name, v.name)) };
     case 'colour': return { title, picks: COLOURS.map(([w, c]) => pick(w, q(c), c)) };
     case 'savesTo': {
       const form = inst && formTable(project, screen, inst), match = inst && !inst.savesTo ? matchFor(project, screen, obj, inst) : null;

@@ -1214,6 +1214,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.89.0 (31 Dec 2026):** filters for Cards and Tables (`plans/filters-plan.md`, Stage 1).
+
+- **Cards and Tables write `lists:`** (Design label: **Lists rows from table** / **Lists rows from table or list**), while older `shows:` still reads everywhere.
+- **Maker `where` filter** (`lists: hires where row.status != "Returned"`): always on, configurable from lists in Design's **Filter** section, and sets the base count for "Showing X of Y".
+- **User filter controls** (`filters: "HiresCards.type"`, `"HiresCards.dueBack >="` / `"<="`): added from **People can filter by** in Design on Tick list (`look: buttons` pill buttons), Dropdown (with "All"), Toggle, or range Text inputs. Combines OR within a Tick list and AND across controls, search, and event `Filter` actions, with a **Clear all** button.
+- **Search on Cards:** `search: yes` now works on Cards as well as Tables.
+
 **2.88.0 (31 Dec 2026):** a screen as a list to fill in. See *Objects, a screen as a list*, under Behaviours.
 
 - **Objects** is between Design and Text view.

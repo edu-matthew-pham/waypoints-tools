@@ -27,6 +27,7 @@ import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, listed, readBehaviour } from './behaviours.js';
+import { FILTER_CONTROL_KINDS, FILTER_TARGET_KINDS, parseFilterSpec, parseWhere, splitSourceWhere } from './row-filters.js';
 import { NOT_SAVED, BOX_KINDS, columnOf, panelNamed } from './form-row.js';
 import { canBeNot, NAME_IT } from '../../../event-core/events.js';
 import { localNameProblem, usedIn } from './rename.js';
@@ -644,7 +645,15 @@ function readProps(o, inst, parts, l, res) {
       case 'picture': { if (/^none$/i.test(val.trim())) { inst.image = ''; break; } const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
       case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
       case 'instrument': { const n = INSTRUMENT_NAMES.find((x) => x.toLowerCase() === unquote(val).toLowerCase()); if (n) inst.instrument = n; else err(`There's no instrument called ${val}. Use one of: ${INSTRUMENT_NAMES.join(', ')}`); break; }
-      case 'checks': case 'shows': inst.source = unquote(val); break;
+      case 'checks': case 'shows': case 'lists': {
+        const { source, where } = splitSourceWhere(val);
+        inst.source = unquote(source);
+        if (where) {
+          try { parseWhere(where); inst.where = where; }
+          catch (e) { err(`I couldn't read the where filter: ${e.message}`); }
+        }
+        break;
+      }
       case 'player': inst.player = yes(val); break;
       case 'show box': inst.showBox = yes(val); break;
       case 'match': inst.filterMode = unquote(val) === 'any' ? 'any' : 'all'; break;
@@ -672,6 +681,15 @@ function readProps(o, inst, parts, l, res) {
         (res.savesTo ||= []).push({ inst, l });
         break;
       }
+      case 'filters': {
+        if (!FILTER_CONTROL_KINDS.includes(o.kind)) { err(`filters is for a ${listed(FILTER_CONTROL_KINDS.map((k) => KIND_NAME[k]))}`); break; }
+        const specText = unquote(val).trim();
+        if (!parseFilterSpec(specText)) { err(`Write filters as a Cards or Table name and column, such as filters: "HiresCards.type" or filters: "HiresCards.dueBack >="`); break; }
+        inst.filters = specText;
+        (res.filters ||= []).push({ inst, o, l });
+        break;
+      }
+      case 'emptytext': inst.emptyText = unquote(val); break;
       case 'dates': if (/^words$/i.test(unquote(val))) inst.dates = 'words'; else err('dates can be "words", for 4 January 2027. Leave it out to show them as they’re kept, 2027-01-04'); break;
       case 'summary': {
         const parts = unquote(val).split(',').filter((x) => x.trim()).map((x) => { const [, name, kind] = x.match(/^\s*([A-Za-z_]\w*)\s*:\s*(\w+)\s*$/) || []; return [name, Object.keys(SUMMARIES).find((k) => k.toLowerCase() === kind?.toLowerCase()), x.trim()]; });
@@ -1186,8 +1204,25 @@ export function readEventText(text) {
     else if (!fields) err(l, `There's no table called "${table}" for savesTo.${meant(table, tableNames)}`);
     else if (!fields.some((f) => f.name === column)) err(l, `${table} has no column called "${column}".${meant(column, fields.map((f) => f.name))}`);
   }
+  for (const { inst, o, l } of res.filters || []) {
+    const sc = project.screens.find((s) => s.objects.includes(o));
+    const spec = parseFilterSpec(inst.filters);
+    const target = sc?.objects.find((x) => x.name === spec.target);
+    if (!target) err(l, `There's no Cards or Table called "${spec.target}" on ${sc?.name} for filters.${meant(spec.target, (sc?.objects || []).filter((x) => FILTER_TARGET_KINDS.includes(x.kind)).map((x) => x.name))}`);
+    else if (!FILTER_TARGET_KINDS.includes(target.kind)) err(l, `${spec.target} isn't Cards or a Table, so filters can't point to it.`);
+    else {
+      const tbl = target.instances?.[0]?.source && project.variables.find((v) => v.name === target.instances[0].source && v.table);
+      if (tbl && !tbl.table.fields.some((f) => f.name === spec.column)) {
+        err(l, `${tbl.name} has no column called "${spec.column}" for filters.${meant(spec.column, tbl.table.fields.map((f) => f.name))}`);
+      }
+    }
+    if ((o.kind === 'dropdown' || o.kind === 'ticklist') && !inst.source && inst.options === COMPONENTS[o.kind].extra.options) {
+      inst.options = '';
+      if (o.kind === 'dropdown' && inst.value === COMPONENTS.dropdown.extra.value) inst.value = '';
+    }
+  }
   if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
-  for (const k of ['notOn', 'everyScreen', 'menus', 'at', 'formNames', 'savesTo']) delete res[k];
+  for (const k of ['notOn', 'everyScreen', 'menus', 'at', 'formNames', 'savesTo', 'filters']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page' || u.kind === '3D file').map((u) => u.name), err);
   delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });
