@@ -308,7 +308,7 @@ test('an organiser sees everyone’s rows, and nobody else does', async () => {
   const p = await page({ view: [1300, 900], dpr: process.env.SHOTS ? 2 : 1 }); p.setDefaultTimeout(8000);
   await connect(p, db, net); await openApp(p);
   const app = reading(); app.name = 'Requests';
-  app.screens[0].events[0].actions.push({ type: 'setText', target: 'Title', value: 'if(Person.organiser, "Everyone’s requests", "Your requests")' });
+  app.screens[0].events[0].actions.push({ type: 'setText', target: 'Title', value: 'if(User.organiser, "Everyone’s requests", "Your requests")' });
   const title = async (want) => p.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [SEEN('.stage'), want]);
   // not connected: the example rows, seen from either side
   await loadProject(p, app); await p.click(ab('tab:run')); await title('Your requests'); await p.click(ab('side-organiser')); await title('Everyone’s requests');

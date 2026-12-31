@@ -26,9 +26,9 @@ export const hasOrganiser = (table) => shareOf(table) === 'organiser';
 // Can a table change from one kind to the other? Only between the two shared ones: for the rest, people saved rows
 // expecting certain people to see them and nobody else
 export const sameKind = (a, b) => a === b || (['own', 'all'].includes(a) && ['own', 'all'].includes(b));
-// Does the app ask whether the person using it is an organiser (Person.organiser)? Not if Person is something of its own
-export const ownsPerson = (project) => [...(project?.variables || []), ...(project?.functions || []), ...(project?.codes || []), ...(project?.groups || []), ...(project?.screens || []).flatMap((s) => s.objects || [])].some((x) => x.name === 'Person');
-export const asksOrganiser = (project) => (project?.extensions || []).includes('supabase') && /\bPerson\.organiser\b/.test(JSON.stringify([project.screens, project.allScreens, project.functions])) && !ownsPerson(project);
+// Does the app ask whether the person using it is an organiser (User.organiser)? Not if User is something of its own
+export const ownsUser = (project) => [...(project?.variables || []), ...(project?.functions || []), ...(project?.codes || []), ...(project?.groups || []), ...(project?.screens || []).flatMap((s) => s.objects || [])].some((x) => x.name === 'User');
+export const asksOrganiser = (project) => (project?.extensions || []).includes('supabase') && /\bUser\.organiser\b/.test(JSON.stringify([project.screens, project.allScreens, project.functions])) && !ownsUser(project);
 // Who the organisers are: one list for the whole Supabase project. Only the maker changes it, in Supabase
 export const ORGANISERS = 'waypoints_organisers';
 export const MOST_TEXT = 10000; // letters in one text field

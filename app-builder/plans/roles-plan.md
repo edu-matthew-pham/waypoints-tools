@@ -4,15 +4,14 @@
 
 ## Where it's up to
 **Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** Steps 2 to 4 aren't approved.
-**Step 2 has a mock-up,** `roles/lock-mockup.html`, asked for on 31 Dec 2026 and waiting for an answer. Don't build it yet.
+**Step 2's mock-up,** `roles/lock-mockup.html`, was liked ("great", 31 Dec 2026) and has the answers since. Building it waits for step 1 to be tried with a real project.
 
 Built: the fourth choice, **Private, with an organiser**; its setup text; Check it, which also checks the list of organisers; **Choose an organiser** under People; a third person in **Try to break the rules**; the sign-in box's words; and the AI instructions.
 In the code it's `source.share = 'organiser'`. `sameKind` in `core/supabase.js` says which kinds may change into each other.
 
 **Left before it merges**
 1. Try it with a real project, on two devices. Ask first.
-2. **The name `Person.organiser` isn't agreed yet.** `User.organiser` and `Person.role` were the others looked at. It's easy to change until this merges.
-3. Take in `main`, the next free version number, and its README entry.
+2. Take in `main`, the next free version number, and its README entry.
 
 **Also fixed here:** an app that used Supabase and no Google Sheet sent nothing about Supabase to an AI chat, because the instructions looked only for a sheet.
 
@@ -51,12 +50,14 @@ Pictures in Supabase tables and rows that update by themselves are separate jobs
 
 **Why the list is in the database and not in the person's account details:** people can edit some of their own account details in Supabase, so a role there could be faked. Its protected kind works, but a change waits for the next sign-in or renewal, and the maker can't see everyone's in one place.
 
-## Person.organiser (step 1)
-`Person.organiser` is true when whoever is signed in is an organiser. It works wherever an event uses a value: `### Person.organiser = true`. It only changes what's shown. The rules in Supabase protect the rows.
+## User.organiser (step 1)
+**The name was chosen on 31 Dec 2026** ("User.organiser seems better"), over `Person.organiser` and `Person.role`.
+
+`User.organiser` is true when whoever is signed in is an organiser. It works wherever an event uses a value: `### User.organiser = true`. It only changes what's shown. The rules in Supabase protect the rows.
 - The app asks Supabase after sign-in and before it starts, so **Screen starts** already knows. The **Refresh** button beside a table asks again.
 - If it can't ask (offline), it starts as for anyone else.
 - With the example rows, a line under the app offers **Anyone** or **An organiser**, so a maker can see both sides. It never reaches Supabase.
-- An app that already has something called `Person` keeps it, and can't use this one.
+- An app that already has something called `User` keeps it, and can't use this one.
 - Not yet: the Tests tab always runs as someone who isn't an organiser, and a computed value can't read it.
 
 ## Step 2 in detail (suggested)
@@ -68,12 +69,12 @@ A tick under **Private, with an organiser**: **Lock rows once they're sent**. Of
 - **Still to solve:** an organiser approves from what's on their screen. If the person took the row back, changed it and sent it again a moment before, the organiser would approve figures they haven't seen. Changing the status to Assessing first mostly avoids it. The build should also refuse an approval if the row has changed since the organiser's screen loaded it.
 - **What an organiser can change** in someone's row: only those fields (suggested), or everything.
 - **An organiser follows the same rules as anyone else in their own rows,** so they can't approve their own.
-- **An organiser can remove any row,** sent or not. Turning that off would be another setting.
+- **An organiser can't remove other people's rows,** so there's a record. A setting allows it, off to start with (chosen 31 Dec 2026). It covers unsent rows too, or an organiser could send one back and then remove it. The maker can always remove a row in Supabase.
 - **Refused changes say why:** "This has been sent, so it can't be changed."
 - **In Supabase** it's a trigger, because a rule can't compare a row before and after a change. Check it has to compare the trigger with the one App Builder wrote.
 - **It can be turned on later** for a table that already has an organiser. The rows stay.
 
-The trigger in `roles/step-2-lock.sql` was run on step 1's real setup text in a test database on 31 Dec 2026. All 26 tries gave the expected answer, including taking back, sending back, and an organiser trying to approve their own. It hasn't been run on a real project.
+The trigger in `roles/step-2-lock.sql` was run on step 1's real setup text in a test database on 31 Dec 2026. All 30 tries gave the expected answer, including taking back, sending back, the maker removing a sent row, and an organiser trying to approve their own. It hasn't been run on a real project.
 
 ## Found while checking the code
 - **Row numbers will clash.** An app that numbers its own rows (`id` 1, 2, 3) gives two submitters the same number, because neither can see the other's rows. The organiser then sees two number 2s, and lines joined by that number go to both. Step 3 needs links that use Supabase's own row id. Until then the guide and AI instructions should say so.

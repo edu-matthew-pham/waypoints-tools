@@ -26,7 +26,7 @@ import { messageNames } from './embed-bridge.js';
 import { hasExtension, enabledExtensions } from './extensions.js';
 import { BOX_KINDS } from './form-row.js';
 import { isOnline, isSheet } from './online-source.js';
-import { cleanSupabase, ownsPerson } from './supabase.js';
+import { cleanSupabase, ownsUser } from './supabase.js';
 import { cleanEveryScreen, withEveryScreen } from './every-screen.js';
 import { uid, newEvent } from '../../../event-core/events.js';
 import { fieldValue, parseValue } from '../../../event-core/values.js';
@@ -477,7 +477,7 @@ export function exprScopeFor(project, screen, fn) {
       ...codesOf(project).map((c) => [c.name, new Set(CODE_VALUES)]), // OrderList.result
       ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
       ...(hasExtension(project, 'maps') ? [['Location', new Set(['lat', 'lon', 'accuracy'])]] : []),
-      ...(hasExtension(project, 'supabase') && !ownsPerson(project) ? [['Person', new Set(['organiser'])]] : []), // who's using the app
+      ...(hasExtension(project, 'supabase') && !ownsUser(project) ? [['User', new Set(['organiser'])]] : []), // who's using the app
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores', 'classes', 'probs'])]] : []),
     ]),
   };

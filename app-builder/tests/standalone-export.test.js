@@ -28,7 +28,7 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 725 KB since 2.85.0: about 9 KB for a Text that keeps itself up to date, a Table's headings and its summary row
   // 735 KB since 2.89.0: about 6 KB for where filters, filter controls, Cards search and Tick list buttons
   // 770 KB for PDFs Step 1: pdf-view.js, core/pdf.js, and PDF toolbar/overlay CSS (PDF.js itself stays lazy-loaded in pdf/1/)
-  // 775 KB for tables with an organiser: about 4 KB for Person.organiser, the two sides of the example rows, and the setup text
+  // 775 KB for tables with an organiser: about 4 KB for User.organiser, the two sides of the example rows, and the setup text
   assert.ok(shellHtml.length < 775_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 

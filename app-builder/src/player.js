@@ -227,7 +227,7 @@ export class Player {
         listen: (what) => this.speech.listen(what),
       },
     });
-    if (asks) rt.person.organiser = account ? !!account.organiser : this.pretend;
+    if (asks) rt.user.organiser = account ? !!account.organiser : this.pretend;
     this.history?.watch(rt);
     this.rt = rt;
     const boxes = project.screens.flatMap((s) => s.objects).filter((o) => o.kind === 'codebox').flatMap((o) => o.instances);
@@ -312,7 +312,7 @@ export class Player {
   // Someone pressed Refresh. They may have been made an organiser since, and "has loaded" should know
   async #refresh(table) {
     const rt = this.rt, project = this.last?.[0], account = project && asksOrganiser(project) && this.online.accountFor(project);
-    if (account?.session) try { const is = await account.askOrganiser(); if (this.rt !== rt) return; rt.person.organiser = is; this.dirty = true; } catch (e) { if (!(e instanceof SupabaseProblem)) throw e; }
+    if (account?.session) try { const is = await account.askOrganiser(); if (this.rt !== rt) return; rt.user.organiser = is; this.dirty = true; } catch (e) { if (!(e instanceof SupabaseProblem)) throw e; }
     return this.online.refresh(table);
   }
   // Nobody has signed in, so these are the example rows, and either side can be looked at

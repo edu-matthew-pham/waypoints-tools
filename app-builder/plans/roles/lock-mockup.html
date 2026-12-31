@@ -30,6 +30,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
   <h2>What an organiser can change in someone’s row</h2>
   <label class="big"><input type="radio" name="org" value="some" checked><span><b>Only status and the fields above</b><span class="muted">What the person sent stays as they wrote it.</span></span></label>
   <label class="big"><input type="radio" name="org" value="all"><span><b>Everything</b><span class="muted">Handy for fixing mistakes, but the person isn’t told.</span></span></label>
+  <label class="big"><input type="checkbox" id="del"><span><b>An organiser can remove other people’s rows</b><span class="muted">Off, there’s always a record of what people sent. You can still remove one in Supabase.</span></span></label>
  </div>
  <h2>So, in this table</h2><table><thead><tr><th></th><th>The person</th><th>An organiser</th></tr></thead><tbody id="sum"></tbody></table>
 </section>
@@ -41,7 +42,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 </section></main>
 <script>
 const $=(id)=>document.getElementById(id),F=['title','amount','decision'];let who,row;
-const cfg=()=>({on:$('on').checked,back:$('back').checked,open:$('open').value.trim()||'Draft',sent:$('sent').value.trim()||'Submitted',only:[...document.querySelectorAll('[data-f]:checked')].map(x=>x.dataset.f),all:document.querySelector('[name=org]:checked').value==='all'});
+const cfg=()=>({on:$('on').checked,back:$('back').checked,del:$('del').checked,open:$('open').value.trim()||'Draft',sent:$('sent').value.trim()||'Submitted',only:[...document.querySelectorAll('[data-f]:checked')].map(x=>x.dataset.f),all:document.querySelector('[name=org]:checked').value==='all'});
 const list=(a)=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
 function refuse(next,c){ // the same questions as step-2-lock.sql
   const changed=F.filter(k=>String(next[k])!==String(row[k]));
@@ -51,10 +52,12 @@ function refuse(next,c){ // the same questions as step-2-lock.sql
   const bad=changed.filter(k=>c.only.includes(k));if(bad.length)return`Only an organiser can fill in ${list(bad)}.`;
   return[c.open,c.sent].includes(next.status)?'':'Only an organiser can approve this.';}
 function save(status){const c=cfg(),next={status:status||row.status};for(const k of F)next[k]=$('v-'+k).value;const no=refuse(next,c);if(!no)row=next;show();$('say').textContent=no?`Not saved. ${no}`:'Saved.';$('say').className='say '+(no?'no':'yes');}
+function remove(){const c=cfg(),no=!c.on?'':who==='olive'?(c.del?'':'An organiser can’t remove this. It’s the record of what Ana sent.'):row.status===c.open?'':row.status===c.sent?'This has been sent, so it can’t be removed.'+(c.back?' Take it back first.':''):`An organiser has it now (${row.status}), so it can’t be removed.`;
+  if(!no){const was=who;start();who=was;show();}$('say').textContent=no?`Not removed. ${no}`:'Removed. Here’s a new one to try with.';$('say').className='say '+(no?'no':'yes');}
 function show(){const c=cfg();for(const k of F)$('v-'+k).value=row[k];$('v-status').textContent=row.status;$('ana').setAttribute('aria-pressed',who==='ana');$('olive').setAttribute('aria-pressed',who==='olive');
-  $('acts').replaceChildren(...(who==='ana'?[['Save'],['Send',c.sent],['Take it back',c.open],['Approve it myself','Approved']]:[['Save'],['Start assessing','Assessing'],['Approve','Approved'],['Send it back',c.open]]).map(([t,s],i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=i?'':'p';b.onclick=()=>save(s);return b;}));}
+  $('acts').replaceChildren(...(who==='ana'?[['Save'],['Send',c.sent],['Take it back',c.open],['Approve it myself','Approved'],['Remove it',null]]:[['Save'],['Start assessing','Assessing'],['Approve','Approved'],['Send it back',c.open],['Remove it',null]]).map(([t,s],i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=i?'':'p';b.onclick=()=>s===null?remove():save(s);return b;}));}
 function draw(){const c=cfg();$('opts').hidden=!c.on;document.querySelectorAll('.o').forEach(x=>x.textContent=c.open);
-  const org=`Can change ${c.all?'everything':list(['status',...c.only])}, or remove it`,mine=F.filter(k=>!c.only.includes(k)),rows=c.on?[[`While it says ${c.open}`,`Can change ${list(mine)||'nothing'}, send it or remove it`,org],[`After it’s sent`,c.back?'Can take it back, until an organiser changes the status':'Can only see it',`${org}. Changing status back to ${c.open} sends it back`],['Never','Can’t approve their own','Can’t change who it belongs to, or approve their own']]:[['Any time','Can change everything in their own rows, even the decision','Can change everything, or remove it']];
+  const org=`Can change ${c.all?'everything':list(['status',...c.only])}${c.del?', or remove it':''}`,mine=F.filter(k=>!c.only.includes(k)),rows=c.on?[[`While it says ${c.open}`,`Can change ${list(mine)||'nothing'}, send it or remove it`,org],[`After it’s sent`,c.back?'Can take it back, until an organiser changes the status':'Can only see it',`${org}. Changing status back to ${c.open} sends it back`],['Never','Can’t approve their own',`Can’t change who it belongs to${c.del?'':', remove it'}, or approve their own`]]:[['Any time','Can change everything in their own rows, even the decision','Can change everything, or remove it']];
   $('sum').innerHTML='';for(const r of rows){const tr=$('sum').insertRow();r.forEach(t=>tr.insertCell().textContent=t);}}
 function start(){who='ana';row={title:'New lights for the hall',amount:'250',decision:'',status:cfg().open};$('say').textContent='';draw();show();}
 for(const n of['ana','olive'])$(n).onclick=()=>{who=n;$('say').textContent='';show();};$('again').onclick=start;$('f').onsubmit=e=>e.preventDefault();

@@ -145,16 +145,16 @@ test('an organiser: a new kind of table, with a list only the maker changes', ()
   assert.match(eventText(p), /own rows, from Supabase/); assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /An organiser sees and can change everyone’s rows in Log/);
   assert.ok(!/An organiser sees/.test(buildCreatePrompt({ mode: 'edit', currentProject: app() })));
 });
-test('Person.organiser: a value for apps with Supabase, unless Person is something of theirs', async () => {
+test('User.organiser: a value for apps with Supabase, unless User is something of theirs', async () => {
   const p = app(); assert.equal(asksOrganiser(p), false);
   p.variables.push({ name: 'sees', value: '' });
-  p.screens[0].events = [{ id: 'e', conds: [{ type: 'onStart' }], actions: [{ type: 'setVar', var: 'sees', value: 'if(Person.organiser, "all", "own")' }] }];
+  p.screens[0].events = [{ id: 'e', conds: [{ type: 'onStart' }], actions: [{ type: 'setVar', var: 'sees', value: 'if(User.organiser, "all", "own")' }] }];
   assert.ok(asksOrganiser(p)); assert.ok(asksOrganiser((await decodeApp(await encodeApp(p)))), 'a play link still knows');
-  const scope = scopeFor(p, p.screens[0]).exprScope ?? null; if (scope) assert.ok(scope.objects.get('Person').has('organiser'));
-  for (const [is, want] of [[false, 'own'], [true, 'all']]) { const rt = new Runtime(structuredClone(p)); rt.person.organiser = is; rt.start(); assert.equal(rt.globals.get('sees'), want); assert.deepEqual(rt.errors, []); }
+  const scope = scopeFor(p, p.screens[0]).exprScope ?? null; if (scope) assert.ok(scope.objects.get('User').has('organiser'));
+  for (const [is, want] of [[false, 'own'], [true, 'all']]) { const rt = new Runtime(structuredClone(p)); rt.user.organiser = is; rt.start(); assert.equal(rt.globals.get('sees'), want); assert.deepEqual(rt.errors, []); }
   const back = readEventText(eventText(p)); assert.deepEqual((back.project || back).screens[0].events[0].actions, p.screens[0].events[0].actions);
   assert.equal(footOf(p) - footOf(app(false)), 26);
-  p.variables.push({ name: 'Person', value: 1 }); assert.equal(asksOrganiser(p), false);
+  p.variables.push({ name: 'User', value: 1 }); assert.equal(asksOrganiser(p), false);
   // asked once for each person, and nobody is one where there's no list
   const s = project(), a = s.account(), real = s.fetch; let list = [{ person: 'ana' }], down = false;
   s.fetch = async (url, o) => (!url.includes('waypoints_organisers') ? real(url, o) : down ? Promise.reject(new TypeError('offline')) : { ok: !!list, status: list ? 200 : 404, text: async () => JSON.stringify(list || { code: 'PGRST205', message: 'no table' }) });
