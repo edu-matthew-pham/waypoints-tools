@@ -114,3 +114,18 @@ test('unsafe rule in Your CSS leaves component looks working in Preview', () => 
   assert.match(previewCss, /\.club-card \{[\s\S]*border: 1px solid var\(--line\);/);
   assert.doesNotMatch(previewCss, /url\(/);
 });
+
+test('a duplicate managed declaration makes component buttons wait without changing CSS', () => {
+  const project = newProject();
+  const comp = { className: 'club-card', baseType: 'card' };
+  project.customCss = '.club-card { border: 1px solid red; border: 2px solid blue; }\n';
+  assert.equal(readComponentCssLook(comp, project.customCss), null);
+  assert.equal(applyComponentLook(project, comp, 'border', 'yes'), project.customCss);
+});
+
+test('turning a button off leaves hand-edited declarations and their comments alone', () => {
+  const project = newProject();
+  const comp = { className: 'club-card', baseType: 'card' };
+  project.customCss = '.club-card { border: 3px solid teal; /* my border */ padding: 2rem; }\n';
+  assert.equal(applyComponentLook(project, comp, 'border', 'default'), project.customCss);
+});

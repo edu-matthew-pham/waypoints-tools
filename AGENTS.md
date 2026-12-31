@@ -12,7 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| **Visual controls for CSS — PR 1 (core CSS helpers + My components in Your CSS)** | `site-builder-visual-css` | Built (Site Builder 0.75.0, format v27). Pushed for 4-way GitHub CI and merge before PR 2 |
+| **Visual controls for CSS — PR 1 (core CSS helpers + My components in Your CSS)** | `site-builder-visual-css` | Built (Site Builder 0.75.0, format v27). Run 52852472078 passed; two pre-merge CSS-preservation fixes need a fresh full CI pass before merge and PR 2 |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 

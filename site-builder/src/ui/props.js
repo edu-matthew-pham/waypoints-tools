@@ -155,8 +155,9 @@ function componentSection(n) {
   const now = readComponentCssLook(comp, state.project.customCss);
   const setLook = (label, key, val, own) => {
     const next = applyComponentLook(state.project, comp, key, val);
+    if (next === (state.project.customCss || '')) return;
     commit(() => { if (next) state.project.customCss = next; else delete state.project.customCss; },
-      own ? { message: `Took the place of your own ${label.toLowerCase()}, ${own}. Undo brings it back.` } : { css: `Updated .${comp.className} in style.css.` });
+      own && val !== 'default' ? { message: `Took the place of your own ${label.toLowerCase()}, ${own}. Undo brings it back.` } : { css: `Updated .${comp.className} in style.css.` });
     renderProps(true);
     area.querySelector(`[data-comp-look="${key}:${val}"]`)?.focus();
   };

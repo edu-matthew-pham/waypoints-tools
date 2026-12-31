@@ -23,7 +23,7 @@ If you start one that others need to know about, add a line here (what, which br
 
 - **A ready-made Google Form to copy.** It has to be in his account. It adds the easiest setup, **Help me make one**; everything else works without it.
 - **Learn a song** (branch `learn-a-song`): listen, check the chords and try the export. Its `README.md` has 8 findings about the tools.
-- **Visual controls for CSS:** PR 1 (Stages 1 + 2: core CSS helpers + My components in Your CSS, format v27) built on `site-builder-visual-css`; PR 2 (Visual controls + Any property) follows once PR 1 merges. `plans/visual-css-plan.md`
+- **Visual controls for CSS:** PR 1 (Stages 1 + 2: core CSS helpers + My components in Your CSS, format v27) built on `site-builder-visual-css`; The first full CI run after the LF rebuild passed; two pre-merge CSS-preservation fixes need a fresh run. PR 2 (Visual controls + Any property) follows once PR 1 merges. `plans/visual-css-plan.md`
 - **A setting:** in this repo's Settings › Pages, set Source to **GitHub Actions**, then check the custom domain is still there. It keeps the lesson audit page from disappearing.
 
 ## Next

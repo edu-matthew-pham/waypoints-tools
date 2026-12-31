@@ -52,7 +52,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 26** (`VERSION` in `src/core/tree.js`, with what each one added). Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 27** (`VERSION` in `src/core/tree.js`, with what each one added). Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.
@@ -156,6 +156,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
 ## Where it's up to
+- **My components (0.75.0):** Surface, Align and Border now read and write ordinary rules in Your CSS (`core/component-looks.js` and `core/css-edit.js`). Format 27 migrates older component looks, keeping their CSS order. A duplicate managed declaration or malformed rule makes the buttons wait. Turning a look off keeps hand edits. Preview omits unsafe whole-site rules independently; export and sharing still block unsafe CSS. Visual controls themselves are the next PR (`plans/visual-css-plan.md`).
 - **Behaviours (0.65.0):** `core/behaviours.js` lists them, `ui/behaviours.js` is Settings → Behaviours. The page keeps `behaviours: [{ id, class }]`; a part has one by having the class. One chosen (0.70.0) is `src/one-chosen.js`, the same function in Preview, a shared link and the export. It binds after page events, as those need their buttons still hidden or disabled. The files named `behaviour*.js`, in the singular, are page events.
 - **Container (0.69.0):** a plain `<div>` with no built-in class, so nothing is added to `style.css`. What can go in one depends on what the Container is in, so a row
   can't get into a card inside one: `cantHold` in `tree.js`, and `canPlace` in `html-to-parts.js` for typed pages. A typed div with a class has to convert whole, because its CSS may count on what's

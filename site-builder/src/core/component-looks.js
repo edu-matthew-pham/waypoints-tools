@@ -34,7 +34,18 @@ const safeComment = (name) => `/* My component: ${String(name).replace(/\*\//g, 
 // { surface, align, border } from the rule: a button's name, or { own: 'what it says' }. null if it can't be read safely
 export function readComponentCssLook(comp, text = '') {
   const rule = ruleOf(text || '', '.' + comp.className);
-  if (!rule) return null;
+  const image = ruleOf(text || '', '.' + comp.className + ' img');
+  const duplicate = (decls, managed) => {
+    const seen = new Set();
+    for (const d of decls) {
+      if (!managed(d.name)) continue;
+      if (seen.has(d.name)) return true;
+      seen.add(d.name);
+    }
+    return false;
+  };
+  const managed = (n) => Object.values(ABOUT).some((about) => about(n)) || ['color', '--link', ...Object.keys(BOX)].includes(n);
+  if (!rule || !image || duplicate(rule.decls, managed) || duplicate(image.decls, (n) => n in IMG)) return null;
   const say = (key, match) => {
     const mine = rule.decls.filter((d) => ABOUT[key](d.name));
     if (!mine.length) return 'default';
@@ -98,7 +109,7 @@ export function applyComponentLook(project, comp, key, value) {
   let text = project?.customCss || '';
   const selector = '.' + comp.className;
   const rule = () => ruleOf(text, selector);
-  if (!rule()) return text;
+  if (!readComponentCssLook(comp, text)) return text;
   const has = (n) => rule().decls.findLast((d) => d.name === n);
   const set = (name, v, sel = selector) => {
     const r = ruleOf(text, sel);
@@ -114,18 +125,19 @@ export function applyComponentLook(project, comp, key, value) {
   const lines = key === 'surface' ? SURFACE[value] || {}
     : key === 'border' ? (BORDER[value] ? { border: BORDER[value] } : {})
     : value === 'centred' ? { 'text-align': 'center' } : {};
-  drop((d) => ABOUT[key](d.name) && !(d.name in lines));
+  drop((d) => ABOUT[key](d.name) && !(d.name in lines) && (value !== 'default' || isButtonDecl(d)));
   if (key === 'surface') drop((d) => ['color', '--link'].includes(d.name) && isButtonDecl(d) && !(d.name in lines));
   for (const [name, v] of Object.entries(lines)) set(name, v);
   if (key === 'align' && value === 'centred') for (const [n, v] of Object.entries(IMG)) set(n, v, selector + ' img');
-  if (key === 'align' && value !== 'centred') drop((d) => IMG[d.name] === d.value, selector + ' img');
+  if (key === 'align' && value !== 'centred') drop((d) => !d.important && IMG[d.name] === d.value, selector + ' img');
   const now = readComponentCssLook(comp, text);
   const wantsBox = now && boxed(comp) && (now.surface !== 'default' || (now.border !== 'default' && now.border !== 'no'));
   for (const [n, v] of Object.entries(BOX)) {
     if (wantsBox && !has(n)) set(n, v);
-    else if (!wantsBox && boxed(comp)) drop((d) => d.name === n && d.value === v);
+    else if (!wantsBox && boxed(comp)) drop((d) => d.name === n && !d.important && d.value === v);
   }
   for (const sel of [selector + ' img', selector]) text = stripEmptyRule(text, sel);
+  if (text === (project?.customCss || '')) return text;
   return text ? (text.endsWith('\n') ? text : text + '\n') : '';
 }
 
