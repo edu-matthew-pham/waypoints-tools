@@ -1,10 +1,10 @@
 # Site Builder now
 
-Updated 29 December 2026, Sydney time, against `main`. The code and `HANDOFF.md` say what's there; this says what's untested, waiting and next.
+Updated 31 December 2026, Sydney time, against `main`. The code and `HANDOFF.md` say what's there; this says what's untested, waiting and next.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge.
 
-**Live: Site Builder 0.74.4**, saved format 26. `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
+**Site Builder 0.75.0**, saved format 27 (release approved; publication to verify). `ROADMAP.md` says what each version added. No Site Builder job is in progress that this page knows of: check the open pull requests on GitHub.
 If you start one that others need to know about, add a line here (what, which branch, what it changes) and take it out when it merges.
 
 **Merging.** Whoever merges second brings in `main`, rebuilds `index.html` and tests again. App Builder's text and AI code is built into `app-ai.js`, so a change there can mean rebuilding both.
@@ -27,7 +27,7 @@ If you start one that others need to know about, add a line here (what, which br
 
 ## Next
 
-Nothing is agreed. **Plan it first** for Site Builder is built on `site-builder-plan-first` (0.75.0, `plans/plan-it-first-plan.md`), waiting for CI and merge.
+Nothing is agreed here. Matthew approved releasing **Plan it first** (0.75.0); the full branch CI run passed. See `plans/plan-it-first-plan.md` for the release checks.
 
 **Waiting for a trial to show it's needed:** folders, Google Drive.
 
