@@ -8,11 +8,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 **Live:** App Builder 2.92.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
-**Half done, on branches**
-
-| What | Where | What's left |
-|---|---|---|
-| **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
+**Half done, on branches:** nothing at the moment.
 
 **Next:** What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
