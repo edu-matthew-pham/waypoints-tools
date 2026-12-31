@@ -1214,6 +1214,12 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.90.0 (31 Dec 2026):** Rules & How it works in the event sheet (`plans/rules-in-the-sheet/PLAN.md`, Stage 2).
+
+- **Rules section above Events:** shows Computed values, On the screen (`where` filters, `filters:` controls, self-updating Texts), Must be true (`MustBeFilledIn`), and Behaviours directly from the live project, with expandable **Its text**, **Show the events**, **Open `<Object>`**, **Remove this rule**, and **+ Add rule**.
+- **Cross-links:** when an object has both a rule and a custom event, the rule shows a quiet **Also has N event(s) ↓** link that scrolls to and flashes that event.
+- **How it works tab** (beside **Blocks** and **Text**): deterministic plain-English read-through of every rule and event in the app (no AI), with **Copy for your AI chat**.
+
 **2.89.0 (31 Dec 2026):** filters for Cards and Tables (`plans/filters-plan.md`, Stage 1).
 
 - **Cards and Tables write `lists:`** (Design label: **Lists rows from table** / **Lists rows from table or list**), while older `shows:` still reads everywhere.

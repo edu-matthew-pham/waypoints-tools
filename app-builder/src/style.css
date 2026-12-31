@@ -2487,3 +2487,33 @@ select.step-join { padding: 2px 6px; }
 .flt-now { margin: 2px 0 0; }
 .flt-col { display: grid; gap: 4px; padding: 4px 0; border-top: 1px solid var(--line, #e2e6ef); }
 .flt-col:first-of-type { border-top: 0; }
+
+/* Rules & How it works in the event sheet (plans/rules-in-the-sheet/PLAN.md) */
+.rules-pane { border: 1px solid var(--line, #d9dfe9); border-radius: 10px; background: var(--panel, #fff); padding: 10px 12px; margin-bottom: 12px; display: grid; gap: 6px; }
+.rules-pane[hidden], .how-pane[hidden] { display: none; }
+.rules-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rules-head h3 { margin: 0; font-size: 16px; }
+.rules-head p { margin: 2px 0 0; }
+.rules-gh { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; font: inherit; font-weight: 600; font-size: 13px; color: var(--muted, #525d71); text-align: left; cursor: pointer; }
+.rules-gh::before { content: '▸'; color: var(--accent, #2f6fdd); }
+.rules-gh[aria-expanded="true"]::before { content: '▾'; }
+.rule-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; border: 1px solid var(--line, #d9dfe9); border-left: 3px solid #1d8a4e; border-radius: 8px; padding: 8px 10px; background: #f4fbf7; }
+.rule-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.rule-title { font-size: 14px; }
+.rule-say { margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+.rule-more { border: 0; background: none; color: var(--accent, #2f6fdd); font-size: 16px; min-width: 32px; min-height: 32px; cursor: pointer; align-self: start; }
+.rule-xref, .rules-xref { border: 0; background: var(--accent-soft, #eef3fe); color: var(--accent, #2f6fdd); border-radius: 999px; padding: 2px 8px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.rule-det { grid-column: 1 / -1; border-top: 1px dashed var(--line, #c7d4cc); margin-top: 4px; padding-top: 8px; display: grid; gap: 8px; }
+.rule-code { margin: 4px 0 0; padding: 8px 10px; border-radius: 6px; background: #fff; border: 1px solid var(--line, #d9dfe9); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rule-evs summary { cursor: pointer; font-weight: 600; color: var(--accent, #2f6fdd); font-size: 13px; }
+.rules-empty { margin: 4px 0 0; }
+.rules-add-list { display: grid; gap: 6px; }
+.rules-add-opt { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line, #d9dfe9); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+.rules-add-opt:hover:not(:disabled) { border-color: var(--accent, #2f6fdd); background: var(--accent-soft, #eef3fe); }
+.rules-add-opt:disabled { opacity: 0.55; cursor: default; }
+.how-pane { border: 1px solid var(--line, #d9dfe9); border-radius: 10px; background: var(--panel, #fff); padding: 14px 16px; display: grid; gap: 10px; }
+.how-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.how-h { margin: 6px 0 0; font-size: 17px; border-bottom: 1px solid var(--line, #d9dfe9); padding-bottom: 4px; }
+.how-sub { margin: 6px 0 2px; font-size: 14px; color: var(--muted, #525d71); }
+.how-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; line-height: 1.45; }
+.how-comment { list-style: none; margin-left: -16px; font-weight: 600; color: var(--accent, #2f6fdd); margin-top: 6px; }
