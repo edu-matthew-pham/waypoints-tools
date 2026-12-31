@@ -3,7 +3,7 @@
 **Read from commit** `b55b9e1` (1 Jan 2027), the tip of pull request 128. It follows `roles-plan.md`, because who sees a picture depends on who sees its row.
 
 ## Where it's up to
-Matthew asked for it on 31 Dec 2026: "Great can you plan and build photos in supabase". **It's built on `claude/project-thread-rb2h15`, on top of pull request 128, and not merged.** How it works, below, is an assistant's suggestion for him to agree or change.
+Matthew asked for it on 31 Dec 2026: "Great can you plan and build photos in supabase". **It's built on `claude/project-thread-rb2h15`, on top of pull request 128, and not merged (pull request 132).** How it works, below, is an assistant's suggestion for him to agree or change.
 
 **Left before it merges**
 1. Pull request 128 merges first.

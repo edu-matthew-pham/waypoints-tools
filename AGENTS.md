@@ -13,7 +13,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 | What | Where | What's left |
 |---|---|---|
 | **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Pull request 128. Steps 1 to 3 (an organiser, locking, and rows that belong to a row) are built. **Don't merge.** It needs a try with a real project. `app-builder/plans/roles-plan.md` |
-| **Pictures in Supabase tables** | `claude/project-thread-rb2h15` | Built on top of pull request 128, which merges first. **Don't merge.** It needs a try with a real project. `app-builder/plans/photos-plan.md` |
+| **Pictures in Supabase tables** | `claude/project-thread-rb2h15` | Pull request 132, built on top of pull request 128, which merges first. **Don't merge.** It needs a try with a real project. `app-builder/plans/photos-plan.md` |
 
 **Next:** Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
