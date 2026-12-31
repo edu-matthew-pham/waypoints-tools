@@ -17,7 +17,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
-**Next:** Visual CSS PR 2 (visual controls and Any property) is started on `site-builder-visual-css-controls` (inspector and visual CSS only). PR 1 merged as 0.76.0 / format 28 in PR #125; branch CI 52876785362, main CI 52877553205 and publish 52877553207 all passed.
+**Next:** Visual CSS PR 2 (**Site Builder 0.77.0**: visual controls, Any property, and **Inline style** rename) is built on `site-builder-visual-css-controls` and pushed for GitHub CI. PR 1 merged as 0.76.0 / format 28 in PR #125; branch CI 52876785362, main CI 52877553205 and publish 52877553207 all passed.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.

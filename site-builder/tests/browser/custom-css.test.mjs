@@ -245,7 +245,7 @@ test('Why purple verifies shorthand, source order, inheritance and unsupported l
     await panel.locator('select').selectOption('border-top-color');
     assert.match(await panel.innerText(),/4px solid blue/);
     assert.match(await panel.innerText(),/green/);
-    assert.match(await panel.locator('[data-winner]').innerText(),/Just this part/);
+    assert.match(await panel.locator('[data-winner]').innerText(),/Inline style/);
     assert.equal(await editFrame(p).locator('.hero').getAttribute('style'),hero.props.inlineCss);
     await panel.locator('select').selectOption('color');
     assert.match(await panel.locator('[data-winner]').innerText(),/Home · line 3/);

@@ -5,7 +5,7 @@ Updated 31 December 2026, Sydney time, against `main`. The code and `HANDOFF.md`
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge.
 
 **Live: Site Builder 0.76.0**, saved format 28. `ROADMAP.md` says what each version added.
-- **In progress:** PR 2, Visual CSS controls in Layout and Everything, `site-builder-visual-css-controls` (CSS inspector, controls and tests).
+- **In progress:** PR 2 (Site Builder 0.77.0), Visual CSS controls in Layout and Everything + **Inline style** rename, `site-builder-visual-css-controls` (built and pushed for 6-job CI).
 If you start one that others need to know about, add a line here (what, which branch, what it changes) and take it out when it merges.
 
 **Merging.** Whoever merges second brings in `main`, rebuilds `index.html` and tests again. App Builder's text and AI code is built into `app-ai.js`, so a change there can mean rebuilding both.
