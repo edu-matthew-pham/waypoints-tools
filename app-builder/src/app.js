@@ -11,6 +11,7 @@ import { tableFormNote } from './ui/table-form.js';
 import { viewSwitch } from './ui/screen-text.js';
 import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
+import { createLiveApp } from './views/live-app.js';
 import { initMap } from './views/map.js';
 import { initTests } from './views/tests.js';
 import { initHowto } from './views/howto.js';
@@ -163,8 +164,9 @@ els.howto = h('section', { class: 'view view-howto' });
 app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.above, els.design, els.events, els.run, els.map, els.tests, els.howto));
 
 const design = initDesign(els.design);
-const events = initEvents(els.events);
-const run = initRun(els.run);
+const live = createLiveApp(); // one running app, in Events or in Run
+const events = initEvents(els.events, live);
+const run = initRun(els.run, live);
 const map = initMap(els.map);
 const tests = initTests(els.tests);
 const howto = initHowto(els.howto);
@@ -746,7 +748,7 @@ function renderTabs() {
   els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['tests', 'Tests'], ...(S.tab === 'howto' || (S.project.howto && !S.locked) ? [['howto', 'How-to']] : []), ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
     h('button', { class: 'tab' + (S.tab === id ? ' on' : '') + (id === 'run' && running ? ' stop' : ''), 'data-ab': 'tab:' + id, role: 'tab', 'aria-selected': String(S.tab === id),
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
-      onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
+      onclick: () => (id === 'run' && running ? setTab(lastTab !== 'run' ? lastTab : 'design', { stop: true }) : setTab(id)) }, label)));
   els.design.hidden = S.tab !== 'design';
   const views = S.tab === 'design' && viewSwitch(), note = S.tab === 'design' && tableFormNote(), on = els.above.contains(document.activeElement) && document.activeElement.dataset.ab;
   els.above.replaceChildren(...[views, note].filter(Boolean)); els.above.hidden = !views && !note;
@@ -758,9 +760,10 @@ function renderTabs() {
   els.howto.hidden = S.tab !== 'howto';
 }
 let lastTab = 'design';
-function setTab(t) {
+// stop: end the running app (Stop, or an agent's fresh start). Otherwise Events and Run hand it to each other (views/live-app.js)
+function setTab(t, { stop = false } = {}) {
   if (S.tab !== 'run') lastTab = S.tab;
-  tabViews[S.tab]?.deactivate();
+  tabViews[S.tab]?.deactivate(t, stop);
   S.tab = t;
   renderTabs();
   refresh();
@@ -1012,7 +1015,7 @@ if (agentAllowed()) {
   const agent = createAgentApi({
     allowed: agentAllowed, getProject: () => S.project,
     applyProject: (p, guard) => loadProject(S.project.plan ? { ...p, plan: S.project.plan } : p, { guard, records: 'same' }),
-    start: (id) => { if (id) S.screenId = id; setTab('run'); },
+    start: (id) => { if (id) S.screenId = id; setTab('run', { stop: true }); },
     stop: () => { if (S.tab === 'run') setTab('design'); },
     getRunner: () => S.tab === 'run' ? run.getRunner() : null,
     review: ({ before, after, approve, reject }) => {

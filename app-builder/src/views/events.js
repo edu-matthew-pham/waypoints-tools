@@ -3,7 +3,6 @@
 // the pick button on object dropdowns lets you click the object in the preview.
 import { computedNotes } from '../core/computed.js';
 import { h } from '../ui/dom.js';
-import { Runner } from '../run-engine.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
 import { allObjectsScreen, sharedEventsFor } from '../core/shared.js';
 import { showsAsList, givesValue, missingObjectNotes } from '../core/functions.js';
@@ -22,10 +21,9 @@ import { createCodePartEditor } from '../ui/code-part-editor.js';
 import { createRulesPanel } from '../ui/rules-panel.js';
 import { createHowItWorks } from '../ui/how-it-works.js';
 import { appTests } from '../edu/app-tests.js';
-import { History } from '../edu/history.js';
-import { historyView, pointAt } from '../ui/history-view.js';
+import { pointAt } from '../ui/history-view.js';
 
-export function initEvents(root) {
+export function initEvents(root, live) {
   // the app's own tests (Tests tab): how many pass, shortly after each edit; click to see them
   const testsBadge = h('button', { class: 'tests-badge', type: 'button', 'data-ab': 'tests-badge', hidden: true, title: 'Your tests: open the Tests tab', onclick: () => hooks.setTab('tests') });
   let badgeTimer = null;
@@ -185,25 +183,21 @@ export function initEvents(root) {
   });
   const howView = createHowItWorks({ onNotify: (msg) => hooks.notify(msg) });
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');
-  const stageHost = h('div', { class: 'stage-host' });
-  const problems = h('div', { class: 'problems' });
   let active = false, auto = true, timer = 0, pickCancel = null;
 
-  // What just happened: everything the running app did, to look back through (a list, or a trace table)
+  // the running app and What just happened are shared with Run (live-app.js)
   let jumping = false;
-  const history = new History({ onChange: () => past.draw() });
-  const past = historyView(history, { notify: hooks.notify,
-    canAsk: () => !S.locked && (S.rf?.level ?? 4) >= 4, // as Edit with AI
-    onPaste: () => openAiCreateDialog({ project: S.project, mode: 'edit', tab: 'paste', notify: hooks.notify, onMake: (p, opts, how) => hooks.madeApp(p, opts, how, 'Loaded the changed app. The app you had is in Recent.') }),
-    onOpen: (at) => {
+  const { runner, past } = live, atEnd = h('div', { class: 'past-slot' });
+  const stageSlot = h('div', {}), notesSlot = h('div', {});
+  const openEvent = (at) => {
     jumping = true; // only the sheet changes: the app, and its history, carry on
     if (at.screen) S.screenId = at.screen;
     S.sheet = at.sheet; S.sheetView = 'blocks';
+    live.looked();
     try { hooks.refresh(); } finally { jumping = false; }
     pointAt(sheet, at.id);
-  } });
-  const runner = new Runner(stageHost, { history, problems, flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) });
-  const restart = () => { if (active) { cancelPick(); runner.start(S.project, S.screenId); } };
+  };
+  const restart = () => { if (active) { cancelPick(); live.start(); } };
   const later = () => { if (jumping) return; clearTimeout(timer); if (auto) timer = setTimeout(restart, 250); };
 
   const autoBox = h('input', { type: 'checkbox', checked: true, onchange: (e) => { auto = e.target.checked; } });
@@ -230,10 +224,12 @@ export function initEvents(root) {
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
         h('label', { class: 'check-inline' }, autoBox, 'Restart when I edit')),
-      banner, stageHost,
-      problems), past.el);
+      banner, stageSlot,
+      notesSlot), atEnd);
 
-  runner.stage.fitTo(root.querySelector('.preview-col'), () => Math.max(220, innerHeight - 200 - (past.el.classList.contains('shut') ? 0 : past.el.offsetHeight - 30)));
+  const view = { stage: stageSlot, notes: notesSlot, past: atEnd, onOpen: openEvent,
+    fit: [root.querySelector('.preview-col'), () => Math.max(220, innerHeight - 200 - (past.el.classList.contains('shut') ? 0 : past.el.offsetHeight - 30))],
+    flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) };
   sheet.addEventListener('sheetchange', () => hooks.commit('sheet'));
   sheet.addEventListener('pickobject', (e) => beginPick(e.detail));
 
@@ -336,7 +332,7 @@ export function initEvents(root) {
       }
       if (active) later();
     },
-    activate() { active = true; restart(); },
-    deactivate() { active = false; codeEditor?.hide(); clearTimeout(timer); cancelPick(); runner.stop(); },
+    activate(how) { active = true; live.show(view, how); },
+    deactivate(next, stop) { active = false; codeEditor?.hide(); clearTimeout(timer); cancelPick(); live.leave(next, stop); },
   };
 }
