@@ -1,0 +1,19 @@
+[
+  {
+    "id": "club",
+    "what": "A website for a school gardening club to show what we do, meeting details and photos.",
+    "who": "Students deciding whether to join; they should find the club meeting details and see our projects."
+  },
+  {
+    "id": "bookings",
+    "what": "A small bicycle repair shop website that lets people book a service online, pay online, and find service prices.",
+    "who": "Local cyclists. Use example data but not real contact details."
+  },
+  {
+    "id": "fundraiser",
+    "what": "A school fundraiser website with prices and a way to estimate the total cost of tickets.",
+    "who": "Families deciding how many tickets to buy. Example adult $10, child $5. No payments or online booking.",
+    "includeApp": true,
+    "appWhat": "Ticket cost calculator for adult and child ticket quantities; show the total. One screen, no page messages."
+  }
+]

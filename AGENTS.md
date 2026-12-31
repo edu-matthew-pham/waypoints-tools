@@ -12,6 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
+| **Plan it first evals** | `site-builder-plan-first-evals` | Three self-evals and six calculator checks passed; four checker limitations recorded. No tool changes; awaiting decision on follow-up. See `site-builder/plans/plan-first-evals/README.md` |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
