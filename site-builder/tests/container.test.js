@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { add, cantHold, containerPartners, dropAim, find, newNode, newProject, putInContainer, readProject, removeBox } from '../src/core/tree.js';
 import { linesToText, pageHtml, partTag, siteCss, siteFiles } from '../src/core/generate.js';
 import { createComponent } from '../src/core/components.js';
+import { applyComponentLook } from '../src/core/component-looks.js';
 import { newPageEvent, resolvePageEvents } from '../src/core/behaviour.js';
 import { readSiteText } from '../src/core/site-text-read.js';
 import { siteText } from '../src/core/site-text.js';
@@ -19,7 +20,7 @@ test('it’s a plain div with no CSS, until it’s given an id, a class or a sav
   assert.equal(linesToText(siteCss(project)), before, 'nothing is added to style.css');
   box.props.anchor = 'meeting-place'; box.props.classes = ['big'];
   assert.match(partTag(box, project, page), /^<div(?=.* class="big")(?=.* id="meeting-place")[^>]*>$/);
-  const comp = createComponent(project, box, 'Photo box', () => 'c1'); comp.look.surface = 'tinted';
+  const comp = createComponent(project, box, 'Photo box', () => 'c1'); project.customCss = applyComponentLook(project, comp, 'surface', 'tinted');
   assert.match(partTag(box, project, page), /class="photo-box big"/);
   assert.match(linesToText(siteCss(project)), /\.photo-box \{[^}]*padding: 1\.5rem/);
   assert.match(linesToText(pageHtml(page, project).lines), /<!-- My component: Photo box -->/);

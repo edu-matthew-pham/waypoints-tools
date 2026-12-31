@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { exampleProject, uid, newNode } from '../src/core/tree.js';
 import { siteFiles, siteCss, linesToText, pageHtml, partTag } from '../src/core/generate.js';
 import { createComponent, renameComponent } from '../src/core/components.js';
+import { applyComponentLook } from '../src/core/component-looks.js';
 import { encodeSite, decodeSite } from '../src/core/share-link.js';
 
 test('Your CSS is appended verbatim, including mistakes; only resource drafts block distribution', async () => {
@@ -37,7 +38,8 @@ test('extra classes go on one outer element, without duplicate or injected attri
 test('component display names cannot escape generated comments in CSS or HTML', () => {
   const p = exampleProject(), node = p.pages[0].children[0];
   const name = 'Banner */ h1 {background:url(https://example.test/x)} /* --> <style>bad</style>';
-  const c = createComponent(p, node, name, uid); c.look.surface = 'solid';
+  const c = createComponent(p, node, name, uid);
+  p.customCss = applyComponentLook(p, c, 'surface', 'solid');
   const css = linesToText(siteCss(p)), html = linesToText(pageHtml(p.pages[0],p).lines);
   assert.match(css, /\/\* My component: Banner \* \/ /);
   assert.doesNotMatch(css, /Banner \*\//);

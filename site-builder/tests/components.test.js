@@ -5,6 +5,7 @@ import {
   canSaveComponent, componentClassName, componentCss, componentUsage,
   createComponent, deleteComponent, renameComponent,
 } from '../src/core/components.js';
+import { applyComponentLook, readComponentCssLook } from '../src/core/component-looks.js';
 import { add, exampleProject, newProject, packed, readProject, uid } from '../src/core/tree.js';
 import { cssInUse, linesToText, pageHtml, siteCss } from '../src/core/generate.js';
 
@@ -42,13 +43,13 @@ test('saving a card as a component stamps independent HTML copies sharing one CS
   assert.notEqual(firstCard.children.find((c) => c.type === 'heading').props.text, 'Second event');
 
   // Default look writes no extra CSS rule yet
-  assert.equal(componentCss(comp), '');
-  assert.equal(cssInUse(project).has('.event-card'), false);
+  assert.deepEqual(readComponentCssLook(comp, project.customCss), { surface: 'default', align: 'default', border: 'default' });
+  assert.equal(project.customCss, undefined);
 
-  // Changing the shared look writes one .event-card rule in style.css used by both copies
-  comp.look.surface = 'tinted';
-  comp.look.align = 'centred';
-  assert.equal(cssInUse(project).get('.event-card'), 2);
+  // Changing the shared look writes one .event-card rule in Your CSS / style.css used by both copies
+  project.customCss = applyComponentLook(project, comp, 'surface', 'tinted');
+  project.customCss = applyComponentLook(project, comp, 'align', 'centred');
+  assert.deepEqual(readComponentCssLook(comp, project.customCss), { surface: 'tinted', align: 'centred', border: 'default' });
   const css = linesToText(siteCss(project));
   assert.match(css, /\/\* My component: Event card \*\//);
   assert.match(css, /\.event-card \{[\s\S]*background: var\(--soft\);[\s\S]*text-align: center;/);
@@ -60,35 +61,36 @@ test('saving a card as a component stamps independent HTML copies sharing one CS
   assert.equal(report.valid, true, JSON.stringify(report.results));
 });
 
-test('typed pages using a saved component class pull in its CSS rules', () => {
+test('typed pages using a saved component class get its CSS rule from Your CSS', () => {
   const project = exampleProject();
   const cards = project.pages[0].children.find((n) => n.type === 'cards');
   const comp = createComponent(project, cards.children[0], 'Notice box', uid);
-  comp.look.surface = 'solid';
+  project.customCss = applyComponentLook(project, comp, 'surface', 'solid');
   delete cards.children[0].props.component; // only the typed page uses it
 
   project.pages.push({ id: uid(), name: 'Notes', file: 'notes.html', title: 'Notes', html: '<article class="card notice-box"><p>Hi</p></article>', children: [] });
-  assert.equal(cssInUse(project).get('.notice-box'), 1);
   assert.match(linesToText(siteCss(project)), /\.notice-box \{[\s\S]*background: var\(--primary\);/);
 });
 
-test('readProject round-trips components and safely drops invalid entries', () => {
+test('readProject round-trips components, migrates v26 looks into Your CSS, and drops invalid entries', () => {
   const project = exampleProject();
   const hero = project.pages[0].children.find((n) => n.type === 'hero');
   hero.props.anchor = 'top';
   const comp = createComponent(project, hero, 'Dark banner', uid);
-  comp.look.surface = 'solid';
-  comp.look.border = 'yes';
   // Template strips page-unique anchors so copies never duplicate ids
   assert.equal(comp.template.props.anchor, undefined);
 
+  // Simulate a v26 saved file with comp.look set
   const saved = JSON.parse(JSON.stringify(packed(project)));
+  saved.version = 26;
+  saved.components[0].look = { surface: 'solid', align: 'default', border: 'yes' };
   // Inject a bogus component entry to verify sanitisation
   saved.components.push({ id: 'bad', name: 'Bad', className: 'BAD CLASS!', baseType: 'card', look: {}, template: { type: 'card' } });
   const loaded = readProject(saved);
   assert.equal(loaded.components.length, 1);
   assert.equal(loaded.components[0].className, 'dark-banner');
-  assert.deepEqual(loaded.components[0].look, { surface: 'solid', align: 'default', border: 'yes' });
+  assert.equal('look' in loaded.components[0], false);
+  assert.deepEqual(readComponentCssLook(loaded.components[0], loaded.customCss), { surface: 'solid', align: 'default', border: 'yes' });
   assert.equal(loaded.pages[0].children.find((n) => n.type === 'hero').props.component, comp.id);
 });
 
