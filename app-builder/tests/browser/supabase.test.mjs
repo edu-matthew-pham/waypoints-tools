@@ -208,8 +208,11 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await p.click(ab('change-password')); await p.fill(ab('new-password'), 'made-up-ana-2'); await p.fill(ab('new-password-again'), 'other'); await p.click(ab('password-save'));
   assert.match(await p.textContent(ab('password-say')), /aren’t the same/);
   await p.fill(ab('new-password-again'), 'made-up-ana-2'); await p.click(ab('password-save')); await p.waitForSelector(ab('password-say'), { state: 'detached' });
-  await p.click(ab('sign-out')); await p.waitForSelector(ab('signin'));
+  // nothing of hers stays on the page, not even until it's next drawn (What just happened lists her rows)
+  await p.evaluate(() => { window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; });
+  await p.locator(ab('sign-out')).evaluate((b) => b.click()); await p.waitForFunction((s) => document.querySelector(s), ab('signin'), { polling: 50 });
   assert.ok(!(await p.textContent('.view-run')).includes('Paper Kite'));
+  await p.evaluate(() => { window.requestAnimationFrame = window.__raf; });
 
   // Ben sees none of it
   await signIn(p, 'ben@example.com', 'made-up-ben-1'); await says(p, /^Updated/); await shows(p, []);

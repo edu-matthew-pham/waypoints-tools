@@ -6,17 +6,16 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.91.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.92.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
-| **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
-| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Step 1's database part is built. **Don't merge.** It needs a try with a real project, and a way for the app to ask who is an organiser, after 107 merges. `app-builder/plans/roles-plan.md` |
+| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Step 1's database part is built. **Don't merge.** It needs a try with a real project, and a way for the app to ask who is an organiser, being added now. `app-builder/plans/roles-plan.md` |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
-**Next:** PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
+**Next:** What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.

@@ -81,7 +81,7 @@ export class Player {
   // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
   // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows.
   // signIn: may people sign in to the app's Supabase project here (online-loader.js canSignIn)? checkRules: core/supabase.js's rulesProblem, to say if they've changed. Only App Builder passes it
-  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false, google = null } = {}) {
+  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false, google = null, history = null } = {}) {
     this.google = google; // drive/google-picker.js, for Import form answers: only where people can sign in to Google
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
@@ -131,6 +131,7 @@ export class Player {
     host.append(this.accountEl, this.hint, this.credits, this.toastEl, this.dlgEl);
     this.signInEl = null;
     this.store = store;
+    this.history = history; // the editor's record of what the app does (edu/history.js)
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
     this.openLink = openLink || ((link) => {
       try {
@@ -220,6 +221,7 @@ export class Player {
         listen: (what) => this.speech.listen(what),
       },
     });
+    this.history?.watch(rt);
     this.rt = rt;
     const boxes = project.screens.flatMap((s) => s.objects).filter((o) => o.kind === 'codebox').flatMap((o) => o.instances);
     if (codesOf(project).length || boxes.length) { // code parts run beside the app, sealed off from it
@@ -286,6 +288,7 @@ export class Player {
     return store && user ? { load: (name) => store.load(`${user}.${name}`), save: (name, value) => store.save(`${user}.${name}`, value) } : store;
   }
   #askToSignIn(project, account, screenId) {
+    this.history?.clear(); // it could show the rows of whoever was signed in
     this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
     this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some(isShared), organiser: ownTables(project).some(hasOrganiser), onDone: () => { this.start(...this.last); this.focus(); } });
     this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;

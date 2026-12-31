@@ -715,6 +715,7 @@ export class EventRuntime {
     } finally {
       this.busy = false;
     }
+    this.hooks.onSettled?.(); // and everything it led to is done
   }
 
   // the events for something that happened have run, and a screen they asked for hasn't opened yet: what a tool does after them
@@ -739,6 +740,7 @@ export class EventRuntime {
   // tick: they'd report all the time.
   #runBoth(occ) {
     this.current = occ; this.heard = false;
+    this.hooks.onHappening?.(occ); // what an app just did (App Builder's history): something is about to be handled (null: a tick)
     if (occ?.wait) { this.#runWait(occ.wait); this.current = null; return; }
     if (this.shared.length) this.#runChain(this.shared, this.#ctx(), true, occ);
     if (this.pendingScreen === null) this.#runChain(this.screen.events || [], this.#ctx(), true, occ);
@@ -928,6 +930,7 @@ export class EventRuntime {
       try {
         if (this.computing && ![RETURN, CALL, NAME_IT].includes(a.type)) throw new ExprError("A computed value uses this function, so it can only give an answer. It can't change anything.");
         entry.run(this, ctx, a);
+        this.hooks.onAction?.(ev.id, a, ctx);
         if (ctx.fn?.returned) return; // Return: the rest of the function is skipped
       } catch (e) {
         if (e instanceof ExprError) this.reportError(ev.id, this.#where(ctx, e.message));

@@ -3,7 +3,6 @@
 // the pick button on object dropdowns lets you click the object in the preview.
 import { computedNotes } from '../core/computed.js';
 import { h } from '../ui/dom.js';
-import { Runner } from '../run-engine.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
 import { allObjectsScreen, sharedEventsFor } from '../core/shared.js';
 import { showsAsList, givesValue, missingObjectNotes } from '../core/functions.js';
@@ -22,8 +21,9 @@ import { createCodePartEditor } from '../ui/code-part-editor.js';
 import { createRulesPanel } from '../ui/rules-panel.js';
 import { createHowItWorks } from '../ui/how-it-works.js';
 import { appTests } from '../edu/app-tests.js';
+import { pointAt } from '../ui/history-view.js';
 
-export function initEvents(root) {
+export function initEvents(root, live) {
   // the app's own tests (Tests tab): how many pass, shortly after each edit; click to see them
   const testsBadge = h('button', { class: 'tests-badge', type: 'button', 'data-ab': 'tests-badge', hidden: true, title: 'Your tests: open the Tests tab', onclick: () => hooks.setTab('tests') });
   let badgeTimer = null;
@@ -106,7 +106,7 @@ export function initEvents(root) {
   const drawView = () => {
     viewBar.hidden = !showText();
     const btn = (id, label, title) => h('button', { class: 'seg' + (S.sheetView === id ? ' on' : ''), type: 'button', 'data-ab': 'view:' + id, 'aria-pressed': String(S.sheetView === id), title,
-      onclick: () => { if (S.sheetView !== id) { S.sheetView = id; hooks.refresh(); } } }, label);
+      onclick: () => { if (S.sheetView !== id) { S.sheetView = id; jumping = true; try { hooks.refresh(); } finally { jumping = false; } } } }, label); // reading it another way: the app, and its history, carry on
     viewBar.replaceChildren(
       btn('blocks', 'Blocks', 'Edit the events as blocks'),
       btn('text', 'Text', 'Read the events as text, and copy them'),
@@ -183,13 +183,22 @@ export function initEvents(root) {
   });
   const howView = createHowItWorks({ onNotify: (msg) => hooks.notify(msg) });
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');
-  const stageHost = h('div', { class: 'stage-host' });
-  const problems = h('div', { class: 'problems' });
   let active = false, auto = true, timer = 0, pickCancel = null;
 
-  const runner = new Runner(stageHost, { problems, flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) });
-  const restart = () => { if (active) { cancelPick(); runner.start(S.project, S.screenId); } };
-  const later = () => { clearTimeout(timer); if (auto) timer = setTimeout(restart, 250); };
+  // the running app and What just happened are shared with Run (live-app.js)
+  let jumping = false;
+  const { runner, past } = live, atEnd = h('div', { class: 'past-slot' });
+  const stageSlot = h('div', {}), notesSlot = h('div', {});
+  const openEvent = (at) => {
+    jumping = true; // only the sheet changes: the app, and its history, carry on
+    if (at.screen) S.screenId = at.screen;
+    S.sheet = at.sheet; S.sheetView = 'blocks';
+    live.looked();
+    try { hooks.refresh(); } finally { jumping = false; }
+    pointAt(sheet, at.id);
+  };
+  const restart = () => { if (active) { cancelPick(); live.start(); } };
+  const later = () => { if (jumping) return; clearTimeout(timer); if (auto) timer = setTimeout(restart, 250); };
 
   const autoBox = h('input', { type: 'checkbox', checked: true, onchange: (e) => { auto = e.target.checked; } });
   const modeBtn = h('button', { class: 'seg', type: 'button', 'aria-pressed': 'true' });
@@ -215,10 +224,12 @@ export function initEvents(root) {
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
         h('label', { class: 'check-inline' }, autoBox, 'Restart when I edit')),
-      banner, stageHost,
-      problems));
+      banner, stageSlot,
+      notesSlot), atEnd);
 
-  runner.stage.fitTo(root.querySelector('.preview-col'), () => innerHeight - 200);
+  const view = { stage: stageSlot, notes: notesSlot, past: atEnd, onOpen: openEvent,
+    fit: [root.querySelector('.preview-col'), () => Math.max(220, innerHeight - 200 - (past.el.classList.contains('shut') ? 0 : past.el.offsetHeight - 30))],
+    flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) };
   sheet.addEventListener('sheetchange', () => hooks.commit('sheet'));
   sheet.addEventListener('pickobject', (e) => beginPick(e.detail));
 
@@ -321,7 +332,7 @@ export function initEvents(root) {
       }
       if (active) later();
     },
-    activate() { active = true; restart(); },
-    deactivate() { active = false; codeEditor?.hide(); clearTimeout(timer); cancelPick(); runner.stop(); },
+    activate(how) { active = true; live.show(view, how); },
+    deactivate(next, stop) { active = false; codeEditor?.hide(); clearTimeout(timer); cancelPick(); live.leave(next, stop); },
   };
 }
