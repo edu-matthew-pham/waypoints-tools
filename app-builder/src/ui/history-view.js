@@ -125,7 +125,7 @@ export function historyView(history, { notify, onOpen, onPaste, canAsk = () => t
   };
   let keep = false;
   function draw(now = false) { if (now) { keep = true; cancelAnimationFrame(due); drawNow(); } else if (!due) due = requestAnimationFrame(drawNow); }
-  history.onChange = () => { if (!history.moments.length || history.moments.length === 1) { if (history.n <= 1) { open.clear(); fold.clear(); } } draw(); };
+  history.onChange = () => { if (!history.moments.length || history.moments.length === 1) { if (history.n <= 1) { open.clear(); fold.clear(); } } draw(!history.moments.length); }; // emptied at once: after signing out, nobody's rows may stay on the page
   drawNow();
   return { el, draw };
 }
