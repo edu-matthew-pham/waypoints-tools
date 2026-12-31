@@ -15,6 +15,7 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { columnsFor, printPage } from './print-page.js';
+import { fieldValue } from '../../../event-core/values.js';
 import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
 import { CLOSEST, placeOf } from './geo.js';
 import { VIEWS, dayNow, whenOf } from './calendar.js';
@@ -29,7 +30,7 @@ import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
 import { doesMore, editBoxes, found, nextSort } from './table-view.js';
-import { parseFilterSpec } from './row-filters.js';
+import { FILTER_TARGET_KINDS, parseFilterSpec } from './row-filters.js';
 import { playSize } from '../../../shared/app-size.js';
 import { linkKeys, sizeOf, tableColumns } from './project.js';
 import { BY_PEOPLE, canUndo, dataNow, toUndo } from './undo-removing.js';
@@ -235,6 +236,7 @@ export class Runtime extends EventRuntime {
   // a list, table or grid showing a variable that changed: its clicked row can't stay picked
   changed(name) {
     if (name) for (const inst of this.allInstances) if (inst.selected != null && !inst.gridRows && inst.props.source === name) inst.selected = null;
+    if (name) this.#followMarks(name);
     super.changed(name);
   }
   // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
@@ -274,6 +276,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'calendar') Object.assign(props, { clickedDate: '', clickedRow: '' });
     if (SENSORS[od.kind]) Object.assign(props, { ...Object.fromEntries(SENSORS[od.kind].reads.map((r) => [r, 0])), ready: false, ...(od.kind === 'microbit' ? { button: '', sentName: '', sentValue: '', icon: '' } : {}) });
     if (od.kind === 'scanner') Object.assign(props, { code: '', ready: false });
+    if (od.kind === 'pdf') Object.assign(props, { page: 1, pageCount: 1, words: '', filledColumn: '', selectedRow: -1, crop: '' });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     if (d.savesTo) { props.savesTo = d.savesTo; this.#fillBox(od.kind, props); }
@@ -1072,6 +1075,9 @@ export class Runtime extends EventRuntime {
       const code = typeof value?.code === 'string' ? value.code.trim() : '';
       if (code) { inst.props.code = code; this.changed(); this.fire('scanned', { object: inst.object, instance: inst }); }
       return;
+    } else if (inst.kind === 'pdf') {
+      this.#usePdf(inst, value);
+      return;
     } else if (SENSORS[inst.kind]) { // from the micro:bit or the phone: { set: readings }, { ready }, { press }, { shake } or { sent }
       const { reads, buttons } = SENSORS[inst.kind], about = { object: inst.object, instance: inst };
       for (const r of reads) if (Number.isFinite(value?.set?.[r])) inst.props[r] = value.set[r];
@@ -1310,7 +1316,7 @@ export class Runtime extends EventRuntime {
   // Controls on the current screen whose `filters:` targets this Cards or Table.
   #controlFiltersFor(inst) {
     const controls = [];
-    if (!inst || (inst.kind !== 'table' && inst.kind !== 'repeater')) return { controls, active: 0, matches: () => true };
+    if (!inst || !FILTER_TARGET_KINDS.includes(inst.kind)) return { controls, active: 0, matches: () => true };
     const all = super.allInstances || [];
     for (const c of all) {
       const spec = c.props.filters && parseFilterSpec(c.props.filters);
@@ -1562,6 +1568,116 @@ export class Runtime extends EventRuntime {
     else inst.props.zoom = close;
     inst.props.viewSeq = (inst.props.viewSeq || 0) + 1; // tells the picture to go there
     this.changed();
+  }
+
+  // ---------- PDFs (pdf.js) ----------
+  openPdf(inst, file) {
+    if (inst.kind !== 'pdf') return;
+    inst.props.file = String(file ?? '').trim();
+    inst.props.page = 1;
+    this.changed();
+  }
+  // where: a row of its table, or a row's position in the table
+  gotoPdfMark(inst, where) {
+    if (inst.kind !== 'pdf' || !this.tables.has(inst.props.source)) return;
+    const rows = this.tableOf(inst.props.source), row = isRecord(where) ? where : rows[Math.trunc(Number(where))];
+    if (!rows.includes(row)) return;
+    this.#chooseMark(inst, row);
+    if (row.file && String(row.file) !== inst.props.file) this.openPdf(inst, row.file);
+    const pg = Number(row.page);
+    if (Number.isFinite(pg) && pg >= 1) Object.assign(inst.props, { page: pg, gotoPage: pg, gotoSeq: (inst.props.gotoSeq || 0) + 1 });
+    this.changed();
+  }
+  // The chosen mark is remembered as its row, not its place on the page, so sorting and filtering don't change which one it is.
+  // selectedRow is where that row is in the table, for formulas such as jobs[PlanPdf.selectedRow]
+  #chooseMark(inst, row) {
+    const rows = this.tables.has(inst.props.source) ? this.tableOf(inst.props.source) : [];
+    inst.mark = row && rows.includes(row) ? { row, at: rows.indexOf(row), of: rows.length } : null;
+    inst.props.selectedRow = inst.mark ? inst.mark.at : -1;
+  }
+  // a change to a row puts a new one in its place: the same place in a table that's no shorter is the same row
+  #followMarks(name) {
+    for (const inst of this.allInstances) {
+      if (inst.kind !== 'pdf' || inst.props.source !== name || !inst.mark) continue;
+      const rows = this.tableOf(name), { row, at, of } = inst.mark;
+      this.#chooseMark(inst, rows.includes(row) ? row : rows.length === of ? rows[at] : null);
+    }
+  }
+  // the chosen mark's place among the ones showing, for drawing it: null when it isn't showing
+  markShown(inst) { const at = inst.mark ? (this.viewItems(inst) || []).indexOf(inst.mark.row) : -1; return at < 0 ? null : at; }
+  // a change to the marks table. The app's other rules about changing a table all apply (a Google Sheet can't be)
+  #changeMarks(inst, change) {
+    try { this.tableChange(inst.props.source, change); return true; }
+    catch (e) { if (!(e instanceof ExprError)) throw e; this.reportError(null, `${inst.object}: ${e.message}`); this.toast(e.message); return false; }
+  }
+  // only the columns the table has, and nothing blank over something that's there
+  #markValues(table, values) { const has = new Set(this.fieldsOf(table).map((f) => f.name)); return Object.fromEntries(Object.entries(values).filter(([k, v]) => has.has(k) && v !== '' && v != null)); }
+  #newMark(inst, { page, mark, words = '', crop = '' }, more = {}) {
+    const table = inst.props.source, fields = this.fieldsOf(table);
+    const next = fields.some((f) => f.name === 'number' && f.type === 'number') && !(inst.props.fills || '').split(',').some((f) => f.trim() === 'number')
+      ? { number: this.tableOf(table).reduce((m, r) => Math.max(m, Number(r?.number) || 0), 0) + 1 } : {};
+    const row = this.#blankRow(table, { ...this.#markValues(table, { page: page || 1, mark, words, crop, file: inst.props.file, ...next }), ...more });
+    if (this.#changeMarks(inst, (rows) => rows.push(row))) this.#chooseMark(inst, this.tableOf(table).at(-1));
+  }
+  // what someone did in a PDF (ui/pdf-view.js). rowIndex is the mark's place among the ones showing
+  #usePdf(inst, value) {
+    const about = { object: inst.object, instance: inst }, { props } = inst;
+    const table = this.tables.has(props.source) ? props.source : '';
+    const showing = (i) => (table && Number.isInteger(i) ? this.viewItems(inst)?.[i] : null) || null;
+    if (Number.isFinite(value?.page)) props.page = value.page;
+    if (Number.isFinite(value?.pageCount)) props.pageCount = value.pageCount;
+    if (value?.opened) {
+      props.file = String(value.opened.file || '');
+      this.changed();
+      this.fire('pdfOpened', about);
+    } else if (value?.markClicked) {
+      this.#chooseMark(inst, showing(value.markClicked.rowIndex));
+      this.changed();
+      this.fire('pdfMarkClicked', about);
+    } else if (value?.markAdded) {
+      const { page, words = '', crop = '', kind } = value.markAdded;
+      Object.assign(props, { page: page || props.page, words, crop, filledColumn: '' });
+      if (table) this.#newMark(inst, value.markAdded);
+      this.changed();
+      this.fire('pdfMarked', about);
+      if (kind === 'box') this.fire('pdfBoxed', about);
+    } else if (value?.markDeleted) {
+      const row = showing(value.markDeleted.rowIndex);
+      if (!row) return;
+      this.happening({ name: 'clicked' }); // so Undo after removing covers it
+      this.#changeMarks(inst, (rows) => rows.splice(rows.indexOf(row), 1));
+      this.#offerUndo();
+    } else if (value?.markUpdated) { // moved, or its corners were: the same row, never a new one
+      const { rowIndex, page, mark, words = '', crop = '' } = value.markUpdated, row = showing(rowIndex), box = String(mark).startsWith('box');
+      props.page = page || props.page;
+      if (box) Object.assign(props, { words, crop, filledColumn: '' });
+      if (row) {
+        this.#chooseMark(inst, row);
+        const values = this.#markValues(table, { page: props.page, mark, ...(box ? { words, crop } : {}) });
+        this.#changeMarks(inst, (rows) => { rows[rows.indexOf(row)] = { ...row, ...values }; });
+      }
+      this.changed();
+      if (box) this.fire('pdfBoxed', about);
+    } else if (value?.boxed) { // fills one column: of the chosen row, or of a new one when none is chosen
+      const { page, mark, words = '', crop = '', fillColumn = '' } = value.boxed;
+      Object.assign(props, { page: page || props.page, words, crop, filledColumn: fillColumn });
+      const field = table && this.fieldsOf(table).find((f) => f.name === fillColumn);
+      if (field) {
+        let fill = {};
+        if (words) {
+          const got = field.type === 'number' ? fieldValue('number', words.replace(/[$,\s]/g, '')) : { value: words };
+          if (got.error) this.toast(`“${words}” isn’t a number, so ${fillColumn} wasn’t changed.`); else fill = { [fillColumn]: got.value };
+        }
+        const row = inst.mark?.row;
+        if (!row) this.#newMark(inst, value.boxed, fill);
+        else {
+          const values = { ...this.#markValues(table, { page: row.page ? '' : props.page, mark: row.mark ? '' : mark, crop }), ...fill };
+          this.#changeMarks(inst, (rows) => { rows[rows.indexOf(row)] = { ...row, ...values }; });
+        }
+      }
+      this.changed();
+      this.fire('pdfBoxed', about);
+    } else this.changed();
   }
 
   // ---------- calendars (calendar.js) ----------

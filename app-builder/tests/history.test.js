@@ -103,7 +103,7 @@ test('watching an app changes nothing about how it runs: every template, with an
       for (let round = 0; round < 3; round++) {
         for (const i of [...rt.allInstances]) {
           if (!rt.byId.has(i.id)) continue;
-          if (i.kind === 'input') rt.typeInto(i.id, '7'); else rt.click(i.id);
+          if (i.kind === 'input') rt.typeInto(i.id, '7'); else { rt.click(i.id); rt.itemClick(i.id, 0); }
           rt.advance(400); if (rt.needsTick) rt.tick();
         }
       }
@@ -113,4 +113,13 @@ test('watching an app changes nothing about how it runs: every template, with an
     assert.equal(ends[1], ends[0], t.id);
     assert.ok(told, `${t.id}: something was recorded`);
   }
+});
+
+test('a mark on a PDF is told as what they did, not put down to an event', () => {
+  const { rt, history, id } = run(buildTemplate('site-plan'));
+  rt.userChange(id('PlanPdf'), { page: 1, markAdded: { page: 1, mark: 'pin:0.5000,0.5000', kind: 'pin' } });
+  const m = history.moments.at(-1), added = m.lines.find((l) => /^Added to jobs/.test(l.text));
+  assert.equal(m.title, 'Mark added in PlanPdf');
+  assert.ok(added && !added.id, historyText(history.moments));
+  assert.match(plainSentence(m), /^You put a mark on the PDF\. Added to jobs: a row \(now 3 rows\)\./);
 });

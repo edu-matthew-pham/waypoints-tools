@@ -77,10 +77,12 @@ export class History {
         this.now.changes.set(key, { key, group: 'Put in', name: made.object, from, to });
       }
     }
+    this.#data(null); // what they did can change a table by itself (a mark on a PDF), before any event runs
   }
   #title(occ) {
     if (!occ) return 'While it runs';
-    const item = occ.clicked?.item, words = { start: this.moments.length ? 'The screen opened' : 'The app opened', clicked: `${occ.object} clicked`, itemClicked: `${this.#rowName(item) || say(item)} clicked in ${occ.object}`, keyDown: `Key ${occ.key} pressed`, keyUp: `Key ${occ.key} let go`, tableLoaded: `${occ.table} loaded` };
+    const item = occ.clicked?.item, words = { start: this.moments.length ? 'The screen opened' : 'The app opened', clicked: `${occ.object} clicked`, itemClicked: `${this.#rowName(item) || say(item)} clicked in ${occ.object}`, keyDown: `Key ${occ.key} pressed`, keyUp: `Key ${occ.key} let go`, tableLoaded: `${occ.table} loaded`,
+      pdfOpened: `PDF opened in ${occ.object}`, pdfMarked: `Mark added in ${occ.object}`, pdfMarkClicked: `Mark clicked in ${occ.object}`, pdfBoxed: `Box drawn in ${occ.object}` };
     const ev = occ.name === 'timer' ? this.places.get(occ.eventId ?? occ.wait?.ev.id)?.ev : null;
     return words[occ.name] || (ev && this.#words('cond', ev.conds[0])) || '';
   }
@@ -92,11 +94,11 @@ export class History {
     if (occ.name === 'clicked') return `You pressed ${name}`;
     if (occ.name === 'itemClicked') return `You chose ${this.#rowName(occ.clicked?.item) || sayPlainly(occ.clicked?.item)}`;
     if (occ.name === 'keyDown') return `You pressed the ${occ.key} key`;
-    return occ.name === 'timer' ? 'A timer went off' : '';
+    return { timer: 'A timer went off', pdfOpened: 'You opened a PDF', pdfMarked: 'You put a mark on the PDF', pdfMarkClicked: 'You chose a mark on the PDF', pdfBoxed: 'You drew a box on the PDF' }[occ.name] || '';
   }
   #words(kind, item) { try { return lineText(kind, item, this.rt.project.screens); } catch { return ''; } }
-  #rowName(row) { // what people would call it: its first words, not an id, a tick or a date
-    const said = isRec(row) ? Object.entries(row).filter(([k, v]) => k !== 'id' && typeof v === 'string' && v.trim()).map(([, v]) => v) : [];
+  #rowName(row) { // what people would call it: its first words, not an id, a tick, a date or a mark's place on a PDF
+    const said = isRec(row) ? Object.entries(row).filter(([k, v]) => k !== 'id' && typeof v === 'string' && v.trim() && !/^(pin|box):[\d.]/.test(v)).map(([, v]) => v) : [];
     const name = said.find((v) => /\p{L}{2}/u.test(v) && !/^(data|media):/.test(v)) ?? said[0] ?? '';
     return name.length > 40 ? name.slice(0, 40) + '…' : name;
   }
