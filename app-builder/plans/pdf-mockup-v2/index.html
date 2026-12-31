@@ -460,9 +460,9 @@
       demo: 'plan',
       // Demo 1: Construction plan (jobs + linked evidence)
       jobs: [
-        { id: 'job_1', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'pin', x: 0.25, y: 0.28 }, job: 'Door catches on the floor', who: 'Ada', done: 'no' },
-        { id: 'job_2', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'pin', x: 0.72, y: 0.24 }, job: 'Bath tap drips', who: 'Noor', done: 'yes' },
-        { id: 'job_3', file: 'Plan for 12 Wattle Lane.pdf', page: 2, mark: { kind: 'pin', x: 0.65, y: 0.45 }, job: 'Skirting gap in master suite', who: 'Sam', done: 'no' }
+        { id: 'job_1', label: '1', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'pin', x: 0.25, y: 0.28 }, job: 'Door catches on the floor', who: 'Ada', done: 'no' },
+        { id: 'job_2', label: '2', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'pin', x: 0.72, y: 0.24 }, job: 'Bath tap drips', who: 'Noor', done: 'yes' },
+        { id: 'job_3', label: '3', file: 'Plan for 12 Wattle Lane.pdf', page: 2, mark: { kind: 'pin', x: 0.65, y: 0.45 }, job: 'Skirting gap in master suite', who: 'Sam', done: 'no' }
       ],
       jobEvidence: [
         { id: 'ev_1', jobId: 'job_2', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'box', x: 0.66, y: 0.16, w: 0.16, h: 0.14 }, note: 'New washer fitted — tested 2 min', crop: '' }
@@ -497,8 +497,12 @@
       ],
       selectedScanId: 'sn_1',
 
-      nextId: 10
+      nextId: 4
     };
+  }
+  function nextJobLabel() {
+    const maxN = state.jobs.reduce((m, j) => Math.max(m, Number(j.label) || 0), 0);
+    return String(maxN + 1);
   }
 
   let state = loadState();
@@ -662,9 +666,10 @@
     if (state.demo === 'plan') {
       const jobs = filteredJobs();
       const jobIds = new Set(jobs.map((j) => j.id));
-      jobs.forEach((j, idx) => {
+      jobs.forEach((j) => {
         if (j.file === docName && j.page === currentPage) {
-          out.push({ id: j.id, table: 'jobs', mark: j.mark, label: j.id.replace('job_', '#'), done: j.done === 'yes', selected: j.id === state.selectedJobId, title: j.job || 'Untitled job' });
+          const lbl = j.label || j.id.replace('job_', '');
+          out.push({ id: j.id, table: 'jobs', mark: j.mark, label: lbl, done: j.done === 'yes', selected: j.id === state.selectedJobId, title: j.job || 'Untitled job' });
         }
       });
       state.jobEvidence.forEach((ev) => {
@@ -718,15 +723,21 @@
       const m = item.mark;
       if (m.kind === 'pin') {
         const x = m.x * W, y = m.y * H;
-        const fill = item.done ? '#1f8a5b' : item.selected ? '#1c2333' : '#cf3229';
-        const g = el('g', { tabindex: '0', role: 'button', 'aria-label': `${item.label} ${item.title}`, style: 'cursor:pointer' });
+        const fill = item.done ? '#1f8a5b' : '#cf3229';
+        const g = el('g', { tabindex: '0', role: 'button', 'aria-label': `Pin ${item.label}: ${item.title}`, style: 'cursor:pointer' });
+        if (item.selected) {
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          halo.setAttribute('cx', x); halo.setAttribute('cy', y - 24); halo.setAttribute('r', '19');
+          halo.setAttribute('fill', 'none'); halo.setAttribute('stroke', '#2563eb'); halo.setAttribute('stroke-width', '3.5');
+          g.append(halo);
+        }
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         p.setAttribute('d', `M${x} ${y}c-5-9-14-14-14-24a14 14 0 0 1 28 0c0 10-9 15-14 24z`);
-        p.setAttribute('fill', fill); p.setAttribute('stroke', '#fff'); p.setAttribute('stroke-width', '2');
+        p.setAttribute('fill', fill); p.setAttribute('stroke', item.selected ? '#1c2333' : '#fff'); p.setAttribute('stroke-width', item.selected ? '2.5' : '2');
         const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         t.setAttribute('x', x); t.setAttribute('y', y - 19); t.setAttribute('text-anchor', 'middle');
-        t.setAttribute('fill', '#fff'); t.setAttribute('font-size', '11'); t.setAttribute('font-weight', '700');
-        t.textContent = item.label;
+        t.setAttribute('fill', '#fff'); t.setAttribute('font-size', item.label.length > 2 ? '9.5' : '11.5'); t.setAttribute('font-weight', '700');
+        t.textContent = item.label.slice(0, 5);
         g.append(p, t);
         const selectMe = (e) => { e.stopPropagation(); selectMarkItem(item); };
         g.addEventListener('pointerdown', selectMe);
@@ -894,7 +905,7 @@
         announce('Attached evidence box to selected job.');
       } else {
         const id = uid('job');
-        state.jobs.push({ id, file: doc.name, page: draftBox.page, mark: box, job: draftBox.words || 'New boxed job', who: 'Ada', done: 'no' });
+        state.jobs.push({ id, label: nextJobLabel(), file: doc.name, page: draftBox.page, mark: box, job: draftBox.words || 'New boxed job', who: 'Ada', done: 'no' });
         state.selectedJobId = id;
         announce('Added new job row from box.');
       }
@@ -947,9 +958,10 @@
           announce('Attached evidence pin to selected job.');
         } else {
           const id = uid('job');
-          state.jobs.push({ id, file: doc.name, page: currentPage, mark: { kind: 'pin', x: round4(p.x), y: round4(p.y) }, job: '', who: 'Ada', done: 'no' });
+          const lbl = nextJobLabel();
+          state.jobs.push({ id, label: lbl, file: doc.name, page: currentPage, mark: { kind: 'pin', x: round4(p.x), y: round4(p.y) }, job: '', who: 'Ada', done: 'no' });
           state.selectedJobId = id;
-          announce(`Dropped pin ${id} on page ${currentPage}`);
+          announce(`Dropped pin ${lbl} on page ${currentPage}`);
         }
       } else if (state.demo === 'rubric') {
         state.rubricEvidence.push({
@@ -1049,16 +1061,17 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>page</th><th>mark</th><th>job</th><th>who</th><th>done</th></tr></thead>
+            <thead><tr><th>page</th><th>mark</th><th>job</th><th>who</th><th>done</th><th></th></tr></thead>
             <tbody>
               ${jobs.map((j) => `
                 <tr class="${j.id === state.selectedJobId ? 'selected' : ''}" data-select-job="${j.id}">
                   <td>${j.page}</td>
-                  <td><span class="pill ${j.mark.kind} ${j.done === 'yes' ? 'done' : ''}">${j.mark.kind === 'pin' ? 'Pin' : 'Box'} ${j.id.replace('job_', '#')}</span></td>
+                  <td><span class="pill ${j.mark.kind} ${j.done === 'yes' ? 'done' : ''}">${j.mark.kind === 'pin' ? 'Pin' : 'Box'} ${esc(j.label || j.id.replace('job_', ''))}</span></td>
                   <td>${esc(j.job || '(new job)')}</td>
                   <td>${esc(j.who)}</td>
                   <td>${j.done}</td>
-                </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted)">No jobs match the current filters.</td></tr>'}
+                  <td><button type="button" class="btn small danger" data-del-job="${j.id}" aria-label="Delete job ${esc(j.label || '')}" title="Delete row">×</button></td>
+                </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">No jobs match the current filters.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -1080,8 +1093,9 @@
   function renderJobFormHtml(sel, evs) {
     if (!sel) return '<h2>Form for one row</h2><p class="muted">Tap a pin or click a row to edit it.</p>';
     return `
-      <h2>Form for one row <span class="pill pin ${sel.done === 'yes' ? 'done' : ''}">${sel.id} · p.${sel.page}</span></h2>
+      <h2>Form for one row <span class="pill pin ${sel.done === 'yes' ? 'done' : ''}">#${esc(sel.label || sel.id.replace('job_', ''))} · p.${sel.page}</span></h2>
       <div class="form-grid">
+        <div class="field"><label for="jobLabel">Pin label / number (optional — rename or renumber anytime)</label><input id="jobLabel" value="${esc(sel.label || '')}" placeholder="e.g. 4 or D-12"></div>
         <div class="field"><label for="jobDesc">What needs doing?</label><input id="jobDesc" value="${esc(sel.job)}"></div>
         <div class="field"><label for="jobWho">Who's doing it?</label>
           <select id="jobWho">${['Ada', 'Noor', 'Sam'].map((w) => `<option ${sel.who === w ? 'selected' : ''}>${w}</option>`).join('')}</select>
@@ -1260,6 +1274,16 @@
       maybeOpenPopup();
     }));
 
+    document.querySelectorAll('[data-del-job]').forEach((btn) => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.delJob;
+      state.jobs = state.jobs.filter((x) => x.id !== id);
+      state.jobEvidence = state.jobEvidence.filter((ev) => ev.jobId !== id);
+      if (state.selectedJobId === id) state.selectedJobId = state.jobs[0]?.id || '';
+      saveState(); renderAll();
+      announce('Deleted job row.');
+    }));
+
     document.querySelectorAll('[data-select-bill]').forEach((tr) => tr.addEventListener('click', () => {
       state.selectedBillId = tr.dataset.selectBill;
       draftBox = null;
@@ -1289,6 +1313,8 @@
     root.querySelector('#saveJobBtn')?.addEventListener('click', () => {
       const j = state.jobs.find((x) => x.id === state.selectedJobId);
       if (!j) return;
+      const lbl = root.querySelector('#jobLabel')?.value.trim();
+      if (lbl) j.label = lbl;
       j.job = root.querySelector('#jobDesc').value;
       j.who = root.querySelector('#jobWho').value;
       saveState(); renderAll(); closePopup();
@@ -1420,11 +1446,37 @@
     renderAll();
   });
 
+  // Click-and-drag panning in Pan mode (zoom in with + to pan around)
+  let panDrag = null;
+  $('viewport').addEventListener('pointerdown', (e) => {
+    if (tool !== 'pan' || e.button !== 0 || e.target.closest('button, g')) return;
+    panDrag = { x: e.clientX, y: e.clientY, left: $('viewport').scrollLeft, top: $('viewport').scrollTop };
+    $('viewport').classList.add('panning');
+    try { $('viewport').setPointerCapture(e.pointerId); } catch {}
+  });
+  $('viewport').addEventListener('pointermove', (e) => {
+    if (!panDrag) return;
+    $('viewport').scrollLeft = panDrag.left - (e.clientX - panDrag.x);
+    $('viewport').scrollTop = panDrag.top - (e.clientY - panDrag.y);
+  });
+  for (const ev of ['pointerup', 'pointercancel']) {
+    $('viewport').addEventListener(ev, () => { panDrag = null; $('viewport').classList.remove('panning'); });
+  }
+
   document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea')) return;
     if (e.key === 'Escape') {
       if (!$('popupBackdrop').hidden) closePopup();
       else if (draftBox) { draftBox = null; renderViewer(); }
       else if (tool !== 'pan') setTool('pan');
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.demo === 'plan' && state.selectedJobId) {
+      e.preventDefault();
+      const id = state.selectedJobId;
+      state.jobs = state.jobs.filter((x) => x.id !== id);
+      state.jobEvidence = state.jobEvidence.filter((ev) => ev.jobId !== id);
+      state.selectedJobId = state.jobs[0]?.id || '';
+      saveState(); renderAll();
+      announce('Deleted selected job.');
     }
   });
 

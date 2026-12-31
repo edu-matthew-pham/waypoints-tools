@@ -1072,6 +1072,11 @@ export class Runtime extends EventRuntime {
           for (const f of fields) row[f.name] = f.type === 'number' ? null : '';
           if (fields.some((f) => f.name === 'page')) row.page = page || 1;
           if (fields.some((f) => f.name === 'mark')) row.mark = mark;
+          if (fields.some((f) => f.name === 'number' && f.type === 'number')) {
+            const cur = Array.isArray(this.globals.get(src)) ? this.globals.get(src) : [];
+            const maxN = cur.reduce((m, r) => Math.max(m, Number(r?.number) || 0), 0);
+            row.number = maxN + 1;
+          }
           if (words && fields.some((f) => f.name === 'words')) row.words = words;
           if (crop && fields.some((f) => f.name === 'crop')) row.crop = crop;
           if (inst.props.file && fields.some((f) => f.name === 'file')) row.file = inst.props.file;
@@ -1090,6 +1095,21 @@ export class Runtime extends EventRuntime {
         }
         this.fire('pdfMarked', about);
         if (value.markAdded.kind === 'box') this.fire('pdfBoxed', about);
+        return;
+      }
+      if (value?.markDeleted) {
+        const idx = Number(value.markDeleted.rowIndex);
+        const src = inst.props.source;
+        const shown = this.viewItems(inst);
+        const row = Array.isArray(shown) && Number.isInteger(idx) && idx >= 0 ? shown[idx] : null;
+        if (row && src && this.tables.has(src)) {
+          const all = this.globals.get(src);
+          const at = Array.isArray(all) ? all.indexOf(row) : -1;
+          if (at >= 0) all.splice(at, 1);
+          inst.selected = null;
+          inst.props.selectedRow = -1;
+          this.changed(src);
+        }
         return;
       }
       if (value?.markUpdated) {

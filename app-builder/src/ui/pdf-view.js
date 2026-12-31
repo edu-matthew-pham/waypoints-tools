@@ -279,28 +279,35 @@ export const pdfUi = ({ report, media }) => ({
         if (!m || !markMatchesFile(m, el._fileKey)) return;
         if (el._draft?.editingIndex === index) return;
         const sel = el._p?.selected === index;
+        const badge = String(row.label || row.number || (index + 1));
         if (m.kind === 'pin') {
           const x = m.x * W, y = m.y * H;
-          const fill = String(row.done || '').toLowerCase() === 'yes' ? '#1f8a5b' : sel ? '#1c2333' : '#cf3229';
-          const g = add('g', { tabindex: '0', role: 'button', 'aria-label': `Pin ${index + 1}`, style: 'cursor:pointer' });
+          const fill = String(row.done || '').toLowerCase() === 'yes' ? '#1f8a5b' : '#cf3229';
+          const g = add('g', { tabindex: '0', role: 'button', 'aria-label': `Pin ${badge}`, style: 'cursor:pointer' });
+          if (sel) {
+            const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            halo.setAttribute('cx', x); halo.setAttribute('cy', y - 22); halo.setAttribute('r', '18');
+            halo.setAttribute('fill', 'none'); halo.setAttribute('stroke', '#2563eb'); halo.setAttribute('stroke-width', '3.5');
+            g.append(halo);
+          }
           const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           path.setAttribute('d', `M${x} ${y}c-5-9-13-13-13-22a13 13 0 0 1 26 0c0 9-8 13-13 22z`);
-          path.setAttribute('fill', fill); path.setAttribute('stroke', '#fff'); path.setAttribute('stroke-width', '2');
+          path.setAttribute('fill', fill); path.setAttribute('stroke', sel ? '#1c2333' : '#fff'); path.setAttribute('stroke-width', sel ? '2.5' : '2');
           const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
           txt.setAttribute('x', x); txt.setAttribute('y', y - 17); txt.setAttribute('text-anchor', 'middle');
-          txt.setAttribute('fill', '#fff'); txt.setAttribute('font-size', '11'); txt.setAttribute('font-weight', '700');
-          txt.textContent = String(index + 1);
+          txt.setAttribute('fill', '#fff'); txt.setAttribute('font-size', badge.length > 2 ? '9.5' : '11'); txt.setAttribute('font-weight', '700');
+          txt.textContent = badge.slice(0, 5);
           g.append(path, txt);
           const pick = (e) => { e.stopPropagation(); report(el, { markClicked: { rowIndex: index } }); };
           g.addEventListener('pointerdown', pick);
           g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } });
         } else {
           const x = m.x * W, y = m.y * H, w = m.w * W, hPx = m.h * H;
-          const g = add('g', { tabindex: '0', role: 'button', 'aria-label': `Box ${index + 1}. Press Enter to adjust corners`, style: 'cursor:pointer' });
+          const g = add('g', { tabindex: '0', role: 'button', 'aria-label': `Box ${badge}. Press Enter to adjust corners`, style: 'cursor:pointer' });
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           rect.setAttribute('x', x); rect.setAttribute('y', y); rect.setAttribute('width', w); rect.setAttribute('height', hPx);
-          rect.setAttribute('fill', 'rgba(37,99,235,0.14)'); rect.setAttribute('stroke', '#2563eb');
-          rect.setAttribute('stroke-width', sel ? '3' : '2'); rect.setAttribute('rx', '3');
+          rect.setAttribute('fill', sel ? 'rgba(37,99,235,0.22)' : 'rgba(37,99,235,0.14)'); rect.setAttribute('stroke', '#2563eb');
+          rect.setAttribute('stroke-width', sel ? '3.5' : '2'); rect.setAttribute('rx', '3');
           g.append(rect);
           const pick = (e) => {
             e.stopPropagation();
@@ -378,10 +385,31 @@ export const pdfUi = ({ report, media }) => ({
       paintOverlay();
     });
 
+    // Click-and-drag panning in Pan mode
+    let panDrag = null;
+    viewport.addEventListener('pointerdown', (e) => {
+      if (el._tool !== 'pan' || e.button !== 0 || e.target.closest('button, g')) return;
+      panDrag = { x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+      viewport.classList.add('panning');
+      try { viewport.setPointerCapture(e.pointerId); } catch {}
+    });
+    viewport.addEventListener('pointermove', (e) => {
+      if (!panDrag) return;
+      viewport.scrollLeft = panDrag.left - (e.clientX - panDrag.x);
+      viewport.scrollTop = panDrag.top - (e.clientY - panDrag.y);
+    });
+    for (const ev of ['pointerup', 'pointercancel']) {
+      viewport.addEventListener(ev, () => { panDrag = null; viewport.classList.remove('panning'); });
+    }
+
     el.addEventListener('keydown', (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (e.key === 'Escape') {
         if (el._draft) { el._draft = null; paintDraftBar(); paintOverlay(); }
         else if (el._tool !== 'pan') setTool('pan');
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && el._p?.selected != null && el._p.selected >= 0) {
+        e.preventDefault();
+        report(el, { markDeleted: { rowIndex: el._p.selected } });
       } else if (e.key === '+' || e.key === '=') { setZoom(el._zoom + 0.2); }
       else if (e.key === '-') { setZoom(el._zoom - 0.2); }
     });
