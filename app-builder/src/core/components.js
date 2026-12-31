@@ -47,6 +47,9 @@ export const READABLE_PROPS = {
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
 export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
 
+// How a Text looks: '' is Normal, and isn't kept (31 Dec 2026)
+export const TEXT_STYLES = { heading: 'Heading', '': 'Normal', caption: 'Caption' };
+
 // A Container with popup on: a panel that opens over the screen, with a bar along its top for its title and ×
 export const PANEL_BAR = 44;
 export const isPopup = (kind, inst) => kind === 'container' && !!inst?.popup;

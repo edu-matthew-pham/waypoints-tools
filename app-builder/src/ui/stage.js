@@ -9,6 +9,7 @@ import { DEVICES } from '../core/project.js';
 import { PANEL_BAR, insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { growCard, wordsHeights } from './grow-cards.js';
+import { growStacks } from './grow-stacks.js';
 import { wireDrag } from './stage-drag.js';
 import { wireTable } from './stage-table.js';
 import { wirePick } from './stage-pick.js';
@@ -263,8 +264,8 @@ export class Stage {
       if (!body) continue;
       if (!cards.has(body)) cards.set(body, []);
       cards.get(body).push({ p, n });
-      if (it.kind !== 'text' || p.visible === false) { n.words = null; continue; }
-      const key = `${p.w} ${p.text}`;
+      if (it.kind !== 'text' || p.visible === false) { n.words = n.grown && p.visible !== false ? { tall: n.grown } : null; continue; } // a Container on it that got taller
+      const key = `${p.w} ${p.style} ${p.text}`;
       if (n.words?.key !== key || !n.words.tall) measure.push((n.words = { key, el: n.inner, tall: 0 }));
     }
     if (measure.length) wordsHeights(measure.map((m) => m.el)).forEach((tall, i) => { measure[i].tall = tall; });
@@ -273,6 +274,36 @@ export class Stage {
       parts.forEach(({ p, n }, i) => { if (at[i].y !== p.y) n.wrap.style.top = at[i].y + 'px'; if (at[i].h !== p.h) n.wrap.style.height = at[i].h + 'px'; });
       if (more) body.style.height = parseFloat(body.style.height) + more + 'px';
     }
+  }
+
+  // Long words in a Container that stacks its things get the room they need (grow-stacks.js), in Design too, so it's what people see
+  #growStacks(items) {
+    const showing = this.narrow ? [] : items.filter((it) => { for (let at = it; at; at = this.items.get(at.props.parent)) if ((at.props.visible === false && !(this.design && isPanel(at))) || this.nodes.get(at.id).wrap.classList.contains('tab-off')) return false; return true; });
+    const words = new Map(), measure = [];
+    const wide = (it) => { const p = it.props, up = this.items.get(p.parent); return `${p.w} ${p.padding} ${p.align} ${p.border} ${p.layout}${up ? ' in ' + wide(up) : ''}`; };
+    for (const it of showing) {
+      const n = this.nodes.get(it.id), up = this.items.get(it.props.parent);
+      if ((it.kind !== 'text' && it.kind !== 'formatted') || !it.props.text || !up || up.kind === 'repeater' || insideLayout(up.kind, up.props) === 'free') continue;
+      const key = `${it.props.text}\0${it.props.style}\0${wide(it)}`;
+      if (n.stacked?.key !== key || !n.stacked.tall) measure.push((n.stacked = { key, el: n.inner, tall: 0 }));
+      words.set(it.id, n.stacked);
+    }
+    if (measure.length) wordsHeights(measure.map((m) => m.el)).forEach((tall, i) => { measure[i].tall = tall; });
+    const grown = words.size ? growStacks(showing, new Map([...words].map(([id, w]) => [id, w.tall])), this.size, (up) => up.kind === 'repeater' && !this.design) : new Map();
+    const boxes = [];
+    for (const it of items) {
+      const n = this.nodes.get(it.id), now = grown.get(it.id) || 0, p = it.props, up = this.items.get(p.parent);
+      if ((n.grown || 0) !== now) {
+        n.grown = now;
+        const row = up && insideLayout(up.kind, up.props) === 'row' && (up.props.align || 'stretch') === 'stretch';
+        if (!row && !(p.fill && n.wrap.classList.contains('in-stack'))) n.wrap.style.height = (now || p.h) + 'px';
+      }
+      if (n.body && it.kind !== 'repeater') boxes.push({ n, it });
+    }
+    // no room left below it: what's in it scrolls, so nothing is out of reach
+    const holds = new Set(showing.filter((it) => grown.has(it.id)).map((it) => it.props.parent));
+    const over = boxes.map(({ n, it }) => holds.has(it.id) && !it.props.scroll && n.body.scrollHeight > n.body.clientHeight + 2);
+    boxes.forEach(({ n }, i) => n.body.classList.toggle('cnt-over', over[i]));
   }
 
   #make(it) {
@@ -361,14 +392,14 @@ export class Stage {
         s.left = ''; s.top = '';
         if (parentLayout === 'column') {
           s.width = align === 'stretch' ? '100%' : p.w + 'px';
-          s.height = p.fill ? '' : p.h + 'px';
+          s.height = p.fill ? '' : (n.grown || p.h) + 'px'; // grown: #growStacks, below
         } else {
           s.width = p.fill ? '' : p.w + 'px';
-          s.height = align === 'stretch' ? '100%' : p.h + 'px';
+          s.height = align === 'stretch' ? '100%' : (n.grown || p.h) + 'px';
         }
       } else {
         n.wrap.classList.remove('in-stack', 'fill-item');
-        s.marginBottom = ''; s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px';
+        s.marginBottom = ''; s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = (n.grown || p.h) + 'px';
       }
 
       if (parentItem?.kind === 'container' && parentItem.flipped !== undefined) n.wrap.classList.toggle('tab-off', !onSide(p, parentItem.flipped));
@@ -381,6 +412,7 @@ export class Stage {
         n.wrap.classList.remove('tab-off');
       }
     }
+    this.#growStacks(items);
     if (this.narrow) this.#layOut(); // which gives words on a card their room too
     else if (!this.design) this.#growCards(items);
     this.panels.draw();

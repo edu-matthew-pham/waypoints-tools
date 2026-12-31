@@ -8,13 +8,14 @@
 //     untried   what this can't stand in for: a camera, a microphone, a web page…
 //     quiet     cards that do nothing when one is chosen
 //     idle      functions nothing uses
+//     dead      [{ objectId, object, message }] buttons that do nothing. Not a problem, as an app that's half made has some
 //     early     true when it ran out of time (a very big app)
 //
 // It uses each screen three times, with the text boxes empty, then with 3 in them, then with Sam. It gets to a screen the way a
 // person would, by pressing something that goes there, so a results screen isn't opened before there are any results.
 // It runs a copy with nothing plugged in: no sound, downloads, links or storage. It can't tell a wrong answer from a right one.
 import { Runtime } from './runtime.js';
-import { lookOver } from './look-over.js';
+import { deadButtons, lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
 import { behaviourOf } from './behaviours.js';
@@ -33,7 +34,7 @@ const NOT_THERE = /camera isn't on yet|couldn't take a photo|hasn't sent \S+ yet
 function everyEvent(events, fn) { for (const ev of events || []) { fn(ev); everyEvent(ev.children, fn); } }
 
 export function tryApp(project, { now = () => Date.now() } = {}) {
-  const stopAt = now() + LONGEST, problems = [], seen = new Set(), pressed = new Set(), used = new Set(), reached = new Set();
+  const stopAt = now() + LONGEST, problems = [], told = new Set(), seen = new Set(), pressed = new Set(), used = new Set(), reached = new Set();
   let actions = 0, early = false;
   const nameOf = (id) => project.screens.find((s) => s.id === id)?.name;
 
@@ -52,14 +53,14 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
 
   const add = (eventId, message, did) => {
     const same = `${eventId} ${message.replace(/"[^"]*"/, '')}`; // the same slip with 3 and with Sam is one problem
-    if (NOT_THERE.test(message) || waits.has(eventId) || seen.has(same)) return;
+    if (NOT_THERE.test(message) || waits.has(eventId) || seen.has(same) || (told.has(eventId) && /Triggers can't go in/.test(message))) return; // look-over.js has said that one
     seen.add(same);
     const list = clickedBy.get(eventId) || 'SongTable', from = project.screens.flatMap((s) => s.objects || []).find((o) => o.name === list)?.instances[0]?.source || 'songs';
     const more = /^index only works inside/.test(message) ? `. For the row that was clicked, use indexOf(${from}, ${list}.clickedItem).` : '';
     problems.push({ eventId, did, message: message + more });
   };
 
-  for (const p of lookOver(project)) problems.push({ ...p, did: null });
+  for (const p of lookOver(project)) { problems.push({ ...p, did: null }); if (p.eventId) told.add(p.eventId); }
 
   // One run of the app from its first screen. do(action) works the same each time, so a run can be done again to get back to a screen
   function open() {
@@ -215,6 +216,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       // cards look like something to press: worth a word if nothing listens, though they may only be there to read
       quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name) && !behaviourOf(o, 'opensForm')).map((o) => o.name)),
       idle: (project.functions || []).filter((f) => (f.events || []).some((ev) => ev.actions?.length || ev.children?.length) && !functionUsers(project, f.name).some((where) => where !== f.name) && !project.screens.some((s) => JSON.stringify(s.objects).includes(`${f.name}(`))).map((f) => f.name),
+      dead: deadButtons(project),
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
       screens: { all: project.screens.length, missed: project.screens.filter((s) => !reached.has(s.id)).map((s) => s.name) },
@@ -245,8 +247,8 @@ const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0,
 const some = (names) => (names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listed(names));
 
 // What the try did, and what it couldn't: never that the app is right
-export function saysTried({ buttons, screens, others, untried, early, quiet = [], idle = [] }) {
+export function saysTried({ buttons, screens, others, untried, early, quiet = [], idle = [], dead = [] }) {
   const did = [buttons.pressed && (buttons.pressed === buttons.all ? (buttons.all === 1 ? 'pressed the button' : `pressed all ${buttons.all} buttons`) : `pressed ${buttons.pressed} of the ${buttons.all} buttons`), others && 'used the boxes, lists and other controls'].filter(Boolean);
   const not = [buttons.missed.length && `didn’t find a way to press ${some(buttons.missed)}`, screens.missed.length && `didn’t find a way to get to ${some(screens.missed)}`, untried.length && `couldn’t try ${listed(untried)}`].filter(Boolean);
-  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${quiet.length ? ` Nothing happens when you choose something in ${some(quiet)}, in case it should.` : ''}${idle.length ? ` Nothing uses ${some(idle.map((n) => `${n}()`))}, in case it should.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
+  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${dead.length ? ` Nothing happens when you press ${some(dead.map((d) => d.object))}: ${dead.length === 1 ? 'it has' : 'they have'} no event yet.` : ''}${quiet.length ? ` Nothing happens when you choose something in ${some(quiet)}, in case it should.` : ''}${idle.length ? ` Nothing uses ${some(idle.map((n) => `${n}()`))}, in case it should.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
 }

@@ -25,7 +25,7 @@
 import { computedProblems, inSteps, settleComputed, writesComputed } from '../../../event-core/computed.js';
 import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
-import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
+import { COMPONENTS, TEXT_STYLES, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
 import { BEHAVIOURS, copyKey, copyValues, hasSides, listed, readBehaviour } from './behaviours.js';
 import { FILTER_CONTROL_KINDS, FILTER_TARGET_KINDS, parseFilterSpec, parseWhere, splitSourceWhere } from './row-filters.js';
 import { NOT_SAVED, BOX_KINDS, columnOf, panelNamed } from './form-row.js';
@@ -659,7 +659,13 @@ function readProps(o, inst, parts, l, res) {
       case 'show box': inst.showBox = yes(val); break;
       case 'match': inst.filterMode = unquote(val) === 'any' ? 'any' : 'all'; break;
       case 'valign': { const va = unquote(val).toLowerCase(); if (va === 'top' || va === 'bottom') inst.valign = va; break; }
-      case 'style': inst.gridStyle = unquote(val).toLowerCase() === 'toggle' ? 'toggle' : 'text'; break;
+      case 'style':
+        if (o.kind === 'text') {
+          const want = unquote(val).trim().toLowerCase();
+          if (want === 'normal') delete inst.style; else if (TEXT_STYLES[want]) inst.style = want; else err(`A Text\u2019s style is heading, normal or caption, not ${val}`);
+          break;
+        }
+        inst.gridStyle = unquote(val).toLowerCase() === 'toggle' ? 'toggle' : 'text'; break;
       case 'on': inst.on = yes(val); break;
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;

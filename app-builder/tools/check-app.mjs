@@ -54,6 +54,7 @@ function run() {
     errors: parsed.errors.map((e) => ({ line: e.line, text: e.text.trim(), message: e.message })),
     notes: parsed.notes.map((n) => ({ line: n.line, text: n.text.trim(), message: n.message, fix: n.fix?.trim() ?? null })),
     problems: [], // what's wrong with its layout, and what broke when it was used (core/try-app.js), as the AI window finds them
+    warnings: [], // buttons that do nothing: not wrong in an app that's half made, but wrong in a finished one
     tried: '',
     runtimeErrors: [],
     toasts: [],
@@ -66,6 +67,7 @@ function run() {
     try {
       const tried = tryApp(parsed.project);
       report.problems = problemsIn(tried, parsed).map((p) => ({ line: p.line ?? null, text: String(p.text || '').trim(), message: p.did ? `When ${p.did}: ${p.message}` : p.message }));
+      report.warnings = problemsIn({ problems: tried.dead }, parsed).map((p) => ({ line: p.line ?? null, text: String(p.text || '').trim(), message: p.message }));
       if (!report.problems.length) report.tried = saysTried(tried);
       const rt = new Runtime(parsed.project, {
         hooks: {
@@ -111,10 +113,11 @@ function run() {
   if (asJson) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log(`${report.ok ? 'PASS' : 'FAIL'}: ${report.app || '(unnamed)'} (${report.screens.length} screen${report.screens.length === 1 ? '' : 's'}${report.embeds.length ? `, ${report.embeds.length} embed` : ''})`);
+    console.log(`${report.ok ? 'PASS' : 'FAIL'}${report.ok && report.warnings.length ? `, but ${report.warnings.length === 1 ? 'a button does' : `${report.warnings.length} buttons do`} nothing` : ''}: ${report.app || '(unnamed)'} (${report.screens.length} screen${report.screens.length === 1 ? '' : 's'}${report.embeds.length ? `, ${report.embeds.length} embed` : ''})`);
     for (const e of report.errors) console.log(`  ERROR Line ${e.line}: ${e.text} -> ${e.message}`);
     for (const n of report.notes) console.log(`  NOTE  Line ${n.line}: ${n.text} -> ${n.message}${n.fix ? ` (fix: ${n.fix})` : ''}`);
     for (const p of report.problems) console.log(`  PROBLEM ${p.line ? `Line ${p.line}: ${p.text} -> ` : ''}${p.message}`);
+    for (const w of report.warnings) console.log(`  WARNING ${w.line ? `Line ${w.line}: ${w.text} -> ` : ''}${w.message}`);
     if (report.tried) console.log(`  ${report.tried}`);
     for (const re of report.runtimeErrors) console.log(`  RUNTIME ERROR: ${re}`);
     if (report.ok && actions.length) {
