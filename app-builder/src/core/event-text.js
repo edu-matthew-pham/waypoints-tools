@@ -167,18 +167,21 @@ function appLines(project) {
 // ---- objects ----
 
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
-const SKIP = new Set(['fromRow', 'id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill']);
+const SKIP = new Set(['fromRow', 'id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill', 'where']);
 
 // An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
 // can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
 // (pictures, sounds, objects) as words, other text in quotes. Anything without a friendly name is "key: JSON value".
 const yn = (v) => (v ? 'yes' : 'no');
-function propWords(kind, key, v) {
+function propWords(kind, key, v, inst = null) {
   switch (key) {
     case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
     case 'image': return v === '' ? 'picture: none' : `picture: ${named('Pictures', v)}`; // an empty Image says so (issue log 24), or it would read back as the default star
     case 'sound': return `sound: ${named('Sounds', v)}`;
-    case 'source': return `${kind === 'codebox' ? 'checks' : kind === 'pdf' ? 'marks' : 'shows'}: ${word(v)}`;
+    case 'source': {
+      const k = kind === 'codebox' ? 'checks' : (kind === 'table' || kind === 'repeater') ? 'lists' : kind === 'pdf' ? 'marks' : 'shows';
+      return `${k}: ${word(v)}${inst?.where ? ` where ${inst.where}` : ''}`;
+    }
     case 'allowOpen': return `allow open: ${yn(v)}`;
     case 'player': return `player: ${yn(v)}`;
     case 'showBox': return `show box: ${yn(v)}`;
@@ -191,7 +194,7 @@ function propWords(kind, key, v) {
     case 'align': case 'justify': return `${key}: ${word(v)}`;
     case 'wrap': case 'scroll': case 'border': return `${key}: ${yn(v)}`;
     case 'gap': case 'padding': return `${key}: ${json(v)}`;
-    case 'takes': case 'label': case 'savesTo': return `${key}: ${q(v)}`;
+    case 'takes': case 'label': case 'savesTo': case 'filters': case 'emptyText': return `${key}: ${q(v)}`;
     case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
     case 'link': case 'page': case 'file': case 'fills': case 'sends': case 'listens': case 'columns': case 'headings': case 'dates': case 'summary': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
@@ -230,7 +233,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
     if (SKIP.has(k) || (inst.fromRow && Object.keys(inst.fromRow).some((n) => FROM_ROW[n] === k)) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
     if (designed && (k === 'titleField' || k === 'bodyField')) continue; // it shows only what's on it
-    const w = propWords(o.kind, k, v);
+    const w = propWords(o.kind, k, v, inst);
     if (w) parts.push(w);
   }
   for (const [k, src] of Object.entries(inst.fromRow || {})) parts.push(`${k}: ${src}`); // picture: row.photo

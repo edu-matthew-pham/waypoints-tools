@@ -19,7 +19,7 @@ const partTarget = nodeId => ({ ...pageTarget(), nodeId });
 const owner = t => t.nodeId ? find(page(), t.nodeId)?.node.props : t.pageId ? page() : state.project;
 const field = t => t.nodeId ? 'inlineCss' : 'customCss';
 const source = (t = {}) => owner(t)?.[field(t)] || '';
-const label = t => t.nodeId ? 'Just this part' : t.pageId ? 'This page only' : 'Your CSS';
+const label = t => t.nodeId ? 'Inline style' : t.pageId ? 'This page only' : 'Your CSS';
 const codeSelector = t => t.nodeId ? '[data-inline-css="' + CSS.escape(t.nodeId) + '"]' : t.pageId ? '[data-page-css]' : '[data-custom-line]';
 let expanded, previous, openFold = null, activeClass = '';
 const save = (value, key = null, t = {}) => commit(() => { owner(t)[field(t)] = value; }, { key });

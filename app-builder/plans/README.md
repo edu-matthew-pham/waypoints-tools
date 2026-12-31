@@ -6,8 +6,8 @@ Quotes are Matthew's words. Anything called a suggestion is an assistant's, not 
 | Plan | Status |
 |---|---|
 | `table-to-form-plan.md` | **Live.** Make a form (2.86.0) is, and so are Text view (2.87.0) and Objects (2.88.0) |
-| `filters-plan.md` | **Not approved.** Mock-up only |
-| `rules-in-the-sheet/PLAN.md` | **Not approved.** Mock-up only |
+| `filters-plan.md` | **Live (App Builder 2.89.0).** Merged 31 Dec 2026 (`lists:`, `where`, filter controls, Cards search, Tick list buttons) |
+| `rules-in-the-sheet/PLAN.md` | **Live (App Builder 2.90.0).** Merged 31 Dec 2026 (Rules section above Events, cross-links, and How it works view) |
 | `pdf-plan.md` | **Step 1 built (31 Dec 2026)** on branch `app-builder-pdf-plan` — waiting for full GitHub CI and review before merge (Steps 2–4 remain unapproved) |
 | `layouts-plan.md` | **Not approved.** Plan only |
 | `shared-prototype-plan.md` | **On hold** |

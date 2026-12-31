@@ -160,15 +160,18 @@ function writeTable(inner, p, rows, fields) {
   inner.classList.add('more');
   if (!inner._parts) {
     const find = h('input', { type: 'search', class: 'tbl-find', placeholder: 'Search', autocomplete: 'off', 'aria-label': 'Search' });
-    const bar = h('div', { class: 'tbl-bar' }, find, h('span', { class: 'tbl-count', role: 'status' }));
-    inner._parts = { bar, find, scroll: h('div', { class: 'tbl-scroll' }) };
+    const clear = h('button', { type: 'button', class: 'tbl-clear', hidden: true }, 'Clear all');
+    const bar = h('div', { class: 'tbl-bar' }, find, h('span', { class: 'tbl-count', role: 'status' }), clear);
+    inner._parts = { bar, find, count: bar.children[1], clear, scroll: h('div', { class: 'tbl-scroll' }) };
     inner.replaceChildren(bar, inner._parts.scroll);
   }
-  const { bar, find, scroll } = inner._parts, view = p.view || {}, boxes = p.boxes || {}, words = view.find || '', total = p.total ?? rows.length;
-  bar.hidden = !p.search || !p.source;
+  const { bar, find, count: countEl, clear, scroll } = inner._parts, view = p.view || {}, boxes = p.boxes || {}, words = view.find || '', total = p.total ?? rows.length;
+  bar.hidden = (!p.search && !p.hasFilters) || !p.source;
+  find.hidden = !p.search;
   if (find.value !== words && document.activeElement !== find) find.value = words;
-  const count = words.trim() ? `${rows.length} of ${total}` : '';
-  if (bar.lastChild.textContent !== count) bar.lastChild.textContent = count;
+  const count = p.hasFilters ? `Showing ${rows.length} of ${total}` : (words.trim() ? `${rows.length} of ${total}` : '');
+  if (countEl.textContent !== count) countEl.textContent = count;
+  clear.hidden = !p.filtering;
   if (!p.source) { scroll.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
 
   const at = scroll.contains(document.activeElement) ? document.activeElement : null, was = at?.closest('.tbl-row')?._row, place = at?.dataset.place, field = at?.dataset.field;
@@ -201,7 +204,7 @@ function writeTable(inner, p, rows, fields) {
       tr._row = r;
       if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
       return tr;
-    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, words.trim() && total ? `Nothing here has “${words.trim()}”` : emptyWords(p, 'No rows yet')))]), summaryRow(p, rows, fields)));
+    }) : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, (words.trim() || p.filtering) && total ? (p.emptyText || (words.trim() ? `Nothing here has “${words.trim()}”` : 'Nothing matches')) : emptyWords(p, 'No rows yet')))]), summaryRow(p, rows, fields)));
   inner._drawing = false;
   scroll.scrollTop = top; scroll.scrollLeft = left;
   if (!at) return;
@@ -374,8 +377,8 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const more = doesMore(p); // people can sort, search or change it (core/table-view.js; ui/stage-table.js listens)
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.summary, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total] : [])]);
+      const more = doesMore(p) || !!p.hasFilters; // people can sort, search, filter or change it (core/table-view.js; ui/stage-table.js listens)
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.summary, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total, p.hasFilters, p.filtering, p.emptyText] : [])]);
       if (inner._key === key) return;
       inner._key = key;
       if (more) { writeTable(inner, p, rows, fields); return; }
@@ -570,36 +573,61 @@ export const RENDER = {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
     write: (inner, p) => {
       const opts = dropdownOptions(p, p.items, p.fields);
-      const want = dropdownChoice(p, opts, p._ask), ask = p._ask || (!want && !opts.includes('')); // _ask: it must be filled in, so it starts on “Choose one”
-      const key = JSON.stringify([ask, opts]);
+      const allOpt = !!(p._filterAll || p.filters);
+      const want = allOpt ? (opts.includes(p.value) ? p.value : '') : dropdownChoice(p, opts, p._ask);
+      const ask = !allOpt && (p._ask || (!want && !opts.includes(''))); // _ask: it must be filled in, so it starts on “Choose one”
+      const key = JSON.stringify([allOpt, ask, opts]);
       if (inner._key !== key) {
         inner._key = key;
-        inner.replaceChildren(...(opts.length ? [ask ? h('option', { value: '' }, 'Choose one') : null, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
+        const first = allOpt ? h('option', { value: '' }, 'All') : ask ? h('option', { value: '' }, 'Choose one') : null;
+        inner.replaceChildren(...(opts.length || allOpt ? [first, ...opts.map((o) => h('option', { value: o }, o))].filter(Boolean) : [h('option', { value: '' }, 'No options')]));
       }
       if (inner.value !== want) inner.value = want;
     },
     read: (el) => el.value,
   },
-  // The label, then a tick box for each option. The boxes stay the same elements while the options do, so the keyboard keeps its place
+  // The label, then a tick box (or pill button, when look === 'buttons') for each option.
   ticklist: {
     make: (design) => {
       const el = h('div', { class: 'tl', role: 'group' }, h('div', { class: 'tl-label', id: `ti${++inputCount}`, hidden: true }), h('div', { class: 'tl-rows' }));
       el._design = design;
+      if (!design) {
+        el.addEventListener('click', (e) => {
+          const btn = e.target.closest('button.tl-pill');
+          if (!btn || btn.disabled) return;
+          const next = btn.getAttribute('aria-pressed') !== 'true';
+          btn._pill = { option: btn.dataset.option, on: next };
+          btn.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
       return el;
     },
     write: (el, p) => {
-      const [label, rows] = el.children, options = [...new Set(dropdownOptions(p, p.items, p.fields))], key = JSON.stringify(options);
+      const [label, rows] = el.children, options = [...new Set(dropdownOptions(p, p.items, p.fields))], buttons = p.look === 'buttons', key = JSON.stringify([buttons, options]);
       if (label.textContent !== (p.label || '')) label.textContent = p.label || '';
       label.hidden = !p.label;
       if (p.label) { el.setAttribute('aria-labelledby', label.id); el.removeAttribute('aria-label'); } else el.removeAttribute('aria-labelledby');
+      rows.classList.toggle('tl-pills', buttons);
       if (el._key !== key) {
         el._key = key;
-        rows.replaceChildren(...(options.length ? options.map((o) => h('label', { class: 'tl-row' }, h('input', { type: 'checkbox', value: o, tabindex: el._design ? '-1' : null }), h('span', {}, o))) : [h('div', { class: 'lst-empty' }, 'No options')]));
+        if (buttons) {
+          rows.replaceChildren(...(options.length ? options.map((o) => h('button', { type: 'button', class: 'tl-pill', 'data-option': o, 'aria-pressed': 'false', tabindex: el._design ? '-1' : null }, o)) : [h('div', { class: 'lst-empty' }, 'No options')]));
+        } else {
+          rows.replaceChildren(...(options.length ? options.map((o) => h('label', { class: 'tl-row' }, h('input', { type: 'checkbox', value: o, tabindex: el._design ? '-1' : null }), h('span', {}, o))) : [h('div', { class: 'lst-empty' }, 'No options')]));
+        }
       }
       const on = new Set(tickedFrom(p.chosen, options));
-      for (const box of rows.querySelectorAll('input')) { const want = on.has(box.value); if (box.checked !== want) box.checked = want; if (!el._design) box.disabled = !!p.disabled; }
+      if (buttons) {
+        for (const btn of rows.querySelectorAll('button.tl-pill')) {
+          const want = on.has(btn.dataset.option);
+          if (btn.getAttribute('aria-pressed') !== String(want)) btn.setAttribute('aria-pressed', String(want));
+          if (!el._design) btn.disabled = !!p.disabled;
+        }
+      } else {
+        for (const box of rows.querySelectorAll('input')) { const want = on.has(box.value); if (box.checked !== want) box.checked = want; if (!el._design) box.disabled = !!p.disabled; }
+      }
     },
-    read: (box) => ({ option: box.value, on: box.checked }),
+    read: (el) => (el._pill ? el._pill : { option: el.value, on: el.checked }),
   },
   container: {
     make: () => {
@@ -778,36 +806,64 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
+      const hasBar = !!(p.search || p.hasFilters) && !!p.source;
+      let host = inner;
+      if (hasBar) {
+        inner.classList.add('more');
+        if (!inner._parts) {
+          const find = h('input', { type: 'search', class: 'tbl-find', placeholder: 'Search', autocomplete: 'off', 'aria-label': 'Search' });
+          const count = h('span', { class: 'tbl-count', role: 'status' });
+          const clear = h('button', { type: 'button', class: 'tbl-clear', hidden: true }, 'Clear all');
+          const bar = h('div', { class: 'tbl-bar cards-bar' }, find, count, clear);
+          const scroll = h('div', { class: 'cards-scroll', role: 'list' });
+          inner._parts = { bar, find, count, clear, scroll };
+          inner.replaceChildren(bar, scroll);
+          inner._cards = null;
+          inner._key = null;
+        }
+        const { find, count, clear, scroll } = inner._parts, words = p.view?.find || '', total = p.total ?? rows.length;
+        find.hidden = !p.search;
+        if (find.value !== words && document.activeElement !== find) find.value = words;
+        const label = p.hasFilters ? `Showing ${rows.length} of ${total}` : (words.trim() ? `${rows.length} of ${total}` : '');
+        if (count.textContent !== label) count.textContent = label;
+        clear.hidden = !p.filtering;
+        host = scroll;
+      } else if (inner._parts) {
+        inner._parts = null;
+        inner.classList.remove('more');
+        inner._cards = null;
+        inner._key = null;
+      }
       // cards someone designed: the stage puts each row's things on its own card, so a card stays as long as its row does
       const mine = p.designed && p.source && p.designed.keys.length ? p.designed : null;
       if (mine) {
         const had = inner._cards || new Map(), now = new Map();
-        inner.classList.toggle('stack', p.layout === 'stack');
-        inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
+        host.classList.toggle('stack', p.layout === 'stack');
+        host.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
         mine.keys.forEach((key, i) => {
           const card = had.get(key) || h('div', { class: 'lst-row card-item designed', role: 'listitem' }), row = rows[i], col = p.colourField && row && typeof row === 'object' ? rowColour(row[p.colourField]) : '';
           now.set(key, card);
           card.dataset.index = String(i); card.style.height = mine.height + 'px'; card.style.background = col;
           card.classList.toggle('sel', p.selected === i); card.classList.toggle('ghost', typeof key === 'number');
-          if (inner.children[i] !== card) inner.insertBefore(card, inner.children[i] || null);
+          if (host.children[i] !== card) host.insertBefore(card, host.children[i] || null);
         });
-        while (inner.children.length > mine.keys.length) inner.lastChild.remove();
+        while (host.children.length > mine.keys.length) host.lastChild.remove();
         inner._cards = now; inner._key = null;
         return;
       }
       inner._cards = null;
-      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields, p.online?.settled]);
+      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields, p.online?.settled, hasBar, p.filtering, p.total, p.emptyText]);
       if (inner._key === key) return;
       inner._key = key;
-      inner.classList.toggle('stack', p.layout === 'stack');
-      inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
-      if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
-      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, emptyWords(p, 'No cards yet'))); return; }
+      host.classList.toggle('stack', p.layout === 'stack');
+      host.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
+      if (!p.source) { host.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
+      if (!rows.length) { host.replaceChildren(h('div', { class: 'lst-empty' }, p.filtering && p.total ? (p.emptyText || 'Nothing matches') : emptyWords(p, 'No cards yet'))); return; }
       const picField = p.pictureField || p.pictureFields?.[0] || '';
       const nonPic = fields.filter((f) => f !== picField && f !== p.colourField);
       const tField = p.titleField || nonPic[0] || '';
       const bField = p.bodyField || nonPic[1] || '';
-      inner.replaceChildren(...rows.map((r, i) => {
+      host.replaceChildren(...rows.map((r, i) => {
         const rec = r && typeof r === 'object' && !Array.isArray(r);
         const title = fmt((rec ? r[tField] : r) ?? '');
         const body = rec && bField ? fmt(r[bField] ?? '') : '';

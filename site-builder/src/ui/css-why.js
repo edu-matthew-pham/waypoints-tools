@@ -15,7 +15,7 @@ const properties = {
   'padding-top': 'Padding (top)', 'margin-top': 'Margin (top)', display: 'Display', opacity: 'Opacity',
 };
 const probes = { display: 'inline-block', opacity: '0.317', 'text-align': 'right', 'font-weight': '813', 'border-top-style': 'dotted' };
-function snapshot(el, property) {
+export function snapshot(el, property) {
   const doc = el.ownerDocument, win = doc.defaultView, chain = [];
   for (let n = el; n; n = n.parentElement) chain.push(n);
   const [site, local] = doc.head.querySelectorAll('style');
@@ -73,7 +73,7 @@ function jump(c) {
 function rows(result) {
   const { winner, candidates } = result;
   return candidates.map(c => {
-    const name = { generated:'Generated CSS', site:'Whole site', page:page().name, inline:'Just this part' }[c.scope];
+    const name = { generated:'Generated CSS', site:'Whole site', page:page().name, inline:'Inline style' }[c.scope];
     const wins = c === winner;
     return h('div', { class:'css-origin', 'data-winner':wins },
       h('button', { type:'button', onclick:()=>jump(c) }, name+' · line '+c.line),

@@ -9,7 +9,7 @@ import { bindSiteValues, startSiteValues } from '../src/site-values.js';
 import { starterApps } from './starter-apps.mjs';
 
 const lf = (s) => String(s).replace(/\r\n/g, '\n');
-const SOURCES = { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(lf(bindPageEvents)), __ONE_CHOSEN_SOURCE__: JSON.stringify(lf(bindOneChosen)), __FULL_SCREEN_SOURCE__: JSON.stringify(lf(bindFullScreen)), __SITE_VALUES_SOURCE__: JSON.stringify([bindSiteValues, startSiteValues].map(lf).join('\n\n')) }; // copied into exported sites as they're written
+const SOURCES = { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(lf(bindPageEvents.toString())), __ONE_CHOSEN_SOURCE__: JSON.stringify(lf(bindOneChosen.toString())), __FULL_SCREEN_SOURCE__: JSON.stringify(lf(bindFullScreen.toString())), __SITE_VALUES_SOURCE__: JSON.stringify(lf([bindSiteValues, startSiteValues].map(String).join('\n\n'))) }; // copied into exported sites as they're written
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
@@ -17,7 +17,7 @@ writeFileSync(new URL('src/core/starter-apps.js', here), starterApps()); // befo
 const css = lf(readFileSync(new URL('src/style.css', here), 'utf8'));
 const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: SOURCES });
 // "<script" and "<!--" inside the bundle's own strings would confuse the page's real <script> element
-const js = out.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript').replace(/<!--/g, '<\\x21--');
+const js = lf(out.outputFiles[0].text.trimEnd()).replace(/<script/gi, '<\\x73cript').replace(/<!--/g, '<\\x21--');
 writeFileSync(new URL('index.html', here), lf(`<!doctype html>
 <html lang="en">
 <head>
@@ -38,5 +38,5 @@ ${js}
 `));
 
 const appAiOut = await build({ entryPoints: [fileURLToPath(new URL('src/app-ai-bundle.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
-writeFileSync(new URL('app-ai.js', here), appAiOut.outputFiles[0].text);
+writeFileSync(new URL('app-ai.js', here), lf(appAiOut.outputFiles[0].text));
 console.log('index.html and app-ai.js written');

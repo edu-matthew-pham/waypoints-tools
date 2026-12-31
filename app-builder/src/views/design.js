@@ -21,6 +21,7 @@ import { S, screen, hooks, SUPABASE, showSide, turned } from '../state.js';
 import { supabaseProps } from '../ui/supabase-props.js';
 import { editComputed, rowsFrom } from '../panels/side.js';
 import { rowsNote, rowsProps } from '../ui/show-rows.js';
+import { filterProps } from '../ui/filter-props.js';
 import { lookOf } from '../core/show-rows.js';
 import { isOnline } from '../core/online-source.js';
 import { renameInput } from '../ui/rename-input.js';
@@ -385,10 +386,10 @@ export function initDesign(root) {
     }
     if (obj.kind === 'table') {
       const tables = S.project.variables.filter(isTable);
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Lists rows from table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; delete inst.where; hooks.commit(); } },
         h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
         tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
-      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table'), sel));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Lists rows from table'), sel));
       const from = tables.find((v) => v.name === inst.source);
       if (from) extra.push(rowsFrom(from, { short: true })); // the same choice as under Tables on the left
       const all = tableFields(from);
@@ -407,7 +408,7 @@ export function initDesign(root) {
           h('select', { class: 'ctl', 'aria-label': 'Row colour field', onchange: (e) => { inst.colourField = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst.colourField }, 'None'),
             all.map((f) => h('option', { value: f, selected: inst.colourField === f }, f)))));
-        if (!S.rf || S.rf.tables) extra.push(peopleCan(inst, from, all.filter((f) => shown.has(f))));
+        if (!S.rf || S.rf.tables) extra.push(peopleCan(inst, from, all.filter((f) => shown.has(f))), ...filterProps(S.project, screen(), obj, inst, from, { commit: hooks.commit }));
       }
     }
     if (obj.kind === 'text' || obj.kind === 'button') { // '' is the app's own style; events can change it too
@@ -562,14 +563,14 @@ export function initDesign(root) {
     }
     if (obj.kind === 'repeater') {
       const sources = S.project.variables.filter((v) => isTable(v) || isList(v));
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; inst.colourField = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Lists rows from table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; inst.colourField = ''; delete inst.where; hooks.commit(); } },
         h('option', { value: '' }, sources.length ? '\u2014 choose \u2014' : 'Add a table or list on the left first'),
         sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       const layoutSel = h('select', { class: 'ctl', 'aria-label': 'Layout', 'data-ab': 'prop:layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
         h('option', { value: 'grid', selected: inst.layout !== 'stack' }, 'Grid (cards side by side)'),
         h('option', { value: 'stack', selected: inst.layout === 'stack' }, 'Stack (one column)'));
       const tbl = sources.find((v) => v.name === inst.source && isTable(v)), full = !!tbl && tableFields(tbl).length > 0 && offers();
-      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table or list'), sel));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Lists rows from table or list'), sel));
       if (full) extra.push(...showRows(obj, inst, tbl));
       if (!full || lookOf(screen(), obj, inst) === 'own') extra.push(h('label', { class: 'f' }, h('span', {}, 'Layout'), layoutSel));
       if (inst.layout !== 'stack') {
@@ -587,6 +588,7 @@ export function initDesign(root) {
             fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
         extra.push(...(parts.length || full ? [] : [pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField')]), pickField('Colour field', 'colourField'));
       }
+      if (tbl && (!S.rf || S.rf.tables)) extra.push(...filterProps(S.project, screen(), obj, inst, tbl, { commit: hooks.commit }));
     }
     if (['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Match filters'),
@@ -605,8 +607,13 @@ export function initDesign(root) {
       const refit = (fn) => { const count = () => dropdownOptions(inst, bound?.value, fields).length, fitted = ticks && inst.h === ticksHeight(inst.label, count()); fn(); if (fitted) inst.h = ticksHeight(inst.label, count()); };
       if (!ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above the box)'),
         h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Your suburb', 'data-ab': 'prop:label', onchange: (e) => { changeLabel(inst, e.target.value); hooks.commit(); } })));
-      if (ticks) extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above them)'),
-        h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Which clubs?', 'data-ab': 'prop:label', onchange: (e) => { refit(() => { inst.label = e.target.value.trim(); }); hooks.commit(); } })));
+      if (ticks) extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above them)'),
+          h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Which clubs?', 'data-ab': 'prop:label', onchange: (e) => { refit(() => { inst.label = e.target.value.trim(); }); hooks.commit(); } })),
+        h('label', { class: 'f wide' }, h('span', {}, 'Look'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:look', 'aria-label': 'Look', onchange: (e) => { inst.look = e.target.value; hooks.commit(); } },
+            h('option', { value: 'ticks', selected: inst.look !== 'buttons' }, 'Tick boxes'),
+            h('option', { value: 'buttons', selected: inst.look === 'buttons' }, 'Buttons'))));
       if (!inst.source) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Options (separated by commas)'),
           h('input', { class: 'ctl', 'data-ab': 'prop:options', value: inst.options || '', placeholder: 'Option 1, Option 2, Option 3', 'aria-label': 'Options',

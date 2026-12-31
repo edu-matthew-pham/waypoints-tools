@@ -300,6 +300,21 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
 - **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.
 
+**Filters on Cards and Tables (from 2.89.0).** Cards and Tables write `lists:` for the table they list (older apps with `shows:` still read). Two kinds of filter work without events:
+
+```text
+- TypeButtons: tick list; label: "Type"; look: buttons; filters: "HiresCards.type"
+- CustomerPicker: dropdown; label: "Customer"; filters: "HiresCards.customer"
+- DueFrom: text input; label: "Due from"; takes: "date"; filters: "HiresCards.dueBack >="
+- HiresCards: cards; x: 24; y: 200; width: 340; height: 320; lists: hires where row.status != "Returned"; search: yes
+```
+
+- **`lists:` replaces `shows:`** on Cards and Tables so `Show` and `Hide` mean visibility only. `shows:` still reads everywhere.
+- **`where` is the maker's filter,** always on, using the same `row.column` formula as `For each row in hires where …`. The total in "Showing 4 of 7" counts only rows that pass `where`.
+- **`filters:` goes on a control** (Tick list, Dropdown, Toggle or Text input) and names the Cards or Table and column it filters, as `savesTo` names where a box saves. A number or date input can add `>=` or `<=` for a range. With no `options:` or `shows:`, a Dropdown or Tick list offers the values in that column automatically.
+- **How they combine:** inside one Tick list, any ticked choice matches (OR). Across controls, all active filters, the `search: yes` box, and any `Filter` action in events have to match (AND).
+- **`look: buttons` on a Tick list** draws selectable pill buttons instead of tick boxes.
+
 **A Dropdown people type in (from 2.80.0).** Two settings on its own line, for a list too long to scroll:
 
 ```text

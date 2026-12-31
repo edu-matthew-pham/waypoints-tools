@@ -6,7 +6,7 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.88.0 and Site Builder 0.76.0. The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.90.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
@@ -17,9 +17,8 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 **PDF plan:** `app-builder-pdf-plan` — Step 1 **built** (31 Dec 2026): `pdf` extension object, `media:` PDF storage, lazy-loaded PDF.js legacy build (`pdf/1/`), `marks:` / `fills:`, adjustable box corners, early cropped-image capture, Site Plan Jobs template, unit tests (`tests/pdf.test.js`), and Playwright browser test (`tests/browser/pdf.test.mjs`). Waiting for full GitHub CI and Matthew's review before merging.
 
-**Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
-**Next:** Visual CSS PR 2 (visual controls and Any property) is next, not started. PR 1 merged as 0.76.0 / format 28 in PR #125; branch CI 52876785362, main CI 52877553205 and publish 52877553207 all passed.
+**Next:** Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.

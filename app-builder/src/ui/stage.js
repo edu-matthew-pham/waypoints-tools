@@ -192,7 +192,7 @@ export class Stage {
       }, true);
       this.el.addEventListener('input', (e) => {
         const w = e.target.closest('.w');
-        if (!w || e.target.closest('.tbl')) return; // stage-table.js's
+        if (!w || e.target.closest('.tbl, .cards-bar')) return; // stage-table.js's
         const read = RENDER[this.nodes.get(w.dataset.id)?.kind]?.read;
         this.on.input?.(w.dataset.id, read ? read(e.target) : e.target.value);
       });

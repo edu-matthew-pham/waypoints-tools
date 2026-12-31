@@ -3,6 +3,7 @@
 import { COLUMN_SETTINGS } from './components.js';
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { BEHAVIOURS } from './behaviours.js';
+import { formatFilterSpec, parseFilterSpec } from './row-filters.js';
 import { columnOf } from './form-row.js';
 import { headingsOf, headingText } from './table-view.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
@@ -110,6 +111,10 @@ export function renameObject(screen, from, to, project) {
   const o = screen.objects.find((x) => x.name === from);
   if (!o) return;
   o.name = to;
+  for (const x of screen.objects) for (const i of x.instances) {
+    const spec = i.filters && parseFilterSpec(i.filters);
+    if (spec && spec.target === from) i.filters = formatFilterSpec({ ...spec, target: to });
+  }
   eachCard([screen], (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   renameTarget([screen], from, to);
   if (o.kind === 'container' && !project?.screens.some((s) => s.name === from)) renameTarget([screen], from, to, 'screen'); // the pop-up panel a form is on

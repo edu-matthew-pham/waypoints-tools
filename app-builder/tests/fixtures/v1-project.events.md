@@ -109,7 +109,7 @@
 - KeepBtn: button "Button"; x: 325; y: 546; width: 150; height: 46
 - HomeBtn: button "Button"; x: 325; y: 546; width: 150; height: 46
 - Msg: text "Text"; x: 290; y: 560; width: 220; height: 32
-- Gallery: table; x: 170; y: 352; width: 460; height: 240; shows: Clips
+- Gallery: table; x: 170; y: 352; width: 460; height: 240; lists: Clips
 - Names: list; x: 229; y: 372; width: 342; height: 220; shows: People
 
 ## Pad drawn
