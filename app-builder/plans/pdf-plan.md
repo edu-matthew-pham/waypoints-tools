@@ -1,7 +1,7 @@
 # PDFs in App Builder
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Step 1 is built** as App Builder 2.91.0, in pull request 126. Waiting for Matthew to try it before it merges. **Steps 2 to 4 aren't approved,** so nothing in them has been started. `README.md` › 2.91.0 says what Step 1 does and what nobody has tried.
+**Step 1 is live** as App Builder 2.91.0 (pull request 126, merged 31 December 2026). **Steps 2 to 4 aren't approved,** so nothing in them has been started. `README.md` › 2.91.0 says what Step 1 does and what nobody has tried.
 
 The revised interactive mock-up is in `pdf-mockup-v2/index.html` (open directly in a browser, no server needed). The original mock-up in `pdf-mockup/` is kept for history; it illustrates the earlier one-mark/one-row proposal.
 
@@ -85,5 +85,5 @@ Support all three ways to open a PDF, reusing App Builder's existing IndexedDB `
 - **Early image capture:** a `crop (picture)` column keeps a picture of the box.
 
 ## Decisions still open
-1. Matthew tries Step 1, then says whether to merge it. Actual device tests (phone, iPadOS 16/17, Safari, real PDFs) are outstanding.
+1. Actual device tests of Step 1 (phone, iPadOS 16/17, Safari, real PDFs) are outstanding.
 2. Whether to approve Step 2 (reusable boxes and batch reading).
