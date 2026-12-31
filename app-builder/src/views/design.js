@@ -25,7 +25,7 @@ import { filterProps } from '../ui/filter-props.js';
 import { lookOf } from '../core/show-rows.js';
 import { isOnline } from '../core/online-source.js';
 import { renameInput } from '../ui/rename-input.js';
-import { keep, keepPage, getFile } from '../media-store.js';
+import { keep, keepBlob, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { openObjectPicker } from '../ui/object-picker.js';
@@ -34,7 +34,8 @@ import { readyMadeProps } from '../ui/ready-made-props.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
-import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
+import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource, pdfNames, pdfAssetName } from '../core/assets.js';
+import { PDF_LARGE_BYTES } from '../core/pdf.js';
 import { BEHAVIOURS, behaviourOf, hasSides, SIDES } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
 import { BOX_KINDS, NOT_SAVED, columnOf } from '../core/form-row.js';
@@ -679,6 +680,38 @@ export function initDesign(root) {
       h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowCamera, 'data-ab': 'allow-camera', onchange: (e) => { S.project.allowCamera = e.target.checked; hooks.commit(); } }),
         h('span', {}, 'Allow camera in this app (off by default; the browser also asks the person)')),
       h('p', { class: 'muted small' }, 'Reads QR codes and the barcodes on packets. People can also type a code, or choose a picture of one, so it works with no camera. A hand-held reader that plugs in types the code for them. The camera’s picture stays on the device.'));
+    if (obj.kind === 'pdf') {
+      const tables = S.project.variables.filter(isTable);
+      const pdfs = pdfNames(S.project);
+      const pdfInput = h('input', { type: 'file', accept: 'application/pdf,.pdf', hidden: true, onchange: async () => {
+        const f = pdfInput.files?.[0];
+        pdfInput.value = '';
+        if (!f) return;
+        const ref = await keepBlob(f);
+        const name = pdfAssetName(S.project, f.name);
+        (S.project.pdfs ||= []).push({ name, data: ref || '', size: f.size });
+        inst.file = name;
+        if (f.size > PDF_LARGE_BYTES) hooks.notify?.(`Added ${name} (${(f.size / (1024 * 1024)).toFixed(1)} MB — large PDFs increase export size).`);
+        hooks.commit();
+      } });
+      extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'PDF file (uploaded name or https:// link)'),
+          h('input', { class: 'ctl', value: inst.file || '', placeholder: 'Upload below, or paste an https:// PDF link', 'data-ab': 'prop:file', onchange: (e) => { inst.file = e.target.value.trim(); hooks.commit(); } })),
+        pdfs.length ? h('label', { class: 'f wide' }, h('span', {}, 'Or pick an uploaded PDF'),
+          h('select', { class: 'ctl', onchange: (e) => { if (e.target.value) { inst.file = e.target.value; hooks.commit(); } } },
+            h('option', { value: '' }, '— uploaded PDFs —'), pdfs.map((n) => h('option', { value: n, selected: inst.file === n }, n)))) : null,
+        h('div', { class: 'f wide' }, h('button', { type: 'button', class: 'btn', onclick: () => pdfInput.click() }, 'Upload PDF…'), pdfInput),
+        h('label', { class: 'f wide' }, h('span', {}, 'Marks from table'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; delete inst.where; hooks.commit(); } },
+            h('option', { value: '' }, tables.length ? '— choose —' : 'Add a table on the left first'),
+            tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))),
+        ...(!S.rf || S.rf.tables ? filterProps(S.project, screen(), obj, inst, tables.find((v) => v.name === inst.source), { commit: hooks.commit }) : []),
+        h('label', { class: 'f wide' }, h('span', {}, 'Box fills columns (optional, comma-separated)'),
+          h('input', { class: 'ctl', value: inst.fills || '', placeholder: 'e.g. number, date, total', 'data-ab': 'prop:fills', onchange: (e) => { inst.fills = e.target.value.trim(); hooks.commit(); } })),
+        h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: inst.allowOpen !== false, 'data-ab': 'prop:allowOpen', onchange: (e) => { inst.allowOpen = e.target.checked; hooks.commit(); } }),
+          h('span', {}, 'Allow people to open a PDF from their device')),
+        h('p', { class: 'muted small' }, 'Marks are kept in your table’s page (number) and mark columns so filtering, sorting, and Form for one row work cleanly.'));
+    }
     if (SENSORS[obj.kind]) extra.push(
       obj.kind === 'microbit' ? h('div', { class: 'small wide' }, h('p', {}, 'First, put the program on your micro:bit V2 (once):'), h('ol', {}, h('li', {}, 'Plug it into the computer with a USB cable.'), h('li', {}, h('a', { href: programUrl(), download: 'app-builder-microbit.hex', 'data-ab': 'microbit-program' }, 'Get the program'), '.'), h('li', {}, 'Drag the file onto the MICROBIT drive. A dot shows when it’s ready.')), h('p', { class: 'muted' }, 'Then run the app and press Connect micro:bit. It needs Chrome, Edge or Firefox on a computer.'))
         : h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!S.project.allowMic, 'data-ab': 'allow-mic', onchange: (e) => { S.project.allowMic = e.target.checked; hooks.commit(); } }), h('span', {}, 'Allow microphone in this app, for how loud it is (off by default; the browser also asks the person)')),
@@ -851,7 +884,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'map', 'progress', 'chart', 'lineargraph', 'piano', 'codebox', 'calendar', 'formatted', 'scanner', 'pdf', 'microbit', 'phonesensors'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : obj.kind === 'qrcode' ? 'What it says: a web address, or any words' : 'Text'), text)]),
       inFlow || (obj.kind === 'container' && inst.popup)
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

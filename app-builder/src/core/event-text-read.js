@@ -645,7 +645,7 @@ function readProps(o, inst, parts, l, res) {
       case 'picture': { if (/^none$/i.test(val.trim())) { inst.image = ''; break; } const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
       case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
       case 'instrument': { const n = INSTRUMENT_NAMES.find((x) => x.toLowerCase() === unquote(val).toLowerCase()); if (n) inst.instrument = n; else err(`There's no instrument called ${val}. Use one of: ${INSTRUMENT_NAMES.join(', ')}`); break; }
-      case 'checks': case 'shows': case 'lists': {
+      case 'checks': case 'shows': case 'lists': case 'marks': {
         const { source, where } = splitSourceWhere(val);
         inst.source = unquote(source);
         if (where) {
@@ -654,6 +654,7 @@ function readProps(o, inst, parts, l, res) {
         }
         break;
       }
+      case 'allow open': inst.allowOpen = yes(val); break;
       case 'player': inst.player = yes(val); break;
       case 'show box': inst.showBox = yes(val); break;
       case 'match': inst.filterMode = unquote(val) === 'any' ? 'any' : 'all'; break;
@@ -700,7 +701,7 @@ function readProps(o, inst, parts, l, res) {
       case 'headings': { const bad = unquote(val).split(',').find((x) => x.trim() && !/^\s*[A-Za-z_]\w*\s*:\s*\S/.test(x)); if (bad) err(`Write headings as a column and its words, such as headings: "hiredBy: Hired by, dueBack: Due back", with no commas in the words. This isn’t one: ${bad.trim()}`); else inst.headings = unquote(val); break; }
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
-      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
+      case 'link': case 'page': case 'file': case 'fills': case 'sends': case 'listens': case 'columns': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
         const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
         if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }

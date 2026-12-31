@@ -127,6 +127,15 @@ sections:
       - type: onScanned
         what: Runs when a Scanner reads a QR code or barcode, or someone types one in (QR codes & barcodes extension). CodeScanner.code is what it says.
         watch: A barcode is only a number. Look it up in your own table to find out what it's on.
+      - type: onPdfMarked
+        what: Runs when someone drops a pin or confirms a new box on a PDF (PDFs extension). If Marks from table is set, the new row is already in that table.
+        watch: PlanPdf.selectedRow is the new row's position (starting from 0).
+      - type: onPdfMarkClicked
+        what: Runs when someone taps a pin or box on a PDF (PDFs extension). PlanPdf.selectedRow is that row's position in its table.
+      - type: onPdfBoxed
+        what: Runs when someone confirms a box on a PDF (PDFs extension). PlanPdf.words has the digital text inside it and PlanPdf.crop has a cropped picture of the area.
+      - type: onPdfOpened
+        what: Runs when someone chooses a PDF from their device with Open PDF (PDFs extension). PlanPdf.file holds its media reference.
       - type: onShaken
         what: Runs when a micro:bit, or the phone the app is on, is shaken (Sensors & micro:bit extension).
       - type: onSent
@@ -561,6 +570,10 @@ sections:
         what: Runs once the place is known. Location.lat and Location.lon say where.
       - type: centreMap
         what: Moves a Map to a place, or with nothing filled in, shows every pin (Maps & location extension).
+      - type: openPdf
+        what: Shows another PDF in a PDF viewer — an uploaded PDF name, a media reference from a table cell, or an https link (PDFs extension).
+      - type: gotoPdfMark
+        what: Jumps a PDF viewer to a row's page and highlights its mark (PDFs extension). Give it the row, such as JobTable.clickedItem, or its position in the table, from 0.
       - type: exportPictures
         what: Downloads every picture in a table, as one PDF or a zip of files, named by the first column (Export & Backup extension).
       - type: exportBackup

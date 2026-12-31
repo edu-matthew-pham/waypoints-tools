@@ -11,7 +11,7 @@ import { sizeOf, tableColumns } from './core/project.js';
 import { doesMore } from './core/table-view.js';
 import { playSize } from '../../shared/app-size.js';
 import { rearranges } from './core/phone-layout.js';
-import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js';
+import { imageData, soundInfo, videoSource, embedSource, pdfSource } from './core/assets.js';
 import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
@@ -52,6 +52,7 @@ export const projectMedia = (getProject, { soundBase } = {}) => ({
   sound: (name) => soundInfo(getProject(), name, soundBase),
   video: (link) => videoSource(link, { allowYoutube: !!getProject().allowYoutube }),
   embed: (page) => embedSource(getProject(), page, { allowAnyLink: !!getProject().allowAnyEmbed }),
+  pdf: (file) => pdfSource(getProject(), file),
   camera: () => !!getProject().allowCamera,
   mic: () => !!getProject().allowMic,
   screens: () => getProject().screens.map((s) => s.name),
@@ -63,6 +64,9 @@ export function useMedia(m) {
   if (m.sound) mediaLookups.sound = m.sound;
   if (m.video) mediaLookups.video = m.video;
   if (m.embed) mediaLookups.embed = m.embed;
+  if (m.pdf) mediaLookups.pdf = m.pdf;
+  if (m.keepPdf) mediaLookups.keepPdf = m.keepPdf;
+  if (m.keepPicture) mediaLookups.keepPicture = m.keepPicture;
   if (m.camera) mediaLookups.camera = m.camera;
   if (m.mic) mediaLookups.mic = m.mic;
   if (m.screens) mediaLookups.screens = m.screens;
@@ -338,7 +342,7 @@ export class Player {
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : (i.kind === 'dropdown' || i.kind === 'ticklist') && (i.props.source || i.props.filters) ? { ...i.props, items: i.props.source ? rt.globals.get(i.props.source) : rt.filterChoicesOf(i), fields: i.props.source ? tableColumns(rt.project, i.props) : [], ...(i.props.filters && i.kind === 'dropdown' ? { _filterAll: true } : {}) }
-        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
+        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' || i.kind === 'pdf' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: (i.kind === 'pdf' ? rt.markShown(i) : i.selected) ?? null, ...(i.kind === 'pdf' ? { fieldTypes: Object.fromEntries((rt.tables.get(i.props.source) || []).map((f) => [f.name, f.type || 'text'])) } : {}), ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
           ...(i.kind === 'table' && (doesMore(i.props) || i.props.where || rt.listExtras(i).hasFilters) ? rt.listExtras(i) : {}),
           ...(i.kind === 'repeater' ? rt.listExtras(i) : {}),

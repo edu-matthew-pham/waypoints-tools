@@ -74,6 +74,16 @@ export const EXTENSIONS = {
     act: [],
     globals: [],
   },
+  pdf: {
+    id: 'pdf',
+    name: 'PDFs',
+    summary: 'Show a PDF in your app, link pins and boxes to table rows, capture cropped regions, and fill columns on the selected row.',
+    kinds: ['pdf'],
+    cond: ['onPdfMarked', 'onPdfMarkClicked', 'onPdfBoxed', 'onPdfOpened'],
+    act: ['openPdf', 'gotoPdfMark'],
+    globals: [],
+    uses: (project) => (project.pdfs || []).length > 0,
+  },
   sensors: {
     id: 'sensors',
     name: 'Sensors & micro:bit',

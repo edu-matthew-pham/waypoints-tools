@@ -6,19 +6,17 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.90.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.91.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
-| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Step 1's database part is built. **Don't merge.** It needs a try with a real project, and a way for the app to ask who is an organiser, after 107 and 126. `app-builder/plans/roles-plan.md` |
+| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Step 1's database part is built. **Don't merge.** It needs a try with a real project, and a way for the app to ask who is an organiser, after 107 merges. `app-builder/plans/roles-plan.md` |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
-**Mock-ups only. Don't build these until Matthew says yes:** PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
-
-**Next:** Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
+**Next:** PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.
@@ -31,7 +29,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | Tool | Read |
 |---|---|
-| App Builder | `app-builder/NOW.md` for what's live, untested and next. `app-builder/HANDOFF.md`, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
+| App Builder | `app-builder/NOW.md` for what's live, untested and next, and `app-builder/device-tests/README.md` for the checks a person does on real devices. `app-builder/HANDOFF.md`, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
 | Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report). `WEBKIT-REPORT.md` has problems found in Safari's engine |
 | Shared engine | `event-core/README.md`. Both builders depend on it: run both tools' tests after any change |
 | The words of an event, in either builder | `event-core/LANGUAGE.md`, the standard both follow. **New wording goes there first,** then in the tool |

@@ -11,7 +11,7 @@ In the code it's `source.share = 'organiser'`. `sameKind` in `core/supabase.js` 
 
 **Left before it merges**
 1. Try it with a real project, on two devices. Ask first.
-2. **The app can't ask if someone is an organiser yet.** That part waits for pull requests 107 and 126, and its wording goes in `LANGUAGE.md` first. Until then everyone sees the same screens, with different rows.
+2. **The app can't ask if someone is an organiser yet.** That part waits for pull request 107 (126, the PDFs, merged on 31 Dec 2026), and its wording goes in `LANGUAGE.md` first. Until then everyone sees the same screens, with different rows.
 3. Switching sides with the example rows, which needs the part above.
 4. Take in `main`, the next free version number, and its README entry.
 

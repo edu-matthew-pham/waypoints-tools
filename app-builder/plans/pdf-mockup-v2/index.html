@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDFs in App Builder — Revised Mock-up (Not Approved)</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#fff; --ink:#1c2333; --muted:#5a657d; --line:#d5dce8;
+    --blue:#2563eb; --blue-soft:#eaf1ff; --green:#1f8a5b; --green-soft:#e7f7ef;
+    --red:#cf3229; --red-soft:#fdeceb; --amber:#b45309; --amber-soft:#fef5e7;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+  .banner{background:#1c2333;color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+  .banner strong{color:#fde047}
+  .banner .spacer{margin-left:auto}
+  .banner button{background:#334155;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+  .banner button:hover{background:#475569}
+
+  .tabs{display:flex;gap:6px;padding:10px 14px 0;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tab{padding:9px 14px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font:600 14px/1.2 inherit;cursor:pointer;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--bg);color:var(--blue);border-color:var(--line);margin-bottom:-1px;padding-bottom:10px}
+
+  .app{display:grid;grid-template-columns:minmax(360px,1.25fr) minmax(320px,1fr);gap:14px;padding:14px;max-width:1440px;margin:0 auto;min-height:calc(100vh - 88px)}
+  @media (max-width:920px){.app{grid-template-columns:1fr}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  .toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);background:#fbfcfe}
+  .toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+  .toolbar .file-name{font-weight:700;font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .btn{font:600 13px/1 inherit;min-height:34px;padding:6px 10px;border:1px solid #c3ccdc;border-radius:7px;background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  .btn:hover:not(:disabled){background:#f1f5fb}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn[aria-pressed="true"],.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.green{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.danger{background:#fff;border-color:#e5a7a3;color:var(--red)}
+  .btn.danger:hover{background:var(--red-soft)}
+  .btn.small{min-height:28px;padding:4px 8px;font-size:12px}
+  select.ctl,input.ctl{font:13px inherit;min-height:34px;padding:4px 8px;border:1px solid #c3ccdc;border-radius:7px;background:#fff;color:var(--ink)}
+  input.pg-num{width:46px;text-align:center}
+
+  .alert{padding:9px 12px;font-size:13px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .alert.warn{background:var(--amber-soft);color:#78350f}
+  .alert.err{background:var(--red-soft);color:#7f1d1d}
+  .alert.info{background:var(--blue-soft);color:#1e3a8a}
+  .alert.ok{background:var(--green-soft);color:#14532d}
+  .alert[hidden]{display:none}
+
+  .viewport{position:relative;flex:1;min-height:440px;background:#e5eaf2;overflow:auto;display:grid;place-items:center;padding:16px;user-select:none}
+  .viewport.pan-mode{cursor:grab}
+  .viewport.pan-mode.panning{cursor:grabbing}
+  .paper-wrap{position:relative;background:#fff;box-shadow:0 3px 14px rgba(15,23,42,.18);transform-origin:top left}
+  .paper-wrap canvas{display:block}
+  .overlay{position:absolute;inset:0;width:100%;height:100%}
+  .overlay.drawing{cursor:crosshair;touch-action:none}
+  .overlay.pan-ok{touch-action:pan-x pan-y pinch-zoom}
+
+  .missing-card{max-width:420px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;text-align:center;box-shadow:0 2px 10px rgba(15,23,42,.08)}
+  .missing-card h3{margin:0 0 6px;font-size:16px}
+  .missing-card p{margin:0 0 12px;color:var(--muted)}
+
+  .side{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+  .section h2{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .muted{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+  .count-pill{font-size:12px;color:var(--muted);margin-left:auto}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #e6ebf2;vertical-align:middle}
+  th{font-size:12px;color:var(--muted);background:#f8fafd;position:sticky;top:0}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f5f8ff}
+  tbody tr.selected{background:var(--blue-soft)}
+  .table-wrap{max-height:230px;overflow:auto;border:1px solid #e6ebf2;border-radius:7px}
+
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .pill.pin{background:#fdeceb;color:#991b1b}
+  .pill.pin.done{background:var(--green-soft);color:#14532d}
+  .pill.box{background:var(--blue-soft);color:#1e40af}
+  .pill.ev{background:#f3e8ff;color:#6b21a8}
+  .thumb{width:54px;height:34px;object-fit:cover;border:1px solid var(--line);border-radius:4px;display:block;background:#fff}
+
+  .form-grid{display:grid;gap:8px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:3px}
+  .field input,.field select,.field textarea{width:100%;font:13.5px inherit;padding:7px 9px;border:1px solid #c3ccdc;border-radius:7px}
+  .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+
+  .draft-bar{padding:8px 10px;background:#f8fafd;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+  .draft-bar[hidden]{display:none}
+  .draft-preview{font-family:ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:5px;padding:3px 7px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  details.code-box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+  details.code-box summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+  details.code-box pre{margin:8px 0 0;padding:10px;background:#0f172a;color:#e2e8f0;border-radius:7px;overflow:auto;font-size:12px;line-height:1.45}
+
+  /* Phone / Pop-up panel */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:grid;place-items:end center;padding:14px;z-index:50}
+  .modal-backdrop[hidden]{display:none}
+  .modal-sheet{background:#fff;border-radius:14px;width:min(460px,100%);max-height:82vh;overflow:auto;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .modal-head h3{margin:0;font-size:16px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="banner" role="region" aria-label="Mock-up notice">
+  <strong>Mock-up only — not approved to build yet.</strong>
+  <span>Revised PDF plan (Decisions 1–4c): linked rows, adjustable box corners, filters, image capture, failure states.</span>
+  <span class="spacer"></span>
+  <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+    <input type="checkbox" id="phonePopupToggle"> Preview phone Pop-up panel
+  </label>
+  <button type="button" id="saveReopenBtn" title="Save tables & marks to localStorage and reload state">Save &amp; Reopen</button>
+  <button type="button" id="resetDemoBtn">Reset demo</button>
+</div>
+
+<div class="tabs" role="tablist" aria-label="PDF workflow demos">
+  <button class="tab" role="tab" id="tab-plan" aria-selected="true" data-demo="plan">1. Construction Plan (Jobs + Evidence)</button>
+  <button class="tab" role="tab" id="tab-invoice" aria-selected="false" data-demo="invoice">2. Invoices (fills: number, date, total)</button>
+  <button class="tab" role="tab" id="tab-rubric" aria-selected="false" data-demo="rubric">3. Student Work &amp; Rubric</button>
+  <button class="tab" role="tab" id="tab-scan" aria-selected="false" data-demo="scan">4. Scanned Note (Image Crop)</button>
+</div>
+
+<div class="sr-only" aria-live="polite" id="liveAnnounce"></div>
+
+<main class="app">
+  <!-- LEFT: PDF OBJECT -->
+  <section class="panel" aria-label="PDF viewer">
+    <div class="toolbar">
+      <span class="file-name" id="fileName">—</span>
+      <select class="ctl" id="filePicker" aria-label="Switch PDF file" hidden></select>
+      <span class="sep"></span>
+      <button type="button" class="btn" id="toolPan" aria-pressed="true" title="Browse, scroll, pinch-zoom">Pan</button>
+      <button type="button" class="btn" id="toolPin" aria-pressed="false" title="Tap page to drop a pin">Pin</button>
+      <button type="button" class="btn" id="toolBox" aria-pressed="false" title="Drag a box with adjustable corners">Box</button>
+      <select class="ctl" id="fillsPicker" aria-label="Box fills column" hidden></select>
+      <span class="sep"></span>
+      <button type="button" class="btn" id="prevPage" aria-label="Previous page">‹</button>
+      <input type="number" class="ctl pg-num" id="pageInput" min="1" value="1" aria-label="Current page">
+      <span id="pageTotal" style="font-size:13px;color:var(--muted)">of 1</span>
+      <button type="button" class="btn" id="nextPage" aria-label="Next page">›</button>
+      <span class="sep"></span>
+      <button type="button" class="btn" id="zoomOut" aria-label="Zoom out">−</button>
+      <span id="zoomLabel" style="font-size:12.5px;min-width:40px;text-align:center">100%</span>
+      <button type="button" class="btn" id="zoomIn" aria-label="Zoom in">+</button>
+      <button type="button" class="btn" id="zoomFit">Fit</button>
+      <span class="sep"></span>
+      <select class="ctl" id="stateMenu" aria-label="Open PDF or test failure states">
+        <option value="">Open / Test states…</option>
+        <option value="missing">Simulate missing shared PDF (media: ref)</option>
+        <option value="cors">Simulate blocked https:// PDF (CORS)</option>
+        <option value="large">Simulate large PDF (&gt;10 MB warning)</option>
+        <option value="clear">Clear simulated warning</option>
+      </select>
+    </div>
+
+    <div class="alert" id="viewerAlert" hidden></div>
+
+    <div class="viewport pan-mode" id="viewport" tabindex="0" aria-label="PDF page canvas">
+      <div class="missing-card" id="missingCard" hidden>
+        <h3>PDF not on this device</h3>
+        <p id="missingText">This shared row points to <code>media:9a4f12c0</code>, which was stored in another browser. Your table rows and mark coordinates are still safe.</p>
+        <button type="button" class="btn primary" id="reattachBtn">Open local copy to view marks</button>
+      </div>
+      <div class="paper-wrap" id="paperWrap">
+        <canvas id="pdfCanvas"></canvas>
+        <svg class="overlay pan-ok" id="markOverlay" aria-label="PDF marks overlay"></svg>
+      </div>
+    </div>
+
+    <!-- Draft box confirmation bar (refine corners before confirming!) -->
+    <div class="draft-bar" id="draftBar" hidden>
+      <strong id="draftTitle">Box selected:</strong>
+      <span class="draft-preview" id="draftPreview">—</span>
+      <img class="thumb" id="draftThumb" alt="Cropped region preview" hidden>
+      <span id="draftWarn" style="color:var(--amber);font-weight:600" hidden></span>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button type="button" class="btn small primary" id="confirmDraftBtn">Confirm</button>
+        <button type="button" class="btn small" id="cancelDraftBtn">Cancel</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- RIGHT: TABLES, FILTERS, FORM FOR ONE ROW -->
+  <section class="side" id="sidePane"></section>
+</main>
+
+<!-- Pop-up panel for phone / narrow screens -->
+<div class="modal-backdrop" id="popupBackdrop" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+    <div class="modal-head">
+      <h3 id="popupTitle">Row details</h3>
+      <button type="button" class="btn small" id="closePopupBtn">Close</button>
+    </div>
+    <div id="popupBody"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'wpt.pdfMockupV2.state';
+
+  // ---------------- SYNTHETIC MULTI-PAGE DOCUMENTS ----------------
+  // Each page renders cleanly to canvas and provides exact page-relative text items (when digital text exists).
+  const DOCS = {
+    plan: {
+      name: 'Plan for 12 Wattle Lane.pdf',
+      mediaRef: 'media:4c8a10f1',
+      hasTextLayer: true,
+      pages: [
+        {
+          title: 'Ground Floor — 12 Wattle Lane (Scale 1:100)',
+          w: 760, h: 540,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
+            ctx.strokeRect(50, 50, 660, 390);
+            ctx.beginPath();
+            ctx.moveTo(260, 50); ctx.lineTo(260, 230);
+            ctx.moveTo(430, 50); ctx.lineTo(430, 230);
+            ctx.moveTo(50, 230); ctx.lineTo(710, 230);
+            ctx.moveTo(430, 230); ctx.lineTo(430, 440);
+            ctx.stroke();
+            ctx.fillStyle = '#334155'; ctx.font = 'bold 17px system-ui';
+            ctx.fillText('Kitchen', 110, 140);
+            ctx.fillText('Laundry', 310, 140);
+            ctx.fillText('Bathroom', 530, 140);
+            ctx.fillText('Living Room', 190, 340);
+            ctx.fillText('Bedroom 1', 530, 340);
+            ctx.fillStyle = '#64748b'; ctx.font = '13px system-ui';
+            ctx.fillText('5.6 x 4.4 m', 110, 160);
+            ctx.fillText('2.8 x 4.4 m', 310, 160);
+            ctx.fillText('3.2 x 3.0 m', 530, 160);
+            ctx.fillText('8.4 x 4.4 m', 190, 360);
+            ctx.fillText('4.4 x 5.6 m', 530, 360);
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+            ctx.strokeRect(50, 465, 660, 36);
+            ctx.fillStyle = '#1e293b'; ctx.font = '13px system-ui';
+            ctx.fillText('12 Wattle Lane   |   Page 1: Ground Floor   |   Scale 1:100   |   Made-up plan', 66, 488);
+          },
+          words: [
+            { s: 'Kitchen', x: 0.14, y: 0.23, w: 0.1, h: 0.04 },
+            { s: 'Laundry', x: 0.40, y: 0.23, w: 0.1, h: 0.04 },
+            { s: 'Bathroom', x: 0.69, y: 0.23, w: 0.12, h: 0.04 },
+            { s: 'Living Room', x: 0.25, y: 0.60, w: 0.15, h: 0.04 },
+            { s: 'Bedroom 1', x: 0.69, y: 0.60, w: 0.12, h: 0.04 }
+          ]
+        },
+        {
+          title: 'Upper Floor — 12 Wattle Lane (Scale 1:100)',
+          w: 760, h: 540,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
+            ctx.strokeRect(70, 60, 620, 370);
+            ctx.beginPath();
+            ctx.moveTo(380, 60); ctx.lineTo(380, 430);
+            ctx.moveTo(70, 260); ctx.lineTo(380, 260);
+            ctx.stroke();
+            ctx.fillStyle = '#334155'; ctx.font = 'bold 17px system-ui';
+            ctx.fillText('Bedroom 2', 175, 160);
+            ctx.fillText('Study Nook', 175, 350);
+            ctx.fillText('Master Suite & Ensuite', 450, 240);
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+            ctx.strokeRect(70, 460, 620, 36);
+            ctx.fillStyle = '#1e293b'; ctx.font = '13px system-ui';
+            ctx.fillText('12 Wattle Lane   |   Page 2: Upper Floor   |   Scale 1:100   |   Made-up plan', 86, 483);
+          },
+          words: [
+            { s: 'Bedroom 2', x: 0.23, y: 0.27, w: 0.13, h: 0.04 },
+            { s: 'Study Nook', x: 0.23, y: 0.62, w: 0.14, h: 0.04 },
+            { s: 'Master Suite & Ensuite', x: 0.59, y: 0.42, w: 0.25, h: 0.04 }
+          ]
+        }
+      ]
+    },
+
+    inv1: makeInvoice('BM-2041.pdf', 'media:a10b2041', 'BM-2041', '3 December 2026', 'Wren Joinery', [
+      ['Pine board 2.4 m', '6', '$18.50', '$111.00'],
+      ['Wood glue 1 L', '2', '$14.40', '$28.80'],
+      ['Sandpaper pack', '3', '$9.00', '$27.00']
+    ], '$166.80'),
+    inv2: makeInvoice('BM-2057.pdf', 'media:a10b2057', 'BM-2057', '10 December 2026', 'Wren Joinery', [
+      ['Brass screws', '8', '$7.50', '$60.00'],
+      ['Clear varnish 1 L', '2', '$38.00', '$76.00'],
+      ['Hinges', '14', '$4.00', '$56.00']
+    ], '$192.00'),
+    inv3: makeInvoice('BM-2063.pdf', 'media:a10b2063', 'BM-2063', '17 December 2026', 'Wren Joinery', [
+      ['Pine board 2.4 m', '12', '$18.50', '$222.00'],
+      ['Sandpaper pack', '4', '$9.75', '$39.00'],
+      ['Hinges', '16', '$4.10', '$65.60'],
+      ['Clear varnish 1 L', '2', '$38.00', '$76.00'],
+      ['Brass screws', '5', '$7.60', '$38.00'],
+      ['Brushes', '3', '$12.40', '$37.20']
+    ], '$477.80'),
+
+    rubric: {
+      name: 'Year9-Response-Alex.pdf',
+      mediaRef: 'media:7d22e901',
+      hasTextLayer: true,
+      pages: [
+        {
+          title: 'Page 1 — Investigation Report (Made-up student: Alex)',
+          w: 620, h: 780,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#1e293b'; ctx.font = 'bold 20px Georgia,serif';
+            ctx.fillText('Year 9 Science — Cooling Curve Investigation', 48, 66);
+            ctx.fillStyle = '#475569'; ctx.font = '13px system-ui';
+            ctx.fillText('Student: Alex (made-up sample)   |   Page 1 of 2', 48, 90);
+            ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(48, 106); ctx.lineTo(572, 106); ctx.stroke();
+
+            ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px system-ui';
+            ctx.fillText('Question 1: Hypothesis & Variables', 48, 144);
+            ctx.font = '14px Georgia,serif'; ctx.fillStyle = '#1e293b';
+            ctx.fillText('If we wrap the beaker in wool felt, the water will lose heat more slowly', 48, 174);
+            ctx.fillText('because trapped air reduces conduction and convection.', 48, 196);
+            ctx.fillText('Independent variable: insulation material. Dependent: temperature (°C).', 48, 224);
+            ctx.fillText('Controlled: starting volume (150 mL) and room temperature (22 °C).', 48, 246);
+
+            ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px system-ui';
+            ctx.fillText('Question 2: Data Summary', 48, 306);
+            ctx.strokeStyle = '#94a3b8'; ctx.strokeRect(48, 322, 520, 128);
+            ctx.font = 'bold 13px system-ui';
+            ctx.fillText('Material', 66, 346); ctx.fillText('Start', 240, 346); ctx.fillText('After 10 min', 340, 346); ctx.fillText('Drop', 475, 346);
+            ctx.font = '13px system-ui';
+            ctx.fillText('No insulation', 66, 378); ctx.fillText('80 °C', 240, 378); ctx.fillText('54 °C', 340, 378); ctx.fillText('-26 °C', 475, 378);
+            ctx.fillText('Foil wrap', 66, 406); ctx.fillText('80 °C', 240, 406); ctx.fillText('61 °C', 340, 406); ctx.fillText('-19 °C', 475, 406);
+            ctx.fillText('Wool felt', 66, 434); ctx.fillText('80 °C', 240, 434); ctx.fillText('68 °C', 340, 434); ctx.fillText('-12 °C', 475, 434);
+          },
+          words: [
+            { s: 'If we wrap the beaker in wool felt, the water will lose heat more slowly because trapped air reduces conduction and convection.', x: 0.07, y: 0.20, w: 0.82, h: 0.06 },
+            { s: 'Independent variable: insulation material. Dependent: temperature (°C). Controlled: starting volume (150 mL) and room temperature (22 °C).', x: 0.07, y: 0.27, w: 0.84, h: 0.06 },
+            { s: 'Wool felt: 80 °C -> 68 °C (-12 °C drop) vs No insulation -26 °C', x: 0.08, y: 0.48, w: 0.80, h: 0.09 }
+          ]
+        },
+        {
+          title: 'Page 2 — Evaluation (Made-up student: Alex)',
+          w: 620, h: 780,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#475569'; ctx.font = '13px system-ui';
+            ctx.fillText('Student: Alex (made-up sample)   |   Page 2 of 2', 48, 52);
+            ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px system-ui';
+            ctx.fillText('Question 3: Sources of Error & Improvement', 48, 102);
+            ctx.font = '14px Georgia,serif'; ctx.fillStyle = '#1e293b';
+            ctx.fillText('The lid was left off all three beakers, so evaporation caused extra heat loss.', 48, 134);
+            ctx.fillText('Next time I would add a foam lid and repeat each trial three times to average', 48, 158);
+            ctx.fillText('out thermometer reading errors.', 48, 182);
+          },
+          words: [
+            { s: 'The lid was left off all three beakers, so evaporation caused extra heat loss. Next time I would add a foam lid and repeat each trial three times.', x: 0.07, y: 0.15, w: 0.84, h: 0.09 }
+          ]
+        }
+      ]
+    },
+
+    scan: {
+      name: 'Site-Sketch-Scan.pdf',
+      mediaRef: 'media:f00d8811',
+      hasTextLayer: false, // Scanned image — NO digital text layer!
+      pages: [
+        {
+          title: 'Scanned handwritten field note (no digital text layer)',
+          w: 660, h: 520,
+          draw(ctx, W, H) {
+            ctx.fillStyle = '#f8f5ee'; ctx.fillRect(0, 0, W, H);
+            // slight scan skew & paper grain
+            ctx.save();
+            ctx.translate(W / 2, H / 2); ctx.rotate(-0.015); ctx.translate(-W / 2, -H / 2);
+            ctx.fillStyle = '#fffdf8'; ctx.fillRect(30, 26, 600, 468);
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+            for (let y = 70; y < 470; y += 34) {
+              ctx.beginPath(); ctx.moveTo(48, y); ctx.lineTo(612, y); ctx.stroke();
+            }
+            ctx.fillStyle = '#1d4ed8'; ctx.font = 'italic 22px "Comic Sans MS", cursive, sans-serif';
+            ctx.fillText('Site visit — 12 Wattle Ln (Handwritten scan)', 60, 62);
+            ctx.font = 'italic 19px "Comic Sans MS", cursive, sans-serif';
+            ctx.fillText('1. North gutter sagging near downpipe (~40 mm)', 64, 130);
+            ctx.fillText('2. Check timber post moisture: 18% reading', 64, 198);
+            // hand-drawn sketch box
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(110, 360); ctx.lineTo(110, 270); ctx.lineTo(250, 235); ctx.lineTo(390, 270); ctx.lineTo(390, 360);
+            ctx.moveTo(390, 270); ctx.lineTo(390, 410);
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626'; ctx.font = 'italic 16px "Comic Sans MS", cursive, sans-serif';
+            ctx.fillText('← leak here (bracket loose)', 402, 290);
+            ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui';
+            ctx.fillText('[Simulated 200 DPI scan — no digital text layer in PDF]', 64, 464);
+            ctx.restore();
+          },
+          words: []
+        }
+      ]
+    }
+  };
+
+  function makeInvoice(file, mediaRef, num, date, billTo, items, total) {
+    const rowStart = 210;
+    const totalY = rowStart + items.length * 28 + 34;
+    const W = 580, H = 640;
+    return {
+      name: file, mediaRef, hasTextLayer: true,
+      pages: [{
+        title: file, w: W, h: H,
+        draw(ctx) {
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#92400e'; ctx.font = 'bold 21px system-ui';
+          ctx.fillText('Brindle & Moss Timber', 44, 62);
+          ctx.fillStyle = '#64748b'; ctx.font = '12.5px system-ui';
+          ctx.fillText('A made-up supplier', 44, 80);
+
+          ctx.fillStyle = '#1e293b'; ctx.font = 'bold 13px system-ui';
+          ctx.fillText('Invoice number', 44, 114);
+          ctx.fillText('Date', 44, 138);
+          ctx.fillText('Bill to', 44, 162);
+          ctx.font = '13px system-ui';
+          ctx.fillText(num, 170, 114);
+          ctx.fillText(date, 170, 138);
+          ctx.fillText(billTo, 170, 162);
+
+          ctx.font = 'bold 13px system-ui';
+          ctx.fillText('Item', 44, rowStart - 12);
+          ctx.fillText('Qty', 270, rowStart - 12);
+          ctx.fillText('Each', 350, rowStart - 12);
+          ctx.fillText('Amount', 450, rowStart - 12);
+          ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(44, rowStart - 4); ctx.lineTo(530, rowStart - 4); ctx.stroke();
+
+          ctx.font = '13px system-ui';
+          items.forEach((it, idx) => {
+            const y = rowStart + idx * 28 + 16;
+            ctx.fillText(it[0], 44, y);
+            ctx.fillText(it[1], 270, y);
+            ctx.fillText(it[2], 350, y);
+            ctx.fillText(it[3], 450, y);
+          });
+          ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(310, totalY - 22); ctx.lineTo(530, totalY - 22); ctx.stroke();
+          ctx.font = 'bold 14px system-ui';
+          ctx.fillText('Total to pay', 340, totalY);
+          ctx.fillText(total, 450, totalY);
+        },
+        words: [
+          { s: num, x: 165 / W, y: 98 / H, w: 90 / W, h: 22 / H },
+          { s: date, x: 165 / W, y: 122 / H, w: 145 / W, h: 22 / H },
+          { s: billTo, x: 165 / W, y: 146 / H, w: 120 / W, h: 22 / H },
+          { s: total, x: 445 / W, y: (totalY - 16) / H, w: 85 / W, h: 24 / H }
+        ]
+      }]
+    };
+  }
+
+  // ---------------- INITIAL STATE ----------------
+  function defaultState() {
+    return {
+      demo: 'plan',
+      // Demo 1: Construction plan (jobs + linked evidence)
+      jobs: [
+        { id: 'job_1', label: '1', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'pin', x: 0.25, y: 0.28 }, job: 'Door catches on the floor', who: 'Ada', done: 'no' },
+        { id: 'job_2', label: '2', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'pin', x: 0.72, y: 0.24 }, job: 'Bath tap drips', who: 'Noor', done: 'yes' },
+        { id: 'job_3', label: '3', file: 'Plan for 12 Wattle Lane.pdf', page: 2, mark: { kind: 'pin', x: 0.65, y: 0.45 }, job: 'Skirting gap in master suite', who: 'Sam', done: 'no' }
+      ],
+      jobEvidence: [
+        { id: 'ev_1', jobId: 'job_2', file: 'Plan for 12 Wattle Lane.pdf', page: 1, mark: { kind: 'box', x: 0.66, y: 0.16, w: 0.16, h: 0.14 }, note: 'New washer fitted — tested 2 min', crop: '' }
+      ],
+      planMode: 'new_job', // 'new_job' | 'attach_evidence'
+      planFilters: { done: 'all', who: 'all', page: 'all' },
+      selectedJobId: 'job_1',
+
+      // Demo 2: Invoices (fills: number, date, total)
+      bills: [
+        { id: 'bill_1', file: 'BM-2041.pdf', docKey: 'inv1', number: 'BM-2041', date: '3 December 2026', total: '$166.80', marks: {} },
+        { id: 'bill_2', file: 'BM-2057.pdf', docKey: 'inv2', number: 'BM-2057', date: '', total: '', marks: {} },
+        { id: 'bill_3', file: 'BM-2063.pdf', docKey: 'inv3', number: '', date: '', total: '', marks: {} }
+      ],
+      selectedBillId: 'bill_2',
+      fillField: 'date',
+
+      // Demo 3: Rubric (existing rows) + linked evidence
+      rubric: [
+        { id: 'crit_1', criterion: '1. Testable hypothesis & variables', level: 'Proficient', comment: 'Clear causal link and controlled variables.' },
+        { id: 'crit_2', criterion: '2. Accurate data & comparison', level: 'Developing', comment: 'Needs to compare all three materials.' },
+        { id: 'crit_3', criterion: '3. Evaluation & improvements', level: 'Not yet reviewed', comment: '' }
+      ],
+      rubricEvidence: [
+        { id: 'rev_1', criterionId: 'crit_1', file: 'Year9-Response-Alex.pdf', page: 1, mark: { kind: 'box', x: 0.06, y: 0.19, w: 0.85, h: 0.08 }, words: 'If we wrap the beaker in wool felt, the water will lose heat more slowly because trapped air reduces conduction and convection.', crop: '' }
+      ],
+      selectedCriterionId: 'crit_3',
+
+      // Demo 4: Scanned handwritten notes (cropped image capture)
+      scanNotes: [
+        { id: 'sn_1', file: 'Site-Sketch-Scan.pdf', page: 1, mark: { kind: 'box', x: 0.57, y: 0.48, w: 0.34, h: 0.12 }, note: 'Loose gutter bracket near downpipe', crop: '', mediaRef: 'media:c091ab01' }
+      ],
+      selectedScanId: 'sn_1',
+
+      nextId: 4
+    };
+  }
+  function nextJobLabel() {
+    const maxN = state.jobs.reduce((m, j) => Math.max(m, Number(j.label) || 0), 0);
+    return String(maxN + 1);
+  }
+
+  let state = loadState();
+  let currentPage = 1;
+  let zoom = 1;
+  let tool = 'pan'; // 'pan' | 'pin' | 'box'
+  let draftBox = null; // { x, y, w, h, page, editingId?, editingTable?, fillField?, words, crop, warn }
+  let dragOp = null; // { kind: 'new-box' | 'handle' | 'pan', ... }
+  let simState = ''; // '' | 'missing' | 'cors' | 'large'
+
+  const $ = (id) => document.getElementById(id);
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+    } catch {}
+    return defaultState();
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+  function announce(msg) { $('liveAnnounce').textContent = msg; }
+  function uid(prefix) { return prefix + '_' + (state.nextId++); }
+
+  function activeDocKey() {
+    if (state.demo === 'plan') return 'plan';
+    if (state.demo === 'invoice') {
+      const b = state.bills.find((x) => x.id === state.selectedBillId) || state.bills[0];
+      return b.docKey;
+    }
+    if (state.demo === 'rubric') return 'rubric';
+    return 'scan';
+  }
+  function activeDoc() { return DOCS[activeDocKey()]; }
+
+  // ---------------- TEXT EXTRACTION & IMAGE CROP ----------------
+  function extractWords(doc, pageNum, box) {
+    const pg = doc.pages[pageNum - 1];
+    if (!doc.hasTextLayer || !pg.words.length) return '';
+    return pg.words.filter((w) => {
+      const cx = w.x + w.w / 2, cy = w.y + w.h / 2;
+      const overlapX = Math.max(0, Math.min(box.x + box.w, w.x + w.w) - Math.max(box.x, w.x));
+      const overlapY = Math.max(0, Math.min(box.y + box.h, w.y + w.h) - Math.max(box.y, w.y));
+      return (cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h) || (overlapX > 0.02 && overlapY > 0.015);
+    }).map((w) => w.s).join(' ');
+  }
+
+  function cropRegionImage(box) {
+    const src = $('pdfCanvas');
+    if (!src.width || !src.height) return '';
+    const sx = Math.max(0, Math.floor(box.x * src.width));
+    const sy = Math.max(0, Math.floor(box.y * src.height));
+    const sw = Math.max(4, Math.min(src.width - sx, Math.ceil(box.w * src.width)));
+    const sh = Math.max(4, Math.min(src.height - sy, Math.ceil(box.h * src.height)));
+    const c = document.createElement('canvas');
+    c.width = sw; c.height = sh;
+    c.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+    return c.toDataURL('image/png');
+  }
+
+  function validateField(field, text) {
+    const v = (text || '').trim();
+    if (!v) return 'Empty box — drag the corners onto the text before confirming.';
+    if (field === 'date' && !/\d{1,2}\s+[A-Za-z]{3,}|^\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}/.test(v)) {
+      return `Doesn't look like a date ("${v}") — adjust corners or confirm anyway.`;
+    }
+    if (field === 'total' && !/^\$?\s*\d[\d,]*(\.\d{2})?$/.test(v)) {
+      return `Doesn't look like a dollar total ("${v}") — adjust corners or confirm anyway.`;
+    }
+    if (field === 'number' && !/[A-Za-z0-9-]{3,}/.test(v)) {
+      return `Doesn't look like an invoice number ("${v}").`;
+    }
+    return '';
+  }
+
+  // ---------------- RENDER PDF PAGE & MARKS ----------------
+  function renderViewer() {
+    const doc = activeDoc();
+    currentPage = Math.max(1, Math.min(doc.pages.length, currentPage));
+    const pg = doc.pages[currentPage - 1];
+
+    $('fileName').textContent = doc.name;
+    $('pageInput').value = currentPage;
+    $('pageInput').max = doc.pages.length;
+    $('pageTotal').textContent = `of ${doc.pages.length}`;
+    $('prevPage').disabled = currentPage <= 1;
+    $('nextPage').disabled = currentPage >= doc.pages.length;
+    $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+
+    // Toolbar visibility by demo
+    $('toolPin').hidden = state.demo === 'invoice' || state.demo === 'scan';
+    $('fillsPicker').hidden = state.demo !== 'invoice';
+    $('filePicker').hidden = state.demo !== 'invoice';
+    if (state.demo === 'invoice') {
+      $('filePicker').innerHTML = state.bills.map((b) =>
+        `<option value="${b.id}" ${b.id === state.selectedBillId ? 'selected' : ''}>${b.file}</option>`
+      ).join('');
+      $('fillsPicker').innerHTML = ['number', 'date', 'total'].map((f) =>
+        `<option value="${f}" ${f === state.fillField ? 'selected' : ''}>Fill: ${f[0].toUpperCase() + f.slice(1)}</option>`
+      ).join('');
+    }
+
+    // Failure / warning states
+    const alert = $('viewerAlert');
+    const missing = simState === 'missing';
+    $('missingCard').hidden = !missing;
+    $('paperWrap').hidden = missing;
+    if (simState === 'cors') {
+      alert.className = 'alert err'; alert.hidden = false;
+      alert.innerHTML = '<strong>Blocked by website (CORS):</strong> This site blocks apps from reading its PDF directly — download the PDF and open it from your device.';
+    } else if (simState === 'large') {
+      alert.className = 'alert warn'; alert.hidden = false;
+      alert.innerHTML = '<strong>Large PDF (14.2 MB):</strong> Stored in this browser’s media store. Exporting a standalone .html or .app.zip will include this file and may be large.';
+    } else if (!doc.hasTextLayer) {
+      alert.className = 'alert info'; alert.hidden = false;
+      alert.innerHTML = '<strong>Scanned PDF (no digital text layer):</strong> Boxes capture a cropped image into the media store instead of inventing text.';
+    } else {
+      alert.hidden = true;
+    }
+
+    if (missing) { $('draftBar').hidden = true; return; }
+
+    // Draw synthetic page at crisp DPR
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const canvas = $('pdfCanvas');
+    const W = Math.round(pg.w * zoom);
+    const H = Math.round(pg.h * zoom);
+    canvas.width = Math.round(pg.w * dpr);
+    canvas.height = Math.round(pg.h * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pg.draw(ctx, pg.w, pg.h);
+
+    // Ensure seed crops are populated once canvas has rendered
+    if (state.demo === 'scan') {
+      state.scanNotes.forEach((n) => { if (!n.crop && n.mark?.kind === 'box') n.crop = cropRegionImage(n.mark); });
+    }
+    if (state.demo === 'rubric') {
+      state.rubricEvidence.forEach((e) => { if (!e.crop && e.page === currentPage && e.mark?.kind === 'box') e.crop = cropRegionImage(e.mark); });
+    }
+
+    renderOverlay(W, H);
+    renderDraftBar();
+  }
+
+  function filteredJobs() {
+    const f = state.planFilters;
+    return state.jobs.filter((j) =>
+      (f.done === 'all' || j.done === f.done) &&
+      (f.who === 'all' || j.who === f.who) &&
+      (f.page === 'all' || String(j.page) === f.page)
+    );
+  }
+
+  function visibleMarks() {
+    const docName = activeDoc().name;
+    const out = [];
+    if (state.demo === 'plan') {
+      const jobs = filteredJobs();
+      const jobIds = new Set(jobs.map((j) => j.id));
+      jobs.forEach((j) => {
+        if (j.file === docName && j.page === currentPage) {
+          const lbl = j.label || j.id.replace('job_', '');
+          out.push({ id: j.id, table: 'jobs', mark: j.mark, label: lbl, done: j.done === 'yes', selected: j.id === state.selectedJobId, title: j.job || 'Untitled job' });
+        }
+      });
+      state.jobEvidence.forEach((ev) => {
+        if (jobIds.has(ev.jobId) && ev.file === docName && ev.page === currentPage) {
+          out.push({ id: ev.id, table: 'jobEvidence', mark: ev.mark, label: 'Evidence', colour: '#7c3aed', selected: ev.jobId === state.selectedJobId, title: ev.note });
+        }
+      });
+    } else if (state.demo === 'invoice') {
+      const bill = state.bills.find((b) => b.id === state.selectedBillId);
+      if (bill) {
+        Object.entries(bill.marks || {}).forEach(([field, m]) => {
+          if (m && m.page === currentPage) {
+            out.push({ id: `${bill.id}:${field}`, table: 'bills', field, mark: m, label: field[0].toUpperCase() + field.slice(1), colour: '#2563eb', selected: field === state.fillField, title: `${field}: ${bill[field]}` });
+          }
+        });
+      }
+    } else if (state.demo === 'rubric') {
+      state.rubricEvidence.forEach((ev) => {
+        if (ev.file === docName && ev.page === currentPage) {
+          const c = state.rubric.find((r) => r.id === ev.criterionId);
+          out.push({ id: ev.id, table: 'rubricEvidence', mark: ev.mark, label: c ? `C${c.criterion[0]}` : 'Ev', colour: '#7c3aed', selected: ev.criterionId === state.selectedCriterionId, title: c?.criterion || 'Evidence' });
+        }
+      });
+    } else if (state.demo === 'scan') {
+      state.scanNotes.forEach((sn) => {
+        if (sn.file === docName && sn.page === currentPage) {
+          out.push({ id: sn.id, table: 'scanNotes', mark: sn.mark, label: 'Crop', colour: '#0f766e', selected: sn.id === state.selectedScanId, title: sn.note });
+        }
+      });
+    }
+    return out;
+  }
+
+  function renderOverlay(W, H) {
+    const svg = $('markOverlay');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('class', 'overlay ' + (tool === 'pan' ? 'pan-ok' : 'drawing'));
+    svg.replaceChildren();
+
+    const el = (tag, attrs, text) => {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text != null) n.textContent = text;
+      svg.append(n);
+      return n;
+    };
+
+    for (const item of visibleMarks()) {
+      // If currently editing this mark in draftBox, hide static copy
+      if (draftBox && draftBox.editingId === item.id) continue;
+      const m = item.mark;
+      if (m.kind === 'pin') {
+        const x = m.x * W, y = m.y * H;
+        const fill = item.done ? '#1f8a5b' : '#cf3229';
+        const g = el('g', { tabindex: '0', role: 'button', 'aria-label': `Pin ${item.label}: ${item.title}`, style: 'cursor:move;touch-action:none' });
+        if (item.selected) {
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          halo.setAttribute('cx', x); halo.setAttribute('cy', y - 24); halo.setAttribute('r', '19');
+          halo.setAttribute('fill', 'none'); halo.setAttribute('stroke', '#2563eb'); halo.setAttribute('stroke-width', '3.5');
+          g.append(halo);
+        }
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', `M${x} ${y}c-5-9-14-14-14-24a14 14 0 0 1 28 0c0 10-9 15-14 24z`);
+        p.setAttribute('fill', fill); p.setAttribute('stroke', item.selected ? '#1c2333' : '#fff'); p.setAttribute('stroke-width', item.selected ? '2.5' : '2');
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', x); t.setAttribute('y', y - 19); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('fill', '#fff'); t.setAttribute('font-size', item.label.length > 2 ? '9.5' : '11.5'); t.setAttribute('font-weight', '700');
+        t.textContent = item.label.slice(0, 5);
+        g.append(p, t);
+        const selectMe = (e) => { e.stopPropagation(); selectMarkItem(item); };
+        g.addEventListener('pointerdown', (e) => pressMark(e, { kind: 'move-pin', mark: m, from: { ...m }, tap: () => selectMarkItem(item) }));
+        g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMe(e); } });
+      } else if (m.kind === 'box') {
+        const x = m.x * W, y = m.y * H, w = m.w * W, h = m.h * H;
+        const col = item.colour || '#2563eb';
+        const g = el('g', { tabindex: '0', role: 'button', 'aria-label': `${item.label} box: ${item.title}. Press Enter to adjust corners.`, style: 'cursor:pointer' });
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', x); rect.setAttribute('y', y); rect.setAttribute('width', w); rect.setAttribute('height', h);
+        rect.setAttribute('fill', col + '22'); rect.setAttribute('stroke', col);
+        rect.setAttribute('stroke-width', item.selected ? '3' : '2'); rect.setAttribute('rx', '3');
+        const lw = Math.max(44, item.label.length * 7.5 + 12);
+        const tagBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        tagBg.setAttribute('x', x); tagBg.setAttribute('y', Math.max(0, y - 19)); tagBg.setAttribute('width', lw); tagBg.setAttribute('height', 18); tagBg.setAttribute('rx', '4'); tagBg.setAttribute('fill', col);
+        const tagTx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        tagTx.setAttribute('x', x + 6); tagTx.setAttribute('y', Math.max(13, y - 6)); tagTx.setAttribute('fill', '#fff'); tagTx.setAttribute('font-size', '11.5'); tagTx.setAttribute('font-weight', '600');
+        tagTx.textContent = item.label;
+        g.append(rect, tagBg, tagTx);
+        const onPick = (e) => {
+          e.stopPropagation();
+          selectMarkItem(item);
+          // Let user refine an existing box without creating a duplicate row!
+          openBoxForRefinement(item);
+        };
+        g.addEventListener('pointerdown', onPick);
+        g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(e); } });
+      }
+    }
+
+    // Active draft box with 4 draggable corner handles (Decision 4a)
+    if (draftBox && draftBox.page === currentPage) {
+      const x = draftBox.x * W, y = draftBox.y * H, w = draftBox.w * W, h = draftBox.h * H;
+      const body = el('rect', { x, y, width: w, height: h, fill: '#2563eb26', stroke: '#2563eb', 'stroke-width': 2.5, 'stroke-dasharray': '5 3', rx: 3, style: 'cursor:move;touch-action:none' });
+      body.addEventListener('pointerdown', (e) => pressMark(e, { kind: 'move-box', from: { ...draftBox }, tap: () => {} }));
+      const corners = [
+        ['nw', x, y], ['ne', x + w, y],
+        ['sw', x, y + h], ['se', x + w, y + h]
+      ];
+      for (const [corner, cx, cy] of corners) {
+        const handle = el('circle', {
+          cx, cy, r: 8, fill: '#fff', stroke: '#2563eb', 'stroke-width': 2.5,
+          style: `cursor:${corner === 'nw' || corner === 'se' ? 'nwse-resize' : 'nesw-resize'}`,
+          'aria-label': `Resize ${corner} corner`
+        });
+        handle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          dragOp = { kind: 'handle', corner };
+          svg.setPointerCapture(e.pointerId);
+        });
+      }
+    }
+  }
+
+  function selectMarkItem(item) {
+    if (item.table === 'jobs') {
+      state.selectedJobId = item.id;
+      renderAll();
+      maybeOpenPopup();
+    } else if (item.table === 'jobEvidence') {
+      const ev = state.jobEvidence.find((x) => x.id === item.id);
+      if (ev) { state.selectedJobId = ev.jobId; renderAll(); maybeOpenPopup(); }
+    } else if (item.table === 'bills') {
+      state.fillField = item.field;
+      renderAll();
+    } else if (item.table === 'rubricEvidence') {
+      const ev = state.rubricEvidence.find((x) => x.id === item.id);
+      if (ev) { state.selectedCriterionId = ev.criterionId; renderAll(); maybeOpenPopup(); }
+    } else if (item.table === 'scanNotes') {
+      state.selectedScanId = item.id;
+      renderAll();
+      maybeOpenPopup();
+    }
+  }
+
+  function openBoxForRefinement(item) {
+    draftBox = {
+      x: item.mark.x, y: item.mark.y, w: item.mark.w, h: item.mark.h,
+      page: currentPage,
+      editingId: item.id,
+      editingTable: item.table,
+      fillField: item.field || state.fillField
+    };
+    refreshDraftReading();
+    renderViewer();
+  }
+
+  function refreshDraftReading() {
+    if (!draftBox) return;
+    const doc = activeDoc();
+    draftBox.words = extractWords(doc, draftBox.page, draftBox);
+    draftBox.crop = cropRegionImage(draftBox);
+    draftBox.warn = state.demo === 'invoice' ? validateField(draftBox.fillField || state.fillField, draftBox.words) : '';
+  }
+
+  function renderDraftBar() {
+    const bar = $('draftBar');
+    if (!draftBox) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const doc = activeDoc();
+    const editingNote = draftBox.editingId ? 'Adjusting existing box' : 'New box';
+    $('draftTitle').textContent = state.demo === 'invoice'
+      ? `${editingNote} → ${draftBox.fillField || state.fillField}:`
+      : `${editingNote} (drag corners to refine):`;
+
+    if (!doc.hasTextLayer) {
+      $('draftPreview').textContent = 'No digital text layer — will save cropped image';
+    } else {
+      $('draftPreview').textContent = draftBox.words || '(no digital text inside box)';
+    }
+
+    if (draftBox.crop) {
+      $('draftThumb').src = draftBox.crop;
+      $('draftThumb').hidden = false;
+    } else {
+      $('draftThumb').hidden = true;
+    }
+
+    if (draftBox.warn) {
+      $('draftWarn').textContent = '⚠ ' + draftBox.warn;
+      $('draftWarn').hidden = false;
+    } else {
+      $('draftWarn').hidden = true;
+    }
+  }
+
+  function confirmDraft() {
+    if (!draftBox) return;
+    const box = { kind: 'box', x: round4(draftBox.x), y: round4(draftBox.y), w: round4(draftBox.w), h: round4(draftBox.h) };
+    const doc = activeDoc();
+
+    if (draftBox.editingId) {
+      // Update existing box without creating a duplicate row!
+      if (draftBox.editingTable === 'bills') {
+        const bill = state.bills.find((b) => b.id === state.selectedBillId);
+        if (bill) {
+          const f = draftBox.fillField || state.fillField;
+          bill[f] = draftBox.words || bill[f];
+          bill.marks[f] = { ...box, page: draftBox.page };
+        }
+      } else if (draftBox.editingTable === 'jobEvidence') {
+        const ev = state.jobEvidence.find((x) => x.id === draftBox.editingId);
+        if (ev) { ev.mark = box; ev.crop = draftBox.crop; }
+      } else if (draftBox.editingTable === 'rubricEvidence') {
+        const ev = state.rubricEvidence.find((x) => x.id === draftBox.editingId);
+        if (ev) { ev.mark = box; ev.words = draftBox.words; ev.crop = draftBox.crop; }
+      } else if (draftBox.editingTable === 'scanNotes') {
+        const sn = state.scanNotes.find((x) => x.id === draftBox.editingId);
+        if (sn) { sn.mark = box; sn.crop = draftBox.crop; }
+      }
+      announce('Updated existing box.');
+    } else if (state.demo === 'invoice') {
+      const bill = state.bills.find((b) => b.id === state.selectedBillId);
+      if (bill) {
+        const f = draftBox.fillField || state.fillField;
+        bill[f] = draftBox.words;
+        bill.marks[f] = { ...box, page: draftBox.page };
+        announce(`Filled ${f} on ${bill.file} with ${draftBox.words}`);
+      }
+    } else if (state.demo === 'plan') {
+      if (state.planMode === 'attach_evidence' && state.selectedJobId) {
+        state.jobEvidence.push({
+          id: uid('ev'), jobId: state.selectedJobId, file: doc.name, page: draftBox.page,
+          mark: box, note: draftBox.words || 'Completion evidence', crop: draftBox.crop
+        });
+        announce('Attached evidence box to selected job.');
+      } else {
+        const id = uid('job');
+        state.jobs.push({ id, label: nextJobLabel(), file: doc.name, page: draftBox.page, mark: box, job: draftBox.words || 'New boxed job', who: 'Ada', done: 'no' });
+        state.selectedJobId = id;
+        announce('Added new job row from box.');
+      }
+    } else if (state.demo === 'rubric') {
+      state.rubricEvidence.push({
+        id: uid('rev'), criterionId: state.selectedCriterionId, file: doc.name, page: draftBox.page,
+        mark: box, words: draftBox.words, crop: draftBox.crop
+      });
+      announce('Attached evidence box to rubric criterion.');
+    } else if (state.demo === 'scan') {
+      const id = uid('sn');
+      const ref = 'media:' + Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
+      state.scanNotes.push({
+        id, file: doc.name, page: draftBox.page, mark: box,
+        note: 'Handwritten region (review/transcribe)', crop: draftBox.crop, mediaRef: ref
+      });
+      state.selectedScanId = id;
+      announce('Saved cropped image region from scan.');
+    }
+
+    draftBox = null;
+    saveState();
+    renderAll();
+  }
+
+  function round4(n) { return Math.round(n * 10000) / 10000; }
+
+  // ---------------- POINTER INTERACTION (PIN / BOX / HANDLES / PAN) ----------------
+  function relPoint(e) {
+    const r = $('markOverlay').getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
+    };
+  }
+
+  // A press on a pin or on the box being adjusted is a tap until it has gone far enough, then a drag
+  let press = null;
+  function pressMark(e, what) {
+    if (e.button || dragOp) return;
+    e.stopPropagation();
+    press = { ...what, x: e.clientX, y: e.clientY, start: relPoint(e), far: e.pointerType === 'mouse' ? 5 : 10 };
+    $('markOverlay').setPointerCapture(e.pointerId);
+  }
+  // slides a mark, stopping at the page's edges
+  const slid = (m, dx, dy) => ({ ...m, x: Math.min(1 - (m.w || 0), Math.max(0, m.x + dx)), y: Math.min(1 - (m.h || 0), Math.max(0, m.y + dy)) });
+  $('markOverlay').addEventListener('pointercancel', () => {
+    if (dragOp?.kind === 'move-pin') Object.assign(dragOp.mark, dragOp.from);
+    if (dragOp?.kind === 'move-box' && draftBox) Object.assign(draftBox, { x: dragOp.from.x, y: dragOp.from.y });
+    press = dragOp = null;
+    renderViewer();
+  });
+
+  $('markOverlay').addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (tool === 'pan') return; // native scroll / pan handles it
+    const p = relPoint(e);
+    const doc = activeDoc();
+
+    if (tool === 'pin') {
+      if (state.demo === 'plan') {
+        if (state.planMode === 'attach_evidence' && state.selectedJobId) {
+          state.jobEvidence.push({
+            id: uid('ev'), jobId: state.selectedJobId, file: doc.name, page: currentPage,
+            mark: { kind: 'pin', x: round4(p.x), y: round4(p.y) }, note: 'Pinned evidence', crop: ''
+          });
+          announce('Attached evidence pin to selected job.');
+        } else {
+          const id = uid('job');
+          const lbl = nextJobLabel();
+          state.jobs.push({ id, label: lbl, file: doc.name, page: currentPage, mark: { kind: 'pin', x: round4(p.x), y: round4(p.y) }, job: '', who: 'Ada', done: 'no' });
+          state.selectedJobId = id;
+          announce(`Dropped pin ${lbl} on page ${currentPage}`);
+        }
+      } else if (state.demo === 'rubric') {
+        state.rubricEvidence.push({
+          id: uid('rev'), criterionId: state.selectedCriterionId, file: doc.name, page: currentPage,
+          mark: { kind: 'pin', x: round4(p.x), y: round4(p.y) }, words: 'Pinned spot on page ' + currentPage, crop: ''
+        });
+        announce('Attached evidence pin to selected rubric criterion.');
+      }
+      saveState();
+      renderAll();
+      maybeOpenPopup();
+      return;
+    }
+
+    if (tool === 'box') {
+      dragOp = { kind: 'new-box', start: p };
+      draftBox = { x: p.x, y: p.y, w: 0.001, h: 0.001, page: currentPage, fillField: state.fillField };
+      $('markOverlay').setPointerCapture(e.pointerId);
+    }
+  });
+
+  $('markOverlay').addEventListener('pointermove', (e) => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > press.far) { dragOp = press; press = null; }
+    if (!dragOp) return;
+    const p = relPoint(e);
+    if (dragOp.kind === 'move-pin' || dragOp.kind === 'move-box') {
+      const { x, y } = slid(dragOp.from, p.x - dragOp.start.x, p.y - dragOp.start.y);
+      Object.assign(dragOp.kind === 'move-pin' ? dragOp.mark : draftBox, { x, y });
+      renderOverlay($('pdfCanvas').clientWidth, $('pdfCanvas').clientHeight);
+      return;
+    }
+    if (dragOp.kind === 'new-box' && draftBox) {
+      draftBox.x = Math.min(dragOp.start.x, p.x);
+      draftBox.y = Math.min(dragOp.start.y, p.y);
+      draftBox.w = Math.abs(p.x - dragOp.start.x);
+      draftBox.h = Math.abs(p.y - dragOp.start.y);
+      renderOverlay($('pdfCanvas').clientWidth, $('pdfCanvas').clientHeight);
+    } else if (dragOp.kind === 'handle' && draftBox) {
+      const right = draftBox.x + draftBox.w;
+      const bottom = draftBox.y + draftBox.h;
+      if (dragOp.corner.includes('n')) { const ny = Math.min(bottom - 0.02, p.y); draftBox.h = bottom - ny; draftBox.y = ny; }
+      if (dragOp.corner.includes('s')) { draftBox.h = Math.max(0.02, p.y - draftBox.y); }
+      if (dragOp.corner.includes('w')) { const nx = Math.min(right - 0.02, p.x); draftBox.w = right - nx; draftBox.x = nx; }
+      if (dragOp.corner.includes('e')) { draftBox.w = Math.max(0.02, p.x - draftBox.x); }
+      renderOverlay($('pdfCanvas').clientWidth, $('pdfCanvas').clientHeight);
+    }
+  });
+
+  $('markOverlay').addEventListener('pointerup', () => {
+    if (press) { const { tap } = press; press = null; tap(); return; }
+    if (!dragOp) return;
+    const { kind, mark } = dragOp;
+    dragOp = null;
+    if (kind === 'move-pin') { // the same row, with its new place
+      Object.assign(mark, { x: round4(mark.x), y: round4(mark.y) });
+      announce('Moved the pin.');
+      saveState();
+      renderAll();
+      return;
+    }
+    if (draftBox && (draftBox.w < 0.015 || draftBox.h < 0.012)) {
+      draftBox = null;
+      renderViewer();
+      return;
+    }
+    if (draftBox) {
+      refreshDraftReading();
+      renderDraftBar();
+      if (kind === 'new-box') announce('Box drawn. Drag corner handles to refine, then press Confirm.');
+    }
+  });
+
+  // ---------------- SIDE PANE RENDERERS ----------------
+  function renderSidePane() {
+    const pane = $('sidePane');
+    if (state.demo === 'plan') pane.innerHTML = renderPlanSide();
+    else if (state.demo === 'invoice') pane.innerHTML = renderInvoiceSide();
+    else if (state.demo === 'rubric') pane.innerHTML = renderRubricSide();
+    else pane.innerHTML = renderScanSide();
+    wireSideEvents();
+  }
+
+  function renderPlanSide() {
+    const jobs = filteredJobs();
+    const sel = state.jobs.find((j) => j.id === state.selectedJobId);
+    const evs = sel ? state.jobEvidence.filter((e) => e.jobId === sel.id) : [];
+    return `
+      <div class="section">
+        <h2>Jobs on Plan <span class="count-pill">Showing ${jobs.length} of ${state.jobs.length}</span></h2>
+        <p class="muted">Drop a pin to create a job row, or switch to attach completion evidence (linked table) to the selected job. Filters control both the table and the pins on the plan.</p>
+        <div class="filters">
+          <select class="ctl" id="fDone" aria-label="Filter by status">
+            <option value="all" ${state.planFilters.done === 'all' ? 'selected' : ''}>Status: All</option>
+            <option value="no" ${state.planFilters.done === 'no' ? 'selected' : ''}>Open only</option>
+            <option value="yes" ${state.planFilters.done === 'yes' ? 'selected' : ''}>Done only</option>
+          </select>
+          <select class="ctl" id="fWho" aria-label="Filter by person">
+            <option value="all" ${state.planFilters.who === 'all' ? 'selected' : ''}>Who: Anyone</option>
+            <option value="Ada" ${state.planFilters.who === 'Ada' ? 'selected' : ''}>Ada</option>
+            <option value="Noor" ${state.planFilters.who === 'Noor' ? 'selected' : ''}>Noor</option>
+            <option value="Sam" ${state.planFilters.who === 'Sam' ? 'selected' : ''}>Sam</option>
+          </select>
+          <select class="ctl" id="fPage" aria-label="Filter by page">
+            <option value="all" ${state.planFilters.page === 'all' ? 'selected' : ''}>Page: All</option>
+            <option value="1" ${state.planFilters.page === '1' ? 'selected' : ''}>Page 1</option>
+            <option value="2" ${state.planFilters.page === '2' ? 'selected' : ''}>Page 2</option>
+          </select>
+          <select class="ctl" id="planModeSel" aria-label="Mark target mode">
+            <option value="new_job" ${state.planMode === 'new_job' ? 'selected' : ''}>Mark creates: New job</option>
+            <option value="attach_evidence" ${state.planMode === 'attach_evidence' ? 'selected' : ''}>Mark attaches: Evidence to selected job</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>page</th><th>mark</th><th>job</th><th>who</th><th>done</th><th></th></tr></thead>
+            <tbody>
+              ${jobs.map((j) => `
+                <tr class="${j.id === state.selectedJobId ? 'selected' : ''}" data-select-job="${j.id}">
+                  <td>${j.page}</td>
+                  <td><span class="pill ${j.mark.kind} ${j.done === 'yes' ? 'done' : ''}">${j.mark.kind === 'pin' ? 'Pin' : 'Box'} ${esc(j.label || j.id.replace('job_', ''))}</span></td>
+                  <td>${esc(j.job || '(new job)')}</td>
+                  <td>${esc(j.who)}</td>
+                  <td>${j.done}</td>
+                  <td><button type="button" class="btn small danger" data-del-job="${j.id}" aria-label="Delete job ${esc(j.label || '')}" title="Delete row">×</button></td>
+                </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">No jobs match the current filters.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section" id="inlineFormSection">
+        ${renderJobFormHtml(sel, evs)}
+      </div>
+
+      <details class="code-box">
+        <summary>Agreed Text view &amp; Rules preview (Plan + Linked Evidence)</summary>
+        <pre>- table jobs: page (number), mark (mark), job, who, done
+- table evidence: job (links to jobs), page (number), mark (mark), note, crop (picture)
+- Plan: pdf; file: "plan"; marks: jobs where row.done == "no"
+- JobForm: container; edits: jobs; pop-up: yes</pre>
+      </details>`;
+  }
+
+  function renderJobFormHtml(sel, evs) {
+    if (!sel) return '<h2>Form for one row</h2><p class="muted">Tap a pin or click a row to edit it.</p>';
+    return `
+      <h2>Form for one row <span class="pill pin ${sel.done === 'yes' ? 'done' : ''}">#${esc(sel.label || sel.id.replace('job_', ''))} · p.${sel.page}</span></h2>
+      <div class="form-grid">
+        <div class="field"><label for="jobLabel">Pin label / number (optional — rename or renumber anytime)</label><input id="jobLabel" value="${esc(sel.label || '')}" placeholder="e.g. 4 or D-12"></div>
+        <div class="field"><label for="jobDesc">What needs doing?</label><input id="jobDesc" value="${esc(sel.job)}"></div>
+        <div class="field"><label for="jobWho">Who's doing it?</label>
+          <select id="jobWho">${['Ada', 'Noor', 'Sam'].map((w) => `<option ${sel.who === w ? 'selected' : ''}>${w}</option>`).join('')}</select>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn primary" id="saveJobBtn">Save row</button>
+          <button type="button" class="btn green" id="toggleDoneBtn">${sel.done === 'yes' ? 'Reopen job' : 'Mark done'}</button>
+          <button type="button" class="btn danger" id="deleteJobBtn">Delete row</button>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e6ebf2">
+        <strong style="font-size:13px">Linked evidence (${evs.length})</strong>
+        ${evs.length ? evs.map((e) => `
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12.5px">
+            <span class="pill ev">p.${e.page} · ${e.mark.kind}</span>
+            <span>${esc(e.note)}</span>
+            ${e.crop ? `<img class="thumb" src="${e.crop}" alt="Evidence crop">` : ''}
+          </div>`).join('') : '<p class="muted" style="margin:4px 0 0">Switch mode to "Attach evidence" and drop a pin or box on the plan.</p>'}
+      </div>`;
+  }
+
+  function renderInvoiceSide() {
+    const sel = state.bills.find((b) => b.id === state.selectedBillId) || state.bills[0];
+    return `
+      <div class="section">
+        <h2>Invoices (<code>fills: "number, date, total"</code>)</h2>
+        <p class="muted">Select an invoice row, pick <strong>Box</strong> and a column in the PDF toolbar, then drag a box around the value. Try dragging onto "Wren Joinery" while <strong>Date</strong> is selected to see the validation check.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>file</th><th>number</th><th>date</th><th>total</th></tr></thead>
+            <tbody>
+              ${state.bills.map((b) => `
+                <tr class="${b.id === state.selectedBillId ? 'selected' : ''}" data-select-bill="${b.id}">
+                  <td>${esc(b.file)}</td>
+                  <td>${esc(b.number || '—')}</td>
+                  <td>${esc(b.date || '—')}</td>
+                  <td>${esc(b.total || '—')}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Selected invoice: ${esc(sel.file)}</h2>
+        <p class="muted">Click any existing blue box on the PDF to adjust its corners without creating a duplicate row.</p>
+        <div class="form-grid">
+          <div class="field"><label for="invNum">Number</label><input id="invNum" value="${esc(sel.number)}"></div>
+          <div class="field"><label for="invDate">Date</label><input id="invDate" value="${esc(sel.date)}"></div>
+          <div class="field"><label for="invTotal">Total</label><input id="invTotal" value="${esc(sel.total)}"></div>
+          <div class="row-actions"><button type="button" class="btn primary" id="saveBillBtn">Save invoice row</button></div>
+        </div>
+      </div>
+
+      <details class="code-box">
+        <summary>Agreed Text view &amp; Rules preview (Invoice fills)</summary>
+        <pre>- table bills: file, number, date, total
+- Invoice: pdf; file: bills[selected].file; fills: "number, date, total"
+## Invoice boxed
+- StatusText.text = "Filled {Invoice.filledColumn}: {Invoice.words}"</pre>
+      </details>`;
+  }
+
+  function renderRubricSide() {
+    const sel = state.rubric.find((r) => r.id === state.selectedCriterionId) || state.rubric[0];
+    const evs = state.rubricEvidence.filter((e) => e.criterionId === sel.id);
+    return `
+      <div class="section">
+        <h2>Rubric (existing rows) + Linked Evidence</h2>
+        <p class="muted">Select a rubric criterion below, then draw a <strong>Box</strong> (or drop a Pin) on page 1 or 2 of the student's response to attach evidence directly to that criterion.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>criterion</th><th>level</th><th>evidence</th></tr></thead>
+            <tbody>
+              ${state.rubric.map((r) => {
+                const cnt = state.rubricEvidence.filter((e) => e.criterionId === r.id).length;
+                return `
+                  <tr class="${r.id === state.selectedCriterionId ? 'selected' : ''}" data-select-crit="${r.id}">
+                    <td>${esc(r.criterion)}</td>
+                    <td>${esc(r.level)}</td>
+                    <td><span class="pill ev">${cnt} mark${cnt === 1 ? '' : 's'}</span></td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section" id="inlineFormSection">
+        ${renderRubricFormHtml(sel, evs)}
+      </div>
+
+      <details class="code-box">
+        <summary>Agreed Text view &amp; Rules preview (Rubric + Linked Evidence)</summary>
+        <pre>- table rubric: criterion, level, comment
+- table evidence: criterion (links to rubric), page (number), mark (mark), words, crop (picture)
+- StudentWork: pdf; file: "alex_response"; marks: evidence</pre>
+      </details>`;
+  }
+
+  function renderRubricFormHtml(sel, evs) {
+    return `
+      <h2>${esc(sel.criterion)}</h2>
+      <div class="form-grid">
+        <div class="field"><label for="critLevel">Level</label>
+          <select id="critLevel">${['Not yet reviewed', 'Developing', 'Proficient', 'Extending'].map((l) => `<option ${sel.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label for="critComment">Teacher comment</label><textarea id="critComment" rows="2">${esc(sel.comment)}</textarea></div>
+        <div class="row-actions"><button type="button" class="btn primary" id="saveCritBtn">Save criterion</button></div>
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e6ebf2">
+        <strong style="font-size:13px">Attached evidence (${evs.length})</strong>
+        ${evs.length ? evs.map((e) => `
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12.5px;cursor:pointer" data-jump-page="${e.page}">
+            <span class="pill ev">p.${e.page} · ${e.mark.kind}</span>
+            <span style="flex:1">${esc((e.words || '').slice(0, 75))}${(e.words || '').length > 75 ? '…' : ''}</span>
+            ${e.crop ? `<img class="thumb" src="${e.crop}" alt="Answer region crop">` : ''}
+          </div>`).join('') : '<p class="muted" style="margin:4px 0 0">Draw a Box on page 1 or 2 to link student evidence here.</p>'}
+      </div>`;
+  }
+
+  function renderScanSide() {
+    const sel = state.scanNotes.find((n) => n.id === state.selectedScanId);
+    return `
+      <div class="section">
+        <h2>Scanned Handwritten Notes (Early Image Capture)</h2>
+        <p class="muted">This scanned PDF has no digital text layer. Drag a <strong>Box</strong> around any handwritten note or sketch — App Builder stores a cropped image (via <code>media:</code>) without inventing text.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>page</th><th>mark</th><th>crop</th><th>note</th></tr></thead>
+            <tbody>
+              ${state.scanNotes.map((n) => `
+                <tr class="${n.id === state.selectedScanId ? 'selected' : ''}" data-select-scan="${n.id}">
+                  <td>${n.page}</td>
+                  <td><span class="pill box">Box</span></td>
+                  <td>${n.crop ? `<img class="thumb" src="${n.crop}" alt="Cropped scan">` : '—'}</td>
+                  <td>${esc(n.note)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section" id="inlineFormSection">
+        ${sel ? `
+          <h2>Region details <span class="pill box">${sel.mediaRef}</span></h2>
+          ${sel.crop ? `<img src="${sel.crop}" alt="Cropped handwritten note" style="max-width:100%;max-height:140px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px">` : ''}
+          <div class="form-grid">
+            <div class="field"><label for="scanNoteInput">Human note / transcription</label><input id="scanNoteInput" value="${esc(sel.note)}"></div>
+            <div class="row-actions">
+              <button type="button" class="btn primary" id="saveScanBtn">Save note</button>
+              <button type="button" class="btn danger" id="delScanBtn">Delete row</button>
+            </div>
+          </div>` : '<p class="muted">Draw a box on the scan to capture a region.</p>'}
+      </div>
+
+      <details class="code-box">
+        <summary>Agreed Text view &amp; Rules preview (Scanned Note Image Capture)</summary>
+        <pre>- table notes: page (number), mark (mark), crop (picture), note
+- ScanViewer: pdf; file: "site_sketch_scan"; marks: notes</pre>
+      </details>`;
+  }
+
+  function wireSideEvents() {
+    // Plan filters & mode
+    $('fDone')?.addEventListener('change', (e) => { state.planFilters.done = e.target.value; renderAll(); });
+    $('fWho')?.addEventListener('change', (e) => { state.planFilters.who = e.target.value; renderAll(); });
+    $('fPage')?.addEventListener('change', (e) => { state.planFilters.page = e.target.value; renderAll(); });
+    $('planModeSel')?.addEventListener('change', (e) => { state.planMode = e.target.value; });
+
+    document.querySelectorAll('[data-select-job]').forEach((tr) => tr.addEventListener('click', () => {
+      state.selectedJobId = tr.dataset.selectJob;
+      const j = state.jobs.find((x) => x.id === state.selectedJobId);
+      if (j) currentPage = j.page;
+      renderAll();
+      maybeOpenPopup();
+    }));
+
+    document.querySelectorAll('[data-del-job]').forEach((btn) => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.delJob;
+      state.jobs = state.jobs.filter((x) => x.id !== id);
+      state.jobEvidence = state.jobEvidence.filter((ev) => ev.jobId !== id);
+      if (state.selectedJobId === id) state.selectedJobId = state.jobs[0]?.id || '';
+      saveState(); renderAll();
+      announce('Deleted job row.');
+    }));
+
+    document.querySelectorAll('[data-select-bill]').forEach((tr) => tr.addEventListener('click', () => {
+      state.selectedBillId = tr.dataset.selectBill;
+      draftBox = null;
+      currentPage = 1;
+      renderAll();
+    }));
+
+    document.querySelectorAll('[data-select-crit]').forEach((tr) => tr.addEventListener('click', () => {
+      state.selectedCriterionId = tr.dataset.selectCrit;
+      renderAll();
+    }));
+
+    document.querySelectorAll('[data-select-scan]').forEach((tr) => tr.addEventListener('click', () => {
+      state.selectedScanId = tr.dataset.selectScan;
+      renderAll();
+    }));
+
+    document.querySelectorAll('[data-jump-page]').forEach((el) => el.addEventListener('click', () => {
+      currentPage = Number(el.dataset.jumpPage) || 1;
+      renderViewer();
+    }));
+
+    wireFormButtons(document);
+  }
+
+  function wireFormButtons(root) {
+    root.querySelector('#saveJobBtn')?.addEventListener('click', () => {
+      const j = state.jobs.find((x) => x.id === state.selectedJobId);
+      if (!j) return;
+      const lbl = root.querySelector('#jobLabel')?.value.trim();
+      if (lbl) j.label = lbl;
+      j.job = root.querySelector('#jobDesc').value;
+      j.who = root.querySelector('#jobWho').value;
+      saveState(); renderAll(); closePopup();
+    });
+    root.querySelector('#toggleDoneBtn')?.addEventListener('click', () => {
+      const j = state.jobs.find((x) => x.id === state.selectedJobId);
+      if (!j) return;
+      j.done = j.done === 'yes' ? 'no' : 'yes';
+      saveState(); renderAll(); closePopup();
+    });
+    root.querySelector('#deleteJobBtn')?.addEventListener('click', () => {
+      const id = state.selectedJobId;
+      state.jobs = state.jobs.filter((x) => x.id !== id);
+      state.jobEvidence = state.jobEvidence.filter((e) => e.jobId !== id);
+      state.selectedJobId = state.jobs[0]?.id || '';
+      saveState(); renderAll(); closePopup();
+      announce('Deleted job row. Remaining pins keep their stable IDs.');
+    });
+
+    root.querySelector('#saveBillBtn')?.addEventListener('click', () => {
+      const b = state.bills.find((x) => x.id === state.selectedBillId);
+      if (!b) return;
+      b.number = root.querySelector('#invNum').value;
+      b.date = root.querySelector('#invDate').value;
+      b.total = root.querySelector('#invTotal').value;
+      saveState(); renderAll();
+    });
+
+    root.querySelector('#saveCritBtn')?.addEventListener('click', () => {
+      const c = state.rubric.find((x) => x.id === state.selectedCriterionId);
+      if (!c) return;
+      c.level = root.querySelector('#critLevel').value;
+      c.comment = root.querySelector('#critComment').value;
+      saveState(); renderAll(); closePopup();
+    });
+
+    root.querySelector('#saveScanBtn')?.addEventListener('click', () => {
+      const s = state.scanNotes.find((x) => x.id === state.selectedScanId);
+      if (!s) return;
+      s.note = root.querySelector('#scanNoteInput').value;
+      saveState(); renderAll();
+    });
+    root.querySelector('#delScanBtn')?.addEventListener('click', () => {
+      state.scanNotes = state.scanNotes.filter((x) => x.id !== state.selectedScanId);
+      state.selectedScanId = state.scanNotes[0]?.id || '';
+      saveState(); renderAll();
+    });
+  }
+
+  function maybeOpenPopup() {
+    if (!$('phonePopupToggle').checked && window.innerWidth > 920) return;
+    const inline = $('inlineFormSection');
+    if (!inline) return;
+    $('popupTitle').textContent = 'Form for one row (Pop-up panel)';
+    $('popupBody').innerHTML = inline.innerHTML;
+    wireFormButtons($('popupBody'));
+    $('popupBackdrop').hidden = false;
+  }
+  function closePopup() { $('popupBackdrop').hidden = true; }
+
+  function setTool(t) {
+    tool = t;
+    $('toolPan').setAttribute('aria-pressed', t === 'pan');
+    $('toolPin').setAttribute('aria-pressed', t === 'pin');
+    $('toolBox').setAttribute('aria-pressed', t === 'box');
+    $('viewport').classList.toggle('pan-mode', t === 'pan');
+    renderViewer();
+  }
+
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  function renderAll() {
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.demo === state.demo));
+    renderViewer();
+    renderSidePane();
+  }
+
+  // ---------------- TOP-LEVEL CONTROLS ----------------
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+    state.demo = t.dataset.demo;
+    currentPage = 1; zoom = 1; draftBox = null; simState = '';
+    $('stateMenu').value = '';
+    setTool('pan'); // Pan/Browse by default (Decision 4a)
+    renderAll();
+  }));
+
+  $('toolPan').addEventListener('click', () => setTool('pan'));
+  $('toolPin').addEventListener('click', () => setTool('pin'));
+  $('toolBox').addEventListener('click', () => setTool('box'));
+  $('fillsPicker').addEventListener('change', (e) => { state.fillField = e.target.value; if (tool !== 'box') setTool('box'); else renderViewer(); });
+  $('filePicker').addEventListener('change', (e) => { state.selectedBillId = e.target.value; draftBox = null; currentPage = 1; renderAll(); });
+
+  $('prevPage').addEventListener('click', () => { currentPage--; draftBox = null; renderViewer(); });
+  $('nextPage').addEventListener('click', () => { currentPage++; draftBox = null; renderViewer(); });
+  $('pageInput').addEventListener('change', (e) => { currentPage = Number(e.target.value) || 1; draftBox = null; renderViewer(); });
+
+  $('zoomIn').addEventListener('click', () => { zoom = Math.min(2.5, +(zoom + 0.2).toFixed(2)); renderViewer(); });
+  $('zoomOut').addEventListener('click', () => { zoom = Math.max(0.5, +(zoom - 0.2).toFixed(2)); renderViewer(); });
+  $('zoomFit').addEventListener('click', () => { zoom = 1; renderViewer(); });
+
+  $('confirmDraftBtn').addEventListener('click', confirmDraft);
+  $('cancelDraftBtn').addEventListener('click', () => { draftBox = null; renderViewer(); });
+
+  $('stateMenu').addEventListener('change', (e) => {
+    simState = e.target.value === 'clear' ? '' : e.target.value;
+    renderViewer();
+  });
+  $('reattachBtn').addEventListener('click', () => {
+    simState = ''; $('stateMenu').value = '';
+    renderViewer();
+    announce('Local copy attached — existing marks restored.');
+  });
+
+  $('closePopupBtn').addEventListener('click', closePopup);
+  $('popupBackdrop').addEventListener('click', (e) => { if (e.target === $('popupBackdrop')) closePopup(); });
+
+  $('saveReopenBtn').addEventListener('click', () => {
+    saveState();
+    state = loadState();
+    draftBox = null;
+    renderAll();
+    announce('Saved and reopened from browser storage.');
+  });
+  $('resetDemoBtn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state = defaultState();
+    currentPage = 1; zoom = 1; draftBox = null; simState = '';
+    setTool('pan');
+    renderAll();
+  });
+
+  // Click-and-drag panning in Pan mode (zoom in with + to pan around)
+  let panDrag = null;
+  $('viewport').addEventListener('pointerdown', (e) => {
+    if (tool !== 'pan' || e.button !== 0 || e.target.closest('button, g')) return;
+    panDrag = { x: e.clientX, y: e.clientY, left: $('viewport').scrollLeft, top: $('viewport').scrollTop };
+    $('viewport').classList.add('panning');
+    try { $('viewport').setPointerCapture(e.pointerId); } catch {}
+  });
+  $('viewport').addEventListener('pointermove', (e) => {
+    if (!panDrag) return;
+    $('viewport').scrollLeft = panDrag.left - (e.clientX - panDrag.x);
+    $('viewport').scrollTop = panDrag.top - (e.clientY - panDrag.y);
+  });
+  for (const ev of ['pointerup', 'pointercancel']) {
+    $('viewport').addEventListener(ev, () => { panDrag = null; $('viewport').classList.remove('panning'); });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, select, textarea')) return;
+    if (e.key === 'Escape') {
+      if (!$('popupBackdrop').hidden) closePopup();
+      else if (draftBox) { draftBox = null; renderViewer(); }
+      else if (tool !== 'pan') setTool('pan');
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.demo === 'plan' && state.selectedJobId) {
+      e.preventDefault();
+      const id = state.selectedJobId;
+      state.jobs = state.jobs.filter((x) => x.id !== id);
+      state.jobEvidence = state.jobEvidence.filter((ev) => ev.jobId !== id);
+      state.selectedJobId = state.jobs[0]?.id || '';
+      saveState(); renderAll();
+      announce('Deleted selected job.');
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

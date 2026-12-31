@@ -2,7 +2,7 @@
 
 Updated 31 December 2026, Sydney time, against `main`. What's half done, and on which branch, is at the top of `../AGENTS.md`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.90.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
+**Live: App Builder 2.91.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -40,6 +40,8 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 
 The automatic tests pass for all of these. What's missing is the real thing.
 
+**`device-tests/README.md` has a step-by-step check for each one,** with what to expect, two ready-made test apps and a place for results. None has been done yet. Keep that page and this list in step.
+
 **Needs an account**
 - Google Sheets with Matthew's own sheet.
 - Google Form answers, as built in: signing in again another day, on a phone, and a form joined to a sheet that already existed.
@@ -67,7 +69,7 @@ Nothing is agreed. On the coverage map, the batches left are **Movement** and **
 
 ## Ideas, not agreed
 
-- **Filters, Rules and PDFs** have plans and mock-ups: `plans/README.md`
+- **PDFs:** Step 1 is live (2.91.0), and not yet tried on a real phone or iPad, in Safari, or with real PDFs. Steps 2 to 4 are only a plan: `plans/pdf-plan.md`
 
 - A flashcards or memory game lesson.
 - The behaviours Marks where you are (a Menu already marks the current screen) and Appears on scroll.
