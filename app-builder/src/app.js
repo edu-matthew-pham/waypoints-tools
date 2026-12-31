@@ -33,7 +33,7 @@ import { projectMedia, useMedia, Player, localStore } from './player.js';
 // extra.json (e.g. FreePD tracks; none is fine). Video links: core/assets.js videoSource (Commons; YouTube opt-in).
 const MEDIA_SOURCES = { soundBase: 'sounds/', extraSounds: 'sounds/extra.json' };
 sources.soundBase = MEDIA_SOURCES.soundBase;
-useMedia(projectMedia(() => S.project));
+useMedia({ ...projectMedia(() => S.project), keepPdf: mediaStore.keepPdf, keepPicture: (data) => mediaStore.keepNow(data) });
 fetch(MEDIA_SOURCES.extraSounds, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => { addBuiltinSounds(list); hooks.refresh?.(); }).catch(() => {});
 import { SAMPLES, sampleById } from './samples.js';
 import { TEMPLATE_TIERS, TEMPLATES, templateById, loadTemplate } from './templates.js';
@@ -889,7 +889,7 @@ async function playFinished(lesson, ref, { next = '', onNext } = {}) {
   player.stage.fitTo(area, () => innerHeight * 0.7);
   const start = () => { player.start(p); player.focus(); };
   start();
-  dlg.addEventListener('close', () => { player.stop(); dlg.remove(); useMedia(projectMedia(() => S.project)); refresh(); }); // then the editor's media lookups again, as at the top
+  dlg.addEventListener('close', () => { player.stop(); dlg.remove(); useMedia({ ...projectMedia(() => S.project), keepPdf: mediaStore.keepPdf, keepPicture: (data) => mediaStore.keepNow(data) }); refresh(); }); // then the editor's media lookups again, as at the top
 }
 
 // ---------------- boot ----------------

@@ -10,7 +10,7 @@ import { exportBase } from './records.js';
 import { checkProject } from './core/project.js';
 import { partFiles } from './core/ready-made.js';
 import { collectRefs } from './core/media.js';
-import { keepNow, load as loadMedia } from './media-store.js';
+import { keepNow, keepPdf, load as loadMedia } from './media-store.js';
 import { connectToPage, followScreen } from './core/web-page.js';
 import { fittedSize } from '../../shared/app-size.js';
 
@@ -42,7 +42,7 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
     // A recording is a file: it goes in this browser's media store, so a remembered one still plays after a reload.
     // A picture stays as text beside the other remembered values, so a backup has it too
     keepMedia: (d) => (d instanceof Blob ? keepNow(d) : d),
-    media: projectMedia(() => project, { soundBase }),
+    media: { ...projectMedia(() => project, { soundBase }), keepPdf }, // a PDF someone opens is a file too
     trainerBase,
     google,
   });

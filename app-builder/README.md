@@ -1214,6 +1214,16 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.91.0 (31 Dec 2026):** PDFs, an extension (`plans/pdf-plan.md`, Step 1).
+
+- **A PDF object** shows a PDF attached in Design, opened by the person using the app, or from an `https://` link. PDF.js (`pdf/1/`, Apache 2.0, a maintained legacy build) loads only in apps that have one.
+- **Marks are rows of a table** (`marks: jobs`, with `where` as for Cards and Tables). A pin or box adds a row, with its place in the `page` and `mark` columns, and `words`, `crop` and `file` when the table has them. Tables show it as Pin or Box.
+- **Moving a mark** changes its own row. Drag a pin, or the inside of the chosen box; drag a corner to resize a box. Under 5 px (10 px for a finger) is a tap. A moved box is read again as it's let go, and Confirm keeps it.
+- **Box fills columns** (`fills: "number, date, total"`): a box puts its words in one column of the chosen row, or of a new row when none is chosen. A reading that's blank, or isn't a number for a number column, changes nothing, and the bar says when a value will be replaced.
+- **`PlanPdf.selectedRow`** is the mark's place in its table whatever is filtered or sorted. `Show mark PlanPdf at JobTable.clickedItem` takes a row or a position.
+- **Which PDF a mark is on** is the name or link the app uses, or for a file someone opens, the PDF's own id, so its marks come back when it's opened again under another file name. A copy opened in place of a missing PDF takes over its reference.
+- Not tried: a real phone or iPad, Safari itself, long PDFs, or a screen reader. A mark can't be moved with the keyboard yet.
+
 **2.90.0 (31 Dec 2026):** Rules & How it works in the event sheet (`plans/rules-in-the-sheet/PLAN.md`, Stage 2).
 
 - **Rules section above Events:** shows Computed values, On the screen (`where` filters, `filters:` controls, self-updating Texts), Must be true (`MustBeFilledIn`), and Behaviours directly from the live project, with expandable **Its text**, **Show the events**, **Open `<Object>`**, **Remove this rule**, and **+ Add rule**.

@@ -12,7 +12,7 @@ import { BEHAVIOURS, behaviourText } from './behaviours.js';
 import { eventsFor as behaviourEvents } from './behaviour-events.js';
 import { isTable } from './project.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
-import { parseFilterSpec, whereToRules } from './row-filters.js';
+import { FILTER_TARGET_KINDS, parseFilterSpec, whereToRules } from './row-filters.js';
 import { sheetEventText } from './event-text.js';
 
 const low = (s) => String(s ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
@@ -207,7 +207,7 @@ export function rulesFor(project, screen = null) {
       if (!inst) continue;
 
       // 2a. Maker `where` filter on Cards / Table
-      if ((o.kind === 'repeater' || o.kind === 'table') && inst.where) {
+      if (FILTER_TARGET_KINDS.includes(o.kind) && inst.where) {
         const parsed = whereToRules(inst.where);
         const evLines = parsed?.rules?.length
           ? `## Screen starts\n${parsed.rules.map((r) => `- Filter ${o.name} by "${r.column}" ${r.op === 'empty' ? '== ""' : r.op === 'notEmpty' ? '!= ""' : r.op === 'yes' ? '== true' : r.op === 'no' ? '== false' : `${r.op} ${JSON.stringify(r.value)}`}`).join('\n')}`
@@ -217,12 +217,12 @@ export function rulesFor(project, screen = null) {
           group: 'On the screen',
           kind: 'where',
           title: o.name,
-          subtitle: o.kind === 'repeater' ? 'Cards filter' : 'Table filter',
+          subtitle: o.kind === 'repeater' ? 'Cards filter' : o.kind === 'pdf' ? 'PDF filter' : 'Table filter',
           screen: sc,
           obj: o,
           inst,
-          sentence: `${o.name} lists rows from ${named(project, inst.source, 'table')} where ${sayFormula(inst.where, project, true)}`,
-          text: `- ${o.name}: ${o.kind === 'repeater' ? 'cards' : 'table'}; lists: ${inst.source} where ${inst.where}`,
+          sentence: `${o.name} ${o.kind === 'pdf' ? 'marks' : 'lists'} rows from ${named(project, inst.source, 'table')} where ${sayFormula(inst.where, project, true)}`,
+          text: `- ${o.name}: ${o.kind === 'repeater' ? 'cards' : o.kind}; ${o.kind === 'pdf' ? 'marks' : 'lists'}: ${inst.source} where ${inst.where}`,
           eventsNote: 'No events run for this. These show what you’d have to write without it.',
           eventsText: evLines,
           objects: [o.name],

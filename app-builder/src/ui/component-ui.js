@@ -17,6 +17,8 @@ import { calendarUi } from './calendar-view.js';
 import { formattedUi } from './formatted-view.js';
 import { sensorUi } from './sensor-view.js';
 import { qrUi, scannerUi } from './scan-view.js';
+import { pdfUi } from './pdf-view.js';
+import { markLabel } from '../core/pdf.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const JUSTIFY_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' };
@@ -38,7 +40,7 @@ export const pictures = { lookup: () => '' };
 // name -> { src, title, credit } for sounds; link -> video source (core/assets.js videoSource). Set by the app.
 // camera, mic: are they allowed for this app (project.allowCamera, allowMic; off unless the teacher turns them on)
 // embed: an Embed's page -> core/assets.js embedSource
-export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), camera: () => false, mic: () => false, screens: () => [] };
+export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), pdf: () => ({ kind: 'none', why: 'No PDF chosen yet' }), keepPdf: null, keepPicture: null, camera: () => false, mic: () => false, screens: () => [] };
 const isPicValue = isPictureValue;
 const thumb = (v) => (isSoundValue(v) ? h('span', { class: 'cell-snd' }, '🔊 Recording') : h('img', { class: 'cell-pic', src: pictures.lookup(v), alt: '' }));
 let inputCount = 0; // joins each Text input's label to its box
@@ -77,6 +79,7 @@ export const ICONS = {
   formatted: svg('<path d="M8 11h22" stroke-width="5"/><path d="M8 21h32M8 28h28M16 36h22"/><circle cx="9" cy="36" r="1.5"/>'),
   qrcode:   svg('<rect x="7" y="7" width="13" height="13" rx="1"/><rect x="28" y="7" width="13" height="13" rx="1"/><rect x="7" y="28" width="13" height="13" rx="1"/><path d="M28 28h5v5h-5M41 28v5M33 41h8v-3M28 41v-2"/>'),
   scanner:  svg('<path d="M6 15V8h7M35 8h7v7M42 33v7h-7M13 40H6v-7"/><path d="M14 16v16M20 16v16M25 16v16M34 16v16" /><path d="M8 24h32" stroke-dasharray="3 3"/>'),
+  pdf:      svg('<path d="M12 6h16l10 10v26H12z"/><path d="M28 6v10h10"/><path d="M18 26h12M18 32h9"/>'),
   microbit: svg('<rect x="5" y="9" width="38" height="30" rx="6"/><path d="M19 17h.1M24 17h.1M29 17h.1M19 22h.1M24 22h.1M29 22h.1M19 27h.1M24 27h.1M29 27h.1" stroke-width="3.4" stroke-linecap="round"/><circle cx="11" cy="22" r="2"/><circle cx="37" cy="22" r="2"/><path d="M12 39v-4M24 39v-4M36 39v-4"/>'),
   phonesensors: svg('<rect x="16" y="7" width="16" height="30" rx="3" transform="rotate(16 24 22)"/><path d="M8 16a18 18 0 0 0-1 13M40 15a18 18 0 0 1 1 13M9 41h30"/>'),
   codebox:  svg('<rect x="5" y="8" width="38" height="32" rx="4"/><path d="M18 18l-6 6 6 6M30 18l6 6-6 6M26 16l-4 16"/>'),
@@ -195,7 +198,8 @@ function writeTable(inner, p, rows, fields) {
       const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
         if (boxes[f]) return box(r, f, i);
         const v = (r && f in r ? r[f] : '') ?? '';
-        return h('td', { role: 'cell' }, (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : shownAs(p, v));
+        const ml = markLabel(v);
+        return h('td', { role: 'cell' }, ml ? h('span', { class: 'cell-mark' }, ml) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : shownAs(p, v));
       }));
       tr._row = r;
       if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
@@ -388,7 +392,8 @@ export const RENDER = {
             const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
             const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
               const v = (r && f in r ? r[f] : '') ?? '';
-              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', shownAs(p, v));
+              const ml = markLabel(v);
+              return ml ? h('td', { role: 'cell' }, h('span', { class: 'cell-mark' }, ml)) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', shownAs(p, v));
             }));
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;
@@ -704,6 +709,7 @@ export const RENDER = {
   microbit: sensorUi('microbit', { report, media }),
   phonesensors: sensorUi('phonesensors', { report, media }),
   scanner: scannerUi({ report, media, openCamera, drawnTo }),
+  pdf: pdfUi({ report, media }),
   progress: {
     make: () => h('div', { class: 'prog' }),
     write: (el, p) => {
