@@ -153,3 +153,41 @@ export function embedSource(project, value, { allowAnyLink = false } = {}) {
   if (!allowAnyLink) return { kind: 'blocked', why: `${host} isn’t one of the usual sites (PhET, Desmos, GeoGebra, Wikimedia Commons): tick "Allow any website" to use it` };
   return { kind: 'link', src: u.href, from: host.replace(/^www\./, '') };
 }
+
+// PDFs: uploaded files live in project.pdfs = [{ name, data, size? }] where `data` is a media: reference (IndexedDB)
+// or a data:application/pdf URL. A PDF object can also open a media: ref stored in a table cell or a direct https:// link.
+export const pdfNames = (project) => (project?.pdfs || []).map((a) => a.name);
+export function pdfAssetName(project, fileName) {
+  const base = (String(fileName).replace(/\.[^.]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'document').replace(/^(\d)/, 'd$1');
+  const taken = new Set(pdfNames(project));
+  let name = base, n = 2;
+  while (taken.has(name)) name = `${base}_${n++}`;
+  return name;
+}
+//   { kind: 'file', src, name, ref? }  ready to open in PDF.js
+//   { kind: 'link', src, name }        direct https:// link (CORS checked when PDF.js fetches it)
+//   { kind: 'missing', ref, name, why } shared/transferred media: ref not present in this browser
+//   { kind: 'none', why }
+export function pdfSource(project, value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return { kind: 'none', why: 'No PDF chosen yet — attach one in Properties or open a PDF from your device.' };
+  const up = (project?.pdfs || []).find((a) => a.name === raw);
+  if (up) {
+    const src = mediaSrc(up.data);
+    if (src) return { kind: 'file', src, name: up.name, ref: isRef(up.data) ? up.data : '' };
+    return { kind: 'missing', ref: up.data, name: up.name, why: `PDF "${up.name}" is not on this device — open a local copy to view its marks.` };
+  }
+  if (isRef(raw)) {
+    const src = mediaSrc(raw);
+    if (src) return { kind: 'file', src, name: raw, ref: raw };
+    return { kind: 'missing', ref: raw, name: raw, why: `This row points to a local PDF (${raw}) that isn’t on this device — open a local copy to view its marks.` };
+  }
+  if (isDataUrl(raw) || raw.startsWith('blob:')) return { kind: 'file', src: raw, name: 'Document.pdf' };
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const u = new URL(raw);
+      return { kind: 'link', src: u.href, name: decodeURIComponent(u.pathname.split('/').pop() || u.hostname) };
+    } catch { return { kind: 'none', why: 'That isn’t a valid web link.' }; }
+  }
+  return { kind: 'none', why: `There’s no PDF called "${raw}".` };
+}

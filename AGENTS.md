@@ -15,7 +15,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
-**PDF plan:** `app-builder-pdf-plan` records agreed Decisions 1–4c (linked marks, broader document reading, adjustable boxes, best-effort older-iPad compatibility, file opening/storage/sharing) and the revised mock-up (`app-builder/plans/pdf-mockup-v2/index.html`); waiting for Matthew's review and go-ahead to build Step 1.
+**PDF plan:** `app-builder-pdf-plan` — Step 1 **built** (31 Dec 2026): `pdf` extension object, `media:` PDF storage, lazy-loaded PDF.js legacy build (`pdf/1/`), `marks:` / `fills:`, adjustable box corners, early cropped-image capture, Site Plan Jobs template, unit tests (`tests/pdf.test.js`), and Playwright browser test (`tests/browser/pdf.test.mjs`). Waiting for full GitHub CI and Matthew's review before merging.
 
 **Mock-ups only. Don't build these until Matthew says yes:** filters for Cards and Tables, rules in the event sheet, and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 

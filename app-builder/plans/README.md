@@ -8,7 +8,7 @@ Quotes are Matthew's words. Anything called a suggestion is an assistant's, not 
 | `table-to-form-plan.md` | **Live.** Make a form (2.86.0) is, and so are Text view (2.87.0) and Objects (2.88.0) |
 | `filters-plan.md` | **Not approved.** Mock-up only |
 | `rules-in-the-sheet/PLAN.md` | **Not approved.** Mock-up only |
-| `pdf-plan.md` | **Not approved.** Updated plan and revised mock-up (`pdf-mockup-v2/index.html`) on `app-builder-pdf-plan`: Decisions 1–4c agreed; waiting for mock-up review and Step 1 build go-ahead |
+| `pdf-plan.md` | **Step 1 built (31 Dec 2026)** on branch `app-builder-pdf-plan` — waiting for full GitHub CI and review before merge (Steps 2–4 remain unapproved) |
 | `layouts-plan.md` | **Not approved.** Plan only |
 | `shared-prototype-plan.md` | **On hold** |
 | `design-first-plan.md` | Live for App Builder. The Site Builder version isn't agreed |

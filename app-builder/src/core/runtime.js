@@ -270,6 +270,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'calendar') Object.assign(props, { clickedDate: '', clickedRow: '' });
     if (SENSORS[od.kind]) Object.assign(props, { ...Object.fromEntries(SENSORS[od.kind].reads.map((r) => [r, 0])), ready: false, ...(od.kind === 'microbit' ? { button: '', sentName: '', sentValue: '', icon: '' } : {}) });
     if (od.kind === 'scanner') Object.assign(props, { code: '', ready: false });
+    if (od.kind === 'pdf') Object.assign(props, { page: 1, pageCount: 1, words: '', filledColumn: '', selectedRow: -1, crop: '' });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     if (d.savesTo) { props.savesTo = d.savesTo; this.#fillBox(od.kind, props); }
@@ -1043,6 +1044,97 @@ export class Runtime extends EventRuntime {
       const code = typeof value?.code === 'string' ? value.code.trim() : '';
       if (code) { inst.props.code = code; this.changed(); this.fire('scanned', { object: inst.object, instance: inst }); }
       return;
+    } else if (inst.kind === 'pdf') {
+      const about = { object: inst.object, instance: inst };
+      if (Number.isFinite(value?.page)) inst.props.page = value.page;
+      if (Number.isFinite(value?.pageCount)) inst.props.pageCount = value.pageCount;
+      if (value?.opened) {
+        inst.props.file = String(value.opened.file || '');
+        this.changed();
+        this.fire('pdfOpened', about);
+        return;
+      }
+      if (value?.markClicked) {
+        const idx = Number(value.markClicked.rowIndex);
+        inst.selected = Number.isInteger(idx) && idx >= 0 ? idx : null;
+        inst.props.selectedRow = inst.selected ?? -1;
+        this.changed();
+        this.fire('pdfMarkClicked', about);
+        return;
+      }
+      if (value?.markAdded) {
+        const { page, mark, words = '', crop = '' } = value.markAdded;
+        Object.assign(inst.props, { page: page || inst.props.page, words, crop, filledColumn: '' });
+        const src = inst.props.source;
+        if (src && this.tables.has(src)) {
+          const fields = this.fieldsOf(src);
+          const row = {};
+          for (const f of fields) row[f.name] = f.type === 'number' ? null : '';
+          if (fields.some((f) => f.name === 'page')) row.page = page || 1;
+          if (fields.some((f) => f.name === 'mark')) row.mark = mark;
+          if (words && fields.some((f) => f.name === 'words')) row.words = words;
+          if (crop && fields.some((f) => f.name === 'crop')) row.crop = crop;
+          if (inst.props.file && fields.some((f) => f.name === 'file')) row.file = inst.props.file;
+          const rows = this.globals.get(src);
+          let nextSel = -1;
+          if (Array.isArray(rows)) {
+            rows.push(row);
+            const shown = this.viewItems(inst);
+            const at = Array.isArray(shown) ? shown.indexOf(row) : rows.length - 1;
+            nextSel = at >= 0 ? at : rows.length - 1;
+          }
+          this.changed(src);
+          if (nextSel >= 0) { inst.selected = nextSel; inst.props.selectedRow = nextSel; }
+        } else {
+          this.changed();
+        }
+        this.fire('pdfMarked', about);
+        if (value.markAdded.kind === 'box') this.fire('pdfBoxed', about);
+        return;
+      }
+      if (value?.markUpdated) {
+        const { rowIndex, page, mark, words = '', crop = '' } = value.markUpdated;
+        Object.assign(inst.props, { page: page || inst.props.page, words, crop });
+        const shown = this.viewItems(inst);
+        const row = Array.isArray(shown) ? shown[rowIndex] : null;
+        if (row && typeof row === 'object') {
+          if ('page' in row) row.page = page || row.page;
+          if ('mark' in row) row.mark = mark;
+          if (words && 'words' in row) row.words = words;
+          if (crop && 'crop' in row) row.crop = crop;
+        }
+        const keepSel = Number.isInteger(rowIndex) && rowIndex >= 0 ? rowIndex : inst.selected;
+        this.changed(inst.props.source || undefined);
+        if (keepSel != null && keepSel >= 0) { inst.selected = keepSel; inst.props.selectedRow = keepSel; }
+        this.fire('pdfBoxed', about);
+        return;
+      }
+      if (value?.boxed) {
+        const { page, mark, words = '', crop = '', fillColumn = '' } = value.boxed;
+        Object.assign(inst.props, { page: page || inst.props.page, words, crop, filledColumn: fillColumn });
+        const src = inst.props.source;
+        if (src && fillColumn && this.tables.has(src)) {
+          const shown = this.viewItems(inst);
+          const idx = inst.selected != null && inst.selected >= 0 ? inst.selected : (Array.isArray(shown) && shown.length ? 0 : -1);
+          const row = idx >= 0 ? shown[idx] : null;
+          if (row && typeof row === 'object' && fillColumn in row) {
+            const f = this.fieldsOf(src).find((x) => x.name === fillColumn);
+            const val = f?.type === 'number' ? fieldValue('number', String(words).replace(/[$,\s]/g, '')) : { value: words };
+            if (!val.error) row[fillColumn] = val.value;
+            if ('page' in row && !row.page) row.page = page || 1;
+            if ('mark' in row && !row.mark) row.mark = mark;
+            if (crop && 'crop' in row) row.crop = crop;
+          }
+          this.changed(src);
+          if (idx >= 0) { inst.selected = idx; inst.props.selectedRow = idx; }
+        } else {
+          this.changed();
+        }
+        this.fire('pdfBoxed', about);
+        return;
+      }
+      this.changed();
+      return;
     } else if (SENSORS[inst.kind]) { // from the micro:bit or the phone: { set: readings }, { ready }, { press }, { shake } or { sent }
       const { reads, buttons } = SENSORS[inst.kind], about = { object: inst.object, instance: inst };
       for (const r of reads) if (Number.isFinite(value?.set?.[r])) inst.props[r] = value.set[r];
@@ -1450,6 +1542,30 @@ export class Runtime extends EventRuntime {
     if (at || close === null) Object.assign(inst.props, { lat: at?.lat ?? 0, lon: at?.lon ?? 0, zoom: at ? close ?? (inst.props.zoom || 12) : 0 });
     else inst.props.zoom = close;
     inst.props.viewSeq = (inst.props.viewSeq || 0) + 1; // tells the picture to go there
+    this.changed();
+  }
+
+  // ---------- PDFs (pdf.js) ----------
+  openPdf(inst, file) {
+    if (inst.kind !== 'pdf') return;
+    inst.props.file = String(file ?? '').trim();
+    inst.props.page = 1;
+    this.changed();
+  }
+  gotoPdfMark(inst, rowIndex) {
+    if (inst.kind !== 'pdf') return;
+    const shown = this.viewItems(inst);
+    const idx = Math.trunc(Number(rowIndex));
+    const row = Array.isArray(shown) && idx >= 0 && idx < shown.length ? shown[idx] : null;
+    if (!row) return;
+    inst.selected = idx;
+    inst.props.selectedRow = idx;
+    const pg = Number(row.page);
+    if (Number.isFinite(pg) && pg >= 1) {
+      inst.props.page = pg;
+      inst.props.gotoPage = pg;
+      inst.props.gotoSeq = (inst.props.gotoSeq || 0) + 1;
+    }
     this.changed();
   }
 

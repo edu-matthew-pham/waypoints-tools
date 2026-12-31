@@ -178,7 +178,8 @@ function propWords(kind, key, v) {
     case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
     case 'image': return v === '' ? 'picture: none' : `picture: ${named('Pictures', v)}`; // an empty Image says so (issue log 24), or it would read back as the default star
     case 'sound': return `sound: ${named('Sounds', v)}`;
-    case 'source': return `${kind === 'codebox' ? 'checks' : 'shows'}: ${word(v)}`;
+    case 'source': return `${kind === 'codebox' ? 'checks' : kind === 'pdf' ? 'marks' : 'shows'}: ${word(v)}`;
+    case 'allowOpen': return `allow open: ${yn(v)}`;
     case 'player': return `player: ${yn(v)}`;
     case 'showBox': return `show box: ${yn(v)}`;
     case 'filterMode': return v === 'any' ? 'match: any' : '';
@@ -193,7 +194,7 @@ function propWords(kind, key, v) {
     case 'takes': case 'label': case 'savesTo': return `${key}: ${q(v)}`;
     case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'headings': case 'dates': case 'summary': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'file': case 'fills': case 'sends': case 'listens': case 'columns': case 'headings': case 'dates': case 'summary': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }

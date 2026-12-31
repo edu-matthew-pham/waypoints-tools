@@ -1,7 +1,7 @@
 # PDFs in App Builder
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Not approved to build. Planning and revised mock-up only.** Matthew agreed the linked-row model, Step 1 scope, naming, broader document-reading scope, adjustable box corners (4a), best-effort older-iPad compatibility with maintained PDF.js (4b), and file opening/storage/sharing rules (4c). Waiting for his review of the revised mock-up (`pdf-mockup-v2/index.html`) and explicit go-ahead to build Step 1. No `app-builder/src/` code has changed.
+**Step 1 built on branch `app-builder-pdf-plan` (31 Dec 2026).** Unit tests (`event-core`, `app-builder`, `site-builder`) and Playwright browser test (`tests/browser/pdf.test.mjs`) pass locally. Waiting for full GitHub Actions CI and Matthew's review before merging. Steps 2–4 remain unapproved.
 
 The revised interactive mock-up is in `pdf-mockup-v2/index.html` (open directly in a browser, no server needed). The original mock-up in `pdf-mockup/` is kept for history; it illustrates the earlier one-mark/one-row proposal.
 

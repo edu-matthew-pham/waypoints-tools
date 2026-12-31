@@ -300,6 +300,26 @@ export const CONDITIONS = {
     params: [obj({ kinds: ['scanner'] })],
     help: 'Runs when the camera reads a QR code or barcode, or someone types one in. Scanner.code is what it says. The same code runs it again once it has been taken away and shown again.',
   },
+  onPdfMarked: {
+    category: 'Object', label: 'A mark is added on {target}', text: '{target}.mark added', trigger: 'pdfMarked', object: 'target',
+    params: [obj({ kinds: ['pdf'] })],
+    help: 'Runs when someone drops a pin or confirms a new box on the PDF. If Marks from table is set, the new row is already in that table and {target}.selectedRow is its position.',
+  },
+  onPdfMarkClicked: {
+    category: 'Object', label: 'A mark is clicked on {target}', text: '{target}.mark clicked', trigger: 'pdfMarkClicked', object: 'target',
+    params: [obj({ kinds: ['pdf'] })],
+    help: 'Runs when someone taps a pin or box on the PDF. {target}.selectedRow is that row’s position in its table (starting from 0).',
+  },
+  onPdfBoxed: {
+    category: 'Object', label: 'A box is drawn on {target}', text: '{target} boxed', trigger: 'pdfBoxed', object: 'target',
+    params: [obj({ kinds: ['pdf'] })],
+    help: 'Runs when someone confirms a box on the PDF. {target}.words is the digital text inside it, {target}.crop is a cropped picture of that area, and {target}.filledColumn is the column it filled.',
+  },
+  onPdfOpened: {
+    category: 'Object', label: 'A PDF is opened in {target}', text: '{target} opened', trigger: 'pdfOpened', object: 'target',
+    params: [obj({ kinds: ['pdf'] })],
+    help: 'Runs when someone opens a PDF from their device using the Open PDF button. {target}.file holds its reference so you can keep it in a table cell.',
+  },
   onShaken: {
     category: 'Object', label: '{target} is shaken', text: '{target} shaken', trigger: 'shaken', object: 'target',
     params: [obj({ kinds: ['microbit', 'phonesensors'] })],
@@ -1096,6 +1116,18 @@ export const ACTIONS = {
     params: [obj({ kinds: ['map'] }), options({ lat: 'The middle of the map, with lon.', lon: 'The middle of the map, with lat.', zoom: 'How close: 1 is the world, 12 a town, 17 a street.' })],
     help: 'Moves the map. With nothing filled in, it shows every pin.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { const of = (n) => (given(p.options?.[n]) ? rt.evalExpr(p.options[n], c) : null); rt.centreMap(inst, { lat: of('lat'), lon: of('lon'), zoom: of('zoom') }); }),
+  },
+  openPdf: {
+    category: 'Object', label: 'Open PDF {file} in {target}', text: 'Open PDF {target} with {file}',
+    params: [obj({ kinds: ['pdf'] }), expr('file', '"plan"')],
+    help: 'Shows another PDF in this viewer: an uploaded PDF name, a media: reference from a table cell, or an https:// link.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.openPdf(inst, fmt(rt.evalExpr(p.file, c)))),
+  },
+  gotoPdfMark: {
+    category: 'Object', label: 'Show mark for row {row} in {target}', text: 'Show mark {target} at {row}',
+    params: [obj({ kinds: ['pdf'] }), expr('row', '0')],
+    help: 'Jumps the PDF to that row’s page and highlights its mark (row positions start from 0).',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.gotoPdfMark(inst, num(rt.evalExpr(p.row, c)))),
   },
   sayAloud: {
     category: 'System', label: 'Say {words} {options}', text: 'Say {words}: {options}',

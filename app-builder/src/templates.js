@@ -32,6 +32,7 @@ import coolRoom from './templates/cool-room.js';
 import bandSongs from './templates/band-songs.js';
 import websiteMessages from './templates/website-messages.js';
 import hireDesk from './templates/hire-desk.js';
+import sitePlan from './templates/site-plan.js';
 import { codePractice, pagePractice } from './templates/code-practice.js';
 import cafeStocktake from './templates/cafe-stocktake.js';
 import loanTracker from './templates/loan-tracker.js';
@@ -81,6 +82,7 @@ export const TEMPLATES = [
   pretendUsers,
   fieldworkLog,
   hireDesk,
+  sitePlan,
   websiteMessages,
   bandSongs,
   coolRoom,
