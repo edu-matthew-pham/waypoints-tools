@@ -1,0 +1,212 @@
+# Real-device tests for App Builder
+
+Written 31 December 2026 for App Builder 2.90.0, from `../NOW.md` › Not tested yet. These are the things that have only passed automatic tests. A person has to do them, on real devices and accounts. **None has been done yet.**
+
+**For AI assistants:** you can't pass these. Tick a check only when the person who did it says it passed. When one is done, add a line to Results below, and change `../NOW.md` in the same commit. When a new feature needs a real device, add a check here and to the table at the end.
+
+## Results
+
+| Date | Check | Device and browser | Passed? | What happened |
+|---|---|---|---|---|
+
+## Before you start
+
+**Test apps.** Several checks use two small apps with made-up data. Open each link on the device you're testing:
+
+- [Records test](https://tools.learningwaypoints.com/app-builder/#play=z.1Vjdbts2FH4VgVftoAWy7PxU2E3TIOvWNQ2SYDetLyjx2GZMkRpJWVaCPNCeYy82kNQPFceevRQDdtOaInV4vu9850d5RCuQigqOkjhEHOeAEnQDmZBEBRqURiEisKKZeV5BikI0A6xLCQolj4jBChhKJk8hWmFJccrM86-PraUCRMEAhUibLfPGjAIjgzP2vxDpujArDWuNnsJuV5VpKdPn-1N7ISvBN_QZyzr4sACOwva1BP3MIAXf4K9C_fVn8J6tsIQH_-QVVFpU3D97IxTkxupHzJh_9hyzHNPB2VucBzdAiX_spiaDu6-EkMH7B_qw08M7nAdX87IeAnG2pt65BTVR2MmtFoJt53ZJOdm-W4BUgvf7jPKlWYk-rt5pgmvVn-VlnoIcWJNGQzsOZMKKbbgfokzkRamBWHzNPcEPgTP35DtQbqhoqBLLhYlThUIHPUHXorK3NFiHGrKQTFq4y5JRFNpbEhRH8emPUfxjNLIIGssXklqVbLPtKcSZHvWmjzdMj33Tv2FCrLHG9vssA6V84760nPVxZz3edPzYt34nQWmbplvNDzTp7E86-5vOn6GnaYgk5GDDmGhZgnmiMgnAnUSpuUlFk2XMTX534k-tJyK9h0yrYX5T_hl42fuZuxXlSmOewe9Ymhem_RPvJoozvs5PjUaMOBKEQrSiitrcMf7ZEmaq2pPnpznFhFiiBKXYBGCNkihEtf23QslZFIVogZLJmYEHK5D1rX23wezlPlTnpdY2oxr303a9H4BjxXJ13wO4giowNWAXkEwwIR2MNUriiXX9xPk-Oml8PzG-p7DAKypK6V0pCuDqUsgctZSgBH2kEq4xBzasRndCY3ZnPOvwabfaDx2VqzrLenTWXhI8YvVZcKjfqDJ_YyteGHyzxeIbevv26QDsIxe3Uwd-3ARuHA1QGHCtBFsUzXI_GNFYaTzbU2WilJlfyTPBytzKzmRmGLj0CwOTcGHQVEgDq5SXptY7-0pIkyjOugIss0W7AkLNVludewmMYkfD6aShIY6-hwj6xx19meAaU26r134UriNczUVP4cd_0DjDtSi1vcrQh0I0x4Ur1wUmhPK5wRsizOjc-K60BJ0tUIjuS6XprLbPsDTkVtK8OsNMgUUrGOuWnp5SIUlb10JUiKIs2oXRVkPqxGjMcD520jt7ljCCnYt1zxTlRbl_vmDyrl6O9hMawymw5kpkXTs5CZHCK1B3otXfUTMsFFgC14NAVCiJ48gvftvEkpdKn8MlZQzILyYUOSiF5wbvUCnXVtrXNFv6fY1IURAzhO3Lwju6Gt0X-7EgCk2Fza4v9lcwCoPmV9z9GqNuZuiOIS9Vu4l21iRgM74O8w4zJfzhtQ3AdTtTbQlBN3PtGQSP0IsSXqGmMaHR6Z48tmAuSghSnNmhEC_B1RkN29G5Ee1waLd4Ba_snSLmFdQ9PmNyz95hO-Q2t0fHe6VFtoBs2RbRiuoF5TYjwnYMMkw1280434_3C1txUYgwIaqdpfyvFMjFdyDoPj576AlyRv9DiqS9UN2IagcHT9NmzOJ2NJz2BBbLk8mDN0d-kW5gfmGOtFuvmFTe4Qey9iaVC4nnAQ7mkhaBFkG2wHwOgV5AYLvEUXBJpdJJ8GjRfI2mttIeMroMxrbTlycXi-oDlkT1sCQUgPUBrTeaqT_G0b-cXjTVDNq5pGkmqSB1-6gvbjQzf0HwRpiNmabr6Uq7CpMJ5j7G2kLbNGVvpIkcP5OWn8kOrdnIqB16oqLWHHo9XVKmzRsvKuoT5cTln0e-ptmSUXWAribzNE4Pq8Gf3Cd839oMVQuhTLqYe7ogeR3L-6TpfN5QWTvDmHF51mBvWbAqO7IwX-jp7swrejoQWZ2cHdrTvb6NtuJ-Jp6mTTv8VjceAY2MTCPbaN8vM9IIfMCJt_-KvCxJwcfr_0VeOne8tDx-XrbMegHSuChFdWT_ovNTMNlMxqmJELttv8UfB4mKZiXPmuAb2rBSoFWnek6a38VCcOg-j0pORNNC_wY)
+- [Buttons and data test](https://tools.learningwaypoints.com/app-builder/#play=z.pVnbbuM4Ev0Vgg-DBNAE8kVxYmCAnb7s9gKT2Qyc3Z7BOA-0VLYYU6RCUrYVw_--ICVZVNpWbOuh0yZZos4pFQ-ryC1egVRUcDzue5iTBPAYf8q0FlwhwiMUEU2QBqWxhyNY0dAYpLHggD08B6IzCQqPt5jBChgeD3ceXhFJyYyZ_r-31aSMclDYw9qMmAfmFFjUMFnHxLxG56lpadhovPP2o68Z4ZrqvLbgWTID6dqEQukfx58tJpaBfZl9yxj_RmYik9ir5zUesBOMe7e-mbS0_GwRu4Y9v7IcBGb2mgEQHYNspxkRDcdpMrFuYxjTRdw2rpb5-7ld-i7YlJHwo09i_zuKVcLChM7R8VBkXMuTAb1mZPkRIAv6-BsVfYM29xzy_TE4sWA0IvkHgNq_Zrv_1jHIk-EkgkPejiXMpAQe_uBw54s10Hbzz5qyiNE5dImgJeXR8dGP0Tx7WIUSgBfvpJGJgTjsvzEzbVPPsIfF7AVC3cD3QCh_AJ5hrwAzxknRolxpwkP4H5Hmgee6x3kXfektZbA0IA26McYeXlFFrTu0zMCqoRHInYPUWDEhlniMZ8SoxQaPfQ_n9u8ajwf3vodjPB7eGYKwAplP7LPFnI6HviaEsoJfTWBWtU-jIO5us9teTcHO2cYjFEzIgsUGj_sF8lEJPSigB35DGD8T1hXmajCfk5cappnybJS9QdAG8wk2uiPMWzkfroIappkSJaAUWcDZcPt-q1cfJeVd8d5pKootp8Br50Q6BkT5StDwAtC3rT7-zSQCT-WeWmLWZfM0yPGov_KTE9ecyGTo5h-hYFlSLUKDP5P_NKJVdCghjTzMCVPgYQVEhvG-CRHV6j3bwbuIMrnDc7lsuXZgw_0qvVNGm4Ep2E8aCl4KZilzgn9mNFyC1UUiF6DfrXMzOQk1Fbz5XAq8Wrpa4DGeYkWSf8CGJCmDm1AkU4NcpOWTW6wyK4fW9I9MaEA_oVTSEKxhFbNm9BtFE5J40yn_t0ZUIQkkym-mGO8MmDCmLJJGnYr9oaDrKx4peRldRy5a2JYKUJL1h_c9FIx81AtuDbKjwIYrmN_Ty4A5AtECzFgdBdb4BK6T_8NRkqM1ydFPiAORLDfLUEK7m8nmNWAXutnVjyN0UmMyicWauw821rBDR1PNCjJPZFMJCBpZ1nMpkmIIlEZfGYRa0pCw6ZT_-ul35PvIr__ZJ0r_TUiCvhZRPJ3yXvUbTbQE0NbSJgpjTNQXouFqivt-f_Sz3_vZD6b42m62CzPXIw1tvXKjtN12i5TKvMNk8-U7NWHK9v1r8jRGW6IejNVV7_4muN5Np_zJWDgD_d7QjpinudAF_UcGRAFKSY7WVMeUo94QmWTy4MesP6eaQxIN8zp3-UI0OZy4fC9qjY7yn6b5YERrLf2-r2DOE_3bYqPqjcrMZdjcqGyp0RGq_3KvXh3Zf6zql5ORngL1D1uEdIQ6TJJ-9uakVETqeF_enJmy9IZteL-VVUpHxMFr_voa14i_1cXPme79AK9dNB3BzuSQL52k-6Esjc507O1dG9DvZXnTESsZDlXKnAVWV03nOvYDvMXKLfeeKrEqWiemgmoRqs0PWjBGWzq_srX8VXnAcY1--QX5HpoaxUO5UWHT2DaNdkiKtfLQtuz423--MUq9a_SYE41mj1rmuym-3p2feQ7a02UrGB0cxHkmAv-9Arn-Kc5U2t1T2uy9U7QNcYNz1-gpTlgu9MZdax5eCF0Hb_iEB-L-oMi5Lil62l1S2uxdUrRtLNA3Ey91h_XNZQ4ZDFvDo5K8Di7JF_3FDH5UUdcf1bFSu0f2VnufVD3OKnK7bOxc5pb71jix4trBJyOf9hf-O7F2HWKzsHZvFCZ7V9imIV0deO2cPnPEdZkjhkFrfFTK3UVhXzfx8O3HzaAhsWXfBxpbWdUiW_Z0C4bAPxAMh6rZPOy9rt4uqzuaqeuRyoMmqZC6zH_LA0bngN2pOvaVRTlqU_HioNj0fiKMEUmqSiE32X3QVlKNonSTXkitkemew2x_Gn-IWDF4nFcLmQFhMHu5jEwjFz6HzD7VPUQG6n3C_SSjNhaRzO-VuozFuwz5HB7OFcAhJtXwtDhLKi47zMCv_7VdORCzwEw12kZuqQdpsL6MnJtOn8Osuk04RMuOFZyqC4WC1Jf2UGN8cLeOL5SEZrZ9libUGfVBUSiHz1k9TkGezEeBXtQF-QS4EvLIZcKjuRh9EJq6BYO9LVX7x06sx94Wa-Hsmm1CnkrQYF5VDGxMqeBWuoPgzmp533932k2Z7rCZbYIZkavTIDb3mhJe_66Jb_juzkAkKVFd0rFIsvhl0wHhYNCKcCIyHnXAp1arlxV0wdfuwUlMll3SlYyGfTmr8f0uNFJmTm7ykbPRDg9581BuMc9Ga7_3oZDYi7EnGi6PyYWCKr7rA9w65stbRHMiSZkeo600n_PKWcM3mjL95_UOMZhrpAWSdBFr75jlX9c7NJeCW9MZCZdGW7w2NM0QrwGV_QcxxUAiyhf2xLF9djc867lt78GZlekp5j2q8YnshVaXPtJ4G3uNQ2NXHE__YG4MOySKKCQabTVN4OowahtdhLFJdfG6rWPN3CPPM77HYCyVAl3-tr4of8NGA1elHYaN2YOwh9cwi4qdqBL3593_AQ)
+
+Their event text is beside this page, in `records-test.md` and `buttons-and-data-test.md`. If you change one, make its link again with **Share**.
+
+**If a template opens in the editor on a phone,** scroll down to find Run.
+
+**Keep it safe.** Use made-up names and rows. Type passwords only into Google's, Microsoft's or your own project's sign-in. This repo is public, so keep account names, sheet links and private details out of Results.
+
+**If a check fails,** write down the device, the browser, the time and the exact message.
+
+### If you only have an hour
+
+These could lose someone's work, show private rows or stop an app from working at all, so do them first. The order is an assistant's suggestion.
+
+1. **S1** and **S2:** private rows stay private in Supabase. Ask Matthew first.
+2. **D1:** two devices change the same record in My apps.
+3. **G1:** form answers from a sheet that already existed.
+4. **P1** and **P2:** the form, pop-up panel and Undo on an iPhone.
+5. **P3**, **P4** and **P5:** scanning, quizzes and email buttons on an iPhone and iPad.
+6. **L1:** the six data websites.
+
+## Phone and iPad
+
+Do these in Safari on an iPhone, then in Safari on an iPad, then in Chrome on an Android phone if you have one. Note any device that differs.
+
+- [ ] **P1. Form, pop-up panel and list you type in.** Open Records test and tap New hire. Tap Save with nothing filled in. Then type a tool, type `gle` under Person, choose Noor Aziz and tap Save.
+  - Expect: the panel stays in view above the keyboard. The empty Save says "Fill this in." Typing `gle` offers Mary Chen and Noor Aziz. The new hire appears in the table.
+- [ ] **P2. Remove, then Undo.** Tap Saw in the table, tap Remove, then tap Undo within 8 seconds.
+  - Expect: Saw goes and the total drops. Undo brings back both.
+- [ ] **P3. Scanner with the real camera.** On a laptop, open the [Hire Desk template](https://tools.learningwaypoints.com/app-builder/#template=hire-desk), press Run and go to Tools. On the phone, open the same link, press Run, go to Scan and allow the camera. Point it at a code on the laptop, then at the barcode on a packet.
+  - Expect: the laptop code opens that tool's page. The packet's number is read, and the app says no tool has that code.
+- [ ] **P4. Quizzes.** Open the [Reading Evidence template](https://tools.learningwaypoints.com/app-builder/#template=reading-analysis) and press Run. Choose a sentence, press Check answer, then Try another answer. Repeat with [Image Hotspots](https://tools.learningwaypoints.com/app-builder/#template=image-hotspots) and [Text Identification](https://tools.learningwaypoints.com/app-builder/#template=text-identification).
+  - Expect: a result shows and the page doesn't freeze. These froze in Safari's engine before 2.69.0.
+- [ ] **P5. Email, call and text buttons.** Open Buttons and data test. Tap Email, Call and Text message. Don't send anything or place the call: the number and address are made up.
+  - Expect: each opens the right app with the address or number filled in. The email subject is "Quote & price" and its message is on two lines. No blank tab is left behind.
+- [ ] **P6. Drag to reorder.** In Records test, open Order. Drag Trestle to the top by its grip, then scroll the page with a finger away from the grips.
+  - Expect: the row follows your finger and the line above says "First: Trestle". Scrolling doesn't move a row.
+- [ ] **P7. Location.** Open the [Fieldwork Log template](https://tools.learningwaypoints.com/app-builder/#template=fieldwork-log) and press Run. Tap Where am I? and allow it. Then turn location off for the site and tap it again.
+  - Expect: the map moves to where you are. When refused, the app says your location wasn't shared and still works.
+- [ ] **P8. Speech, both ways.** In Fieldwork Log, tap a pin, then Read it aloud, and use Pause, Carry on and Stop. On Add, tap Say your notes and speak a sentence.
+  - Expect: the sound plays and all three controls work. Your words appear in Notes, or the app says plainly that this browser can't do it.
+- [ ] **P9. Rearrange on phones.** In Records test, look at all three screens, type half a hire into the panel, then turn the phone sideways and back.
+  - Expect: things sit one under another at a readable size, with nothing cut off. What you typed is still there.
+- [ ] **P10. Table: sort, search and change a cell.** In Records test, tap the tool heading three times. Search for `saw` and clear it. Change Saw's days to 5.
+  - Expect: the order goes up, down, then back. Search leaves one row. The keyboard shows numbers, Saw's cost becomes 50 and the total goes up by 30.
+- [ ] **P11. Filters (2.89.0).** In Records test, open Filters. Tap Power, choose a person, then tap Clear all.
+  - Expect: the cards and the "Showing" count change together, and Clear all brings every card back.
+- [ ] **P12. Python on a phone.** On Wi-Fi, open the [Café Stocktake template](https://tools.learningwaypoints.com/app-builder/#template=cafe-stocktake), press Run and tap Work out the order. Time it, then go back and do it again. Also press Run in [Code Practice](https://tools.learningwaypoints.com/app-builder/#template=code-practice).
+  - Expect: an order appears. The first run is slower, as Python is about 10 MB, and the second is quick. The page doesn't reload itself.
+- [ ] **P13. The phone's own sensors.** In Buttons and data test, open Sensors, tap Start sensors and allow what it asks for. Tilt, turn and shake the phone, then clap.
+  - Expect: tilt, compass and sound change, and the time of the shake shows.
+- [ ] **P14. Design, Objects and Text view.** In Records test, tap Open a copy in App Builder and scroll down to the Design tab. Switch to Objects and change the New hire label. Switch to Text view, tap an underlined part and change it. Go back to Design.
+  - Expect: both changes show in Design. The keyboard doesn't hide the line you're typing on.
+- [ ] **P15. A form from a table.** In that copy, find the people table under Tables and tap Make a form. Then press Run and save a person.
+  - Expect: a new People screen has Name, Suburb and Save, and the saved person is in the table.
+- [ ] **P16. Update my site.** In [Site Builder](https://tools.learningwaypoints.com/site-builder/), add an App part and choose an app file you saved from App Builder. Tap Edit in App Builder, change a label, then tap Update my site. Return to Site Builder and tap Undo.
+  - Expect: the site shows the changed app, and one Undo brings the old one back.
+- [ ] **P17. Rules & How it works (2.90.0).** In your copy of Records test, open Events. Look at Rules, open How it works, then use Open HireTable from a rule.
+  - Expect: both can be read without scrolling sideways, and the link goes to the table in Design.
+
+## Google account
+
+Sign in yourself, in Google's own window. Use made-up rows and answers, never real people's.
+
+- [ ] **G1. A form joined to a sheet that already existed.** Take a Google Sheet that already has a tab with something in it. In Google Forms, link the form's answers to that sheet. Send one made-up answer. In the [Messages from Your Website template](https://tools.learningwaypoints.com/app-builder/#template=website-messages), press Run, then Get new messages, and pick the sheet.
+  - Expect: the answer comes in once. This is the riskiest Google check, because App Builder reads only the sheet's first tab. If it says there's no Timestamp column, note which tab is first, move the answers tab to the front and try again.
+- [ ] **G2. Form answers again, another day.** The next day, send one more made-up answer and press Get new messages.
+  - Expect: Google may ask you to sign in again. Only the new answer comes in, with no repeats, and you don't have to pick the sheet again.
+- [ ] **G3. Form answers on a phone.** Do G1 on a phone, using a sheet made by the form itself.
+  - Expect: Google's sign-in and sheet windows open, fit the screen and close again. The answer comes in.
+- [ ] **G4. Your own Google Sheet in an app.** Make a sheet with the headings song, key, capo, notes and link, add a few rows and share it as Anyone with the link, Viewer. Open the [Band Song List template](https://tools.learningwaypoints.com/app-builder/#template=band-songs). Under the songs table choose A Google Sheet, then Set up, and paste the link. Press Run. Change a cell in the sheet and press Refresh in the app.
+  - Expect: your songs replace the made-up ones, and the change shows within a minute or so.
+- [ ] **G5. The same sheet, no longer shared.** Set the sheet back to Restricted. In the browser where you're signed in to Google, press Refresh, then try the set-up again.
+  - Expect: the app keeps the last copy and says it may be out of date. Set-up says it couldn't open the sheet. If the sheet opens, stop and report it.
+- [ ] **G6. The sheet on an iPad and at school.** Share the sheet again and share the app as a link. Open it in Safari on an iPad, then on a school network.
+  - Expect: the songs load in both. If school blocks Google Sheets, write down the message.
+
+## Your own drive, on two devices
+
+Use a laptop and a phone with the same account. Do the group once with Google Drive and once with OneDrive. If Google refuses the sign-in, the account may need adding to App Builder's list of test users.
+
+- [ ] **D1. The same thing changed on both.** Do D2 first, so the app is open in [My apps](https://tools.learningwaypoints.com/app-builder/my-apps.html) on both devices. Turn the phone's internet off and change Saw's days there. Change Saw's days to a different number on the laptop. Turn the phone's internet back on.
+  - Expect: it asks which one to keep, and puts the other in a "records copy" file in your drive. Losing a change without a word is the worst result here, so report it first.
+- [ ] **D2. Save on one device, use on the other.** On the laptop, open a copy of Records test, choose File, then Save to…, and pick your drive. Open My apps on the laptop and add a hire. Open My apps on the phone.
+  - Expect: the app is listed on the phone and the new hire is there. A hire added on the phone reaches the laptop when you return to it.
+- [ ] **D3. A sign-in that runs out.** Leave My apps open for over an hour, then change something.
+  - Expect: the change stays on the page, the page says it isn't saved yet, and signing in again saves it. Closing the page before then asks first.
+- [ ] **D4. A new version keeps the records.** In App Builder, change a label and save over the same app. Open it again in My apps.
+  - Expect: the new label shows, and every hire you added is still there.
+
+## Supabase
+
+**Ask Matthew before running anything on his project.** Use two made-up people, such as ana@example.com and ben@example.com, that the project's owner has added in Supabase.
+
+- [ ] **S1. Try to break the rules.** In App Builder, open Options, then Extensions, and turn on Supabase. Connect the project and keep one table there as Private. Press Check it, open Try to break the rules and sign in as the two people. Repeat with a table set to Shared, edit your own.
+  - Expect: for the private table, all five tries are stopped. For the shared one, only reading is allowed. If a private row can be read, stop and tell Matthew.
+- [ ] **S2. A shared table on two devices.** Export the app from Share, then Web app, and put it on a website. Sign in as Ana on a laptop and Ben on a phone. Ana adds a row, Ben presses Refresh, then Ben tries to change Ana's row.
+  - Expect: Ben sees the row. With Shared, edit your own, his change is put back and the app says why. With Shared, edit each other's, it stays, and Ana sees it after Refresh.
+- [ ] **S3. Undo after removing.** With Undo after removing ticked in the app's Properties, Ana removes her own row and presses Undo. Ben presses Refresh.
+  - Expect: the row comes back once, for both people.
+
+## Laptop, micro:bit and printer
+
+Use Chrome or Edge on the open internet, not a school network, unless a check says otherwise.
+
+- [ ] **L1. The six data websites.** Open Buttons and data test, go to Data and press all six buttons.
+  - Expect: each "not yet" becomes a row count with a sensible first row. Weather has 5 rows starting today, and Holidays are Australia's for 2027. Write down the message for any that fail.
+- [ ] **L2. Real map pictures.** Open the [Fieldwork Log template](https://tools.learningwaypoints.com/app-builder/#template=fieldwork-log) and press Run. Move and zoom the map.
+  - Expect: streets and the lake are drawn behind the pins, with the OpenStreetMap credit showing.
+- [ ] **L3. A real micro:bit V2.** Open the [Cool Room Log template](https://tools.learningwaypoints.com/app-builder/#template=cool-room), press Run, plug in the micro:bit and press Connect micro:bit. If nothing comes from it, use Get App Builder's program and drag it onto the MICROBIT drive. Press button A, shake it, then unplug it and plug it back in.
+  - Expect: the temperature shows, and the lights show a tick or a cross. Button A and the shake each add a line under Records. It carries on after being plugged back in.
+- [ ] **L4. Record a how-to.** Open a copy of Records test. Choose Create, then How-to, press Use the app once and add a hire. Press Play, then Record a video, and choose This tab. Repeat with My own voice.
+  - Expect: the video downloads and plays, and shows only the app and its captions. Your voice is clear and in step.
+- [ ] **L5. The real AI voice.** In How-to, choose An AI voice and press Make the voice. The first time, it downloads about 115 MB. Press Play, then record it.
+  - Expect: a natural voice reads every caption, in step with the steps, and it's in the video too. Note how long it took to make. Nobody has heard this voice yet.
+- [ ] **L6. Print an invoice.** In Buttons and data test, press Print the invoice. Print it on paper and save it as a PDF. Try it on an iPad as well.
+  - Expect: one page with the star logo, both addresses, $160.00 and $35.00, GST $19.50, Total $214.50 and the note. Nothing is cut off.
+- [ ] **L7. Matthew tries the newest editing tools.** Open a copy of Records test, then:
+  1. Change the screen in Design, Objects and Text view.
+  2. Press Make a form under the people table.
+  3. Choose HireTable and turn sorting, search and changing a column off and on in Properties.
+  4. Choose PersonPicker and find People type to find one.
+  5. Choose HirePanel and find Pop-up panel.
+  6. Click an empty part of the screen and find Undo after removing.
+  7. Choose FilterCards and find Filter and People can filter by.
+  8. On Events, read Rules and How it works.
+  9. Press Run and add, change, remove and undo a hire.
+  - Expect: each setting is easy to find, its words make sense, and Run does what it says. Write down anything you had to hunt for.
+
+## Screen reader
+
+Use VoiceOver on an iPhone or Mac, or NVDA on Windows. Look away from the screen, and use only the keyboard on a computer.
+
+- [ ] **R1. The form and pop-up panel.** In Records test, open New hire, press Save while it's empty, fill it in, save it, then open it again and close it with Escape.
+  - Expect: you hear the panel's name and each box's label. The "Fill this in" message is read out. Nothing behind the panel can be reached, and closing it returns you to where you were.
+- [ ] **R2. The list you type in.** In the Person box, type `gle`, then use the down arrow and Enter.
+  - Expect: you hear how many choices are left, which one you're on and what you chose.
+- [ ] **R3. Table, filters, order and Undo.** Sort by a heading, search, change a cell, use a filter button, move a row on Order with the arrow keys, then remove a hire and press Undo.
+  - Expect: you hear the sort direction, the number of rows showing, whether a filter is on, where the row moved to, and that something was removed. You can reach Undo before it goes.
+- [ ] **R4. Objects and Text view.** In App Builder, change a label in Objects, then change an underlined part in Text view.
+  - Expect: each box says what it's for, and you can tell which view is on. In Text view you can find what can be changed without seeing the underline.
+- [ ] **R5. The rest of an app.** Move through the menu in Records test, a quiz in the Reading Evidence template, and the scanner's Type the code box in Hire Desk.
+  - Expect: every button and box has a name, and changing screens is clear.
+
+## Real AI chat
+
+**Ask Matthew before each of these.** Paste only made-up information into the chat, and note which AI you used.
+
+- [ ] **A1. A finished app from a plan.** Choose Create, then Create with text / AI. Describe a small app and press Plan it first. Paste the prompt into your chat, agree the plan, and paste it back. Press Make these screens. On the Map, use Add the logic with my AI, one job at a time.
+  - Expect: the finished app opens, the list of what's missing from the plan is empty, and Watch it being used plays every step. Count how many times you had to send errors back.
+- [ ] **A2. Computed values.** Press Just build it and ask for a tool hire app that works out days late and the late fee. Then change a date in the app.
+  - Expect: the days and fee are computed columns, marked fx, and change without a button. Check one sum by hand.
+- [ ] **A3. The newest parts, made by an AI.** Ask for a customer list with a form in a pop-up panel for one row, a table people can sort, search and change, a customer box you type in to search, and Undo after removing.
+  - Expect: the app opens and uses those built-in parts, without long events that do the same job.
+- [ ] **A4. One screen's text.** In Text view, press Copy for an AI chat. Ask the AI to add a phone number box, then paste its answer over the text.
+  - Expect: the box appears, and nothing else on the screen changes.
+- [ ] **A5. Reading receipts.** Open the [Receipts to Expenses template](https://tools.learningwaypoints.com/app-builder/#template=receipts), press Run and follow A, B and C on the first screen. Use its five made-up receipts.
+  - Expect: five rows come in. Check each against its photo, above all the handwritten one and the one with a mark over its total. Pasting the answer again doesn't change a receipt you've confirmed.
+
+## What each check covers
+
+| Untested item in `NOW.md` | Checks |
+|---|---|
+| Google Sheets with Matthew's own sheet | G4, G5, G6 |
+| Google Form answers: another day, on a phone, joined to an existing sheet | G1, G2, G3 |
+| My apps with a real Google Drive or OneDrive, on two devices | D1 to D4 |
+| Supabase: shared table on two devices, Try to break the rules | S1, S2, S3 |
+| A finished app built from a plan | A1 |
+| Reading receipts | A5 |
+| AI instructions for computed values | A2 |
+| Dragging to reorder | P6 |
+| Location | P7 |
+| Speech | P8 |
+| Rearrange on phones | P9 |
+| Update my site | P16 |
+| Code on a phone, including Python's first download | P12 |
+| Scanner with a real camera | P3 |
+| Real micro:bit V2 | L3 |
+| A phone's own sensors | P13 |
+| Recording a how-to on a laptop | L4 |
+| The real AI voice | L5 |
+| Printing an invoice | L6 |
+| Email, call and text buttons | P5 |
+| Quizzes on real iPhones and iPads | P4 |
+| A screen reader | R1 to R5 |
+| Real map pictures | L2 |
+| The six data websites | L1 |
+| Design, Objects and Text view | P14, L7, R4, A4 |
+| A form from a table, and a Label on Dropdowns | P1, P15, L7 |
+| A form for one row of a table | P1, L7, A3 |
+| Undo after removing | P2, L7, A3 |
+| Pop-up panels | P1, L7, A3 |
+| A Dropdown people type in | P1, L7, A3 |
+| A Table people can sort, search and change | P10, L7, A3 |
+
+P11 and P17 cover Filters (2.89.0) and Rules & How it works (2.90.0), which `../../AGENTS.md` says nobody has tried on a real phone. G5 and G6 come from the open questions in `../plans/online-data-plan.md`.
