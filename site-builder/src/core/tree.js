@@ -14,13 +14,13 @@ import { PICTURES, UPLOAD_FILE_RE, isUpload, isWebPicture, uploadFile, webPictur
 import { parseWebImageUrl } from './web-pictures.js';
 import { SOUND_DATA_RE, SOUND_FILE_RE, SOUND_TYPES, soundEnding } from './sounds.js';
 import { newLook, readLook } from './looks.js';
-import { COMPONENT_TYPES, readComponentLook } from './components.js';
+import { COMPONENT_TYPES, componentCss, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { NAME, cleanMessages } from "../../../shared/app-messages.js";
 import { cleanEntry, cleanGoogle } from './google-form.js';
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 26; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form; 26: Number and Choices boxes, and an app that fills one in. Older files still open.
+export const VERSION = 28; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form; 26: Number and Choices boxes, and an app that fills one in; 27: saved AI site plan (project.plan); 28: My components’ looks live in Your CSS. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -34,9 +34,10 @@ export function linkShared(project) {
 }
 // The project as it's kept: each shared part once
 export const packed = (project) => {
-  const { navbar, footer, uploads, sounds, components, apps, ...rest } = project;
+  const { navbar, footer, uploads, sounds, components, apps, plan, ...rest } = project;
   return {
     ...rest,
+    ...(typeof plan === 'string' && plan.trim() ? { plan: plan.slice(0, 25000) } : {}),
     ...(navbar ? { navbar } : {}),
     ...(footer ? { footer } : {}),
     ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
@@ -445,7 +446,7 @@ export function readProject(data) {
     if (n.type === 'footer') props.shared = '';
     return { type: n.type, props, ...(holds(n.type) ? { children: (Array.isArray(n.children) ? n.children : []).map((c) => cleanTemplate(c, n.type)).filter(Boolean) } : {}) };
   };
-  const components = [], compById = new Map(), seenClasses = new Set();
+  const components = [], compById = new Map(), seenClasses = new Set(), migratedCss = [];
   for (const c of Array.isArray(data.components) ? data.components : []) {
     if (!c || typeof c.id !== 'string' || !c.id || compById.has(c.id)) continue;
     if (!COMPONENT_TYPES.includes(c.baseType)) continue;
@@ -457,9 +458,12 @@ export function readProject(data) {
       name: typeof c.name === 'string' && c.name.trim() ? c.name.trim() : TYPES[c.baseType].label,
       className: c.className,
       baseType: c.baseType,
-      look: readComponentLook(c.look),
       template,
     };
+    if (!(data.version >= 28) && c.look) {
+      const css = componentCss({ ...comp, look: readComponentLook(c.look) });
+      if (css) migratedCss.push(css);
+    }
     components.push(comp); compById.set(comp.id, comp); seenClasses.add(comp.className);
   }
   const nodes = (list, parent, anchors) => (Array.isArray(list) ? list : []).filter((n) => TYPES[n?.type] && !whyNot(parent, n.type)).map((n) => {
@@ -487,7 +491,11 @@ export function readProject(data) {
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps, ...(data.values?.length ? { values: readValues(data.values), valuesKey: readKey(data.valuesKey) || uid() } : {}),
+  const rawCss = typeof data.customCss === 'string' ? data.customCss.replace(/\r\n?/g, '\n') : undefined;
+  const customCss = migratedCss.length
+    ? (rawCss?.trim() ? `${migratedCss.join('\n\n')}\n\n${rawCss.replace(/^\n+/, '')}` : migratedCss.join('\n\n'))
+    : rawCss;
+  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof customCss === 'string' ? { customCss } : {}), ...(typeof data.plan === 'string' && data.plan.trim() ? { plan: data.plan.replace(/\r\n?/g, '\n').slice(0, 25000) } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps, ...(data.values?.length ? { values: readValues(data.values), valuesKey: readKey(data.valuesKey) || uid() } : {}),
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(p?.events !== undefined ? { events: readPageEvents(p.events) } : {}),
       ...(typeof p?.html !== 'string' && readBehaviours(p?.behaviours).length ? { behaviours: readBehaviours(p.behaviours) } : {}),

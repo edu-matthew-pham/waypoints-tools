@@ -191,7 +191,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - WhyInput: text input; label: "Why do you want to join?"; takes: "long"
 ```
 
-- **`label` is the words above the box.** A screen reader says them too.
+- **`label` is the words above the box.** A screen reader says them too. A Dropdown has one as well (from App Builder 2.86.0): `SuburbPicker: dropdown; label: "Suburb"; options: "One, Two"`.
 - **`takes` is what fits in it:** `"long"`, `"number"`, `"date"` or `"time"`. One line of words is the usual, so it isn't written.
 - **`from` and `to` are the limits,** for a number, a date or a time. A number is written plain. A date is `"2027-01-01"` and a time is `"09:30"`, as in the rest of the language. They guide the box, and don't stop someone typing past them.
 - **`YearInput.value` is a number.** An empty box gives a blank, which works as an empty number cell in a table does: 0 in a sum or beside a number, and equal to `""`. Other boxes have only `.text`.
@@ -247,6 +247,111 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
+**One row of a table on a form (from 2.78.0).** Tapping a row, filling in a form and saving it are ready-made:
+
+```text
+# Screen Hires
+
+- HireCards: cards; x: 24; y: 24; width: 340; height: 400; shows: hires
+  - behaviour OpensForm; screen: Hire
+- NewButton: button "New hire"; x: 24; y: 440
+  - behaviour OpensForm; screen: Hire
+
+# Screen Hire
+
+- ToolInput: text input; label: "Tool"; savesTo: "hires.tool"; x: 24; y: 24
+  - behaviour MustBeFilledIn
+- SaveButton: button "Save"; x: 24; y: 120
+  - behaviour ChecksForm
+  - behaviour SavesForm; table: hires; then: Hires; adds: yes
+- RemoveButton: button "Remove"; x: 24; y: 180
+  - behaviour RemovesRow; table: hires; then: Hires
+
+## SaveButton clicked
+### count(filter(hires, "tool", ToolInput.text)) > 0 and SaveButton.SavesForm.isNew == true
+- Toast "That tool is on the list already."
+- SaveButton.ChecksForm.passed = false
+
+## SaveButton.SavesForm saved
+- Toast "Saved"
+```
+
+- **`savesTo` is on the box, not a list on the button.** A new box is then added in one place. It's written out, never guessed from the box's name. `savesTo: "nothing"` says a box isn't meant to be saved, such as a search.
+- **`clicked` is before it saves, `saved` is after.** There's no third trigger for "about to save", as `clicked` already is that.
+- **`passed = false` says no.** The same word that ChecksForm sets, so there's one rule: a form that didn't pass isn't saved.
+- **`then` has two words that aren't screens:** `here` stays with the row still open, and `new` stays and empties the form. A screen of that name wins over `new`.
+- **`place`, from 0, is where the open row is in its table,** and -1 for a new one, as other positions are.
+- **Behaviours, not a Form object.** A box can go anywhere on the screen, and what isn't usual stays in events.
+- **Turned down:** separate ways to start a form for a new row and an old one. In Power Apps, forgetting which to use shows an empty form. Here, a row that was tapped is open, and anything else is new.
+
+**A Table people can sort, search and change (from 2.79.0).** Three settings on its own line, all off until they're written:
+
+```text
+- StockTable: table; x: 24; y: 80; width: 640; height: 400; shows: stock; sorts: yes; search: yes; edits: "count, supplier"
+
+## StockTable edited
+- stock[indexOf(stock, StockTable.clickedItem)].checked = today()
+```
+
+- **Settings, not a new object or a behaviour.** It's still a Table, and a Table without them is as it was.
+- **`sorts` and `search` change what this Table is showing, not the table.** `Sort stock by count` still changes the table's own order, for everyone and every screen.
+- **`headings` and `dates` change how it looks (from 2.84.0).** `headings: "hiredBy: Hired by, dueBack: Due back"` gives a column's heading its words, with no commas in them, and a column left out shows its name. `dates: "words"` shows 2027-01-04 as 4 January 2027. Events still use the column's name and the date as it's kept.
+- **`summary` adds a row at the bottom (from 2.85.0),** for the rows showing: `summary: "days: Total, tool: Count"`. Total, Average, Biggest and Smallest are for number columns, and Count is for any.
+- **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
+- **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.
+
+**Filters on Cards and Tables (from 2.89.0).** Cards and Tables write `lists:` for the table they list (older apps with `shows:` still read). Two kinds of filter work without events:
+
+```text
+- TypeButtons: tick list; label: "Type"; look: buttons; filters: "HiresCards.type"
+- CustomerPicker: dropdown; label: "Customer"; filters: "HiresCards.customer"
+- DueFrom: text input; label: "Due from"; takes: "date"; filters: "HiresCards.dueBack >="
+- HiresCards: cards; x: 24; y: 200; width: 340; height: 320; lists: hires where row.status != "Returned"; search: yes
+```
+
+- **`lists:` replaces `shows:`** on Cards and Tables so `Show` and `Hide` mean visibility only. `shows:` still reads everywhere.
+- **`where` is the maker's filter,** always on, using the same `row.column` formula as `For each row in hires where …`. The total in "Showing 4 of 7" counts only rows that pass `where`.
+- **`filters:` goes on a control** (Tick list, Dropdown, Toggle or Text input) and names the Cards or Table and column it filters, as `savesTo` names where a box saves. A number or date input can add `>=` or `<=` for a range. With no `options:` or `shows:`, a Dropdown or Tick list offers the values in that column automatically.
+- **How they combine:** inside one Tick list, any ticked choice matches (OR). Across controls, all active filters, the `search: yes` box, and any `Filter` action in events have to match (AND).
+- **`look: buttons` on a Tick list** draws selectable pill buttons instead of tick boxes.
+
+**A Dropdown people type in (from 2.80.0).** Two settings on its own line, for a list too long to scroll:
+
+```text
+- CustomerPicker: dropdown; x: 24; y: 80; width: 330; height: 42; shows: customers; field: "name"; search: yes; also: "suburb, phone"
+```
+
+- **`search` is the word a Table has,** as it does the same thing: type, and see what matches.
+- **It's still a Dropdown.** `value` is one of the choices, `changed` runs when one is chosen, and `Choose "Mary Chen" in CustomerPicker` is the step in a test. Half a name never counts.
+- **It starts with nothing chosen,** so `value` is `""`, and emptying the box goes back to that. The first of 300 customers is never the one that was meant.
+- **`also` names more columns,** as `columns` does. They're shown beside each choice and searched, and aren't part of `value`.
+
+**A pop-up panel (from 2.81.0).** One setting on a Container:
+
+```text
+- HirePanel: container "Hire details"; width: 340; popup: yes
+- ToolBox: text input; in: HirePanel; savesTo: "hires.tool"
+
+## HelpButton clicked
+- Show HelpPanel
+```
+
+- **A setting, not a new object, and no new actions.** It's open while it's visible, so `Show`, `Hide` and `HirePanel.visible` are the words for it. What's inside is written `in:`, as in any Container.
+- **It has no x or y,** as it's always in the middle. The words after `container` are its title.
+- **It starts closed.** To have it open at the start, `Show` it under `Screen starts`.
+- **`OpensForm; screen: HirePanel`** opens a form in it. The same setting names a screen, since both answer "where is the form?". A second setting for panels was turned down.
+- **There's no event for closing it.** A form has `saved`. One can be added if real apps need it.
+
+**Undo after removing (from 2.82.0).** One line of the app:
+
+```text
+- undo after removing: on
+```
+
+- **A setting of the app, not an action.** Every place that removes something would need the action, and the one that was forgotten is the one that loses someone's work.
+- **It undoes a whole tap:** the row, and whatever else that tap's events did to variables, lists and tables. Undoing only the row would leave a total wrong, or a job in two tables.
+- **Only what a person did.** What a timer or `Screen starts` removes isn't offered.
+
 ## Getting around (App Builder, from 2.42.0)
 ```text
 # Screen Home
@@ -301,6 +406,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **It's one way.** The card follows the table. To change the table, write the event, `## Done switched` and `tasks[Done.index].done = Done.on`. Turned down: a tick that quietly writes to the table, as nothing in the text would say so.
 - **`Likes.index` is the row's place in the table, even when the cards are filtered,** and `Likes.row` is the row itself. So neither needs `indexOf`.
 - **The card is as tall as what's on it.** There's no card height to keep right. With no `x` or `y`, each thing goes under the last.
+- **A Text anywhere keeps itself up to date the same way (from 2.85.0):** `- TotalText: text "Total: {asMoney(totalCost)}"`, with no event. If an event sets that Text's words, the event is in charge, and its own stay as they're written. So do words with a slip in their `{ }`, or a random value. A Button's own words aren't worked out.
 - **A tap on a card's words or picture still chooses the card** (`SongCards.item clicked`). A tap on a button or a box doesn't.
 - Not allowed: Cards inside Cards, and dragging things off a card.
 

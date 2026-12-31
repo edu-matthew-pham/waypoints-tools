@@ -21,18 +21,24 @@ import { VIEWS, dayNow, whenOf } from './calendar.js';
 import { webProblem } from './web-data.js';
 import { formProblem, newAnswers } from './form-answers.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
+import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
+import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
+import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
+import { doesMore, editBoxes, found, nextSort } from './table-view.js';
+import { parseFilterSpec } from './row-filters.js';
 import { playSize } from '../../../shared/app-size.js';
-import { sizeOf } from './project.js';
+import { linkKeys, sizeOf, tableColumns } from './project.js';
+import { BY_PEOPLE, canUndo, dataNow, toUndo } from './undo-removing.js';
 import { isOnline, isConnected, isSheet, readFormLink, sheetPage } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
 import { BOX_START, boxAfter, checksFrom } from './code-box.js';
 import { CODE_VALUES, findCode, signature } from './code-parts.js';
 
+const FORM_BUTTONS = ['opensForm', 'savesForm', 'removesRow'];
 const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
@@ -60,6 +66,8 @@ export class Runtime extends EventRuntime {
     this.lastToast = '';
     this.pendingDialog = null;
     this.codes = new Map();
+    this.openRows = new Map(); // table -> its row that's open in a form. null: it has been removed since. Not there: none, so a form is for a new one
+    this.views = new Map(); // a Table's instance id -> what the person using it has asked for: { sort: { field, dir }, find: 'words' }
     this.sorts = new Map(); // online table -> the sorts to do again when new rows arrive: [[field, dir]]
   }
 
@@ -67,9 +75,10 @@ export class Runtime extends EventRuntime {
   // The page fetches the rows (online-loader.js) and says so with hooks.refreshTable. Without that (tests, trying an AI's
   // app), the example rows count as the ones that arrived, so "has loaded" still runs.
   start(screenId) {
-    this.sorts.clear();
+    this.sorts.clear(); this.views.clear();
     this.codes = new Map(); // a code part's name -> what it last gave: { result, problem, printed, busy, next }
-    this.visited = []; this.going = '';
+    this.visited = []; this.visitedOpen = []; this.going = '';
+    this.openRows = new Map(); this.opening = null;
     super.start(screenId);
     if (!this.hooks.refreshTable) for (const v of this.project.variables) if (isOnline(v)) this.loadRows(v.name, v.value);
   }
@@ -160,7 +169,7 @@ export class Runtime extends EventRuntime {
     const v = this.#online(name), own = isOwn(v);
     if (v && !own) throw new ExprError(`${name} reads a Google Sheet, so the app can't change its rows. Change them in the sheet.`);
     if (own && this.hooks.canChange?.(name) === false) throw new ExprError(`${name} hasn't loaded yet, so its rows can't change. Put this under "${name} loaded", or wait for the rows.`);
-    super.tableChange(name, fn);
+    this.#following(name, () => super.tableChange(name, fn));
     if (own) this.hooks.tableChanged?.(name);
   }
   // A person's own rows, from Supabase (own-rows.js). Each has its ROW, which is how a change finds its way back.
@@ -169,7 +178,7 @@ export class Runtime extends EventRuntime {
     const own = this.fieldsOf(name).filter((f) => f.computed).map((f) => [f.name, undefined]); // their answers aren't in what arrived
     const text = (list) => JSON.stringify(list.map((r) => [r[ROW], own.length ? { ...r, ...Object.fromEntries(own) } : r]));
     const fresh = this.arranged(name, [...rows]);
-    if (text(this.tableOf(name)) !== text(fresh)) { this.globals.set(name, fresh); this.changed(name); }
+    if (text(this.tableOf(name)) !== text(fresh)) { this.#newRows(name, fresh); this.globals.set(name, fresh); this.changed(name); }
     if (!quiet) this.fire('tableLoaded', { table: name });
   }
   sortTable(name, field, dir) {
@@ -212,10 +221,12 @@ export class Runtime extends EventRuntime {
     }
   }
   // Go back: the screens on the way here, the newest last. Going back takes one off, so it can be done again and again.
-  goTo(id) { super.goTo(id); this.going = 'on'; }
+  goTo(id) { super.goTo(id); this.going = 'on'; this.goingTo = id; }
   goBack() { if (this.visited.length) { super.goTo(this.visited.at(-1)); this.going = 'back'; } } // on the first screen there's nowhere to go
   leavingScreen() {
-    if (this.going === 'back') this.visited.pop(); else if (this.going === 'on') this.visited.push(this.screen.id);
+    if (this.going === 'back') { this.visited.pop(); this.openRows = this.visitedOpen.pop() || new Map(); }
+    else if (this.going === 'on') { this.visited.push(this.screen.id); this.visitedOpen.push(new Map(this.openRows)); this.#openOnTheWay(); }
+    this.opening = null;
     this.going = '';
     this.#tidyScreen();
   }
@@ -227,7 +238,7 @@ export class Runtime extends EventRuntime {
     super.changed(name);
   }
   // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
-  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen') && !this.turnsOnTap(occ.instance); }
+  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen') && !this.turnsOnTap(occ.instance) && !FORM_BUTTONS.some((id) => this.ruleOf(occ.instance, id)); }
   // inside Tabs, only the open tab's objects are shown, and on a card that Flips, only the side that's up
   shownIn(p, cur) {
     if (this.isCard(p)) return onSide(cur.props, this.behaviourValue(p, 'flips', 'flipped'));
@@ -242,9 +253,15 @@ export class Runtime extends EventRuntime {
     const props = { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? kind.props.w, h: d.h ?? kind.props.h, text: d.text ?? kind.props.text, visible: d.visible !== false };
     for (const [k, v] of Object.entries(kind.extra || {})) props[k] = d[k] ?? v;
     if (d.filterMode) props.filterMode = d.filterMode;
+    if (d.where) props.where = d.where;
+    if (d.filters) props.filters = d.filters;
+    if (d.emptyText) props.emptyText = d.emptyText;
+    if (od.kind === 'table') for (const k of ['headings', 'dates', 'summary']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
+    if (od.kind === 'dropdown' && d.label) props.label = d.label;
     if (d.parent) props.parent = d.parent;
+    if (isPopup(od.kind, d)) props.visible = false; // it opens when something shows it
     if (d.fromRow) props.fromRow = d.fromRow;
     if (d.tab) props.tab = d.tab;
     if (d.side) props.side = d.side;
@@ -259,6 +276,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'scanner') Object.assign(props, { code: '', ready: false });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
+    if (d.savesTo) { props.savesTo = d.savesTo; this.#fillBox(od.kind, props); }
     return props;
   }
   exprEnv(ctx) {
@@ -335,6 +353,8 @@ export class Runtime extends EventRuntime {
   // ---------- Cards you design (core/cards.js) ----------
   // What's inside a Cards object as the screen opens is the pattern: it comes off the screen, and each row showing gets
   // copies of it, kept with that row for as long as it's there (so what someone typed on a card stays on it).
+  // what someone typed or picked is new for a Text that names it, though nothing the app keeps has changed
+  fire(name, about) { if (name === 'changed' && this.liveNow?.length) this.changed(); return super.fire(name, about); }
   get allInstances() { this.#dealCards(); return super.allInstances; }
   instancesOf(name) { this.#dealCards(); return super.instancesOf(name); }
   // the cards of one Cards object: { keys: [one for each row showing], height }, or null when it has no pattern
@@ -350,6 +370,12 @@ export class Runtime extends EventRuntime {
     const gone = new Set([...this.decks.values()].flatMap((d) => d.parts));
     for (const o of this.objects.values()) o.instances = o.instances.filter((i) => !gone.has(i));
     for (const i of gone) this.byId.delete(i.id);
+    // and each Text whose own words are worked out
+    this.liveNow = [];
+    if (!this.screen) return;
+    if (!this.liveOn) { this.liveOn = new Map(); this.wordsSet = wordsSetByEvents(this.project); }
+    if (!this.liveOn.has(this.screen.id)) this.liveOn.set(this.screen.id, liveTexts(this.project, this.screen, this.wordsSet));
+    for (const name of this.liveOn.get(this.screen.id)) for (const inst of this.objects.get(name)?.instances || []) { inst.pattern = fromRowOf('text', { ...inst.props }); this.liveNow.push(inst); }
   }
   // A card's formula can call a function that changes a variable. While the cards are being worked out, that doesn't start them
   // again, and once they're done it doesn't count as a change since: otherwise it would never end.
@@ -360,7 +386,7 @@ export class Runtime extends EventRuntime {
   }
   #deal() {
     if (this.dealtFor !== this.objects) this.#findPatterns();
-    if (!this.decks.size || this.dealtAt === this.version) return;
+    if ((!this.decks.size && !this.liveNow.length) || this.dealtAt === this.version) return;
     for (const [id, deck] of this.decks) {
       const cards = this.byId.get(id);
       if (!cards) { for (const h of deck.hands) for (const i of h.parts) this.#takeOff(i); this.decks.delete(id); continue; }
@@ -385,6 +411,7 @@ export class Runtime extends EventRuntime {
       }
       for (const h of hands) for (const inst of h.parts) this.#fromRow(inst);
     }
+    for (const inst of this.liveNow) if (this.byId.has(inst.id)) this.#fromRow(inst);
     this.dealtAt = this.version;
   }
   #newHand(cards, deck, of) {
@@ -405,7 +432,7 @@ export class Runtime extends EventRuntime {
   }
   // what comes from the row, put in when its answer is new
   #fromRow(inst) {
-    const { row, index } = inst.card, ctx = { picked: new Map([[inst.object, [inst]]]), loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }], clicked: null, fn: null };
+    const { row, index } = inst.card || {}, ctx = { picked: new Map([[inst.object, [inst]]]), loop: inst.card ? [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] : [], clicked: null, fn: null };
     inst.worked ||= {};
     for (const [prop, work] of inst.pattern) {
       try {
@@ -425,6 +452,7 @@ export class Runtime extends EventRuntime {
   ruleOf(inst, id) { return behaviourOf(this.objects.get(inst.object)?.def, id); }
   behaviourValue(inst, id, value) {
     if (id === 'snapsToGrid' && value !== 'enabled') return this.#squareOf(inst)?.[value] ?? -1; // from where it is now
+    if (id === 'savesForm' && value !== 'enabled') { const { table } = this.ruleOf(inst, id); return value === 'place' ? this.placeOpen(table) : this.justAdded === inst.id || !this.openRows.has(table); }
     return inst.props[`${BEHAVIOURS[id].name}.${value}`] ?? startValues(this.ruleOf(inst, id) || { id })[value];
   }
   // its settings, if it has the behaviour and it's switched on
@@ -441,6 +469,7 @@ export class Runtime extends EventRuntime {
   #begin(props, b, od, d) {
     for (const { key } of copyValues({ kind: od.kind, behaviours: [b] })) if (key in d) props[key] = d[key];
     if (b.id === 'countsDown' && b.show) props.text = String(b.from);
+    if (b.id === 'removesRow' && !this.openRows.has(b.table)) props.visible = false;
     if (b.id === 'mustBeFilledIn' && od.kind === 'dropdown') props.value = ''; // on “Choose one”
     if (b.id === 'oneChosen' && b.firstChosen && od.instances[0] === d) {
       const objects = this.screen.objects, mates = objects.filter((o) => behaviourOf(o, 'oneChosen')?.among === b.among);
@@ -458,7 +487,9 @@ export class Runtime extends EventRuntime {
     }
   }
   setProp(inst, name, value) {
+    const shut = name === 'visible' && value === false && inst.props.visible !== false && isPopup(inst.kind, inst.props);
     super.setProp(inst, name, name === 'text' && inst.props.takes ? heldText(inst.props.takes, value) : value);
+    if (shut) this.#afterPanel(inst);
     this.#lookAgain(inst);
     if (name !== 'x' && name !== 'y' && name !== 'w' && name !== 'h') return;
     this.#keepInside(inst);
@@ -513,7 +544,7 @@ export class Runtime extends EventRuntime {
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;
-    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent, tab: button.props.tab }, rule.within)) {
+    if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent, tab: button.props.tab }, rule.within || this.panelOf(button)?.object)) {
       const was = inst.problem || '';
       inst.problem = this.#problemOf(inst);
       if (inst.problem !== was) this.changed();
@@ -524,6 +555,175 @@ export class Runtime extends EventRuntime {
   }
   #lookAgain(inst) { if (inst.problem) { inst.problem = this.#problemOf(inst); this.changed(); } }
   optionalBoxes() { return this.having('checksForm').length ? optionalIds([...this.objects.values()].map((o) => o.def), this.#things()) : new Set(); }
+
+  setFormPassed(inst, passed) {
+    if (!this.ruleOf(inst, 'checksForm')) throw new ExprError(`${inst.object} doesn't have the ChecksForm behaviour. Add it in the Design tab.`);
+    this.setProp(inst, 'ChecksForm.passed', passed);
+  }
+
+  // ---------- one row on a form: OpensForm, SavesForm and RemovesRow (form-row.js) ----------
+  // Each table can have one row open. Tapping a row opens it, before the tap's own events run. The screen it opens on fills its
+  // boxes in as it loads, before "Screen starts". A form with nothing open is for a new row, and any other way of getting to
+  // its screen starts it like that, so nobody changes an old row thinking it's a new one.
+  // where the open row is in its table now: -1 for none, or one that's been removed
+  placeOpen(table) { const row = this.openRows.get(table); return row ? this.tableOf(table).indexOf(row) : -1; }
+  // Changing a row puts a new one in its place (catalog.js, tableSet), so the open one is followed through each change
+  #following(name, change) {
+    const row = this.openRows.get(name), before = row && [...this.tableOf(name)];
+    change();
+    if (!row) return;
+    const now = this.tableOf(name), at = before.indexOf(row);
+    if (now.includes(row)) return;
+    const others = before.length === 1 || before.some((r) => r !== row && now.includes(r)); // or every row is a different one
+    this.openRows.set(name, others && now.length >= before.length && !before.includes(now[at]) ? now[at] : null);
+  }
+  // a whole new set of rows arrived: the same one is known by its id in Supabase
+  #newRows(name, rows) { const row = this.openRows.get(name); if (row) this.openRows.set(name, (row[ROW] && rows.find((r) => r[ROW] === row[ROW])) || null); }
+  // on the way to another screen: only what that screen has a form for stays open, such as from a screen of details to its form
+  #openOnTheWay() {
+    const next = formTables(this.project.screens.find((s) => s.id === this.goingTo)), { opening } = this;
+    for (const name of [...this.openRows.keys()]) if (!next.has(name) || (opening && !opening.row)) this.openRows.delete(name);
+    if (opening?.row) this.openRows.set(opening.table, opening.row);
+  }
+  #fillBox(kind, props) {
+    const [table, column] = columnOf(props.savesTo) || [], row = this.openRows.get(table);
+    if (!row || !BOX_KINDS.includes(kind) || !(column in row)) return;
+    Object.assign(props, boxShowing(kind, props, row[column], kind === 'ticklist' ? this.optionsOf({ props }) : []));
+  }
+  #boxes(table) { return this.allInstances.filter((i) => !i.card && BOX_KINDS.includes(i.kind) && columnOf(i.props.savesTo)?.[0] === table); }
+  // the form on this screen, for the row that's open now or for a new one
+  #refill(table) {
+    for (const inst of this.#boxes(table)) {
+      const { def } = this.objects.get(inst.object), d = def.instances.find((x) => x.id === inst.id);
+      const start = this.openRows.get(table) || !inst.fresh ? boxHolds(inst.kind, this.instanceProps(def, d || {})) : inst.fresh;
+      for (const [k, v] of Object.entries(start)) this.setProp(inst, k, structuredClone(v));
+      if (inst.problem) { inst.problem = ''; this.changed(); }
+    }
+    this.#showRemove(table);
+  }
+  #showRemove(table) { for (const i of this.having('removesRow')) if (this.ruleOf(i, 'removesRow').table === table) this.setProp(i, 'visible', this.openRows.has(table)); }
+  // what tapping this opens: { table, row }, or no row for an empty form. null when it opens nothing
+  #opens(inst, clicked) {
+    if (!inst || !this.working(inst, 'opensForm')) return null;
+    if (inst.kind !== 'button') return this.tables.has(inst.props.source) && isRecord(clicked) ? { table: inst.props.source, row: clicked } : null;
+    if (!inst.card) return {};
+    let cards = inst;
+    for (let n = 0; cards && cards.kind !== 'repeater' && n < 50; n++) cards = this.byId.get(cards.props.parent);
+    return cards && isRecord(inst.card.row) ? { table: cards.props.source, row: inst.card.row } : null;
+  }
+  #openHere(inst, clicked) {
+    const rule = this.working(inst, 'opensForm'), named = rule?.screen ? this.#panelNamed(rule.screen) : null;
+    const what = rule && (!rule.screen || named) && this.#opens(inst, clicked);
+    if (!what) return;
+    const panel = named || (what.row ? this.#panelFor(what.table) : [...formTables(this.screen)].map((t) => this.#panelFor(t)).find(Boolean));
+    if (what.row) { this.openRows.set(what.table, what.row); this.#refill(what.table); } else for (const t of panel ? this.#tablesIn(panel) : formTables(this.screen)) { this.openRows.delete(t); this.#refill(t); }
+    if (panel) this.setProp(panel, 'visible', true);
+  }
+
+  // ---- pop-up panels: a Container with popup on, open while it's visible ----
+  #panels() { return this.allInstances.filter((i) => isPopup(i.kind, i.props)); }
+  #panelNamed(name) { return screenNamed(this.project, name) ? null : this.#panels().find((i) => i.object === name) || null; }
+  panelOf(inst) { for (let at = inst, n = 0; at && n < 50; at = this.byId.get(at.props.parent), n++) if (isPopup(at.kind, at.props)) return at; return null; }
+  // the one a table's form is on
+  #panelFor(table) { const box = this.#boxes(table)[0]; return box ? this.panelOf(box) : null; }
+  #tablesIn(panel) { return new Set(this.allInstances.filter((i) => i.props.savesTo && this.panelOf(i) === panel).map((i) => columnOf(i.props.savesTo)?.[0]).filter(Boolean)); }
+  // someone closed it: ×, Escape, or a tap outside
+  closePanel(id) { const inst = this.byId.get(id); if (inst && isPopup(inst.kind, inst.props)) this.setProp(inst, 'visible', false); }
+  // However it closed, nothing stays open in its form, so the next New is empty
+  #afterPanel(panel) { for (const t of this.#tablesIn(panel)) { this.openRows.delete(t); this.#refill(t); } }
+
+  #screenFor(inst, name) {
+    const to = screenNamed(this.project, name);
+    if (!to) this.reportError(null, `${inst.object}: there's no screen called "${name}"`);
+    return to;
+  }
+  // ---- Undo after removing (undo-removing.js) ----
+  happening(occ) {
+    this.said = null;
+    this.before = this.project.undo && BY_PEOPLE.has(occ.name) ? this.#data() : null;
+  }
+  #data() { return dataNow(this.globals, (name) => !!this.computed?.names.has(name) || (this.tables.has(name) && isSheet(this.#online(name)))); }
+  #offerUndo() {
+    const { before } = this; this.before = null;
+    if (!before) return;
+    const offer = toUndo(before, this.#data());
+    if (offer) { this.undoing = offer; this.hooks.offerUndo?.(this.said ?? offer.words); } // in the app's own words, if it said something
+    else if (this.undoing && !canUndo(this.undoing, this.globals)) this.dropUndo();
+  }
+  dropUndo() { if (this.undoing) { this.undoing = null; this.hooks.offerUndo?.(null); } }
+  undoRemoving() {
+    const offer = this.undoing; this.undoing = null; this.hooks.offerUndo?.(null);
+    if (!offer) return false;
+    if (!canUndo(offer, this.globals)) { this.toast('That has changed since, so it can’t be put back.'); return false; }
+    try {
+      for (const { name, was } of offer.changes) {
+        const back = (list) => { list.splice(0, list.length, ...was); };
+        if (this.tables.has(name)) this.tableChange(name, back); else if (Array.isArray(was)) this.listChange(name, back); else this.setVar(name, was);
+      }
+    } catch (e) { if (!(e instanceof ExprError)) throw e; this.toast(e.message); return false; }
+    this.toast('Put back');
+    return true;
+  }
+
+  handled(occ) { this.#afterTap(occ); this.#offerUndo(); }
+  // After a tap's own events, which may have gone somewhere else: that counts, and this doesn't
+  #afterTap(occ) {
+    // what a new form shows (Cards are left as they are: they aren't dealt out until something asks)
+    if (occ.name === 'start') for (const { instances } of this.objects.values()) for (const inst of instances) {
+      const table = columnOf(inst.props.savesTo)?.[0];
+      if (table && !this.openRows.has(table)) inst.fresh = structuredClone(boxHolds(inst.kind, inst.props));
+    }
+    if ((occ.name !== 'clicked' && occ.name !== 'itemClicked') || !this.byId.has(occ.instance?.id)) return;
+    const { instance: inst } = occ, opens = this.working(inst, 'opensForm');
+    if (occ.name === 'clicked' && this.working(inst, 'savesForm')) this.#saveForm(inst);
+    if (occ.name === 'clicked' && this.working(inst, 'removesRow')) this.#removeOpen(inst);
+    if (!opens?.screen || this.pendingScreen !== null || this.#panelNamed(opens.screen)) return;
+    const what = this.#opens(inst, occ.clicked?.item), to = what && this.#screenFor(inst, opens.screen);
+    if (to) { this.goTo(to.id); this.opening = what; }
+  }
+  #leaveForm(inst, table, then) {
+    if (this.pendingScreen !== null) return;
+    const to = then && this.#screenFor(inst, then);
+    this.openRows.delete(table);
+    if (to) this.goTo(to.id); else this.#refill(table);
+  }
+  #saveForm(inst) {
+    const { table, then, adds } = this.ruleOf(inst, 'savesForm');
+    if (this.ruleOf(inst, 'checksForm') && !this.behaviourValue(inst, 'checksForm', 'passed')) return;
+    const say = (message) => this.reportError(null, `${inst.object}: ${message}`);
+    if (!table) { say('choose the table its form saves to'); return; }
+    const isNew = !this.openRows.has(table);
+    if (isNew && !adds) { this.toast('Choose one first.'); return; }
+    try {
+      const at = this.placeOpen(table), values = {};
+      if (!isNew && at < 0) { this.toast('That one isn’t there any more, so nothing was saved.'); return; }
+      for (const box of this.#boxes(table)) { const [, column] = columnOf(box.props.savesTo); values[column] = this.toField(table, column, boxValue(box.kind, box.props, box.kind === 'dropdown' ? this.choiceOf(box) : undefined)); }
+      if (!Object.keys(values).length) { say(`no box on this screen saves to ${table}`); return; }
+      if (isNew) {
+        // a column with no box starts as Add row leaves it
+        const row = Object.fromEntries(this.fieldsOf(table).map((f) => [f.name, values[f.name] ?? (f.computed || f.name in values ? null : f.type === 'number' ? 0 : f.type === 'list' ? [] : '')]));
+        this.tableChange(table, (rows) => rows.push(row));
+        this.openRows.set(table, row);
+        this.justAdded = inst.id;
+      } else this.tableChange(table, (rows) => { rows[at] = { ...rows[at], ...values }; });
+    } catch (e) {
+      if (!(e instanceof ExprError)) throw e;
+      say(e.message);
+      return;
+    }
+    this.runNow('formSaved', { object: inst.object, instance: inst });
+    this.justAdded = null;
+    if (then) this.#leaveForm(inst, table, then === 'new' && !screenNamed(this.project, 'new') ? '' : then);
+    else if (this.panelOf(inst)) this.closePanel(this.panelOf(inst).id);
+    else this.#showRemove(table);
+  }
+  #removeOpen(inst) {
+    const { table, then } = this.ruleOf(inst, 'removesRow'), at = table ? this.placeOpen(table) : -1;
+    if (!table) { this.reportError(null, `${inst.object}: choose the table to remove from`); return; }
+    try { if (at >= 0) this.tableChange(table, (rows) => rows.splice(at, 1)); } catch (e) { if (!(e instanceof ExprError)) throw e; this.reportError(null, `${inst.object}: ${e.message}`); return; }
+    this.#leaveForm(inst, table, then);
+    if (!then && this.panelOf(inst)) this.closePanel(this.panelOf(inst).id);
+  }
 
   // Flips: its text is always the front, and what's drawn is sideShown. On a Container it's the things inside that change
   isCard(inst) { return inst.kind === 'container' && !!this.ruleOf(inst, 'flips'); }
@@ -767,6 +967,7 @@ export class Runtime extends EventRuntime {
     if (inst && this.working(inst, 'oneChosen')) this.choose(inst); // first, so its clicked event sees the new choice
     if (inst && this.ruleOf(inst, 'checksForm')) this.checkForm(inst);
     if (inst && this.turnsOnTap(inst)) this.flip(inst);
+    if (inst) this.#openHere(inst); // first too, so its events see the boxes filled in
     const card = inst && this.#cardUnder(inst);
     super.click(id);
     if (card && this.byId.has(card.id)) this.click(card.id);
@@ -778,9 +979,34 @@ export class Runtime extends EventRuntime {
     super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text));
     if (this.byId.has(id)) this.#lookAgain(this.byId.get(id));
   }
-  // what a Dropdown or Tick list offers now, from its own options or the list or table it shows
-  optionsOf(inst) { const { source } = inst.props; return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name)); }
-  choiceOf(inst) { return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn')); }
+  // what a Dropdown or Tick list offers now, from its own options, the list/table it shows, or the column it filters
+  optionsOf(inst) {
+    const { source, filters, options } = inst.props;
+    if (filters && !source && !options) return this.filterChoicesOf(inst);
+    return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name));
+  }
+  filterChoicesOf(ctrl) {
+    const spec = parseFilterSpec(ctrl?.props?.filters);
+    if (!spec) return [];
+    const target = this.objects.get(spec.target)?.instances?.[0];
+    const base = target ? this.#belong(target) : [];
+    const seen = new Set();
+    if (Array.isArray(base)) {
+      for (const r of base) {
+        if (!isRecord(r)) continue;
+        const v = r[spec.column];
+        if (Array.isArray(v)) { for (const x of v) { const s = fmt(x).trim(); if (s) seen.add(s); } }
+        else { const s = fmt(v ?? '').trim(); if (s) seen.add(s); }
+      }
+    }
+    if (ctrl.kind === 'ticklist') for (const x of ctrl.props.chosen || []) { const s = fmt(x).trim(); if (s) seen.add(s); }
+    else if (ctrl.kind === 'dropdown' && ctrl.props.value) seen.add(String(ctrl.props.value));
+    return [...seen].sort((a, b) => a.localeCompare(b));
+  }
+  choiceOf(inst) {
+    if (inst.props.filters) return String(inst.props.value ?? '');
+    return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn'));
+  }
   setTicked(inst, value) { this.setProp(inst, 'chosen', tickedFrom(value, this.optionsOf(inst))); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
@@ -801,6 +1027,7 @@ export class Runtime extends EventRuntime {
       const now = new Set(inst.props.chosen);
       if (value?.on) now.add(value.option); else now.delete(value?.option);
       inst.props.chosen = tickedFrom([...now], this.optionsOf(inst));
+    } else if (inst.kind === 'table' || inst.kind === 'repeater') { this.#useTable(inst, value); return;
     } else if (inst.kind === 'menu') { // the screen chosen; the one it's on already stays as it is
       const to = menuScreens(this.project, inst.props).find((s) => s.name === String(value));
       if (to && to.id !== this.screen.id) this.goTo(to.id);
@@ -878,6 +1105,7 @@ export class Runtime extends EventRuntime {
       }
     } else return;
     this.#lookAgain(inst);
+    if (inst.props.filters) this.changed();
     this.fire('changed', { object: inst.object, instance: inst });
   }
   itemClick(instanceId, index) {
@@ -887,12 +1115,77 @@ export class Runtime extends EventRuntime {
     // index: the position from 0 (the first item is 0). The clicked row stays highlighted until the list or table
     // it shows changes (a removed row can't stay picked); selected is null when none is.
     if (inst.selected !== index) { inst.selected = index; this.changed(); }
-    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
+    const item = items[index];
+    this.#openHere(inst, item);
+    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item } });
   }
-  // Reorders: may its rows be put in a new order now? Not when the order comes from a sheet or a database
+  // ---------- a Table people can sort, search and change (table-view.js) ----------
+  // The sort and the search are this Table's own, kept while the app is open, so they're still there after a visit to a form.
+  // The app's table keeps its order and all its rows, and events see all of them.
+  viewOf(inst) { return this.views.get(inst.id) || {}; }
+  editBoxesOf(inst) {
+    if (!inst.props.edits || inst.props.disabled) return {};
+    const { source } = inst.props, v = this.project.variables.find((x) => x.name === source && x.table);
+    return editBoxes(inst.props, v, tableColumns(this.project, inst.props), this.globals.get(source) || [], (name) => { const key = this.tables.get(name)?.[0]?.name; return key ? this.tableOf(name).map((r) => fmt(r[key] ?? '')).filter(Boolean) : []; });
+  }
+  // what's drawn as well as its rows (Table and Cards)
+  tableExtras(inst) { return this.listExtras(inst); }
+  listExtras(inst) {
+    const belong = this.#belong(inst), total = Array.isArray(belong) ? belong.length : 0;
+    const cf = this.#controlFiltersFor(inst), view = this.viewOf(inst), find = String(view.find || '').trim();
+    const hasFilters = !!(inst.props.search || cf.controls.length);
+    const filtering = !!(cf.active > 0 || (inst.props.search && find));
+    const base = { view, total, hasFilters, filtering, emptyText: inst.props.emptyText || '' };
+    if (inst.kind !== 'table') return base;
+    const all = this.globals.get(inst.props.source) || [], at = new Map(all.map((r, i) => [r, i]));
+    return { ...base, boxes: this.editBoxesOf(inst), places: (this.viewItems(inst) || []).map((r) => at.get(r)) };
+  }
+  // value: { sort: 'due' }, { find: 'words' }, { clearFilters: true }, or { edit: { row, field, text } }
+  #useTable(inst, value) {
+    if (typeof value === 'string') value = { find: value };
+    if (value?.edit && inst.kind === 'table') { this.#editCell(inst, value.edit); return; }
+    if (value?.clearFilters) {
+      const view = this.viewOf(inst);
+      if (view.find) this.views.set(inst.id, { ...view, find: '' });
+      for (const { inst: c } of this.#controlFiltersFor(inst).controls) {
+        if (c.kind === 'ticklist') c.props.chosen = [];
+        else if (c.kind === 'dropdown') c.props.value = '';
+        else if (c.kind === 'toggle') c.props.on = false;
+        else if (c.kind === 'input') c.props.text = '';
+      }
+      inst.selected = null;
+      this.changed();
+      return;
+    }
+    const view = this.viewOf(inst), row = inst.selected != null && this.viewItems(inst)?.[inst.selected];
+    if (value?.sort !== undefined && inst.kind === 'table' && inst.props.sorts) this.views.set(inst.id, { ...view, sort: nextSort(view.sort, value.sort) });
+    else if (value?.find !== undefined && inst.props.search) this.views.set(inst.id, { ...view, find: String(value.find) });
+    else return;
+    if (row) { const at = this.viewItems(inst).indexOf(row); inst.selected = at < 0 ? null : at; }
+    this.changed();
+  }
+  #editCell(inst, { row, field, text }) {
+    if (!this.editBoxesOf(inst)[field]) return;
+    const table = inst.props.source, again = () => { const view = this.viewOf(inst); this.views.set(inst.id, { ...view, again: (view.again || 0) + 1 }); this.changed(); }; // draws it, so the cell shows what's really there
+    if (Number.isInteger(row)) row = this.viewItems(inst)[row];
+    try {
+      const at = this.tableOf(table).indexOf(row);
+      if (at < 0) { this.toast('That row isn’t there any more, so nothing was changed.'); again(); return; }
+      const v = this.toField(table, field, text);
+      if (fmt(v ?? '') === fmt(row[field] ?? '')) { again(); return; }
+      this.tableChange(table, (rows) => { rows[at] = { ...rows[at], [field]: v }; });
+      const now = this.tableOf(table)[at];
+      this.fire('edited', { object: inst.object, instance: inst, clicked: { object: inst.object, index: this.viewItems(inst).indexOf(now), item: now } });
+    } catch (e) {
+      if (!(e instanceof ExprError)) throw e;
+      this.reportError(null, `${inst.object}: ${e.message}`);
+      again();
+    }
+  }
+  // Reorders: may its rows be put in a new order now? Not when the order comes from a sheet or a database, or from a tap on a heading
   canReorder(inst) {
     const name = inst.props.source;
-    return !!name && !!this.working(inst, 'reorders') && !inst.props.disabled && !isOnline(this.project.variables.find((v) => v.name === name)) && Array.isArray(this.globals.get(name));
+    return !!name && !(inst.props.sorts && this.viewOf(inst).sort) && !!this.working(inst, 'reorders') && !inst.props.disabled && !isOnline(this.project.variables.find((v) => v.name === name)) && Array.isArray(this.globals.get(name));
   }
   // from, to: places among the rows showing. With some filtered out, it goes beside the one it was put next to
   reorder(instanceId, from, to) {
@@ -988,9 +1281,77 @@ export class Runtime extends EventRuntime {
     inst.selected = null;
     this.changed();
   }
+  // the rows an object is showing: maker's where -> filter controls -> event Filter -> search -> sort
   viewItems(inst) {
-    const items = this.globals.get(inst?.props?.source);
+    const items = this.#filtered(inst), p = inst?.props;
     if (!Array.isArray(items)) return items;
+    if (inst?.kind === 'repeater') {
+      const { find } = this.viewOf(inst);
+      if (!p.search || !find) return items;
+      const fields = this.tables.has(p.source) ? this.fieldsOf(p.source).map((f) => f.name) : null;
+      if (fields) return found(items, find, fields, p);
+      const want = String(find).toLowerCase().split(/\s+/).filter(Boolean);
+      return want.length ? items.filter((r) => { const s = fmt(r).toLowerCase(); return want.every((w) => s.includes(w)); }) : items;
+    }
+    if (inst?.kind !== 'table' || !doesMore(p) || !this.tables.has(p.source)) return items;
+    const { sort, find } = this.viewOf(inst), rows = p.search && find ? found(items, find, tableColumns(this.project, p), p) : items;
+    return p.sorts && sort && this.fieldsOf(p.source).some((f) => f.name === sort.field) ? [...rows].sort(this.#order(p.source, sort.field, sort.dir)) : rows;
+  }
+  // Base rows that belong in this object after the maker's `where` filter (always on).
+  #belong(inst) {
+    const items = this.globals.get(inst?.props?.source);
+    if (!Array.isArray(items) || !inst?.props?.where) return items;
+    const expr = `if(${inst.props.where}, true, false)`;
+    return items.filter((row, index) => {
+      try { return Boolean(this.evalExpr(expr, { loop: [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] })); }
+      catch { return true; }
+    });
+  }
+  // Controls on the current screen whose `filters:` targets this Cards or Table.
+  #controlFiltersFor(inst) {
+    const controls = [];
+    if (!inst || (inst.kind !== 'table' && inst.kind !== 'repeater')) return { controls, active: 0, matches: () => true };
+    const all = super.allInstances || [];
+    for (const c of all) {
+      const spec = c.props.filters && parseFilterSpec(c.props.filters);
+      if (spec && spec.target === inst.object) controls.push({ inst: c, spec });
+    }
+    const isActive = ({ inst: c }) => (
+      c.kind === 'ticklist' ? (c.props.chosen?.length || 0) > 0
+        : c.kind === 'dropdown' ? String(c.props.value ?? '') !== ''
+        : c.kind === 'toggle' ? !!c.props.on
+        : c.kind === 'input' ? String(c.props.text ?? '').trim() !== ''
+        : false
+    );
+    const activeList = controls.filter(isActive);
+    const matchCtrl = (row, { inst: c, spec }) => {
+      if (!isRecord(row) || !(spec.column in row)) return false;
+      const cell = row[spec.column];
+      if (c.kind === 'ticklist') {
+        const picks = c.props.chosen || [];
+        return Array.isArray(cell) ? picks.some((p) => cell.some((x) => fmt(x) === fmt(p))) : picks.some((p) => fmt(cell) === fmt(p));
+      }
+      if (c.kind === 'dropdown') return fmt(cell) === String(c.props.value);
+      if (c.kind === 'toggle') return cell === true || /^(true|yes)$/i.test(String(cell));
+      if (c.kind === 'input') {
+        const raw = String(c.props.text ?? '').trim();
+        const op = spec.op || 'contains';
+        if (op === 'contains') return fmt(cell).toLowerCase().includes(raw.toLowerCase());
+        if (typeof cell === 'string' && cell.trim() === '') return false;
+        const NORM = { '=': '=', '==': '=', '!=': '≠', '<': '<', '<=': '≤', '>': '>', '>=': '≥' };
+        const norm = NORM[op] || '=';
+        if (typeof cell === 'number' && Number.isFinite(Number(raw))) return compare(cell, norm, Number(raw));
+        return compare(fmt(cell), norm, raw);
+      }
+      return true;
+    };
+    return { controls, active: activeList.length, matches: (row) => activeList.every((entry) => matchCtrl(row, entry)) };
+  }
+  #filtered(inst) {
+    let items = this.#belong(inst);
+    if (!Array.isArray(items)) return items;
+    const cf = this.#controlFiltersFor(inst);
+    if (cf.active > 0) items = items.filter(cf.matches);
     const entries = inst?.filters ? Object.entries(inst.filters) : [];
     if (!entries.length) return items;
     const matchOne = (cell, op, target) => {
@@ -1027,7 +1388,7 @@ export class Runtime extends EventRuntime {
   sendToEmbed(inst, name, value) { this.hooks.sendToEmbed?.(inst.id, name, value); }
   synth(cmd, data) { this.hooks.synth?.(cmd, data); }
   classifyPicture(picture) { this.hooks.classify?.(this.project.model, picture); }
-  toast(message) { this.lastToast = String(message ?? ''); this.hooks.toast?.(this.lastToast); }
+  toast(message) { this.lastToast = this.said = String(message ?? ''); this.hooks.toast?.(this.lastToast); }
   askConfirm(tag, message) {
     this.pendingDialog = { kind: 'confirm', tag: String(tag || ''), message: String(message ?? '') };
     this.hooks.dialog?.(this.pendingDialog);
@@ -1079,6 +1440,7 @@ export class Runtime extends EventRuntime {
     if (!res.ok) { this.toast(res.error); return res; }
     for (const [k, was] of Object.entries(res.data)) {
       const val = this.wholeRows(k, was);
+      if (this.tables.has(k)) this.#newRows(k, val);
       this.globals.set(k, val);
       if (this.remembered?.has(k)) { try { this.store?.save(k, val); } catch { /* storage blocked */ } }
     }
@@ -1245,6 +1607,7 @@ export class Runtime extends EventRuntime {
     if (!inst) return;
     this.setProp(inst, 'text', words);
     this.#lookAgain(inst);
+    if (inst.props.filters) this.changed();
     this.fire('changed', { object: inst.object, instance: inst });
   }
 

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- An older version, kept for its ideas. Not to be built from -->
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A form made straight onto the screen</title>
+<meta name="claude:search" content="A clickable mock-up of App Builder, using a made-up tool hire app. One button makes a form for a table straight onto the screen in Design, with the guesses to check marked. Properties can show the settings of one box, or of the whole form at once, as a list or as text. The form stays in sight beside it on a computer and is one tap away on a phone, and boxes that were moved stay where they are.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#10141d);--panel:light-dark(#fff,#1a202c);--line:light-dark(#c7cfdd,#3a4458);--ink:light-dark(#172033,#edf1f8);--soft:light-dark(#525d71,#aab4c8);--blue:light-dark(#1f5fd6,#8fb2ff);--fill:light-dark(#1f5fd6,#2f6be0);--tint:light-dark(#e8f0fe,#22304f);--red:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1000px;margin:auto;padding:18px 12px 60px}
+h1{font-size:24px;line-height:1.15;margin:0 4px 12px}h2{font-size:17px;margin:0 0 6px}p{margin:0}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px}
+nav button{min-height:48px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600;font-size:15px;line-height:1.2}
+nav [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+#say{margin:14px 4px}
+.app{border:1px solid var(--line);border-radius:14px;overflow:clip}
+#view{position:sticky;top:0;z-index:2;display:flex;gap:6px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}#view button{flex:1;max-width:160px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-weight:600;font-size:15px}#view [aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+#txt{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px;font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;resize:vertical;min-height:300px;overflow-wrap:anywhere}
+.lines{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}.lines li{border-left:4px solid var(--red);padding:2px 0 2px 10px}.lines code{overflow-wrap:anywhere;font-size:14px}
+.now{outline:3px solid var(--blue);outline-offset:5px;border-radius:6px}
+.bar{display:flex;align-items:center;background:#1f5fd6;color:#fff;padding:6px 6px 6px 14px;font-weight:600}.bar span{flex:1}
+.bar button{border:0;border-radius:8px;background:#174bb0;min-height:44px;padding:0 16px}.bar button:disabled{opacity:.45}
+.in{padding:10px;display:grid;gap:10px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.soft{color:var(--soft);font-size:14px}
+.ctl{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px;font-size:16px}
+.btn{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}.btn.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.top label{font-size:14px;color:var(--soft)}.top .ctl{color:var(--ink);margin-top:3px}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed}
+.grid th{font-size:13px;line-height:1.2;font-weight:600;color:var(--soft);text-align:left;padding:4px 3px;vertical-align:bottom}
+.grid th:nth-child(3),.grid td.c{width:62px;text-align:center}.grid th:nth-child(4),.grid td.x{width:44px}
+.grid tbody{border-top:1px solid var(--line)}.grid td{padding:8px 3px 0}.grid tr.more td{padding:4px 3px 10px;font-size:14px;color:var(--soft)}
+.grid tbody.on{background:var(--tint)}
+.c input{width:24px;height:24px;accent-color:#1f5fd6;vertical-align:middle}
+.x button{width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--soft);border-radius:8px}
+.more b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.opts{display:grid;gap:6px;margin-top:6px}.opts .ctl{color:var(--ink)}
+.menu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bad{color:var(--red)}
+.fld{display:block;margin-bottom:12px;font-weight:600;font-size:15px}.fld .ctl{font-weight:400;margin-top:4px}.fld em{color:var(--red);font-style:normal}.fld.tog,.tick{display:flex;gap:10px;align-items:center;font-weight:600;min-height:36px}.tick{font-weight:400}.fld input[type=checkbox]{width:22px;height:22px;accent-color:#1f5fd6}.fld input[type=range]{width:100%;height:32px;accent-color:#1f5fd6}
+fieldset.fld{border:0;padding:0;margin-inline:0}fieldset legend{padding:0}
+.save{display:block;width:100%;border:0;background:var(--fill);color:#fff;border-radius:10px;font-weight:600;min-height:46px}
+.scroll{overflow-x:auto}.data{border-collapse:collapse;width:100%;font-size:15px}.data th,.data td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}.fx{font:italic 600 14px Georgia,serif;color:light-dark(#0b6b3a,#7fdca6)}
+.note{border-radius:10px;padding:12px;background:var(--tint);margin-top:10px}
+#toast{min-height:22px;margin-top:8px}
+@media(max-width:480px){.grid select[data-k=kind]{padding:6px 0 6px 4px;font-size:15px}.grid th:nth-child(1){width:33%}.grid th:nth-child(3),.grid td.c{width:54px}.grid th:nth-child(4),.grid td.x{width:40px}.x button{width:36px}}
+#edit[hidden],#form[hidden],#data[hidden],#view[hidden]{display:none}
+.bar{gap:6px}
+#stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bx{position:absolute;padding:0 8px}.bx .fld{margin:0}.bx .hit{position:absolute;inset:-4px 2px;border:0;padding:0;background:none;border-radius:8px;cursor:grab}
+.bx.sel .hit{outline:3px solid var(--blue);touch-action:none}.bx.chk .hit{outline:2px dashed light-dark(#a15c00,#ffc46b)}.bx.chk.sel .hit{outline:3px solid var(--blue)}
+.bx .tag{position:absolute;right:10px;top:0;z-index:1;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border-radius:7px;background:light-dark(#fff0d6,#4a3410);color:light-dark(#7a4500,#ffd79a);pointer-events:none}
+.bx.now .hit{outline:3px solid var(--blue)}
+#head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}#head h2{flex:1;margin:0}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;max-width:160px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-weight:600;font-size:15px}.seg [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+#props h3{font-size:16px;margin:0 0 4px}#props .top{margin:8px 0 0}
+#stage>p{padding:28px 16px;margin:0}
+@media(min-width:800px){#view{display:none}.in{grid-template-columns:minmax(0,1fr) 300px;transition:grid-template-columns .2s}.in.two{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.in.bare{grid-template-columns:minmax(0,1fr)}#form{width:100%;max-width:440px;margin:0 auto;position:sticky;top:10px}#data{grid-column:1/-1}}
+@media(max-width:799px){.in.two.peek #edit,.in.two:not(.peek) #form{display:none}}
+@media(prefers-reduced-motion:reduce){.in{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>A form made straight onto the screen</h1>
+<nav id="nav" aria-label="Where to start"></nav>
+<p id="say" aria-live="polite"></p>
+<div class="app" id="app">
+  <div class="bar"><span>Tool hire</span><button id="undo">Undo</button><button id="run">Run</button></div>
+  <div id="view" role="group" aria-label="Show"><button data-peek="1">Design</button><button data-peek="0">Properties</button></div>
+  <div class="in" id="in">
+    <section id="form" aria-label="Design"><div id="stage"></div></section>
+    <section class="card" id="edit" aria-label="Properties"><div id="head"></div><div id="grid"></div><div id="props"></div><p class="bad" id="bad" role="status"></p></section>
+    <section class="card" id="data" aria-label="Table"></section>
+  </div>
+</div>
+<p class="soft" style="margin:12px 4px">A mock-up with a made-up app. None of this is built yet. The kinds of box, their options, Must be filled in, Saves to and the wording in Text view are ones App Builder has now. Properties for the whole form, changing a box’s kind, and making the form from a table are new.</p>
+</main>
+<script>
+{
+const $=(i)=>document.getElementById(i), esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const KINDS=[['Text input',[['text','Text'],['long','A long answer'],['number','A number'],['date','A date'],['time','A time']]],['Choices',[['dropdown','Dropdown'],['ticklist','Tick list'],['toggle','Toggle'],['slider','Slider']]]];
+const TOOLS=['Floor sander','Hedge trimmer','Ladder'];
+const HIRES=()=>({name:'hires',cols:[{n:'tool',link:'tools'},{n:'hiredBy'},{n:'days',num:1},{n:'dueBack'},{n:'status'},{n:'cost',f:'days * 12'}],rows:[['Floor sander','Priya Nair',2,'2027-01-04','Out',24],['Ladder','Tom Adler',5,'2027-01-02','Back',60],['Hedge trimmer','Mei Tan',1,'2027-01-06','Out',12],['Ladder','Sam Okoro',3,'2027-01-09','Out',36]]});
+const camel=(w)=>{const p=String(w).split(/[^A-Za-z0-9]+/).filter(Boolean).map((x)=>x.toLowerCase());return p.map((x,i)=>i?x[0].toUpperCase()+x.slice(1):x).join('');};
+const words=(n)=>{const w=n.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase();return w[0].toUpperCase()+w.slice(1);};
+// a first guess at the kind of box, from the column and what's in it already
+function guess(t,c){
+  const vals=t.rows.map((r)=>r[t.cols.indexOf(c)]).filter((v)=>v!==''&&v!=null), different=[...new Set(vals)];
+  const line={label:words(c.n),col:c.n,must:false,opts:'',from:''};
+  if(c.link)return{...line,kind:'dropdown',from:c.link,why:`${c.n} comes from the ${c.link} table`};
+  if(c.num)return{...line,kind:'number',why:'the column holds numbers'};
+  if(vals.length&&vals.every((v)=>/^\d{4}-\d\d-\d\d$/.test(v)))return{...line,kind:'date',check:1,why:'every value there is a date'};
+  if(vals.length>3&&different.length<=vals.length/2)return{...line,kind:'dropdown',opts:different.join(', '),check:1,why:'the same few values repeat in the table'};
+  return{...line,kind:'text'};
+}
+const box=(label,kind,p)=>({label,kind,must:false,opts:'',from:'',p});
+const START=[
+ {name:'From a table',say:'hires is a table already. One button puts a form for it on a new screen.',make(){return{table:HIRES(),screen:'Hire',lines:null,neat:true};}},
+ {name:'From boxes on the screen',say:'These boxes were put on the screen by hand, with two side by side. Open Whole form in Properties and change something: those two stay side by side.',make:()=>({table:null,tname:'hires',screen:'Hire',neat:false,save:236,lines:[box('Tool','text',{x:0,w:100,y:58}),box('Hired by','text',{x:0,w:55,y:146}),{...box('Days','number',{x:55,w:45,y:146}),used:'DaysInput.value'}]})},
+ {name:'Blank',say:'An empty screen, with Properties open for the whole form. Write a label on each line, as you would in Google Forms, and its box goes on the screen.',view:'grid',make:()=>({table:null,tname:'hires',screen:'Hire',neat:true,lines:[box('','text')]})}];
+const NAME='Whole form'; // a placeholder until it's chosen
+let peek=false,at=0,s,past=[],open=-1,view='design',now=-1,sel=-1,run=false,typed=null;
+const narrow=()=>matchMedia('(max-width:799px)').matches;
+const colOf=(l)=>l.col||camel(l.label), tname=()=>s.table?s.table.name:s.tname;
+const start=(i)=>{at=i;past=[];open=now=sel=-1;run=peek=false;view=START[i].view||'design';s={...START[i].make(),text:null};settle();draw();};
+const keep=()=>past.push(JSON.stringify(s));
+const regrid=()=>{s.text=null;if(s.bad?.length)s.bad=readText(write()).bad;}; // the text is written again, so line numbers may move
+const change=(fn)=>{keep();fn();regrid();settle();draw();};
+// ---------- where each box is ----------
+// A form nobody has arranged is one neat column, kept neat. Once a box has been moved or made narrower, every box stays where it
+// is: a new one goes underneath, and one that grows taller only pushes down what it would cover.
+const TOP=58,GAP=14;
+const tall=(l)=>l.kind==='long'?128:l.kind==='ticklist'?28+36*Math.max(1,picks(l).length):l.kind==='toggle'?44:l.kind==='slider'?62:74;
+function settle(){
+  if(!s.lines)return;const on=s.lines.filter((l)=>l.label.trim());
+  if(s.neat){let y=TOP;for(const l of on){l.p={x:0,w:100,y};l.h=tall(l);y+=l.h+GAP;}s.save=y;return;}
+  for(const l of on)if(l.p&&l.h&&tall(l)>l.h){const more=tall(l)-l.h,end=l.p.y+l.h;for(const o of on)if(o!==l&&o.p&&o.p.y>=end)o.p.y+=more;if(s.save>=end)s.save+=more;}
+  for(const l of on)l.h=tall(l);
+  for(const l of on)if(!l.p)l.p={x:0,w:100,y:Math.max(TOP-GAP,...on.filter((o)=>o.p).map((o)=>o.p.y+o.h))+GAP};
+  s.save=Math.max(s.save||0,...on.map((l)=>l.p.y+l.h+GAP));
+}
+const picks=(l)=>l.from==='tools'?TOOLS:l.opts.split(',').map((x)=>x.trim()).filter(Boolean);
+const inEvent=(l,kind)=>l.used&&Boolean(ENDS[kind]); // an event reads something only a Text input has
+const stays=(l)=>`${l.label} stays a Text input, because an event uses ${l.used}. Change that event first.`;
+const pascal=(w)=>{const c=camel(w);return c?c[0].toUpperCase()+c.slice(1):'';};
+// ---------- Text view: the same form in App Builder's own event text ----------
+const SAYS={dropdown:'dropdown',ticklist:'tick list',toggle:'toggle',slider:'slider'},ENDS={dropdown:'Picker',ticklist:'Ticks',toggle:'Toggle',slider:'Slider'};
+const LABELLED=['dropdown','slider']; // these have no label of their own in App Builder: a Text goes above
+const q=(w)=>JSON.stringify(String(w)), unq=(w)=>{const t=w.trim();if(t[0]!=='"')return t;try{return JSON.parse(t);}catch{return t.replace(/^"|"$/g,'');}};
+const autoName=(l)=>pascal(l.label)+(ENDS[l.kind]||'Input');
+const HOW='Write it as a name, a colon and the kind of box, such as NotesInput: text input; label: "Notes"';
+function boxText(l){
+  if(l.typed)return[l.typed,...(l.must?[l.mustRaw||'  - behaviour MustBeFilledIn']:[]),...(l.after||[])];
+  const parts=[],a=(k,v)=>parts.push(`${k}: ${v}`),out=[];
+  const head=`- ${l.nm||autoName(l)}: ${SAYS[l.kind]||'text input'}${l.kind==='toggle'?' '+q(l.label):''}`;
+  if(LABELLED.includes(l.kind))out.push(`- ${l.lab||pascal(l.label)+'Text'}: text ${q(l.label)}`);else if(l.kind!=='toggle')a('label',q(l.label));
+  if(!ENDS[l.kind]&&l.kind!=='text')a('takes',q(l.kind));
+  if(['dropdown','ticklist'].includes(l.kind)){if(l.from){a('shows',l.from);a('field',q('name'));}else a('options',q(l.opts));}
+  if(l.kind==='slider'&&!l.extra?.some((x)=>/^(from|to):/.test(x))){a('from',0);a('to',10);}
+  parts.push(...(l.extra||[]));if(s.table||l.col)a('savesTo',q(`${tname()}.${colOf(l)}`));
+  out.push([head,...parts].join('; '));if(l.must)out.push(l.mustRaw||'  - behaviour MustBeFilledIn');
+  return[...out,...(l.after||[])];
+}
+const saveText=()=>['- SaveButton: button "Save"','  - behaviour ChecksForm',...(s.table?[`  - behaviour SavesForm; table: ${tname()}; then: new; adds: yes`]:[])];
+const write=()=>[`# Screen ${s.screen}`,'',...(s.before||[]),...s.lines.filter((l)=>l.label.trim()||l.after?.length).flatMap((l)=>l.label.trim()?boxText(l):l.after),'',...(s.tail||saveText())].join('\n');
+function settings(t){const out=[];let cur='',inq=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='\\'&&inq){cur+=c+(t[++i]??'');continue;}if(c==='"')inq=!inq;if(c===';'&&!inq){out.push(cur);cur='';}else cur+=c;}out.push(cur);return out.map((x)=>x.trim()).filter(Boolean);}
+// reads the whole text. A line that can't be read is kept where it is, and said by its number
+function readText(text){
+  const got={screen:s.screen,table:null,lines:[],before:[],tail:null,bad:[]},all=text.split('\n');let last=null,wait=null,seen=false;
+  const raw=(t)=>{(last?(last.after||=[]):got.before).push(t);};
+  const drop=()=>{if(wait){raw(wait.t);wait=null;}};
+  all.forEach((t,n)=>{
+    const no=(m)=>{drop();got.bad.push({n:n+1,t,m});
+      // the box stays on the screen as it last was, with what was typed kept beside it until it can be read
+      const nm=t.match(/^\s*-\s*(\w+)/)?.[1],o=nm&&s.lines.find((x)=>x.label&&(x.nm||autoName(x))===nm);
+      if(!o||got.lines.some((x)=>x.p===o.p))return raw(t);
+      last={...o,typed:t,must:false};delete last.after;got.lines.push(last);};
+    if(got.tail){got.tail.push(t);const m=t.match(/behaviour SavesForm\b.*?\btable:\s*"?(\w+)/);if(m)got.table=m[1];return;}
+    if(!t.trim())return;
+    let m=t.match(/^#\s*Screen\s+(.+)$/);if(m){if(seen)return no('There’s a screen heading already. This is one form.');seen=true;got.screen=m[1].trim();return;}
+    if(/^\s*- SaveButton\s*:/.test(t)||/^##/.test(t)){drop();got.tail=[t];return;}
+    if(/^\s*\/\//.test(t)){drop();return raw(t);}
+    if(/^\s+- behaviour\b/.test(t)){if(!last||wait)return no('A behaviour goes under the box it’s for.');if(/MustBeFilledIn/.test(t)){last.must=true;if(t!=='  - behaviour MustBeFilledIn')last.mustRaw=t;return;}return raw(t);}
+    m=t.match(/^\s*- ([A-Za-z]\w*)\s*:\s*(.+)$/);if(!m)return no(HOW);
+    const [first,...rest]=settings(m[2]),k=first.match(/^(text input|dropdown|tick list|toggle|slider|text)\b\s*(.*)$/);
+    if(!k)return no(/^(button|image|shape|cards|table|container)\b/.test(first)?'Only the form’s boxes go here. Add other things on the screen itself.':`“${first.split('"')[0].trim()}” isn’t a kind of box. Use text input, dropdown, tick list, toggle or slider.`);
+    if(k[1]==='text'){if(k[2]&&k[2][0]!=='"')return no(`“${first}” isn’t a kind of box. For a box people type in, write text input.`);drop();wait={t,name:m[1],label:unq(k[2]||''),plain:!rest.length};return;}
+    const l={label:'',kind:'text',must:false,opts:'',from:'',extra:[]};let to='';
+    const kind={dropdown:'dropdown','tick list':'ticklist',toggle:'toggle',slider:'slider'}[k[1]];if(kind)l.kind=kind;
+    const old=s.lines.find((x)=>x.label&&(x.nm||autoName(x))===m[1])||s.mem?.[m[1]];if(old&&inEvent(old,l.kind))return no(stays({label:words(m[1].replace(/Input$/,'')),...old}));
+    for(const x of rest){const[,key,v]=x.match(/^(\w+)\s*:\s*([\s\S]*)$/)||[];
+      if(!key)return no(`“${x}” needs a name and a colon, such as label: "Notes"`);
+      if(key==='label'&&!LABELLED.includes(l.kind)&&l.kind!=='toggle')l.label=unq(v);
+      else if(key==='takes'&&['long','number','date','time'].includes(unq(v)))l.kind=unq(v);
+      else if(key==='options')l.opts=unq(v);else if(key==='shows'&&v==='tools')l.from=v;else if(key==='field'&&/shows:/.test(m[2]));
+      else if(key==='savesTo')to=unq(v);else l.extra.push(x);}
+    if(l.kind==='toggle')l.label=unq(k[2]||'');
+    if(LABELLED.includes(l.kind)&&wait?.plain){l.label=wait.label;l.lab=wait.name;wait=null;}else drop();
+    if(!l.label)return no(LABELLED.includes(l.kind)?'It needs a label: put a Text on the line above it, such as - StatusText: text "Status"':'It needs a label, such as label: "Notes"');
+    if(l.lab===pascal(l.label)+'Text')delete l.lab;
+    if(l.kind==='slider'&&l.extra.join()==='from: 0,to: 10')l.extra=[];
+    if(!l.extra.length)delete l.extra;if(m[1]!==autoName(l))l.nm=m[1];
+    if(to){const[a,b]=to.split('.');if(!b)return no('savesTo is a table, a dot and a column, such as "hires.notes"');l.to=a;l.at=n+1;if(b!==camel(l.label)||s.table)l.col=b;}
+    if(old){l.p=old.p;l.h=old.h;if(old.used)l.used=old.used;if(old.kind===l.kind&&old.opts===l.opts){if(old.why)l.why=old.why;if(old.check)l.check=old.check;}}else l.fresh=1;
+    got.lines.push(l);last=l;
+  });
+  drop();
+  // a box given a new name keeps its place: it's the one missing, when only one is
+  const names=new Set(got.lines.map((l)=>l.nm||autoName(l))),gone=s.lines.filter((l)=>l.label.trim()&&!names.has(l.nm||autoName(l))),fresh=got.lines.filter((l)=>l.fresh);
+  if(gone.length===1&&fresh.length===1&&!got.bad.length){fresh[0].p=gone[0].p;fresh[0].h=gone[0].h;if(gone[0].used)fresh[0].used=gone[0].used;}
+  for(const l of got.lines)delete l.fresh;
+  const want=s.table?s.table.name:got.table||s.tname;
+  if(s.table&&got.table&&got.table!==want)got.bad.push({n:all.findIndex((t)=>/SavesForm/.test(t))+1,t:'',m:`There’s no table called ${got.table}. This form’s table is ${want}.`,soft:1});
+  for(const l of got.lines){if(l.to&&l.to!==want)got.bad.push({n:l.at,t:'',m:`This saves to ${l.to}, but the Save button adds to ${want}.`,soft:1});delete l.to;delete l.at;}
+  got.bad.sort((a,b)=>a.n-b.n);
+  if(got.tail){while(got.tail.length&&!got.tail[got.tail.length-1].trim())got.tail.pop();}
+  return{...got,want};
+}
+function takeText(text){
+  s.mem={...s.mem};for(const l of s.lines)if(l.label&&l.p)s.mem[l.nm||autoName(l)]={p:l.p,h:l.h,used:l.used,kind:l.kind,opts:l.opts}; // a line cut and pasted goes back to its place
+  const g=readText(text);s.text=text;s.screen=g.screen;if(!s.table)s.tname=g.want;s.lines=g.lines;s.before=g.before;s.bad=g.bad;
+  s.tail=g.tail&&g.tail.join('\n')!==saveText().join('\n')?g.tail:null;
+  s.noSave=!g.tail;settle();
+}
+const kindSelect=(l,i)=>`<select class="ctl" data-k="kind" data-i="${i}" aria-label="Kind for ${esc(l.label||'line '+(i+1))}">${KINDS.map(([g,o])=>`<optgroup label="${g}">${o.map(([v,w])=>`<option value="${v}"${v===l.kind?' selected':''}>${w}</option>`).join('')}</optgroup>`).join('')}</select>`;
+
+// ---------- making the form ----------
+function makeForm(){s.lines=s.table.cols.filter((c)=>!c.f).map((c)=>guess(s.table,c));view='design';run=false;}
+function makeTable(){s.lines=s.lines.filter((l)=>l.label.trim());for(const l of s.lines)l.col=colOf(l);s.table={name:s.tname,cols:[],rows:[]};for(const l of s.lines)addCol(l);}
+function addCol(l){if(!s.table.cols.some((c)=>c.n===l.col)){s.table.cols.push({n:l.col,num:['number','slider'].includes(l.kind)});for(const r of s.table.rows)r.push('');}}
+function fill(){if(!s.table||problem())return;let more=false;for(const l of s.lines){if(!l.label.trim())continue;l.col=colOf(l);if(!s.table.cols.some((c)=>c.n===l.col)){addCol(l);more=true;}}if(more)drawData();}
+function problem(){
+  if(s.bad?.length)return s.bad.length===1?`Line ${s.bad[0].n} needs fixing in Text view.`:`${s.bad.length} lines need fixing in Text view.`;
+  const used=s.lines.filter((l)=>l.label.trim());if(!used.length)return'';
+  const seen=new Set();for(const l of used){const c=colOf(l);if(!c)return`“${l.label}” needs a letter or number in it.`;if(seen.has(c))return`Two boxes would save to ${c}. Change one label.`;seen.add(c);}
+  const none=used.find((l)=>['dropdown','ticklist'].includes(l.kind)&&!picks(l).length);
+  return none?`${none.label} needs some options.`:'';
+}
+function savesTo(l){
+  const c=colOf(l);if(!c)return'';if(!s.table)return'Not saved yet';
+  return `Saves to <b>${esc(tname())}.${esc(c)}</b>${s.table.cols.some((x)=>x.n===c)?'':', a new column'}`;
+}
+const checkNote=(l,i)=>l.check?`<br>A guess, because ${esc(l.why)}. <button class="btn" data-do="right" data-i="${i}" style="margin-top:6px">That’s right</button>`:'';
+const stuck=(l)=>l.no?`<br><span class="bad" role="alert">${esc(l.no)}</span>`:'';
+const options=(l,i)=>['dropdown','ticklist'].includes(l.kind)?`<div class="opts"><label>Options from<select class="ctl" data-k="from" data-i="${i}"><option value="">Ones I type</option><option value="tools"${l.from?' selected':''}>The tools table</option></select></label>${l.from?'':`<label>Options, with commas between<input class="ctl" data-k="opts" data-i="${i}" value="${esc(l.opts)}" placeholder="Out, Back"></label>`}</div>`:'';
+function drawGrid(){
+  const comp=s.table?.cols.filter((c)=>c.f)||[];
+  $('grid').innerHTML=`${seg()}<label class="soft" style="display:block;margin-bottom:10px">Screen name<input class="ctl" data-k="screen" value="${esc(s.screen)}" style="color:var(--ink);margin-top:3px"></label>
+  <table class="grid"><thead><tr><th>Label</th><th>Kind</th><th>Must be filled in</th><th><span hidden>More</span></th></tr></thead>
+  ${s.lines.map((l,i)=>`<tbody class="${open===i?'on':''}"><tr><td><input class="ctl" data-k="label" data-i="${i}" value="${esc(l.label)}" aria-label="Label ${i+1}" placeholder="Label"></td><td>${kindSelect(l,i)}</td><td class="c"><input type="checkbox" data-k="must" data-i="${i}"${l.must?' checked':''} aria-label="${esc(l.label||'Line '+(i+1))} must be filled in"></td><td class="x"><button data-do="more" data-i="${i}" aria-expanded="${open===i}" aria-label="More for ${esc(l.label||'line '+(i+1))}">⋯</button></td></tr>
+  <tr class="more"><td colspan="4"><span data-saves="${i}">${savesTo(l)}</span>${checkNote(l,i)}${stuck(l)}${options(l,i)}
+  ${open===i?`<div class="menu"><button class="btn" data-do="up" data-i="${i}"${i?'':' disabled'}>Move up</button><button class="btn" data-do="down" data-i="${i}"${i<s.lines.length-1?'':' disabled'}>Move down</button><button class="btn" data-do="cut" data-i="${i}">Remove the box</button></div>`:''}</td></tr></tbody>`).join('')}</table>
+  <div class="acts"><button class="btn" data-do="add">+ Add a box</button></div>
+  ${s.bad?.length?`<div class="note"><p>Nothing you typed in Text view is lost.</p>${badList()}<div class="acts"><button class="btn" data-view="text">Open Text view</button></div></div>`:''}
+  ${comp.map((c)=>`<p class="soft" style="margin-top:12px"><b>${c.n}</b> has no box. It works itself out: <span class="fx">fx</span> ${c.f}</p>`).join('')}`;
+}
+const badList=()=>`<ul class="lines">${s.bad.map((b)=>`<li><b>Line ${b.n}</b>${b.t?` <code>${esc(b.t.trim())}</code>`:''}<br>${esc(b.m)}</li>`).join('')}</ul>`;
+function drawText(){
+  s.text??=write();
+  $('grid').innerHTML=`${seg()}<p class="soft" style="margin-bottom:8px">App Builder’s own text for these boxes. Change it, and the screen and the settings follow. Where each box sits isn’t shown here, and stays as it is.</p>
+  <textarea id="txt" aria-label="This screen as text" spellcheck="false" autocapitalize="none" autocorrect="off">${esc(s.text)}</textarea><div id="lines" aria-live="polite"></div>
+  <div class="acts"><button class="btn" data-do="addText">+ Add a box</button><button class="btn" data-do="copy">Copy for an AI chat</button></div><p class="soft" id="copied" role="status" style="margin-top:8px"></p>`;
+  grow();
+}
+const grow=()=>{const t=$('txt');if(!t)return;t.style.height='auto';t.style.height=t.scrollHeight+4+'px';};
+// ---------- the screen ----------
+function field(l,i){
+  const set=(k,d)=>{const x=l.extra?.find((y)=>y.startsWith(k+':'));return x?x.slice(k.length+1).trim():d;};
+  const lab=`${esc(l.label)}${l.must?' <em aria-label="must be filled in">*</em>':''}`,a=`class="ctl" data-f="${i}"`;
+  if(l.kind==='long')return`<label class="fld">${lab}<textarea ${a} rows="3"></textarea></label>`;
+  if(l.kind==='dropdown')return`<label class="fld">${lab}<select ${a}><option value="">Choose…</option>${picks(l).map((o)=>`<option>${esc(o)}</option>`).join('')}</select></label>`;
+  if(l.kind==='ticklist')return`<fieldset class="fld"><legend>${lab}</legend>${picks(l).map((o)=>`<label class="tick"><input type="checkbox" data-t="${i}" value="${esc(o)}">${esc(o)}</label>`).join('')}</fieldset>`;
+  if(l.kind==='toggle')return`<label class="fld tog"><input type="checkbox" data-f="${i}">${lab}</label>`;
+  if(l.kind==='slider')return`<label class="fld">${lab}<input type="range" data-f="${i}" min="${esc(set('from',0))}" max="${esc(set('to',10))}" value="${esc(set('from',0))}"></label>`;
+  return`<label class="fld">${lab}<input ${a} type="${l.kind}"></label>`;
+}
+const at4=(p)=>`left:${p.x}%;width:${p.w}%;top:${p.y}px`;
+function drawForm(){
+  const on=s.lines.map((l,i)=>[l,i]).filter(([l])=>l.label.trim()&&l.p),end=s.save+(run?96:66);
+  const cls=(l,i)=>`bx${!run&&i===sel?' sel':''}${!run&&l.check?' chk':''}${!run&&i===now&&view!=='design'?' now':''}`;
+  $('stage').style.height=Math.max(end,220)+'px';
+  $('stage').innerHTML=`<h2 style="font-size:20px;margin:14px 8px">${esc(s.screen||'Screen')}</h2>${on.map(([l,i])=>`<div class="${cls(l,i)}" data-bx="${i}" style="${at4(l.p)}">${!run&&l.check?'<span class="tag">Check this</span>':''}<div${run?'':' inert'}>${field(l,i)}</div>${run?'':`<button class="hit" data-hit="${i}" aria-label="${esc(l.label)}${l.check?', a guess to check':''}" aria-pressed="${i===sel}"></button>`}</div>`).join('')}
+  ${on.length?`<div class="bx" style="left:0;width:100%;top:${s.save}px"><div${run?'':' inert'}><button class="save" data-do="save">Save</button></div><p id="toast" role="status"></p></div>`:'<p class="soft">An empty screen. Boxes show here as you write their labels.</p>'}`;
+}
+function drawHead(){
+  const whole=view!=='design';
+  $('head').innerHTML=`<h2>Properties${whole?`: ${NAME.toLowerCase()}`:''}</h2>${s.lines.length||whole?`<button class="btn" data-view="${whole?'design':'grid'}">${whole?'Close':NAME}</button>`:''}`;
+}
+const seg=()=>`<div class="seg" role="group" aria-label="Show it as"><button data-view="grid" aria-pressed="${view==='grid'}">Settings</button><button data-view="text" aria-pressed="${view==='text'}">Text view</button></div>`;
+function drawProps(){
+  const l=s.lines[sel];if(view!=='design'){$('props').innerHTML='';return;}
+  $('props').innerHTML=!l?'<p class="soft">Tap a box to change it. Once it’s picked, drag it to move it.</p>':`<h3>${esc(l.label)}</h3><p class="soft"><span data-saves="${sel}">${savesTo(l)}</span>${checkNote(l,sel)}${stuck(l)}</p><div class="top"><label>Label<input class="ctl" data-k="label" data-i="${sel}" value="${esc(l.label)}"></label><label>Kind${kindSelect(l,sel)}</label><label>Width<select class="ctl" data-k="wide" data-i="${sel}"><option value="100">Full</option><option value="50"${l.p.w<100?' selected':''}>Half</option></select></label></div><div class="soft">${options(l,sel)}</div><label class="tick" style="margin-top:8px"><input type="checkbox" data-k="must" data-i="${sel}"${l.must?' checked':''} style="width:22px;height:22px;accent-color:#1f5fd6">Must be filled in</label><div class="acts"><button class="btn" data-do="cut" data-i="${sel}">Remove the box</button></div>`;
+}
+function drawData(){
+  const t=s.table,named=s.lines?.filter((l)=>l.label.trim()).length;$('data').hidden=!t&&!named;
+  if(!t){if(named)$('data').innerHTML=`<p><b>${named===1?'This box isn’t':`These ${named} boxes aren’t`} saved anywhere yet.</b> Make a table with a column for each.</p><div class="acts" style="align-items:end"><label class="soft">Table name<input class="ctl" data-k="tname" value="${esc(s.tname)}" autocapitalize="none" spellcheck="false" style="color:var(--ink)"></label><button class="btn go" data-do="makeTable" id="go">Make the table</button></div>`;return soft();}
+  const loose=s.lines?t.cols.filter((c)=>!c.f&&!s.left?.includes(c.n)&&!s.lines.some((l)=>colOf(l)===c.n)):[];
+  $('data').innerHTML=`<h2>The ${esc(t.name)} table</h2><div class="scroll" tabindex="0" role="region" aria-label="Rows"><table class="data"><thead><tr>${t.cols.map((c)=>`<th>${esc(c.n)}${c.f?' <span class="fx">fx</span>':''}</th>`).join('')}</tr></thead><tbody>${t.rows.map((r)=>`<tr>${t.cols.map((c,n)=>`<td>${esc(r[n]??'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${t.cols.length}" class="soft">No rows yet. Press Run, fill in the form and press Save.</td></tr>`}</tbody></table></div>
+  ${loose.map((c)=>`<div class="note"><p><b>${esc(c.n)}</b> has no box on the ${esc(s.screen)} screen.</p><div class="acts"><button class="btn go" data-do="box" data-c="${esc(c.n)}">Add its box</button><button class="btn" data-do="leave" data-c="${esc(c.n)}">Leave it off</button></div></div>`).join('')}
+  <div class="acts">${s.lines?`<button class="btn" data-do="col"${t.cols.some((c)=>c.n==='notes')?' disabled':''}>+ Column (notes)</button>`:'<button class="btn go" data-do="makeForm">Make a form for this table</button>'}</div>`;
+}
+// after typing: what depends on it, without redrawing the box being typed in
+function soft(){
+  if(!s.lines)return;const p=problem();$('bad').textContent=s.bad?.length?'':p;if($('go'))$('go').disabled=!!p||!/^[A-Za-z]\w*$/.test(s.tname);
+  s.lines.forEach((l,i)=>{for(const e of document.querySelectorAll(`[data-saves="${i}"]`))e.innerHTML=savesTo(l);});
+  if($('lines'))$('lines').innerHTML=(s.bad?.length?badList():'')+(s.noSave?'<p class="soft" style="margin-top:8px">The Save button isn’t in the text. The screen keeps its usual one.</p>':'');
+}
+function sayNow(){
+  if(!s.lines||(at!==0&&!s.table))return START[at].say;
+  if(run)return'The app is running. Fill in the form and press Save.';
+  const n=s.lines.filter((l)=>l.check).length;
+  return n?`The form is on its screen and works already: press Run. ${n===1?'One guess is':`${n} guesses are`} marked to check. Undo takes the form away.`:'The form is on its screen. Move a box, then change something in Properties for the whole form: it stays where you put it.';
+}
+function draw(){
+  $('nav').innerHTML=START.map((x,i)=>`<button data-at="${i}" aria-pressed="${i===at}">${x.name}</button>`).join('');
+  $('say').textContent=sayNow();$('undo').disabled=!past.length||run;$('run').hidden=!s.lines;$('run').textContent=run?'Stop':'Run';
+  const has=!!s.lines,whole=has&&view!=='design'&&!run;$('view').hidden=!whole;$('form').hidden=!has;$('edit').hidden=!has||run;$('in').className='in'+(whole?' two':'')+(!has||run?' bare':'')+(peek?' peek':'');
+  for(const b of document.querySelectorAll('#view button'))b.setAttribute('aria-pressed',(b.dataset.peek==='1')===peek);
+  if(has){if(whole){if(view==='text')drawText();else drawGrid();}else $('grid').innerHTML='';drawForm();drawHead();drawProps();}
+  drawData();soft();
+}
+function show(v){
+  view=v;peek=false;sel=v==='design'&&s.lines[now]?.label.trim()?now:-1;draw();
+  if(v==='design'){const f=document.querySelector(`[data-bx="${now}"]`);if(f)return f.scrollIntoView({block:'center'});}
+  if($('app').getBoundingClientRect().top<0)scrollTo({top:$('app').offsetTop});
+}
+function save(){
+  const say=(m,bad)=>{$('toast').textContent=m;$('toast').className=bad?'bad':'soft';};
+  if(!s.table)return say('There’s no table to save to yet. Press Make the table first.',true);
+  const val=(l,i)=>{const e=document.querySelector(`[data-f="${i}"]`);return l.kind==='ticklist'?[...document.querySelectorAll(`[data-t="${i}"]:checked`)].map((x)=>x.value).join(', '):l.kind==='toggle'?(e.checked?'Yes':'No'):e.value;};
+  const got={},miss=[];s.lines.forEach((l,i)=>{if(!l.label.trim())return;got[colOf(l)]=val(l,i);if(l.must&&!got[colOf(l)])miss.push(l.label);});
+  if(miss.length)return say(`${miss.join(' and ')} must be filled in.`,true);
+  keep();s.table.rows.push(s.table.cols.map((c)=>c.f?(Number(got.days)||0)*12:got[c.n]??''));drawForm();drawData();
+  $('toast').textContent='Saved as a new row.';$('toast').className='soft';
+}
+const byPlace=()=>{const was=s.lines[sel];s.lines.sort((a,b)=>(a.p?.y??1e9)-(b.p?.y??1e9)||(a.p?.x??0)-(b.p?.x??0));sel=now=s.lines.indexOf(was);};
+function swap(i,j){const a=s.lines[i],b=s.lines[j];if(!s.neat&&a.p&&b.p){[a.p,b.p]=[b.p,a.p];[a.h,b.h]=[b.h,a.h];}s.lines[i]=b;s.lines[j]=a;open=j;now=j;}
+document.addEventListener('click',(e)=>{
+  const n=e.target.closest('[data-at]');if(n)return start(+n.dataset.at);
+  if(e.target.closest('#undo')){s=JSON.parse(past.pop());open=now=sel=-1;if(!s.lines)view='design';return draw();}
+  if(e.target.closest('#run')){run=!run;sel=-1;draw();return;}
+  const pk=e.target.closest('[data-peek]');if(pk){peek=pk.dataset.peek==='1';draw();const f=peek&&document.querySelector(`[data-bx="${now}"]`);if(f)f.scrollIntoView({block:'center'});return;}
+  const v=e.target.closest('button[data-view]');if(v)return show(v.dataset.view);
+  const hit=e.target.closest('[data-hit]');if(hit){if(moved){moved=false;return;}const i=+hit.dataset.hit;sel=now=view==='design'&&sel===i?-1:i;if(view!=='design'){peek=false;draw();if(view==='grid')document.querySelector(`[data-k=label][data-i="${i}"]`).focus();return;}drawForm();drawProps();document.querySelector(`[data-hit="${i}"]`).focus({preventScroll:true});return;}
+  const b=e.target.closest('[data-do]');if(!b)return;const i=+b.dataset.i,c=b.dataset.c;
+  ({more(){open=open===i?-1:i;drawGrid();document.querySelector(`[data-do=more][data-i="${i}"]`).focus();},up(){change(()=>swap(i,i-1));},down(){change(()=>swap(i,i+1));},
+    right(){change(()=>{delete s.lines[i].check;});},
+    cut(){const l=s.lines[i];if(l.used){l.no=`${l.label} can’t be removed, because an event uses ${l.used}. Change that event first.`;return draw();}change(()=>{s.lines.splice(i,1);if(l.after)(i?(s.lines[i-1].after||=[]):(s.before||=[])).push(...l.after);if(s.table)(s.left||=[]).push(colOf(l));open=now=sel=-1;});},
+    addText(){let k=1;while(new RegExp(`\\bNew${k>1?k:''}Input\\b`).test(s.text))k++;const w=k>1?k:'',line=`- New${w}Input: text input; label: "New${w?' '+w:''}"${s.table?`; savesTo: "${tname()}.new${w}"`:''}`,all=s.text.split('\n'),b=all.findIndex((t)=>/^\s*- SaveButton\s*:/.test(t));let to=b<0?all.length:b;while(to>0&&!all[to-1].trim())to--;
+      keep();all.splice(to,0,line);takeText(all.join('\n'));now=s.lines.length-1;draw();const from=all.slice(0,to).join('\n').length+1+line.indexOf('"')+1;$('txt').focus();$('txt').setSelectionRange(from,from+line.slice(line.indexOf('"')+1).indexOf('"'));},
+    async copy(){const words=`This is one screen of an App Builder app, in its event text. Change it as I ask, and give me back the whole text in the same style.\n\n${s.text}`;try{await navigator.clipboard.writeText(words);$('copied').textContent='Copied. Paste it into your AI chat, say what to change, then paste its answer over the text here.';}catch{$('txt').focus();$('txt').select();$('copied').textContent='The browser wouldn’t copy it. The text is selected, so copy it from there.';}},
+    add(){change(()=>s.lines.push({label:'',kind:'text',must:false,opts:'',from:''}));const all=document.querySelectorAll('[data-k=label]');all[all.length-1].focus();},
+    makeForm(){change(makeForm);scrollTo({top:0});},makeTable(){if(!problem())change(makeTable);},save,
+    col(){change(()=>{s.table.cols.push({n:'notes'});for(const r of s.table.rows)r.push('');});},
+    box(){change(()=>{const col=s.table.cols.find((x)=>x.n===c);s.lines.push(c==='notes'?{label:'Notes',col:c,kind:'long',must:false,opts:'',from:''}:guess(s.table,col));now=s.lines.length-1;});},
+    leave(){change(()=>(s.left||=[]).push(c));}})[b.dataset.do]();
+});
+// moving the box that's picked: drag it, or use the arrow keys
+let drag=null,moved=false;
+document.addEventListener('pointerdown',(e)=>{moved=false;const h=e.target.closest('[data-hit]');if(!h||view!=='design'||+h.dataset.hit!==sel)return;const l=s.lines[sel];drag={x:e.clientX,y:e.clientY,p:{...l.p},was:JSON.stringify(s),el:h.parentElement,w:$('stage').clientWidth};h.setPointerCapture(e.pointerId);});
+document.addEventListener('pointermove',(e)=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;const l=s.lines[sel],p=drag.p;l.p={w:p.w,x:Math.max(0,Math.min(100-p.w,Math.round((p.x+dx/drag.w*100)/5)*5)),y:Math.max(44,Math.round((p.y+dy)/4)*4)};drag.el.style.cssText=at4(l.p);if(l.p.y+l.h+80>$('stage').clientHeight)$('stage').style.height=l.p.y+l.h+80+'px';});
+const drop=()=>{if(!drag)return;const d=drag;drag=null;if(!moved)return;past.push(d.was);s.neat=false;byPlace();s.text=null;settle();draw();};
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+document.addEventListener('keydown',(e)=>{const d={ArrowUp:[0,-8],ArrowDown:[0,8],ArrowLeft:[-5,0],ArrowRight:[5,0]}[e.key];if(!d||view!=='design'||!e.target.dataset?.hit||+e.target.dataset.hit!==sel)return;e.preventDefault();change(()=>{const p=s.lines[sel].p;s.neat=false;s.lines[sel].p={...p,x:Math.max(0,Math.min(100-p.w,p.x+d[0])),y:Math.max(44,p.y+d[1])};byPlace();});document.querySelector(`[data-hit="${sel}"]`).focus();});
+// the box the typing is on, to pick it out on the screen
+function nowLine(){const t=$('txt'),up=t.value.slice(0,t.selectionStart).split('\n').length-1,l=t.value.split('\n').slice(0,up+1).reverse().find((x)=>/^\s*- \w+\s*:/.test(x)),nm=l?.match(/- (\w+)/)[1];now=s.lines.findIndex((x)=>(x.nm||autoName(x))===nm||(x.lab||pascal(x.label)+'Text')===nm);}
+document.addEventListener('focusin',(e)=>{typed=null;const i=e.target.dataset?.i;if(view==='grid'&&i!==undefined&&now!==+i){now=+i;document.querySelectorAll('.bx').forEach((b)=>b.classList.toggle('now',+b.dataset.bx===now));}});
+document.addEventListener('input',(e)=>{
+  const first=()=>{if(typed!==e.target){keep();typed=e.target;$('undo').disabled=false;}};
+  if(e.target.id==='txt'){first();takeText(e.target.value);nowLine();grow();soft();drawForm();if(!s.table)drawData();return;}
+  const k=e.target.dataset.k;if(!k||e.target.tagName==='SELECT'||k==='must')return;
+  first();if(k==='screen'||k==='tname')s[k]=e.target.value;else{now=+e.target.dataset.i;s.lines[now][k]=e.target.value;delete s.lines[now].typed;}
+  regrid();settle();soft();drawForm();if(!s.table&&k!=='tname')drawData();
+});
+document.addEventListener('change',(e)=>{
+  const k=e.target.dataset.k;if(!['kind','from','must','wide'].includes(k))return;
+  const i=+e.target.dataset.i,l=s.lines[i];now=i;
+  if(k==='kind'&&inEvent(l,e.target.value)){l.no=stays(l);draw();}
+  else change(()=>{delete l.no;if(k!=='wide')delete l.typed;if(k==='wide'){s.neat=false;l.p={...l.p,w:+e.target.value,x:0};return;}l[k]=k==='must'?e.target.checked:e.target.value;if(k==='kind'){delete l.check;delete l.why;}});
+  document.querySelector(`[data-k="${k}"][data-i="${i}"]`)?.focus();
+});
+document.addEventListener('focusout',(e)=>{if(s.table&&s.lines&&(e.target.id==='txt'||e.target.dataset.k==='label'))fill();});
+start(0);
+}
+</script>
+</body>
+</html>

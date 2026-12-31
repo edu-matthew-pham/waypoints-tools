@@ -39,6 +39,7 @@ export function createHowtoPlayer({ onState = () => {} } = {}) {
     if (s.op === 'row') return el.querySelector(`[data-index="${s.index}"]`) || el;
     if (s.op === 'tick') return byText(el, s.value.option) || el;
     if (s.op === 'choose' && inst.kind !== 'dropdown') return byText(el, s.value) || el;
+    if (s.op === 'edit') return el.querySelector(`[data-index="${s.index}"] [data-field="${s.field}"]`) || el;
     if (s.op === 'type' || s.op === 'choose') return el.querySelector('input, textarea, select') || el;
     return el;
   }
@@ -97,6 +98,8 @@ export function createHowtoPlayer({ onState = () => {} } = {}) {
     tap(x, y);
     if (s.op === 'click') for (let n = 0; n < (s.times || 1); n++) { if (n) { await wait(350); tap(x, y); } rt.click(inst.id); }
     else if (s.op === 'row') rt.itemClick(inst.id, s.index);
+    else if (s.op === 'edit') rt.userChange(inst.id, { edit: { row: s.index, field: s.field, text: s.value } });
+    else if (s.op === 'type' && inst.kind === 'table') rt.userChange(inst.id, s.value);
     else if (s.op === 'type') {
       // the letters appear one at a time, but the app hears it once, as in the check
       const field = el.matches('input, textarea') ? el : null, each = Math.min(TYPE_MS, 4000 / Math.max(1, s.value.length));

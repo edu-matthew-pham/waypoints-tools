@@ -6,10 +6,16 @@
 import { onSide } from '../core/behaviours.js';
 import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
-import { insideLayout, tabNames } from '../core/components.js';
+import { PANEL_BAR, insideLayout, tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { growCard, wordsHeights } from './grow-cards.js';
 import { wireDrag } from './stage-drag.js';
+import { wireTable } from './stage-table.js';
+import { wirePick } from './stage-pick.js';
+import { isPanel, wirePanels } from './stage-panel.js';
+import { spoken } from './words.js';
+
+const drawnAs = (it) => (it.kind === 'dropdown' && it.props.search ? 'pick' : it.kind);
 import { wireReorder } from './stage-reorder.js';
 import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
@@ -17,10 +23,15 @@ import { arrange, EDGE, PHONE_WIDTH } from '../core/phone-layout.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-const spoken = (name) => String(name).replace(/_/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2');
 
 // Under an object showing a Google Sheet's rows: how fresh they are, and a button to ask again (player.js, online-loader.js).
 // The button stays the same element, so it keeps the keyboard focus through a refresh.
+// A Dropdown's label, above it. (A Text input and a Tick list draw their own.)
+function drawLabel(n, text = '') {
+  if (!text) { if (n.label) { n.label.remove(); n.label = null; n.wrap.classList.remove('has-label'); } return; }
+  if (!n.label) { n.label = h('div', { class: 'inp-label', 'aria-hidden': 'true' }); n.wrap.prepend(n.label); n.wrap.classList.add('has-label'); } // the box says it itself, as its name
+  if (n.label.textContent !== text) n.label.textContent = text;
+}
 function drawOnline(n, online) {
   if (!online) { if (n.bar) { n.bar.remove(); n.bar = null; n.wrap.classList.remove('has-online'); } return; }
   if (!n.bar) {
@@ -73,6 +84,7 @@ export class Stage {
 
   #wire() {
     if (this.design) {
+      this.panels = wirePanels(this);
       this.el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return; // right-click opens the context menu; it must not start a drag
         const w = e.target.closest('.w');
@@ -99,6 +111,7 @@ export class Stage {
           parent: it.props.parent || null, parentLayout, inStack,
           ...it.props, moved: false, insertBeforeId: undefined,
         };
+        if (isPanel(it) && this.drag.mode === 'move') this.drag = null; // it's always in the middle
         this.el.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
@@ -113,9 +126,10 @@ export class Stage {
           const body = this.#bodyFor(this.items.get(d.id));
           const limW = body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
           const limH = parentItem?.props.scroll || parentItem?.kind === 'repeater' ? 2000 : (body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
-          const maxW = Math.max(24, limW - (d.inStack ? 0 : d.x));
-          const maxH = Math.max(20, limH - (d.inStack ? 0 : d.y));
-          this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx), 24, maxW), h: clamp(Math.round(d.h + dy), 20, maxH) });
+          const panel = isPanel(this.items.get(d.id)), by = panel ? 2 : 1; // from the middle, both edges move
+          const maxW = Math.max(24, limW - (panel ? 16 : d.inStack ? 0 : d.x));
+          const maxH = Math.max(20, limH - (panel ? 16 : d.inStack ? 0 : d.y));
+          this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx * by), 24, maxW), h: clamp(Math.round(d.h + dy * by), 20, maxH) });
           return;
         }
         // Move mode: stay within the object's current parent (reorder siblings in a flow container; move x/y in free layout)
@@ -150,6 +164,9 @@ export class Stage {
       this.drags = wireDrag(this, spoken); // first, so a tap that drops something isn't also a click
       this.extras = wireBehaviours(this, spoken);
       this.grips = wireReorder(this);
+      wireTable(this);
+      wirePick(this); // before the panels, so Escape closes its list first
+      this.panels = wirePanels(this);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -160,7 +177,7 @@ export class Stage {
         const row = e.target.closest('.lst-row');
         // on a card someone designed, a tap on its words or picture chooses the card; one on a button or a box is only for that
         const owner = row?.closest('.w');
-        if (w && row && (owner === w || !e.target.closest('button, input, select, textarea, label, a, audio, video'))) this.on.itemClick?.(owner.dataset.id, Number(row.dataset.index));
+        if (w && row && (owner === w ? !e.target.closest('.tbl-cell') : !e.target.closest('button, input, select, textarea, label, a, audio, video'))) this.on.itemClick?.(owner.dataset.id, Number(row.dataset.index));
         const cell = e.target.closest('.grd-cell');
         if (w && cell) this.on.gridClick?.(w.dataset.id, Number(cell.dataset.row), Number(cell.dataset.col));
       });
@@ -175,7 +192,7 @@ export class Stage {
       }, true);
       this.el.addEventListener('input', (e) => {
         const w = e.target.closest('.w');
-        if (!w) return;
+        if (!w || e.target.closest('.tbl, .cards-bar')) return; // stage-table.js's
         const read = RENDER[this.nodes.get(w.dataset.id)?.kind]?.read;
         this.on.input?.(w.dataset.id, read ? read(e.target) : e.target.value);
       });
@@ -232,6 +249,7 @@ export class Stage {
 
   // the element something is inside: a Container's or a tab's, or its own row's card
   #bodyFor(it) {
+    if (isPanel(it)) return null; // straight on the screen, over the rest
     const n = it?.props.parent ? this.nodes.get(it.props.parent) : null;
     return (it?.card !== undefined ? n?.inner._cards?.get(it.card) : n?.body) || null;
   }
@@ -258,10 +276,10 @@ export class Stage {
   }
 
   #make(it) {
-    const r = RENDER[it.kind] || RENDER.text;
+    const r = RENDER[drawnAs(it)] || RENDER.text;
     const inner = r.make(this.design);
     const wrap = h('div', { class: `w w-${it.kind}`, 'data-id': it.id }, inner);
-    return { wrap, inner, body: inner._body || null, kind: it.kind };
+    return { wrap, inner, body: inner._body || null, kind: it.kind, as: drawnAs(it) };
   }
 
   #stackInsertBefore(containerId, layout, clientX, clientY, dragId) {
@@ -288,7 +306,7 @@ export class Stage {
     // Pass 1: create or update all nodes
     for (const it of items) {
       let n = this.nodes.get(it.id);
-      if (n && n.kind !== it.kind) { n.wrap.remove(); this.nodes.delete(it.id); n = null; }
+      if (n && n.as !== drawnAs(it)) { n.wrap.remove(); this.nodes.delete(it.id); n = null; }
       if (!n) { n = this.#make(it); this.nodes.set(it.id, n); }
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
       const p = it.props;
@@ -302,14 +320,15 @@ export class Stage {
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
-      (RENDER[it.kind] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
+      (RENDER[n.as] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
       drawProblem(n, it);
+      if (it.kind === 'dropdown') drawLabel(n, p.label);
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
       const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select, :scope > textarea, .cbx-text'));
       if (it.kind === 'ticklist' && it.name && !p.label) n.inner.setAttribute('aria-label', spoken(it.name));
-      if (field && !field.closest('label')) field.setAttribute('aria-label', (it.kind === 'input' && p.label) || spoken(it.name));
+      if (field && !field.closest('label')) field.setAttribute('aria-label', (['input', 'dropdown'].includes(it.kind) && p.label) || spoken(it.name));
     }
 
     // Pass 2: remove deleted nodes (before mounting so stale wrappers don't interfere with order)
@@ -364,6 +383,7 @@ export class Stage {
     }
     if (this.narrow) this.#layOut(); // which gives words on a card their room too
     else if (!this.design) this.#growCards(items);
+    this.panels.draw();
     this.drags?.drawn();
     this.extras?.drawn();
     this.grips?.drawn();
@@ -417,7 +437,8 @@ export class Stage {
     this.fitBox = box;
     this.maxHeight = maxHeight;
     this.maxScale = maxScale;
-    new ResizeObserver(() => this.#applyScale()).observe(box);
+    // on the next frame: fitting the screen changes the box's own height, and Safari reports a loop when that's done straight away
+    new ResizeObserver(() => requestAnimationFrame(() => this.#applyScale())).observe(box);
     addEventListener('resize', () => this.#applyScale());
     this.#applyScale();
   }
@@ -469,7 +490,7 @@ export class Stage {
   }
 
   #layOut() {
-    const { w: width, room } = this.narrow, kids = new Map(), top = [];
+    const { w: width, room } = this.narrow, kids = new Map(), top = [], panels = [];
     for (const it of this.items.values()) {
       const n = this.nodes.get(it.id), p = it.props;
       n.wrap.classList.remove('in-stack', 'fill-item');
@@ -477,7 +498,7 @@ export class Stage {
       if (p.visible === false || ['tab-off', 'noplayer', 'nobox'].some((c) => n.wrap.classList.contains(c))) continue;
       if (it.kind === 'text' && !String(p.text ?? '')) { n.wrap.style.width = n.wrap.style.height = '0'; continue; } // no words yet: no gap for them
       const body = this.#bodyFor(it);
-      if (body) { if (!kids.has(body)) kids.set(body, []); kids.get(body).push(it); } else top.push(it);
+      if (body) { if (!kids.has(body)) kids.set(body, []); kids.get(body).push(it); } else if (isPanel(it)) panels.push(it); else top.push(it);
     }
     const lay = (items, to, how) => {
       const r = arrange(items.map(({ id, kind, props: p }) => ({ id, kind, x: p.x, y: p.y, w: p.w, h: p.h, text: p.text, fill: !!p.fill, holds: kids.has(this.nodes.get(id).body) })), { width: to, measure, ...how });
@@ -514,6 +535,7 @@ export class Stage {
     this.size = { w: width, h: height, viewH: room };
     for (const el of [this.el, this.inner]) { el.style.width = width + 'px'; el.style.height = height + 'px'; }
     Object.assign(this.host.style, { width: width + 'px', height: room + 'px', overflowY: height > room ? 'auto' : '', overflowX: 'hidden' });
+    for (const it of panels) { const n = this.nodes.get(it.id); n.panelTall = measure(it, width - 16) + PANEL_BAR; } // the panels are put in place after this
     this.#showNew(top);
   }
   // An event showed something that's now further down, such as a form under a list: go to it
@@ -535,6 +557,7 @@ export class Stage {
   setSelected(id) { this.selected = id; this.#applySelection(); }
 
   #applySelection() {
+    if (this.design) this.panels.draw(); // a panel shows while it, or something in it, is chosen
     for (const [id, n] of this.nodes) {
       const on = this.design && id === this.selected;
       n.wrap.classList.toggle('sel', on);

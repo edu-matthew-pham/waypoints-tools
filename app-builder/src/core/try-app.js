@@ -17,6 +17,7 @@ import { Runtime } from './runtime.js';
 import { lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
+import { behaviourOf } from './behaviours.js';
 import { menuScreens } from './every-screen.js';
 import { functionUsers } from './functions.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
@@ -165,7 +166,10 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       const { object, kind, props } = inst;
       if (kind === 'input') { const says = typed && whatFits(props, typed, object); if (says && !String(props.text ?? '')) return { ...typing(object, nth, says), key: `type\0${object}\0${nth}\0${did.size}` }; put('submit', '', `I pressed Enter in ${object}`); }
       else if (kind === 'button') put('click', '', `I pressed ${object}`);
-      else if (LISTS.has(kind)) { if (rt.viewItems(inst)?.length) put('choose', 0, `I chose the first item in ${object}`); }
+      else if (LISTS.has(kind)) {
+        if (rt.viewItems(inst)?.length) put('choose', 0, `I chose the first item in ${object}`);
+        if (kind === 'table' && rt.viewItems(inst)?.length) for (const [field, { box, options }] of Object.entries(rt.editBoxesOf(inst))) put('edit', `${field}\0${box === 'pick' ? options.at(-1) ?? '' : whatFits({ takes: box }, typed || '3', field)}`, `I changed ${field} in the first row of ${object}`);
+      }
       else if (kind === 'grid') put('cell', 0, `I pressed the first square in ${object}`);
       else if (kind === 'dropdown') { const all = dropdownOptions(props, rt.globals.get(props.source), rt.tables.get(props.source)?.map((f) => f.name)); for (const o of new Set([all.at(-1), all[0]])) if (o !== undefined) put('change', o, `I chose ${o} in ${object}`); }
       else if (kind === 'ticklist') { const all = rt.optionsOf(inst); for (const o of new Set([all[0], all.at(-1)])) if (o !== undefined) put('tick', o, `I ticked ${o} in ${object}`); }
@@ -209,7 +213,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder', 'scanner', 'microbit', 'phonesensors'].includes(k)));
     return {
       // cards look like something to press: worth a word if nothing listens, though they may only be there to read
-      quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name)).map((o) => o.name)),
+      quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name) && !behaviourOf(o, 'opensForm')).map((o) => o.name)),
       idle: (project.functions || []).filter((f) => (f.events || []).some((ev) => ev.actions?.length || ev.children?.length) && !functionUsers(project, f.name).some((where) => where !== f.name) && !project.screens.some((s) => JSON.stringify(s.objects).includes(`${f.name}(`))).map((f) => f.name),
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
@@ -228,6 +232,7 @@ const DO = {
   drag: (rt, i, to) => { const t = to && rt.instancesOf(to.object)[to.nth]; if (!to || t) rt.dropOnto(i.id, t?.id ?? null); },
   choose: (rt, i, n) => rt.itemClick(i.id, n),
   cell: (rt, i, n) => rt.gridClick(i.id, n, n),
+  edit: (rt, i, v) => { const [field, text] = v.split('\0'); rt.userChange(i.id, { edit: { row: 0, field, text } }); },
   change: (rt, i, v) => rt.userChange(i.id, v),
   key: (rt, i, k) => { rt.key(k, true); rt.tick(); rt.key(k, false); },
   wait: (rt) => { for (let n = 0; n < 3; n++) { rt.advance(1000); rt.tick(); } },

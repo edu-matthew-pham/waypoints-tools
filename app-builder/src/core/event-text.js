@@ -44,7 +44,7 @@ import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { codeBoxLines, codeLines, codesOf } from './code-parts.js';
-import { COMPONENTS, insideLayout } from './components.js';
+import { COMPONENTS, insideLayout, isPopup } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
@@ -111,6 +111,7 @@ export const SETTINGS = [ // project key, text key, how it's written (null: the 
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
   ['phones', 'rearrange on phones', (v) => (v ? 'on' : null)],
+  ['undo', 'undo after removing', (v) => (v ? 'on' : null)],
   ['fit', 'fit', (v) => (Number.isInteger(v) ? String(v) : null)],
 ];
 const KNOWN_TOP = new Set(['plan', 'supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'codes', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
@@ -166,18 +167,21 @@ function appLines(project) {
 // ---- objects ----
 
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
-const SKIP = new Set(['fromRow', 'id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill']);
+const SKIP = new Set(['fromRow', 'id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill', 'where']);
 
 // An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
 // can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
 // (pictures, sounds, objects) as words, other text in quotes. Anything without a friendly name is "key: JSON value".
 const yn = (v) => (v ? 'yes' : 'no');
-function propWords(kind, key, v) {
+function propWords(kind, key, v, inst = null) {
   switch (key) {
     case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
     case 'image': return v === '' ? 'picture: none' : `picture: ${named('Pictures', v)}`; // an empty Image says so (issue log 24), or it would read back as the default star
     case 'sound': return `sound: ${named('Sounds', v)}`;
-    case 'source': return `${kind === 'codebox' ? 'checks' : 'shows'}: ${word(v)}`;
+    case 'source': {
+      const k = kind === 'codebox' ? 'checks' : (kind === 'table' || kind === 'repeater') ? 'lists' : 'shows';
+      return `${k}: ${word(v)}${inst?.where ? ` where ${inst.where}` : ''}`;
+    }
     case 'player': return `player: ${yn(v)}`;
     case 'showBox': return `show box: ${yn(v)}`;
     case 'filterMode': return v === 'any' ? 'match: any' : '';
@@ -189,10 +193,10 @@ function propWords(kind, key, v) {
     case 'align': case 'justify': return `${key}: ${word(v)}`;
     case 'wrap': case 'scroll': case 'border': return `${key}: ${yn(v)}`;
     case 'gap': case 'padding': return `${key}: ${json(v)}`;
-    case 'takes': case 'label': return `${key}: ${q(v)}`;
+    case 'takes': case 'label': case 'savesTo': case 'filters': case 'emptyText': return `${key}: ${q(v)}`;
     case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'headings': case 'dates': case 'summary': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }
@@ -215,7 +219,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
   const parentLayout = parentHit ? insideLayout(parentHit.obj.kind, parentHit.inst) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
   // the place as four properties, named as in the Properties panel and Construct, so each can be set on its own
-  if (inFlow) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
+  if (inFlow || isPopup(o.kind, inst)) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
   else parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
@@ -228,7 +232,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
     if (SKIP.has(k) || (inst.fromRow && Object.keys(inst.fromRow).some((n) => FROM_ROW[n] === k)) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
     if (designed && (k === 'titleField' || k === 'bodyField')) continue; // it shows only what's on it
-    const w = propWords(o.kind, k, v);
+    const w = propWords(o.kind, k, v, inst);
     if (w) parts.push(w);
   }
   for (const [k, src] of Object.entries(inst.fromRow || {})) parts.push(`${k}: ${src}`); // picture: row.photo
@@ -247,7 +251,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
 }
 
 const OWN_KEYS = new Set(['page', 'sends', 'listens']); // a ready-made part's: ready-made-text.js writes these when they're needed
-function objectLines(o, screen, project) {
+export function objectLines(o, screen, project) {
   const [first, ...copies] = o.instances || [], made = readyMadeOf(project, o);
   if (made) {
     const lines = (inst, lead, before, under) => {

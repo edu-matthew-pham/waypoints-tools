@@ -4,15 +4,21 @@
 //   mend: [from, to, why] when the line can only have meant one thing: core/mend.js puts it right in pasted text
 import { CONDITIONS } from './catalog.js';
 import { tooSmall } from './layout.js';
-import { cardProblems, onCard, wordsFrom } from './cards.js';
+import { cardProblems, onCard } from './cards.js';
+import { canLive, formulasIn, wordsSetByEvents } from './live-text.js';
 import { check, parse } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
+import { formProblems } from './form-row.js';
+import { filterProblems } from './row-filters.js';
+import { matchFor, missedBoxes } from './form-match.js';
+import { COLUMN_SETTINGS } from './components.js';
+import { editProblems, headingsOf, summaryOf, summaryProblems } from './table-view.js';
 import { isOnline } from './online-source.js';
 import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -23,24 +29,31 @@ function fixedOrder(project) {
   }));
 }
 
+const onTables = (project) => objectsOf(project).filter(({ o }) => o.kind === 'table').flatMap(({ s, o }) => [...new Set(o.instances.flatMap((i) => [...editProblems(project, o, i), ...summaryProblems(project, o, i)]))].map((message) => ({ objectId: `${s.id}\0${o.name}`, message })));
+// A pop-up panel is over the whole screen, so it can't be inside something
+const onPanels = (project) => objectsOf(project).filter(({ o }) => o.kind === 'container' && o.instances.some((i) => i.popup && i.parent)).map(({ s, o }) => ({ objectId: `${s.id}\0${o.name}`, message: `${o.name} is a pop-up panel, so it goes straight on the screen. Take out its in:.` }));
+// a box in a form that nothing saves: what's typed there would be lost
+const onMissed = (project) => missedBoxes(project).map(({ s, o, i, table }) => { const m = matchFor(project, s, o, i); return { objectId: `${s.id}\0${o.name}`, message: `${o.name} isn't saved anywhere, though other boxes in its form save to ${table}, so what people put there is lost. Give it savesTo: "${table}.${m?.table === table ? m.column || m.add : 'column'}"${m?.add ? ` and add that column to ${table}` : ''}, or savesTo: "nothing" if it isn't meant to be saved.` }; });
+const onForms = (project) => formProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
+const onFilters = (project) => filterProblems(project).map((message) => ({ message }));
+
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
 function onCards(project) {
   return project.screens.flatMap((s) => (s.objects || []).some((o) => o.instances.some((i) => i.fromRow || i.parent)) ? cardProblems(project, s, exprScopeFor(project, s)).map(({ o, message }) => ({ objectId: `${s.id}\0${o.name}`, message })) : []);
 }
 
-// { } in an object's own words: they're only worked out on a card or in an event, so people would see the formula itself.
-// Words an event changes are left alone, as is anything in { } that isn't a formula this app could work out.
+// { } in an object's own words: worked out in a Text (live-text.js), on a card or in an event, so on anything else people would
+// see the formula itself. Words an event changes are left alone, as is anything in { } that isn't a formula this app could work out.
 function asWritten(project) {
-  const set = new Set(), each = (events) => { for (const ev of events || []) { for (const a of ev.actions || []) if (a.type === 'setText') set.add(a.target); each(ev.children); } };
-  for (const sheet of [project.allScreens || {}, ...project.screens, ...(project.functions || [])]) each(sheet.events);
-  for (const g of project.groups || []) if (set.has(g.name)) for (const m of g.members || []) set.add(m);
+  const set = wordsSetByEvents(project);
   return project.screens.flatMap((s) => {
     const scope = exprScopeFor(project, s);
     return (s.objects || []).flatMap((o) => {
       const card = onCard(s, o), found = [];
-      const look = (words, message) => { let formula = false; wordsFrom(words ?? '', (src) => { formula ||= !!src.trim() && !/^\s*[\d.]+\s*$/.test(src) && !check(src, scope); return ''; }); if (formula && !found.length) found.push({ objectId: `${s.id}\0${o.name}`, message }); };
+      const look = (words, message) => { if (!found.length && formulasIn(words, scope).good.length) found.push({ objectId: `${s.id}\0${o.name}`, message }); };
       for (const i of o.instances) {
-        if (['text', 'button', 'shape', 'toggle'].includes(o.kind) && !card && !set.has(o.name)) look(i.text, `People would see "${i.text}" as it's written: { } in an object's own words only works inside Cards. Leave its words empty and set them in an event, such as "Screen starts": ${o.name}.text = "..."`);
+        if (o.kind === 'text' && !card && !set.has(o.name) && !canLive(i.text, scope)) look(i.text, `People would see "${i.text}" as it's written, as something in its { } can't be worked out there. Check each name, or set its words in an event: ${o.name}.text = "..."`);
+        if (['button', 'shape', 'toggle'].includes(o.kind) && !card && !set.has(o.name)) look(i.text, `People would see "${i.text}" as it's written: { } in an object's own words only works in a Text, or inside Cards. Leave its words empty and set them in an event, such as "Screen starts": ${o.name}.text = "..."`);
         if (['input', 'ticklist'].includes(o.kind)) look(i.label, `People would see "${i.label}" as it's written: a label can't have { } in it. Use plain words.`);
       }
       return found;
@@ -112,7 +125,6 @@ function wrongTap(project) {
 }
 
 // A list, table or column that isn't there: the words are left blank, or nothing is found, and nothing says why
-const COLUMNS = ['titleField', 'bodyField', 'pictureField', 'colourField', 'latField', 'lonField', 'dateField', 'endField', 'timeField', 'rowField', 'xField', 'yField', 'field'];
 const SHOWS = ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'chart', 'dropdown', 'ticklist'];
 const BY_COLUMN = { filter: 3, find: 3, sum: 2, average: 2, min: 2, max: 2 };
 function wrongColumns(project) {
@@ -127,7 +139,7 @@ function wrongColumns(project) {
       if (!names.includes(i.source)) { say(`${o.name} shows "${i.source}", but there's no list or table called that.${meant(i.source, names)}`, mendName(i.source, names, (n) => `shows: ${n}`)); continue; }
       const cols = tables.get(i.source);
       if (!cols) continue;
-      for (const col of [...COLUMNS.map((k) => i[k]), ...String(i.columns ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
+      for (const col of [...COLUMN_SETTINGS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(','), ...Object.keys(headingsOf(i)), ...Object.keys(summaryOf(i)), ...String(i.also ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
     }
   }
   // the same in a formula: filter(jobs, "naem", "Saw"), or Filter JobTable by "naem"

@@ -12,7 +12,7 @@ export function readyMadeModule() {
     const { components } = JSON.parse(readFileSync(new URL(`${release}/catalog.json`, folder), 'utf8'));
     for (const { id, interface: face } of components) {
       if (face?.version !== release) continue;
-      const file = `${release}/${face.file.split('/').pop()}`, html = readFileSync(new URL(file, folder), 'utf8');
+      const file = `${release}/${face.file.split('/').pop()}`, html = readFileSync(new URL(file, folder), 'utf8').replace(/\r\n/g, '\n');
       (out[id] ||= {})[release] = { title: face.label, description: face.hint, face, ...(html.length > BIG ? { file: 'components/' + file } : { html }) };
     }
   }

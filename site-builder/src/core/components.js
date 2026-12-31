@@ -2,6 +2,7 @@
 // Each component keeps a starter tree (copied once when added) and a shared CSS class (one rule in style.css).
 // Designed so a future "linked" / custom Web Component mode can sit on the same id, className and template without migrating saved sites.
 import { TYPES, holds } from './types.js';
+import { removeUntouchedComponentRule } from './component-looks.js';
 
 export const COMPONENT_TYPES = ['card', 'hero', 'section', 'row', 'cards', 'gallery', 'footer', 'container'];
 export const COMPONENT_SURFACES = [
@@ -120,7 +121,6 @@ export function createComponent(project, node, name, uidFn) {
     name: cleanName,
     className: componentClassName(cleanName, list),
     baseType: node.type,
-    look: defaultComponentLook(),
     template: stripForTemplate(node),
   };
   project.components = [...list, comp];
@@ -139,6 +139,7 @@ export function renameComponent(project, compId, newName) {
 }
 
 export function deleteComponent(project, compId) {
+  const removed = componentById(project, compId);
   project.components = (project.components || []).filter((c) => c.id !== compId);
   const detach = (list) => {
     for (const n of list || []) {
@@ -148,4 +149,5 @@ export function deleteComponent(project, compId) {
   };
   for (const p of project.pages || []) detach(p.children);
   if (project.footer) detach([project.footer]);
+  if (removed) removeUntouchedComponentRule(project, removed);
 }

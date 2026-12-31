@@ -19,6 +19,8 @@ import { drawEventText, copyText } from '../ui/event-text-view.js';
 import { nestLevels, TEXT_LEVELS } from '../core/sheet-hints.js';
 import { createEventTextEditor, buildSnippetPalette } from '../ui/event-text-editor.js';
 import { createCodePartEditor } from '../ui/code-part-editor.js';
+import { createRulesPanel } from '../ui/rules-panel.js';
+import { createHowItWorks } from '../ui/how-it-works.js';
 import { appTests } from '../edu/app-tests.js';
 import { History } from '../edu/history.js';
 import { historyView } from '../ui/history-view.js';
@@ -107,7 +109,10 @@ export function initEvents(root) {
     viewBar.hidden = !showText();
     const btn = (id, label, title) => h('button', { class: 'seg' + (S.sheetView === id ? ' on' : ''), type: 'button', 'data-ab': 'view:' + id, 'aria-pressed': String(S.sheetView === id), title,
       onclick: () => { if (S.sheetView !== id) { S.sheetView = id; hooks.refresh(); } } }, label);
-    viewBar.replaceChildren(btn('blocks', 'Blocks', 'Edit the events as blocks'), btn('text', 'Text', 'Read the events as text, and copy them'));
+    viewBar.replaceChildren(
+      btn('blocks', 'Blocks', 'Edit the events as blocks'),
+      btn('text', 'Text', 'Read the events as text, and copy them'),
+      btn('how', 'How it works', 'Read the whole app in plain words, with no AI'));
   };
   const textOut = h('div', { class: 'event-text', 'data-ab': 'event-text', role: 'region', 'aria-label': 'Events as text', tabindex: '0' });
   const textEditorHost = h('div', { class: 'event-text-ed', 'data-ab': 'event-text-editor', hidden: true });
@@ -168,6 +173,17 @@ export function initEvents(root) {
   const codePane = h('div', { class: 'code-pane', 'data-ab': 'code-pane', hidden: true });
   let codeEditor = null; // made the first time a code part is opened
   const sheet = document.createElement('event-sheet');
+  const rulesPanel = createRulesPanel({
+    onCommit: () => hooks.commit(),
+    onOpenObject: (obj) => { if (obj?.instances?.[0]) { S.selId = obj.instances[0].id; hooks.setTab('design'); } },
+    onJumpEvent: (eventId) => {
+      const row = sheet.querySelector(`[data-id="${eventId}"], [data-event-id="${eventId}"]`);
+      row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      sheet.flash(eventId);
+    },
+    onNotify: (msg) => hooks.notify(msg),
+  });
+  const howView = createHowItWorks({ onNotify: (msg) => hooks.notify(msg) });
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');
   const stageHost = h('div', { class: 'stage-host' });
   const problems = h('div', { class: 'problems' });
@@ -211,7 +227,7 @@ export function initEvents(root) {
     href: /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'guide/' : 'https://tools.learningwaypoints.com/app-builder/guide/',
     title: 'Every block: what it does, as a block and as event text, with a Try it app (opens in a new tab)' }, 'Blocks guide ↗');
   root.append(
-    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, testsBadge, guideLink, modeBtn), sheet, textPane, codePane),
+    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, testsBadge, guideLink, modeBtn), rulesPanel.el, sheet, textPane, howView.el, codePane),
     h('div', { class: 'preview-col' },
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
@@ -248,7 +264,7 @@ export function initEvents(root) {
       if ((S.sheet === 'all' && !showAllScreens()) || (S.sheet.startsWith('fn:') && !fn) || (S.sheet.startsWith('code:') && !code)) S.sheet = 'screen';
       codePane.hidden = !code;
       if (code) {
-        viewBar.hidden = sheet.hidden = modeBtn.hidden = textPane.hidden = true;
+        viewBar.hidden = sheet.hidden = modeBtn.hidden = textPane.hidden = rulesPanel.el.hidden = howView.el.hidden = true;
         drawWhich(null, code); drawFnBar(null);
         hint.textContent = `${code.name} is a function you write yourself. Your events give it values and use its answer. It can’t see the screen or use the internet.`;
         codeEditor ||= createCodePartEditor(codePane);
@@ -257,14 +273,21 @@ export function initEvents(root) {
         return;
       }
       codeEditor?.hide();
-      if (S.sheetView === 'text' && !showText()) S.sheetView = 'blocks';
-      const asText = S.sheetView === 'text';
+      if ((S.sheetView === 'text' || S.sheetView === 'how') && !showText()) S.sheetView = 'blocks';
+      const asText = S.sheetView === 'text', asHow = S.sheetView === 'how';
       drawView();
       drawWhich(fn);
-      drawFnBar(asText ? null : fn);
+      drawFnBar(asText || asHow ? null : fn);
       const all = S.sheet === 'all';
-      sheet.hidden = asText; modeBtn.hidden = asText; textPane.hidden = !asText;
-      whichBar.classList.toggle('dim', asText && S.textWhole);
+      const showRules = !asText && !asHow && !fn && !all && (!S.rf || (S.rf.level ?? 4) >= 4);
+      sheet.hidden = asText || asHow; modeBtn.hidden = asText || asHow; textPane.hidden = !asText; howView.el.hidden = !asHow; rulesPanel.el.hidden = !showRules;
+      whichBar.classList.toggle('dim', (asText && S.textWhole) || asHow);
+      if (asHow) {
+        hint.textContent = 'A plain-language read-through of every rule and event in this app.';
+        howView.render(S.project);
+        if (active) later();
+        return;
+      }
       if (asText) {
         wholeBox.checked = S.textWhole;
         aiEditBtn.hidden = !!S.locked || (S.rf?.level ?? 4) < 4;
@@ -304,6 +327,7 @@ export function initEvents(root) {
         ? 'Events for all screens. They run on every screen, before that screen’s own. An event is skipped on a screen that doesn’t have every object it mentions. The preview shows the screen you are on.'
         : `Events for “${screen().name}”. ⚡ events run the moment something happens; the others are checked every tick, top to bottom.`
           + (shared.length ? ` ${shared.length === 1 ? '1 event' : shared.length + ' events'} from All screens run${shared.length === 1 ? 's' : ''} here first.` : '');
+      if (showRules) rulesPanel.render(S.project, screen(), screen().events);
       if (source !== 'sheet') {
         const scr = all || fn ? allObjectsScreen(S.project) : screen();
         // what the add menus offer: functions once Level 4 has them or the project does

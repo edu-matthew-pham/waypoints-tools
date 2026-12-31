@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { asTyped, changeLinks, linksIn, parse, plainWords, removeLink, setLink, splitSentence, toggleMark } from '../src/core/markdown.js';
 import { linesToText, pageHtml, sentence, siteFiles } from '../src/core/generate.js';
 import { brokenLinks, addPage, renamePage } from '../src/core/pages.js';
-import { add, newProject, readProject, setProp } from '../src/core/tree.js';
+import { VERSION, add, newProject, readProject, setProp } from '../src/core/tree.js';
 import { readSaved, saveText } from '../src/core/file.js';
 import { describe } from '../src/core/types.js';
 import { createComponent } from '../src/core/components.js';
@@ -75,7 +75,7 @@ test('a version 8 site opens with its stars and brackets just as typed, everywhe
   const old = { ...JSON.parse(saveText(p)), version: 8 }, seen = typed.replace(/&/g, '&amp;'), html = (q) => linesToText(pageHtml(q.pages[0], q).lines);
   const count = (q) => html(q).split(seen).length - 1; // paragraph, list item, text section, its copy, two table cells, a form label and its button
   const opened = readProject(old); assert.equal(count(opened), 8); assert.doesNotMatch(html(opened), /<strong>|<em>|<a /); assert.deepEqual(brokenLinks(opened), []);
-  const again = readSaved(new TextEncoder().encode(saveText(opened))); assert.equal(JSON.parse(saveText(opened)).version, 26); assert.equal(count(again), 8); assert.equal(html(again), html(opened));
+  const again = readSaved(new TextEncoder().encode(saveText(opened))); assert.equal(JSON.parse(saveText(opened)).version, VERSION); assert.equal(count(again), 8); assert.equal(html(again), html(opened));
   const copy = add(again.pages[0], null, 'section', undefined, again.components[0]); assert.ok(copy); assert.equal(count(again), 9, 'a new copy of the saved component too');
   // from version 9 the same words are Markdown in sentences, and still plain in tables and forms
   const now = html(readProject({ ...old, version: 9 })); assert.equal(now.split('<strong>Free</strong> entry, <em>bring</em> <a href="hat.html">a hat</a>').length - 1, 4); assert.equal(now.split(seen).length - 1, 4);

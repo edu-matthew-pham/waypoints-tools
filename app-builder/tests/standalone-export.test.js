@@ -22,7 +22,12 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 650 KB since 2.63.0: about 8 KB for Rearrange on phones, which has to be in an exported app to work there
   // 660 KB since 2.70.0: about 3 KB for sums with dates and removing every row that matches, which exported apps work out themselves
   // 680 KB since 2.75.0: about 15 KB for computed values, which every app works out as it runs
-  assert.ok(shellHtml.length < 680_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 690 KB since 2.78.0: about 11 KB for one row on a form (OpensForm, SavesForm, RemovesRow)
+  // 700 KB since 2.79.0: about 8 KB for a Table people can sort, search and change
+  // 715 KB since 2.81.0: about 14 KB for typing in a Dropdown to find one, and pop-up panels
+  // 725 KB since 2.85.0: about 9 KB for a Text that keeps itself up to date, a Table's headings and its summary row
+  // 735 KB since 2.89.0: about 6 KB for where filters, filter controls, Cards search and Tick list buttons
+  assert.ok(shellHtml.length < 735_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

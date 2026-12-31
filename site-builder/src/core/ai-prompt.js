@@ -118,7 +118,7 @@ function addExampleEvents(example) {
   page.events = [{ id: uid(), else: false, conds: [{ type: 'pressed', target: button.id }], actions: [{ type: 'disclosure', target: times.id, startOpen: false }], children: [] }];
 }
 
-export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false, includeCss = false } = {}) {
+export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false, includeCss = false, finishFrom = '' } = {}) {
   const offered = (type) => type !== 'html' && type !== 'app' && type !== 'item';
   const parts = Object.entries(FORMS).filter(([type, f]) => f.how && offered(type)).map(([, f]) => `- ${f.how}`);
   if (includeApp) parts.push('- App tool-finder: Find a tool to borrow (matches # App Tool finder; the words are its title for screen readers)');
@@ -137,8 +137,8 @@ export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'o
   return `You are helping someone make a small website in Site Builder. Site Builder reads a short text format and makes the site from ready-made parts.
 
 ## The site
-What it's for: ${what.trim() || '(say what the site is for)'}
-Who it's for, and what they should find or do: ${who.trim() || '(say who will visit, and what they should find or do)'}
+${finishFrom ? finishFrom : `What it's for: ${what.trim() || '(say what the site is for)'}
+Who it's for, and what they should find or do: ${who.trim() || '(say who will visit, and what they should find or do)'}`}
 Style: ${STYLES[style].label}. Colours: ${COLOURS[colours].label}.
 
 ## Your reply

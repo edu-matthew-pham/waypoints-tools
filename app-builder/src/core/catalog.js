@@ -145,6 +145,11 @@ export const CONDITIONS = {
       return keep.length > 0;
     },
   },
+  onFormSaved: {
+    category: 'Object', label: '{target} has saved its form', text: '{target}.SavesForm saved', trigger: 'formSaved', object: 'target',
+    params: [obj({ kinds: BEHAVIOURS.savesForm.suits, behaviour: 'savesForm' })],
+    help: 'Runs after its Saves a form behaviour has put the boxes in the table, and before it goes anywhere. For a check of your own before it saves, use the button’s clicked event.',
+  },
   onToggled: {
     category: 'Object', label: '{target} is switched', text: '{target} switched', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['toggle'] })],
@@ -279,6 +284,11 @@ export const CONDITIONS = {
     category: 'Object', label: 'An item in {target} is clicked', text: '{target}.item clicked', was: ['{target} item clicked'], trigger: 'itemClicked', object: 'target',
     params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'grid'] })],
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
+  },
+  onEdited: {
+    category: 'Object', label: 'A cell in {target} is changed', text: '{target} edited', trigger: 'edited', object: 'target',
+    params: [obj({ kinds: ['table'] })],
+    help: 'Runs after someone changes a cell in a Table that has “People can change” ticked for a column. The new value is already in the table. Inside it, Stock.clickedItem is the row, as it is now.',
   },
   onDayClicked: {
     category: 'Object', label: 'A day in {target} is clicked', text: '{target}.day clicked', trigger: 'dayClicked', object: 'target',
@@ -759,6 +769,15 @@ export const ACTIONS = {
   setMustBeFilledIn: switchFor('mustBeFilledIn', 'needing {target}', 'it can be left empty.'),
   setReorders: switchFor('reorders', 'reordering {target}', 'the rows stay in the order they’re in.'),
   setChecksForm: switchFor('checksForm', 'checking {target}’s form', 'the boxes aren’t checked, and its form always passes.'),
+  setFormPassed: {
+    category: 'Object', label: 'Say {target}’s form {state}', text: '{target}.ChecksForm.passed = {state}',
+    params: [obj({ kinds: BEHAVIOURS.checksForm.suits, behaviour: 'checksForm' }), { ...PASSED, default: 'off' }],
+    help: 'For a check of your own, such as a name that’s already taken. Put it under the button’s clicked event, with a message that says why. When the form didn’t pass, Saves a form doesn’t save it.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setFormPassed(inst, p.state !== 'off')),
+  },
+  setOpensForm: switchFor('opensForm', 'opening a form with {target}', 'tapping it doesn’t open the form.'),
+  setSavesForm: switchFor('savesForm', 'saving with {target}', 'pressing it doesn’t save anything.'),
+  setRemovesRow: switchFor('removesRow', 'removing with {target}', 'pressing it doesn’t remove anything.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],

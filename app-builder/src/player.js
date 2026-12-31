@@ -8,6 +8,7 @@ import { menuLinks } from './ui/screen-items.js';
 import { Runtime } from './core/runtime.js';
 import { usesKeys, objectsUseKeys } from './core/catalog.js';
 import { sizeOf, tableColumns } from './core/project.js';
+import { doesMore } from './core/table-view.js';
 import { playSize } from '../../shared/app-size.js';
 import { rearranges } from './core/phone-layout.js';
 import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js';
@@ -91,6 +92,7 @@ export class Player {
         input: (id, v) => this.rt?.userChange(id, v?.blob instanceof Blob ? { ref: this.keepMedia(v.blob), length: v.length } : v),
         press: (id) => this.rt?.press(id),
         release: (id) => this.rt?.release(id),
+        closePanel: (id) => this.rt?.closePanel(id),
         submit: (id) => this.rt?.submit(id),
         pointer: (x, y) => this.rt?.pointAt(x, y),
         // dragging (ui/stage-drag.js says when, runtime.js says what it does)
@@ -114,6 +116,13 @@ export class Player {
     this.toastEl = h('div', { class: 'ab-toast', role: 'status', 'aria-live': 'polite', hidden: true });
     this.dlgEl = h('div', { class: 'ab-dlg-wrap', hidden: true });
     this.toastTimer = null;
+    this.toastEl.addEventListener('pointermove', (e) => { this.onUndo = e.pointerType === 'mouse'; }); // not :hover, which stays on after a tap
+    this.toastEl.addEventListener('pointerleave', () => { this.onUndo = false; });
+    // Ctrl or Cmd and Z, while Undo is offered and nobody is typing
+    host.addEventListener('keydown', (e) => {
+      if (!this.undoShows || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || e.target.matches('input, textarea')) return;
+      e.preventDefault(); e.stopPropagation(); this.rt?.undoRemoving();
+    });
     this.accountEl = h('div', { hidden: true }); // who's signed in, for an app whose rows are in Supabase
     host.append(this.accountEl, this.hint, this.credits, this.toastEl, this.dlgEl);
     this.signInEl = null;
@@ -182,6 +191,7 @@ export class Player {
         synth: (cmd, data) => this.synth.handle(cmd, data),
         classify: (model, picture) => this.modelEngine.classify(model, picture),
         toast: (msg) => this.#showToast(msg),
+        offerUndo: (words) => this.#offerUndo(words),
         dialog: (req) => this.#showDialog(req),
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
@@ -308,6 +318,7 @@ export class Player {
     this.stage.clear(); // also turns a camera off
     closeSensors();
     clearTimeout(this.toastTimer);
+    this.undoShows = false;
     this.toastEl.hidden = true;
     this.dlgEl.hidden = true;
     this.dlgEl.replaceChildren();
@@ -328,9 +339,11 @@ export class Player {
     this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, ...(i.top ? { card: i.card.key } : {}), drag: rt.dragMode(i), needed: !!rt.working(i, 'mustBeFilledIn'), optional: optional.has(i.id), problem: i.problem || '', keys: !!rt.working(i, 'movesWithKeys'), reorders: rt.canReorder(i), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}), ...(rt.ruleOf(i, 'flips') ? { flipped: rt.behaviourValue(i, 'flips', 'flipped'), taps: rt.turnsOnTap(i) } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
-        : (i.kind === 'dropdown' || i.kind === 'ticklist') && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
+        : (i.kind === 'dropdown' || i.kind === 'ticklist') && (i.props.source || i.props.filters) ? { ...i.props, items: i.props.source ? rt.globals.get(i.props.source) : rt.filterChoicesOf(i), fields: i.props.source ? tableColumns(rt.project, i.props) : [], ...(i.props.filters && i.kind === 'dropdown' ? { _filterAll: true } : {}) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'gallery' || i.kind === 'map' || i.kind === 'calendar' || i.kind === 'chart' ? { ...i.props, ...(i.kind === 'map' ? { here: rt.location } : {}), items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null, ...(i.kind === 'repeater' ? { designed: rt.cardsShown(i) } : {}),
           ...this.#online(i.props.source),
+          ...(i.kind === 'table' && (doesMore(i.props) || i.props.where || rt.listExtras(i).hasFilters) ? rt.listExtras(i) : {}),
+          ...(i.kind === 'repeater' ? rt.listExtras(i) : {}),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.kind === 'menu' ? { ...i.props, links: menuLinks(rt.project, i.props, rt.screen.id) }
           : rt.ruleOf(i, 'flips') && !rt.isCard(i) ? { ...i.props, text: rt.sideShown(i) } : i.props })));
@@ -359,10 +372,22 @@ export class Player {
   }
 
   #showToast(msg) {
+    if (this.undoShows) { this.toastEl.firstChild.textContent = msg; return; } // Undo stays for its whole time, beside what's said now
     clearTimeout(this.toastTimer);
     this.toastEl.textContent = msg;
     this.toastEl.hidden = false;
     this.toastTimer = setTimeout(() => { this.toastEl.hidden = true; }, 3200);
+  }
+  // Undo after removing: 8 seconds, and longer while someone is on it, by mouse or by keyboard
+  #offerUndo(words) {
+    clearTimeout(this.toastTimer);
+    const had = this.toastEl.contains(document.activeElement);
+    this.undoShows = words !== null; this.onUndo = false;
+    if (!this.undoShows) { this.toastEl.hidden = true; this.toastEl.replaceChildren(); if (had) this.focus(); return; }
+    this.toastEl.replaceChildren(h('span', {}, words), h('button', { type: 'button', class: 'ab-undo', onclick: () => this.rt?.undoRemoving() }, 'Undo'));
+    this.toastEl.hidden = false;
+    const wait = () => { clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => (this.onUndo || this.toastEl.contains(document.activeElement) ? wait() : this.rt?.dropUndo()), 8000); };
+    wait();
   }
 
   #showDialog({ kind, tag, message }) {
@@ -382,7 +407,7 @@ export class Player {
 
   download(file) { this.#download(file); }
   toast(words) { this.#showToast(words); }
-  quietToast() { this.toastEl.hidden = true; }
+  quietToast() { if (!this.undoShows) this.toastEl.hidden = true; }
   // a window over the app. Gives a function that closes it
   dialog(node) {
     this.dlgEl.replaceChildren(node); this.dlgEl.hidden = false;

@@ -106,11 +106,11 @@ check panel, also behind **New app from text…**), `core/spec-export.js`, `stan
 ### Plan it first (2.65.0)
 Plan and reasons: `plans/design-first-plan.md`. The rules are in `src/core/app-plan.js` (pure), the picture in `src/ui/plan-view.js`.
 1. **Plan it first** copies a short prompt. The AI may ask up to three questions, then writes a plan: `# Plan <name>`, a `## Screen <name>` for each
-   screen with lines starting List, Tap, Button, Box, Choice or Words, and `## Saved` with two made-up examples of each thing. A button says only
+   screen with lines starting List, Tap, Button, Text input, Dropdown or Text (the names App Builder gives its parts), and `## Saved` with two made-up examples of each thing. A button says only
    what it does: `goes to Set list`, `saves to songs`, `removes from songs`.
 2. **Paste the plan** into the same box as an app. It's drawn as rough screens that can be pressed, and as what's saved. `planGaps` points
    out what doesn't join up, such as nothing adding to a list, and **Copy these for AI** sends that back. Reading a plan never fails: names match
-   whatever their capitals, and a line it doesn't know is shown as words. A Choice can take its options from something saved (`Choice Tool: from tools`).
+   whatever their capitals, and a line it doesn't know is shown as words. A Dropdown can take its options from something saved (`Dropdown Tool: from tools`).
    A List that isn't under Saved, and that nothing saves to, is one the app works out, such as late orders: its picture and starter borrow rows from the
    saved table most like it (`of`), and nothing asks where it's kept.
 3. **Make these screens** (`starterText`) makes a real app with no AI: the screens, the example rows and the ways between screens. It opens on the
@@ -360,6 +360,190 @@ Events can already do these, so they save writing them. **Show the events** open
 - **Show the events** shows events that do the same job, to read or copy. The behaviour stays. Draggable has no such button, as tapping and the keyboard can't be done with events.
 
 **In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
+
+### A form for one row (2.78.0; Level 4)
+Tap a row, change it in a form, save it. In events, that's the same dozens of lines in every app. Three behaviours and one setting do it.
+
+| What | Goes on | Settings | Its values and blocks |
+|---|---|---|---|
+| **Saves to** (`savesTo`) | Text input, Dropdown, Tick list, Toggle, Slider | A table and its column: `"hires.tool"` | |
+| **Opens a form** (`OpensForm`) | Cards, List, Table, Photo gallery, Button | `screen` (or `here`) | |
+| **Saves a form** (`SavesForm`) | Button | `table`, `then` (a screen, `here`, or `new`), `adds` | `Save.SavesForm.isNew` and `.place`, to read, and `## Save.SavesForm saved` |
+| **Removes what's open** (`RemovesRow`) | Button | `table`, `then` | |
+
+- **Each table can have one row open.** A tap opens a row, before the tap's own events. The boxes are filled in before `Screen starts` runs, so your events there can read them.
+- **Any other way to the form's screen starts a new row,** so nobody changes an old one by mistake. `Go back` to it has the same row open.
+- **The order on Save:** Checks form, then your own `clicked` events, then it saves, then your `saved` events, then it goes on. Only a form that passed is saved.
+- **For a check of your own,** put `Save.ChecksForm.passed = false` in the `clicked` event, with a Toast that says why. The old row is still in the table then, as `hires[Save.SavesForm.place]`.
+- **A `Go to` of your own** is used instead of `then`.
+- **It keeps to the same row** if the table is sorted or changed. A row that was removed while it was open is never saved over another, and the person is told.
+- **What it doesn't do.** It doesn't ask before removing, or before leaving with changes. It doesn't number new rows. A form with rows inside it, such as an invoice's lines, still needs events for those rows.
+- **Not needed for a form that only adds.** One `Add row to` line does that.
+- **Show the events** shows the same job in events.
+
+Three apps made by AI were built again with it, in `tests/fixtures/forms`. `tests/form-row.test.js` uses each pair the same way, step by step, and checks they give the same answers. Lines of events and functions, before and after, with the behaviours' own lines counted in the second number: tool hire 70 and 42, café menu costs 248 and 215, bakery hours 70 and 63. A box's `savesTo` is on a line that was there already.
+
+**In the code:** `src/core/form-row.js` has the rules for boxes and columns. The section *one row on a form* in `src/core/runtime.js` does the opening and saving.
+
+### Matching boxes to columns (2.83.0; Level 4)
+Design suggests where each box on a form saves. It only suggests: a box saves nowhere until someone says yes, and after that, renaming the box or its label changes nothing.
+
+- **A column that fits** has the same name as the box, without the `Input` or `Box` on the end. If App Builder named the box, such as `Input3`, its label is used. `CustomerName` also fits `customers.name`.
+- **No column yet:** it offers to add one, as a Number for a Slider or a box that takes numbers, a List for a Tick list, and Text for the rest. Rows already there have it empty. A Google Sheet's columns are changed in the sheet, so none is offered.
+- **Which table:** the one the form's other boxes save to, or its Save button's. A form with neither is only matched when just one table fits.
+- **Boxes that aren't saved** are listed under the screen when others on the same form are, and each box has a tag with its column or *not saved*. A box that an event or formula reads isn't listed. A pop-up panel is a form of its own. After an AI makes an app, the same check is in what App Builder tells it to look at.
+- **Don't save this box** is `savesTo: "nothing"` in event text. With no `savesTo`, nobody has decided yet.
+- **A table from a whole form** starts with a column for each box, to change or untick, and is remembered between visits. It can set up the Save button too.
+- **Lessons don't get the suggestions,** as a lesson says what to match.
+
+**In the code:** `src/core/form-match.js` has the rules, and `src/ui/form-match.js` shows them.
+
+### Showing a table's rows (2.84.0; Level 4)
+**Show them as**, on Cards or a Table that shows a table, has five choices: cards one under another, cards side by side, a short list with one line each, a Table, or My own design.
+
+- **Columns to show** has a line for each column: tick it, write its label (or a Table's heading), and move it up. Dates are written in words.
+- **The looks are ordinary cards.** Each column is a Text on a card you design, such as `Days: {row.days}`, and App Builder reads the look back from them. So nothing new is saved, a part's colour and size are kept, and a card with anything else on it is *My own design*.
+- **Changing to a Table, or back,** changes the object and its name (`HiresCards`, `HiresTable`). It isn't done when events use the object, or a part that would go, and it says so.
+- **Two settings on a Table,** left out until they're used: `headings: "hiredBy: Hired by, dueBack: Due back"`, and `dates: "words"` for 4 January 2027. A search finds a date written either way. Events still use the column's own name.
+- **Summary row at the bottom** (2.85.0) is `summary: "days: Total, tool: Count"`. It has Total, Average, Biggest and Smallest for a number column, and Count for any. It's for the rows showing, so a search or filter changes it, and blanks are left out.
+- **Show them on a screen?** is offered under a form whose Save button saves to a table that nothing shows. It adds a screen before the form, with the rows and a button for a new one. On the form it adds Back and Remove, and saving goes back to the rows. All of it is ordinary objects and behaviours, to change or delete.
+- **Lessons keep the simpler settings** they had.
+
+**In the code:** `src/core/show-rows.js` has the rules, and `src/ui/show-rows.js` draws them.
+
+### A form from a table (2.86.0; Level 4)
+Matthew asked "Should there be a table to form workflow too?", and for the form to be made straight away, not set up first. So one press makes it, and people change it afterwards in the usual way.
+
+- **What it makes:** a screen with a box for each column, a Save button, and Back and Remove when there's a screen to go back to. On the screen with the rows, a tap opens a row and a New button opens an empty form. A free button called New or Add is used if there is one. On an empty screen, the form goes there.
+- **What each box is** comes from the column: numbers, dates, times and long answers from what's in the rows, and a Dropdown when another table is named after the column (`tool` and `tools`). Computed columns, pictures and sounds are left out.
+- **A guess is asked about,** one question at a time: a column named like a date with no dates in it yet, or a few words used over and over. Nobody has to answer. The questions aren't saved, and an unanswered guess is an ordinary setting.
+- **Not offered** when a form or an event already adds to the table, when its rows come from a Google Sheet, or in a lesson. **Not now** is remembered in that browser, and the button stays under the table.
+
+**In the code:** `src/core/table-form.js` has the rules, and `src/ui/table-form.js` shows them. The note sits above the Design view, so other ways of editing the screen can share it.
+
+### Text view, beside Design (2.87.0; Level 4)
+Matthew asked for "a text view toggle", with the form in sight, and for "highlighting the text" people are expected to fill in or change. So the Design tab has a switch on every screen: **Design**, **Objects** (2.88.0) or **Text view**. All of them edit the same screen, and what's selected stays selected.
+
+- **It's the screen's objects in ordinary event text.** Events stay on the Events tab. On a wide window the screen is beside it. On a phone it's one tap away, under Design.
+- **Underlined is yours to change:** the words, a label, what people type, what it saves to, options, a colour, a box's kind. **A dashed box still needs filling in.** Tap either to see what fits, such as a table's columns, or a new column.
+- **Sizes and positions are left out** until **Show sizes and positions**. An object keeps the ones it has. A new line goes under the line above it, and what's below makes room.
+- **A line's name can be changed,** and events follow, as from the Project list. Only one at a time: two new names at once are two new objects.
+- **While a line can't be read,** the screen stays as it was, and the line says why. The text is still there after a look at Design.
+- **+ Add a box** adds a line with its label and Saves to empty. Those two don't count as mistakes while they're empty.
+- **Copy for an AI chat** copies the screen's text with a line saying what it is. Paste the answer over the text.
+- **Not in a lesson, or with a guided tutorial open,** since those point at Properties.
+
+**In the code:** `src/core/screen-text.js` prints and reads one screen, by putting it into a small whole app and using the usual reader. `src/ui/screen-text.js` is the editor. An object whose line hasn't changed isn't touched, so nothing the text doesn't show can be lost (tested on every sample and template).
+
+### Objects, a screen as a list (2.88.0; Level 4)
+The third way to edit a screen, between Design and Text view. Matthew asked for a view "like design view", not only for a table or a form, and for one that isn't "daunting for non devs". So it starts small.
+
+- **A line for each thing on the screen,** from top to bottom, with its label or text, its kind and Must be filled in. A Dropdown has its options underneath. **More** has a few others, its name in events, and Delete.
+- **Enter in a label goes to the next box,** and from the last one to a new one. So a form can be typed straight down, like a table.
+- **Kind** changes a Text input to a Dropdown or back, and what it takes. It stays where it is, and events that read or set it follow. An event that waits for a choice has to be changed by hand, as a Text input has no such event.
+- **A box that isn't saved** has the offer of a column on its own line.
+- **All settings** shows every line in columns, for one kind at a time or for all, with **Change all** along the top. **Fewer settings** goes back.
+- **What it doesn't have** is one press away: *All of its settings, in Design*.
+- **Make a table to keep these in** works without a button now, when every box has a label. It adds a Save button.
+
+**In the code:** `src/core/screen-lines.js` has the settings, and `src/ui/objects-view.js` draws them. A setting is one entry in `FIELDS`, so another can go beside Saves to. A line is drawn again only when what's on the screen changes, so typing is never interrupted.
+
+### A Table that does more (2.79.0; Level 4)
+Three settings on a Table, all off to begin with. A Table without them is drawn and saved as it was.
+
+| In Properties, People can | In event text | What it does |
+|---|---|---|
+| Tap a heading to sort | `sorts: yes` | Up, then down, then back to the table's own order |
+| Search the rows | `search: yes` | A box above the Table. Every word typed has to be somewhere in the row, in the columns showing |
+| Change *a column* | `edits: "count, supplier"` | The cells of that column are boxes: a number box, a date box when every date in the column is one, a list for a column linked to another table, or words |
+
+- **The sort and the search belong to that Table,** and are kept while the app is open, so they're still there after a visit to a form. The app's table keeps its order, and events see every row. `Print StockTable` prints what's showing.
+- **A change is kept when the cell is left, or on Enter,** which goes down a row. Escape puts back what was there. A number box doesn't take words.
+- **`## StockTable edited`** runs once the new value is in the table. `StockTable.clickedItem` is the row as it is now.
+- **It can't change** a computed column, a picture or sound, or the rows of a Google Sheet.
+- **A tap on a cell people can change doesn't choose its row,** so leave a column they can't change if a tap should open a form.
+- **While a heading's sort is on, Can be reordered has no grips,** as the order isn't the table's own.
+- **Students still build a sort or filter with events.** These are settings at Level 4, so the lessons that teach For each aren't changed.
+- **Tests:** `Type "saw" in StockTable` searches, and `Type "5" in StockTable row 0 count` changes a cell.
+
+**Our own code, not a library** (sizes measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 3 KB | Fits event text, tests, themes and an app saved as one file. Rows are drawn by the same code as before |
+| Tabulator 6.7 (MIT) | 107 KB | Does everything, with its own look, its own copy of the rows and its own keys, so each would have to be joined to ours |
+| TanStack Table 9.3 (MIT) | 33 KB | Only the sorting and filtering, which is the short part. We'd still draw the cells, boxes and focus |
+| Grid.js 6.2 (MIT) | 17 KB | No changing of cells, and no release since March 2024 |
+
+The browser has the boxes themselves (number, date, list), and those are used. Look again if apps need thousands of rows, columns people can drag, or groups: that's where a library would be worth its size.
+
+**In the code:** `src/core/table-view.js` has the rules, `src/ui/stage-table.js` listens, `writeTable` in `src/ui/component-ui.js` draws it, and *a Table people can sort, search and change* in `src/core/runtime.js` does it.
+
+### Pop-up panels (2.81.0; Level 4)
+A Container with **Pop-up panel** ticked (`popup: yes`) opens over the screen, for a form or for details. The screen behind stays as it was, so people keep their place, their search and their sort.
+
+- **Open and close it** with Show and Hide. People close it with ×, Escape, or a tap outside. A tap outside does nothing when there are boxes in it, so a slip doesn't lose what was typed.
+- **It's always in the middle** of what can be seen, and no bigger than that. What doesn't fit scrolls. It has a title along the top.
+- **In Design** it shows while it, or something in it, is chosen. Choose it in the list on the left.
+- **A form in one:** in Opens a form, choose the panel under *The form is on*. Saving, or removing, closes it, unless *Then* says something else. However it was closed, the next New is empty.
+- **Checks form** on a button in a panel looks only at the boxes in that panel.
+- **With the keyboard,** it goes to the first box when it opens, and back to where it was when it closes. Nothing behind it can be reached.
+- **It doesn't ask before closing** with changes that aren't saved, as a form on a screen doesn't.
+
+**Our own code, with part of the browser's** (measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 1.7 KB | Stays inside the app's own screen, at its size and in its theme. The browser's `inert` turns off what's behind |
+| The browser's `<dialog>` | nothing | Lies over the whole window: it leaves the app's screen when that's shown smaller, covers the app's own messages and questions, and blocks Stop in App Builder |
+| a11y-dialog 8.1 (MIT) | 1.8 KB | Good, but only opens, closes and keeps the keyboard in, which `inert` does now. The placing and drawing would still be ours |
+
+**In the code:** `src/ui/stage-panel.js` places it and looks after the keyboard. *pop-up panels* in `src/core/runtime.js` joins it to forms.
+
+### Undo after removing (2.82.0; an app setting)
+Tick **Undo after removing** in the app's Properties (click an empty part of the screen), or write `- undo after removing: on`. It's there when the app has a list or a table, and off to begin with. When someone removes something, the app says so with an **Undo** button.
+
+- **It shows for 8 seconds,** and longer while the mouse or keyboard is on it. Ctrl or ⌘ and Z does the same, when nobody is typing.
+- **It covers every way of removing:** Remove, Remove every row where, Clear, Removes what's open, or OK in a Confirm. If your events show a toast, Undo goes beside those words.
+- **It undoes the whole tap,** so a job that moved to `finished` goes back, and so does the total. It doesn't go back to another screen, or change what's in boxes.
+- **Only the last tap that removed something.** Once anything it would put back has changed, it's taken away, so it never undoes someone's later work.
+- **Not offered** for what a timer or a screen starting removes, or rows from a Google Sheet, which an app can't remove.
+- **Rows kept in Supabase** go back as the same row, by the same id. That's worked out from the code and hasn't been tried with a real project.
+
+**Our own code, not a library** (measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 1 KB | An app's rows are never changed in place, so remembering which ones were there is enough |
+| The browser's undo | nothing | Only for typing in a box |
+| Immer 11.2 (MIT) | 7 KB | Records changes so they can be reversed, but every change to a table would have to go through it |
+
+**In the code:** `src/core/undo-removing.js` has the rules, *Undo after removing* in `src/core/runtime.js` does it, and `#offerUndo` in `src/player.js` shows it.
+
+### A Dropdown people type in (2.80.0; Level 4)
+For a list too long to scroll, such as customers. In a Dropdown's Properties, under *A long list*, tick **People type to find one** (`search: yes`), and any more columns to show and search (`also: "suburb, phone"`). A Dropdown without it is the browser's own list, as before.
+
+- **Typing narrows the list.** Every word typed has to be somewhere in the choice or beside it. Those that start with the words come first. Capitals and accents don't matter. It draws 50 at a time.
+- **It holds one of the choices, or nothing.** It starts with nothing chosen. Leaving half a name puts back what was there, a whole name typed is chosen, and an emptied box is nothing chosen.
+- **Two rows with the same name are offered once,** as in any Dropdown, since `value` is the words in *Column to show*. For customers who share a name, show a column that's different for each, such as a number, and put the name in `also`.
+- **Keys:** down and up, Enter chooses, Escape puts it back. A screen reader hears how many are left and which one it's on (the W3C's combobox pattern).
+- **It isn't for adding to the list.** Put an *Add customer* button beside it that opens a form.
+
+**Our own code, not a library or the browser's own** (measured 31 December 2026, minified and gzipped):
+
+| | Size | Why, or why not |
+|---|---|---|
+| Our own | about 2.5 KB | Holds only real choices, shows a second column, and follows the app's theme. The browser's popover puts the list above everything, so a Container can't cut it off |
+| The browser's `<datalist>` | nothing | Lets people leave any words in the box, can't be styled or sized, and differs from browser to browser |
+| Tom Select 2.7 (Apache 2.0) | 19 KB | Good, but made for tags and choosing several, with its own look to undo |
+| Choices.js 11.2 (MIT) | 21 KB | The same |
+| Awesomplete 1.1 (MIT) | 3 KB | Suggests words rather than holding a choice, and no release since July 2024 |
+| GitHub's combobox-nav 3.0 (MIT) | 1.5 KB | Only the up and down keys. We'd still write the rest |
+
+Look again if a Dropdown ever needs to choose several at once from a long list.
+
+**In the code:** `src/core/pick-list.js` has the rules, and `src/ui/stage-pick.js` draws it and listens.
+
 
 ## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
 
@@ -1029,6 +1213,81 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.90.0 (31 Dec 2026):** Rules & How it works in the event sheet (`plans/rules-in-the-sheet/PLAN.md`, Stage 2).
+
+- **Rules section above Events:** shows Computed values, On the screen (`where` filters, `filters:` controls, self-updating Texts), Must be true (`MustBeFilledIn`), and Behaviours directly from the live project, with expandable **Its text**, **Show the events**, **Open `<Object>`**, **Remove this rule**, and **+ Add rule**.
+- **Cross-links:** when an object has both a rule and a custom event, the rule shows a quiet **Also has N event(s) ↓** link that scrolls to and flashes that event.
+- **How it works tab** (beside **Blocks** and **Text**): deterministic plain-English read-through of every rule and event in the app (no AI), with **Copy for your AI chat**.
+
+**2.89.0 (31 Dec 2026):** filters for Cards and Tables (`plans/filters-plan.md`, Stage 1).
+
+- **Cards and Tables write `lists:`** (Design label: **Lists rows from table** / **Lists rows from table or list**), while older `shows:` still reads everywhere.
+- **Maker `where` filter** (`lists: hires where row.status != "Returned"`): always on, configurable from lists in Design's **Filter** section, and sets the base count for "Showing X of Y".
+- **User filter controls** (`filters: "HiresCards.type"`, `"HiresCards.dueBack >="` / `"<="`): added from **People can filter by** in Design on Tick list (`look: buttons` pill buttons), Dropdown (with "All"), Toggle, or range Text inputs. Combines OR within a Tick list and AND across controls, search, and event `Filter` actions, with a **Clear all** button.
+- **Search on Cards:** `search: yes` now works on Cards as well as Tables.
+
+**2.88.0 (31 Dec 2026):** a screen as a list to fill in. See *Objects, a screen as a list*, under Behaviours.
+
+- **Objects** is between Design and Text view.
+- **A Text input can become a Dropdown,** or a Dropdown a Text input, and events follow. Text view does the same.
+- **Exported apps** no longer carry the look of these two views.
+
+**2.87.0 (31 Dec 2026):** a screen as text, beside Design. See *Text view, beside Design*, under Behaviours.
+
+- **Text view** underlines what people are meant to change, and offers what fits.
+- **Backspace and the arrow keys** in that text are the text's own, and don't move or delete the selected object.
+
+**2.86.0 (31 Dec 2026):** a form made from a table. See *A form from a table*, under Behaviours.
+
+- **Make a form for this table** is at the top of Design when a table's rows show on the screen and it has no form. It's under each table too.
+- **A Dropdown has a Label,** as a Text input does: `label: "Suburb"`.
+
+**2.85.0 (31 Dec 2026):** totals people can see, with no event.
+
+- **A Text keeps itself up to date.** `Total: {asMoney(totalCost)}` in a Text's own words is worked out, as words on a card already were. Before, people saw the formula itself. If an event sets that Text's words, the event is in charge and nothing changes. Words with a slip in their `{ }`, or a random value, stay as they're written, and App Builder says so.
+- **Summary row** at the bottom of a Table: a Total, Average, Count, Biggest or Smallest under each column you choose, for the rows showing.
+
+**2.84.0 (31 Dec 2026):** choose how a table's rows are shown, and get a screen for them. See *Showing a table's rows*, under Behaviours.
+
+- **Show them as,** on Cards and Tables: cards one under another or side by side, a short list, a Table, or your own design.
+- **A line for each column** to show it or not, give it a label or heading, and move it. **+ Computed column** adds one there.
+- **Under a form that saves,** App Builder offers to add the screen people see its rows on.
+- **A Table** has `headings` and `dates: "words"`. Design shows the answers of computed columns in Cards and Tables, which it left blank before.
+
+**2.83.0 (31 Dec 2026):** a form's boxes are matched to columns for you to say yes to. See *Matching boxes to columns*, under Behaviours.
+
+- **On a box,** App Builder offers the column that fits its name or label, or a new column when there isn't one.
+- **Under the screen,** it lists boxes nobody saves, on a form where others are saved. It also offers to make a table from a whole form.
+- **`savesTo: "nothing"`** says a box isn't meant to be saved, such as a search.
+
+**2.82.1 (31 Dec 2026):** under **What people type**, plain text is called **Text**, as it is on a table's column. It was called Words. Saved apps and event text are the same.
+
+- **Plan it first** calls parts what App Builder calls them: **Text input**, **Dropdown** and **Text**, not Box, Choice and Words. Plans made before still read the same. No AI has tried the new wording yet.
+
+**2.82.0 (31 Dec 2026):** Undo after removing. See *Undo after removing*, under Behaviours.
+
+- **Undo after removing**, in the app's Properties. After someone removes something, Undo shows for 8 seconds, and puts back everything that tap changed.
+
+**2.81.0 (31 Dec 2026):** pop-up panels, for a form or details over the screen. See *Pop-up panels*, under Behaviours.
+
+- **Pop-up panel**, in a Container's Properties. Show opens it, and Hide, × or Escape closes it.
+- **Opens a form** can open one, and Saves a form closes it.
+
+**2.80.0 (31 Dec 2026):** a Dropdown people type in, for picking one from a long list such as customers. See *A Dropdown people type in*, under Behaviours.
+
+- **People type to find one**, in a Dropdown's Properties, with more columns to show and search if you like. Off until you choose it.
+- **Fixed:** renaming a table's column left Cards, Dropdowns, Calendars, Maps and Charts pointing at the old name. They follow it now.
+
+**2.79.0 (31 Dec 2026):** a Table people can sort, search and change. See *A Table that does more*, under Behaviours.
+
+- **People can**, in a Table's Properties: tap a heading to sort, search the rows, and change the columns you tick. All off until you choose them.
+- **`## StockTable edited`** runs after someone changes a cell.
+
+**2.78.0 (31 Dec 2026):** a form for one row of a table, with no events to write. See *A form for one row*, under Behaviours.
+
+- **Opens a form, Saves a form and Removes what's open** are behaviours. **Saves to**, on a box, is its column.
+- **`## SaveButton.SavesForm saved`** runs after it saves, and `SaveButton.ChecksForm.passed = false` stops it.
 
 **2.77.1 (30 Dec 2026):** the note under the preview, and the red outline on a condition, no longer say an event in a loop didn't run when it ran for one of the rows. They still say so when it ran for none. Saved apps don't change.
 

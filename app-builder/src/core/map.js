@@ -21,6 +21,7 @@
 import { itemText } from './sheet-text.js';
 import { CONDITIONS } from './catalog.js';
 import { sharedEventsFor } from './shared.js';
+import { formWays } from './form-row.js';
 import { withEveryScreen, menuScreens } from './every-screen.js';
 import { linksIn, placeFor } from './formatted.js';
 import { findFunction, functionsOf, callsInExpr } from './functions.js';
@@ -92,6 +93,8 @@ export function screenMap(project) {
     walk(sharedEventsFor(project, s), { conds: [], words: [] }, { ...w, tag: ' (all screens)' });
     walk(s.events, { conds: [], words: [] }, w);
     const objects = withEveryScreen(project, s).objects || [], to = new Set();
+    // a form's behaviours go to screens too, with no events
+    for (const o of objects) for (const { to } of formWays(project, o)) found.push({ to: to.id, label: itemText('cond', { type: o.kind === 'button' ? 'onClicked' : 'onItemClicked', target: o.name }, all), kind: 'click' });
     for (const o of objects) for (const inst of o.instances) {
       if (o.kind === 'menu') {
         const m = menus.get(o.name + inst.id) || { name: o.name, on: [], to: menuScreens(project, inst).map((x) => x.id) };

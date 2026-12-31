@@ -2,7 +2,7 @@
 // The numbers are the stage's own (ui/stage.js and style.css): a 40-pixel tab bar, and a 1-pixel border each side.
 //   giveHeights(screen, size)  a Container or Tabs that holds things and was written with no height gets one (event-text-read.js)
 //   tooSmall(project)          -> [{ objectId, message }]  boxes too short or narrow for what's in them, and things past the screen's edge
-import { insideLayout, tabNames } from './components.js';
+import { PANEL_BAR, insideLayout, isPopup, tabNames } from './components.js';
 import { hasSides, onSide } from './behaviours.js';
 import { sizeOf } from './project.js';
 import { cardWidth } from './cards.js';
@@ -12,10 +12,10 @@ const isBox = (o) => o.kind === 'container' || o.kind === 'tabs';
 const num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
 const layoutOf = (b) => insideLayout(b.kind, b);
 const edges = (b) => 2 * num(b.padding, 12) + (b.kind === 'container' && b.border === false ? 0 : 2);
-const bar = (b) => (b.kind === 'tabs' ? TAB_BAR : 0);
+const bar = (b) => (b.kind === 'tabs' ? TAB_BAR : isPopup(b.kind, b) ? PANEL_BAR : 0);
 
 // every object copy on a screen, with its kind and name; inst is the one in the project, to change
-const flat = (screen) => (screen.objects || []).flatMap((o) => o.instances.map((inst) => ({ ...inst, inst, kind: o.kind, name: o.name, sides: hasSides(o) })));
+const flat = (screen) => (screen.objects || []).flatMap((o) => o.instances.map((inst) => ({ ...inst, ...(isPopup(o.kind, inst) ? { scroll: true } : {}), inst, kind: o.kind, name: o.name, sides: hasSides(o) })));
 const inside = (all, box, tab) => { const first = tabNames(box.tabs)[0]; return all.filter((x) => x.parent === box.id && x.visible !== false && (box.sides ? !tab || onSide(x, tab === 'back') : box.kind !== 'tabs' || (x.tab || first) === tab)); };
 const tabsOf = (box) => (box.kind === 'tabs' ? tabNames(box.tabs) : box.sides ? ['front', 'back'] : [null]);
 
@@ -33,6 +33,7 @@ const most = (all, box, way) => Math.max(0, ...tabsOf(box).map((t) => needs(all,
 
 // What's left for a box beside the other things in the box (or on the screen) it's in
 function space(all, box, size) {
+  if (isPopup(box.kind, box)) return size.h - 16;
   const parent = all.find((x) => x.id === box.parent);
   if (!parent) return size.h - num(box.y) - 8;
   const room = num(parent.h) - bar(parent) - edges(parent), layout = layoutOf(parent);
@@ -52,7 +53,7 @@ export function giveHeights(screen, size, missing) {
   for (const [, x] of order.reverse()) {
     const all = flat(screen), now = all.find((y) => y.id === x.id), want = most(all, now, 'h'), there = Math.floor(space(all, now, size));
     x.inst.h = want <= there || there < 2 * SMALL ? want : there;
-    if (x.inst.h < want && layoutOf(now) !== 'free') x.inst.scroll = true; // it can't all show at once
+    if (x.inst.h < want && layoutOf(now) !== 'free' && !x.inst.popup) x.inst.scroll = true; // it can't all show at once
   }
 }
 
@@ -86,7 +87,7 @@ export function tooSmall(project) {
       const room = cardWidth(box), wide = all.filter((x) => x.parent === box.id && num(x.x) + num(x.w) > room + CLOSE);
       if (wide.length) add(box, `Each card in ${box.name} is ${room} wide, so ${list(wide)} ${wide.length > 1 ? 'are' : 'is'} cut off. Make ${wide.length > 1 ? 'them' : 'it'} narrower, or give ${box.name} fewer columns.`);
     }
-    for (const x of all.filter((y) => !y.parent && y.visible !== false)) {
+    for (const x of all.filter((y) => !y.parent && y.visible !== false && !y.popup)) {
       const right = num(x.x) + num(x.w), foot = num(x.y) + num(x.h);
       if (foot > size.h + CLOSE) add(x, `${x.name} goes past the bottom of the screen: it ends at ${foot}, and the screen is ${size.h} tall. ${size.h - num(x.y) - 8 >= 40 ? `Give it height: ${size.h - num(x.y) - 8}, or move it up` : `Move it up to y: ${Math.max(0, size.h - num(x.h) - 8)} or less`}.`);
       if (right > size.w + CLOSE) add(x, `${x.name} goes past the right edge of the screen: it ends at ${right}, and the screen is ${size.w} wide. ${size.w - num(x.x) - 8 >= 40 ? `Give it width: ${size.w - num(x.x) - 8}, or move it left` : `Move it left to x: ${Math.max(0, size.w - num(x.w) - 8)} or less`}.`);

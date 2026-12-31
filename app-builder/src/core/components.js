@@ -47,14 +47,20 @@ export const READABLE_PROPS = {
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
 export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
 
+// A Container with popup on: a panel that opens over the screen, with a bar along its top for its title and ×
+export const PANEL_BAR = 44;
+export const isPopup = (kind, inst) => kind === 'container' && !!inst?.popup;
 export const isContainerKind = (kind) => kind === 'container' || kind === 'tabs' || kind === 'repeater';
 // how what's inside is laid out: free, column or row. (A Cards' own layout is how its cards sit; things sit freely on each one)
 export const insideLayout = (kind, props) => (kind === 'repeater' ? 'free' : props?.layout || (kind === 'tabs' ? 'free' : 'column'));
 export const tabNames = (tabs) => String(tabs ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
+// The settings that name one column of the table something shows
+export const COLUMN_SETTINGS = ['titleField', 'bodyField', 'pictureField', 'colourField', 'latField', 'lonField', 'dateField', 'endField', 'timeField', 'rowField', 'xField', 'yField', 'field'];
+
 // Options shown in a Dropdown: from a bound List or Table column if `source` is set, else comma-separated `options` text.
 export function dropdownOptions(props, listItems, fields) {
-  if (props?.source && Array.isArray(listItems)) {
+  if ((props?.source || (props?.filters && !props?.options)) && Array.isArray(listItems)) {
     if (listItems.length && listItems[0] && typeof listItems[0] === 'object' && !Array.isArray(listItems[0])) {
       const f = props.field || fields?.[0] || Object.keys(listItems[0])[0];
       return listItems.map((r) => String(r?.[f] ?? ''));
@@ -64,10 +70,10 @@ export function dropdownOptions(props, listItems, fields) {
   return String(props?.options ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 // The choice a Dropdown is on, which is what people see: one that isn't offered (its options changed, or no starting choice was
-// given) counts as the first, or as none yet when it must be filled in. '' is none yet: “Choose one”.
+// given) counts as the first, or as none yet when it must be filled in, or is one to type in (search). '' is none yet: “Choose one”.
 export function dropdownChoice(props, options, mustChoose = false) {
   const value = String(props?.value ?? '');
-  return options.includes(value) ? value : value && !mustChoose ? options[0] ?? '' : '';
+  return options.includes(value) ? value : value && !mustChoose && !props?.search ? options[0] ?? '' : '';
 }
 
 // A Tick list (Forms step 3): options as a Dropdown has them, and .chosen, a list of the ones that are ticked, in the
@@ -96,7 +102,7 @@ export const COMPONENTS = {
   text:   { id: 'text',   label: 'Text',       category: 'Basics', hint: 'Words on the screen. Events can change them.', base: 'Text',   props: { text: 'Text',   w: 220, h: 32 } , extra: { color: '' } },
   // text: words with Markdown's marks (core/formatted.js)
   formatted: { id: 'formatted', label: 'Formatted text', category: 'Basics', hint: 'A page of words with headings, bold, lists and links.', base: 'Words', props: { text: '# A heading\nSome words, with **bold** ones.\n\n- One thing\n- Another', w: 342, h: 220 } },
-  input:  { id: 'input',  label: 'Text input', category: 'Basics', hint: 'A box where the user types: words, a long answer, a number, a date or a time.',           base: 'Input',  props: { text: '',       w: 220, h: 42 }, exposes: ['enabled'] },
+  input:  { id: 'input',  label: 'Text input', category: 'Basics', hint: 'A box where the user types: text, a long answer, a number, a date or a time.',           base: 'Input',  props: { text: '',       w: 220, h: 42 }, exposes: ['enabled'] },
   shape:  { id: 'shape',  label: 'Box',        category: 'Basics', hint: 'A coloured rectangle: bars, backgrounds, dividers.', base: 'Box', props: { text: '', w: 200, h: 24 }, extra: { color: '#2f6fdd' } },
   image:  { id: 'image',  label: 'Image',      category: 'Media', hint: 'A picture: upload one or pick a built-in.', base: 'Image', props: { text: '', w: 120, h: 120 }, extra: { image: 'star' } },
   sound:  { id: 'sound',  label: 'Sound',      category: 'Media', hint: 'Music or a sound effect, with a play button.', base: 'Sound', props: { text: '', w: 260, h: 52 }, extra: { sound: 'calm', player: true }, exposes: ['playing'] },
@@ -108,8 +114,8 @@ export const COMPONENTS = {
   // a web page (a simulation someone made, as one .html file) or a website, sandboxed; page: a name in project.pages or a link
   embed:  { id: 'embed',  label: 'Embed',      category: 'Media', hint: 'A simulation or web page: paste its HTML, upload it, or link a site like PhET.', base: 'Embed', props: { text: '', w: 480, h: 320 }, extra: { page: '', sends: '', listens: '', showBox: true } },
   list:   { id: 'list',   label: 'List',       category: 'Data', hint: 'Shows the items of a list, one per row.', base: 'List', props: { text: '', w: 342, h: 220 }, extra: { source: '' } },
-  table:  { id: 'table',  label: 'Table',      category: 'Data', hint: 'Shows a table: a row for each record, a column for each field.', base: 'Table', props: { text: '', w: 460, h: 240 }, extra: { source: '', columns: '', colourField: '' } },
-  repeater: { id: 'repeater', label: 'Cards',  category: 'Data', hint: 'Shows each row of a table as a card. Use the plain one, or design your own.', base: 'Cards', props: { text: '', w: 460, h: 300 }, extra: { source: '', titleField: '', bodyField: '', pictureField: '', colourField: '', layout: 'grid', cols: 2 } },
+  table:  { id: 'table',  label: 'Table',      category: 'Data', hint: 'Shows a table: a row for each record, a column for each field. People can sort it, search it and change it, if you let them.', base: 'Table', props: { text: '', w: 460, h: 240 }, extra: { source: '', columns: '', colourField: '', sorts: false, search: false, edits: '' } }, // the last three: core/table-view.js
+  repeater: { id: 'repeater', label: 'Cards',  category: 'Data', hint: 'Shows each row of a table as a card. Use the plain one, or design your own.', base: 'Cards', props: { text: '', w: 460, h: 300 }, extra: { source: '', titleField: '', bodyField: '', pictureField: '', colourField: '', layout: 'grid', cols: 2, search: false } },
   grid:   { id: 'grid',   label: 'Grid',       category: 'Data', hint: 'Shows a 2D list as a clickable grid of cells (sequencers, keypads, board games).', base: 'Grid', props: { text: '', w: 360, h: 240 }, extra: { source: '', gridStyle: 'text', color: '' } },
   lineargraph: { id: 'lineargraph', label: 'Linear graph', category: 'Data', hint: 'Explore a line y = mx + c (Interactive Graphs extension).', base: 'Graph', props: { text: '', w: 360, h: 300 }, extra: { value: 1, intercept: 1 }, exposes: ['value', 'intercept'] },
   // titleField: the words under a photo. opens: a tap shows it big, with the ones before and after
@@ -134,10 +140,10 @@ export const COMPONENTS = {
   progress: { id: 'progress', label: 'Progress bar', category: 'Basics', hint: 'How far along something is, as a bar or as steps.', base: 'Progress', props: { text: '', w: 300, h: 44 }, extra: { value: 0, max: 100, says: 'percent', steps: '', color: '' }, exposes: ['value', 'max'] },
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on', 'enabled'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max', 'enabled'] },
-  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value', 'enabled'] },
+  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '', search: false, also: '' }, exposes: ['value', 'enabled'] },
   // label: the question above them
-  ticklist: { id: 'ticklist', label: 'Tick list', category: 'Choices', hint: 'Tick as many as you like from a list.', base: 'TickList', props: { text: '', w: 240, h: 102 }, extra: { label: '', options: 'Option 1, Option 2, Option 3', chosen: [], source: '', field: '' }, exposes: ['chosen', 'enabled'] },
-  container: { id: 'container', label: 'Container', category: 'Layout', hint: 'Arranges objects in a column, row, or scrollable box.', base: 'Container', props: { text: '', w: 360, h: 180 }, extra: { layout: 'column', gap: 10, padding: 12, align: 'stretch', justify: 'start', wrap: false, scroll: false, color: '', border: true } },
+  ticklist: { id: 'ticklist', label: 'Tick list', category: 'Choices', hint: 'Tick as many as you like from a list.', base: 'TickList', props: { text: '', w: 240, h: 102 }, extra: { label: '', options: 'Option 1, Option 2, Option 3', chosen: [], source: '', field: '', look: 'ticks' }, exposes: ['chosen', 'enabled'] },
+  container: { id: 'container', label: 'Container', category: 'Layout', hint: 'Arranges objects in a column, row, or scrollable box.', base: 'Container', props: { text: '', w: 360, h: 180 }, extra: { layout: 'column', gap: 10, padding: 12, align: 'stretch', justify: 'start', wrap: false, scroll: false, color: '', border: true, popup: false } },
   // screens: their names with commas, or '' for all of them. look: 'bar' or 'button' (core/every-screen.js)
   menu:   { id: 'menu',   label: 'Menu',       category: 'Layout', hint: 'Takes people to your screens, and shows which one they’re on.', base: 'Menu', props: { text: '', w: 380, h: 48 }, extra: { screens: '', look: 'bar' } },
   tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0, layout: 'free', gap: 10, padding: 12, align: 'stretch', scroll: false }, exposes: ['value', 'index'] },

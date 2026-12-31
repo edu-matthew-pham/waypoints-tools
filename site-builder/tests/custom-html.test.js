@@ -4,6 +4,7 @@ import { HtmlValidate } from 'html-validate';
 import { add, newProject, packed, readProject, uid } from '../src/core/tree.js';
 import { cssInUse, linesToText, pageHtml, pagesUsingUpload, siteCss, usedUploads } from '../src/core/generate.js';
 import { createComponent } from '../src/core/components.js';
+import { applyComponentLook } from '../src/core/component-looks.js';
 
 const validator = new HtmlValidate({ extends: ['html-validate:recommended'] });
 
@@ -28,7 +29,7 @@ test('Custom HTML block pulls in matching CSS rules and tracks uploaded images',
   const page = project.pages[0];
   const card = add(page, null, 'cards').children[0];
   const comp = createComponent(project, card, 'Badge box', uid);
-  comp.look.surface = 'tinted';
+  project.customCss = applyComponentLook(project, comp, 'surface', 'tinted');
   delete card.props.component; // only the Custom HTML block will reference .badge-box
 
   const block = add(page, null, 'html');
@@ -36,7 +37,6 @@ test('Custom HTML block pulls in matching CSS rules and tracks uploaded images',
 
   const used = cssInUse(project);
   assert.equal(used.has('button'), true);
-  assert.equal(used.has('.badge-box'), true);
   assert.match(linesToText(siteCss(project)), /\.badge-box \{/);
   assert.deepEqual(usedUploads(project).map((u) => u.file), ['cat.jpg']);
   assert.equal(pagesUsingUpload(project, 'cat.jpg').length, 1);

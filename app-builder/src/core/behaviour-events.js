@@ -2,11 +2,13 @@
 // Only for shortcuts, the behaviours events could already do. Draggable isn't one: it's the basic blocks plus tapping and keys.
 // The events are written clear before short (event-core/LANGUAGE.md): one step on each line, one event for each thing that happens.
 //
-//   eventsFor(project, screen, obj, b) -> { vars: [[name, value]], text, fn: { name, text }, first, notes: [sentence] }, or null
+//   eventsFor(project, screen, obj, b) -> { vars: [[name, value]], appVars: the same for the whole app, text, fn: { name, text }, first, notes: [sentence] }, or null
 //     vars: what each copy needs to remember; first: the one that's true for the first copy; fn: a function they call
 import { childrenOf, sizeOf } from './project.js';
 import { functionsOf } from './functions.js';
 import { playSize } from '../../../shared/app-size.js';
+import { behaviourOf } from './behaviours.js';
+import { columnOf, formTables, panelNamed, screenNamed } from './form-row.js';
 
 const free = (name, taken) => { let out = name, n = 2; while (taken.has(out)) out = name + n++; return out; };
 const listed = (lines) => lines.filter((l) => l != null).join('\n');
@@ -121,7 +123,67 @@ const EVENTS = {
         'The behaviour also draws it turning, and a screen reader says the new side.', untapped],
     };
   },
+  // One row on a form. The app remembers its place: hiresOpen, or -1 for a new one
+  opensForm({ o, b, kind, project, screen, obj, inst }) {
+    const panel = b.screen && !screenNamed(project, b.screen) ? panelNamed(screen, b.screen) : null;
+    const to = panel || (b.screen ? screenNamed(project, b.screen) : screen), onCard = kind === 'button' && cardsOf(screen, inst);
+    const table = kind === 'button' ? onCard?.source || [...formTables(to)][0] : inst.source;
+    if (!to || !table) return null;
+    const open = `${table}Open`, boxes = boxesFor(to, table);
+    return {
+      vars: [], appVars: [[open, -1]],
+      text: listed([
+        `## ${o}${kind === 'button' ? '' : '.item'} clicked`,
+        `- ${open} = ${kind !== 'button' ? `indexOf(${table}, ${o}.clickedItem)` : onCard ? `${o}.index` : -1}`,
+        ...(b.screen && !panel ? [`- Go to ${b.screen}`] : kind === 'button' && !onCard ? boxes.flatMap(empties) : fills(boxes, table, open, '###')), panel ? `- Show ${b.screen}` : null,
+      ]),
+      notes: [b.screen && !panel ? `The events for the Save button on ${b.screen} fill in the boxes.` : null, `${open} is the open row’s place in ${table}. It’s -1 for a new one, so set it to -1 in every other event that goes to the form.`],
+    };
+  },
+  savesForm({ o, b, obj, project, screen }) {
+    const boxes = boxesFor(screen, b.table);
+    if (!b.table || !boxes.length) return null;
+    const open = `${b.table}Open`, checks = !!behaviourOf(obj, 'checksForm'), h = checks ? '####' : '###', stays = !b.then || b.then === 'new';
+    return {
+      vars: [], appVars: [[open, -1]],
+      text: listed([
+        '## Screen starts', ...fills(boxes, b.table, open, '###'), '',
+        `## ${o} clicked`, checks ? `### ${o}.ChecksForm.passed == true` : null,
+        `${h} ${open} < 0`,
+        ...(b.adds ? [`- Add row to ${b.table}: ${boxes.map((x) => `${x.column} = ${holds(x)}`).join(', ')}`, b.then ? null : `- ${open} = count(${b.table}) - 1`] : ['- Toast "Choose one first."']),
+        `${h} Else`, ...boxes.map((x) => `- ${b.table}[${open}].${x.column} = ${holds(x)}`),
+        ...(!b.then ? [] : [`${h} Always`, `- ${open} = -1`, ...(stays ? boxes.flatMap(empties) : [`- Go to ${b.then}`])]),
+      ]),
+      notes: [`${open} is the open row’s place in ${b.table}, or -1 for a new one.`,
+        `If ${b.table} can be sorted, or rows removed, while the form is open, that place is a different row. The behaviour keeps to the same row.`],
+    };
+  },
+  removesRow({ o, b }) {
+    if (!b.table) return null;
+    const open = `${b.table}Open`;
+    return {
+      vars: [], appVars: [[open, -1]],
+      text: listed(['## Screen starts', `### ${open} < 0`, `- Hide ${o}`, '', `## ${o} clicked`, `- Remove ${b.table}[${open}]`, `- ${open} = -1`, b.then ? `- Go to ${b.then}` : `- Hide ${o}`]),
+      notes: [`${open} is the open row’s place in ${b.table}, or -1 for a new one.`],
+    };
+  },
 };
+
+// the boxes of a form and their columns, and the lines that fill them in, empty them and read them
+const boxesFor = (screen, table) => screen.objects.flatMap((o) => o.instances.slice(0, 1).map((i) => ({ name: o.name, kind: o.kind, inst: i, column: columnOf(i.savesTo)?.[0] === table && columnOf(i.savesTo)[1] }))).filter((x) => x.column);
+const PART = { input: 'text', dropdown: 'value', ticklist: 'chosen', toggle: 'on', slider: 'value' };
+const holds = ({ name, kind, inst }) => `${name}.${kind === 'input' && inst.takes === 'number' ? 'value' : PART[kind]}`;
+const fills = (boxes, table, open, h) => {
+  const switches = boxes.filter((x) => x.kind === 'toggle');
+  return [`${h} ${open} >= 0`, ...boxes.filter((x) => x.kind !== 'toggle').map((x) => `- ${x.name}.${PART[x.kind]} = ${table}[${open}].${x.column}`),
+    ...switches.flatMap((x) => [`${h}# ${table}[${open}].${x.column} == true`, `- ${x.name}.on = true`, `${h}# Else`, `- ${x.name}.on = false`])];
+};
+const empties = ({ name, kind, inst }) => ({ input: [`- ${name}.text = ${JSON.stringify(inst.text || '')}`], ticklist: [`- ${name}.chosen = []`], toggle: [`- ${name}.on = ${!!inst.on}`], slider: [`- ${name}.value = ${inst.value ?? 0}`] }[kind] || []);
+// the Cards a button is on, however deep
+function cardsOf(screen, inst) {
+  for (let at = inst; at?.parent;) { const up = screen.objects.find((x) => x.instances.some((i) => i.id === at.parent)); at = up?.instances.find((i) => i.id === at.parent); if (up?.kind === 'repeater') return at; }
+  return null;
+}
 
 export function eventsFor(project, screen, obj, b) {
   const make = EVENTS[b.id];
@@ -131,9 +193,10 @@ export function eventsFor(project, screen, obj, b) {
   const box = b.within && screen.objects.find((o) => o.name === b.within);
   const { w, h } = playSize(project, screen, sizeOf(project, screen));
   const made = make({
-    o: b.among || obj.name, b, inst, has: (id) => obj.behaviours?.find((x) => x.id === id), kind: obj.kind, kids: childrenOf(screen, inst.id), size: { w, h }, many: obj.instances.length > 1,
+    project, screen, obj, o: b.among || obj.name, b, inst, has: (id) => obj.behaviours?.find((x) => x.id === id), kind: obj.kind, kids: childrenOf(screen, inst.id), size: { w, h }, many: obj.instances.length > 1,
     sameBox: !!box && !!inst.parent && box.instances.some((i) => i.id === inst.parent),
     name: (n) => free(n, taken), functionName: (n) => free(n, new Set(functionsOf(project).map((f) => f.name))),
   });
+  if (!made) return null; // a form that isn't joined up yet
   return { ...made, notes: made.notes.filter(Boolean) };
 }

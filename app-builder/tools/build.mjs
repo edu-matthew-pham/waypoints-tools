@@ -5,10 +5,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
-const graphLicense = readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8');
-const css = readFileSync(new URL('src/style.css', here), 'utf8');
+const lf = (s) => String(s).replace(/\r\n/g, '\n');
+const graphLicense = lf(readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8'));
+const css = lf(readFileSync(new URL('src/style.css', here), 'utf8'));
 // An exported app carries the look with it, so that copy is made smaller (about 30 KB)
-const smallCss = (await transform(css, { loader: 'css', minify: true, legalComments: 'none' })).code.trim();
+// an exported app has no editor in it, so it doesn't carry the editor's look either
+const smallCss = (await transform(css.replace(/\/\* editor only:[\s\S]*?\/\* end editor only \*\//g, ''), { loader: 'css', minify: true, legalComments: 'none' })).code.trim();
 // The Add menus' purpose chips come from the guide's sections (guide-src/purposes.mjs); write them before bundling
 {
   const { load } = await import('js-yaml');

@@ -26,10 +26,13 @@ import { computedProblems, inSteps, settleComputed, writesComputed } from '../..
 import { changedBy, readSteps } from '../../../event-core/computed-text.js';
 import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, dropdownOptions, insideLayout, isContainerKind, tabNames, ticksHeight } from './components.js';
-import { BEHAVIOURS, copyKey, copyValues, hasSides, readBehaviour } from './behaviours.js';
+import { BEHAVIOURS, copyKey, copyValues, hasSides, listed, readBehaviour } from './behaviours.js';
+import { FILTER_CONTROL_KINDS, FILTER_TARGET_KINDS, parseFilterSpec, parseWhere, splitSourceWhere } from './row-filters.js';
+import { NOT_SAVED, BOX_KINDS, columnOf, panelNamed } from './form-row.js';
 import { canBeNot, NAME_IT } from '../../../event-core/events.js';
 import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
+import { SUMMARIES } from './table-view.js';
 import { meant } from '../../../event-core/names.js';
 import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
 import { addObject, scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
@@ -83,7 +86,7 @@ function splitTop(s, sep) {
 // The same for an object's line, where text is written as JSON: "6\" ruler; red" is one piece, and so is "say “a; b”".
 // Text opened with a straight quote ends at the next straight one with no \ before it. A quote that never ends that way
 // (a tablet's "Go”) is split as above.
-function splitQuoted(s, sep) {
+export function splitQuoted(s, sep) {
   const out = [];
   let depth = 0, quote = '', start = 0;
   for (let i = 0; i < s.length; i++) {
@@ -445,7 +448,7 @@ function oldValueForms(src, ctx) {
 const KIND_WORDS = Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c.id]).sort((a, b) => b[0].length - a[0].length);
 import { messageNames } from "./embed-bridge.js";
 
-const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed', 'rearrange on phones': 'phones', fit: 'fit' };
+const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed', 'rearrange on phones': 'phones', 'undo after removing': 'undo', fit: 'fit' };
 const yes = (v) => /^(yes|on|true)$/i.test(v.trim());
 
 function splitSections(lines) {
@@ -642,7 +645,15 @@ function readProps(o, inst, parts, l, res) {
       case 'picture': { if (/^none$/i.test(val.trim())) { inst.image = ''; break; } const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
       case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
       case 'instrument': { const n = INSTRUMENT_NAMES.find((x) => x.toLowerCase() === unquote(val).toLowerCase()); if (n) inst.instrument = n; else err(`There's no instrument called ${val}. Use one of: ${INSTRUMENT_NAMES.join(', ')}`); break; }
-      case 'checks': case 'shows': inst.source = unquote(val); break;
+      case 'checks': case 'shows': case 'lists': {
+        const { source, where } = splitSourceWhere(val);
+        inst.source = unquote(source);
+        if (where) {
+          try { parseWhere(where); inst.where = where; }
+          catch (e) { err(`I couldn't read the where filter: ${e.message}`); }
+        }
+        break;
+      }
       case 'player': inst.player = yes(val); break;
       case 'show box': inst.showBox = yes(val); break;
       case 'match': inst.filterMode = unquote(val) === 'any' ? 'any' : 'all'; break;
@@ -663,9 +674,33 @@ function readProps(o, inst, parts, l, res) {
       }
       case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } { const nth = val.match(/^(.*\S)\s*\(copy (\d+)\)$/i); inst._in = unquote(nth ? nth[1] : val); inst._inCopy = nth ? Number(nth[2]) : 1; inst._inLine = l; } break;
       case 'tab': inst.tab = unquote(val); break;
+      case 'label': { const words = unquote(val).trim(); if (o.kind === 'dropdown' && !words) break; inst.label = words; if (!('label' in (c.extra || {})) && o.kind !== 'dropdown') res.notes.push({ line: l.n, text: l.text, message: `${KIND_NAME[o.kind]} doesn't use "label": kept as it is.` }); break; }
+      case 'savesto': {
+        if (!BOX_KINDS.includes(o.kind)) { err(`savesTo is for a ${listed(BOX_KINDS.map((k) => KIND_NAME[k]))}`); break; }
+        inst.savesTo = unquote(val).trim();
+        (res.savesTo ||= []).push({ inst, l });
+        break;
+      }
+      case 'filters': {
+        if (!FILTER_CONTROL_KINDS.includes(o.kind)) { err(`filters is for a ${listed(FILTER_CONTROL_KINDS.map((k) => KIND_NAME[k]))}`); break; }
+        const specText = unquote(val).trim();
+        if (!parseFilterSpec(specText)) { err(`Write filters as a Cards or Table name and column, such as filters: "HiresCards.type" or filters: "HiresCards.dueBack >="`); break; }
+        inst.filters = specText;
+        (res.filters ||= []).push({ inst, o, l });
+        break;
+      }
+      case 'emptytext': inst.emptyText = unquote(val); break;
+      case 'dates': if (/^words$/i.test(unquote(val))) inst.dates = 'words'; else err('dates can be "words", for 4 January 2027. Leave it out to show them as they’re kept, 2027-01-04'); break;
+      case 'summary': {
+        const parts = unquote(val).split(',').filter((x) => x.trim()).map((x) => { const [, name, kind] = x.match(/^\s*([A-Za-z_]\w*)\s*:\s*(\w+)\s*$/) || []; return [name, Object.keys(SUMMARIES).find((k) => k.toLowerCase() === kind?.toLowerCase()), x.trim()]; });
+        const bad = parts.find(([, kind]) => !kind);
+        if (bad) err(`Write summary as a column and one of ${Object.keys(SUMMARIES).join(', ')}, such as summary: "days: Total, tool: Count". This isn’t one: ${bad[2]}`); else inst.summary = parts.map(([n, k]) => `${n}: ${k}`).join(', ');
+        break;
+      }
+      case 'headings': { const bad = unquote(val).split(',').find((x) => x.trim() && !/^\s*[A-Za-z_]\w*\s*:\s*\S/.test(x)); if (bad) err(`Write headings as a column and its words, such as headings: "hiredBy: Hired by, dueBack: Due back", with no commas in the words. This isn’t one: ${bad.trim()}`); else inst.headings = unquote(val); break; }
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
-      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
+      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'edits': case 'also': case 'background': case 'options': case 'screens': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
         const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
         if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }
@@ -711,8 +746,9 @@ function placeNew(screen, kind, size, inst) {
   if (inst.w == null) inst.w = k.props.w;
   if (inst.h == null) inst.h = k.props.h;
   if (inst.x == null) inst.x = Math.round((size.w - inst.w) / 2);
+  if (inst.popup) inst.y = 8; // always drawn in the middle
   if (inst.y == null) {
-    const bottom = screen.objects.flatMap((o) => o.instances).filter((i) => i !== inst && i.y != null).reduce((m, i) => Math.max(m, i.y + i.h), 8);
+    const bottom = screen.objects.flatMap((o) => o.instances).filter((i) => i !== inst && !i.popup && i.y != null).reduce((m, i) => Math.max(m, i.y + i.h), 8);
     inst.y = Math.max(0, Math.min(bottom + 16, size.h - inst.h - 8));
   }
 }
@@ -809,14 +845,20 @@ function readObjects(project, screen, lines, res) {
     (res.at ||= new Map()).set(o, l);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (inst.h == null && kw[1] === 'ticklist' && !inst.source) inst.h = ticksHeight(inst.label, dropdownOptions(inst).length);
+    if (kw[1] === 'dropdown' && inst.label) {
+      if (inst.h == null) inst.h = inputHeight(inst);
+      else if (inst.h < 32 + LABEL_ROOM) res.notes.push({ line: l.n, text: l.text, message: `The label needs room as well as the box: make the height ${inputHeight(inst)}.` });
+    }
     if (inst.h == null && isContainerKind(kw[1]) && kw[1] !== 'repeater') noHeight.add(inst);
-    if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
+    if (!inst._in) { if (inst.y == null && !inst.popup) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
   for (const { o, k, l } of (res.ofCopy || []).splice(0)) {
     if (!copyValues(o).some((v) => v.key === k)) res.errors.push({ line: l.n, text: l.text, message: `${o.name} needs the ${k.split('.')[0]} behaviour before it can have ${k}. Write "- behaviour ${k.split('.')[0]}" under it.` });
   }
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
-  for (const { name, setting: { takes, missing }, l } of aimed) {
+  for (const { name, setting, l, b } of aimed) {
+    const { takes, missing } = setting;
+    if (setting.type !== 'target') { (res.formNames ||= []).push({ name, setting, l, b, screen }); continue; } // a table or a screen: every one of those isn't known yet
     if (takes === 'container') {
       const boxes = screen.objects.filter((ob) => isContainerKind(ob.kind)).map((ob) => ob.name);
       if (!boxes.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `${objectNames.includes(name) ? `${name} isn't a container` : `There's no container called "${name}" on this screen`} ${missing}.${meant(name, boxes)}` });
@@ -906,7 +948,7 @@ function readObjects(project, screen, lines, res) {
   const tall = sizeOf(project, screen), before = [...noHeight].map((i) => i.h).join();
   giveHeights(screen, tall, noHeight);
   if (placed.length && [...noHeight].map((i) => i.h).join() !== before) { // what comes under one of those moves down
-    const top = screen.objects.flatMap((ob) => ob.instances).filter((i) => !i.parent);
+    const top = screen.objects.flatMap((ob) => ob.instances).filter((i) => !i.parent && !i.popup);
     for (const i of placed.filter((p) => top.indexOf(p) > 0)) i.y = Math.max(0, Math.min(top.slice(0, top.indexOf(i)).reduce((m, x) => Math.max(m, x.y + x.h), 8) + 16, tall.h - i.h - 8));
   }
   // every copy holds each object variable, as the editor keeps them (a copy's own value was written; the rest start the same)
@@ -1135,6 +1177,7 @@ export function readEventText(text) {
     if (why) err(at, why);
     if (NAME.test(name) && !taken) (project.codes ||= []).push({ id: uid('c'), name, lang: lang || 'python', code }); // kept, so its events don't each complain too
   }
+  const tableNames = project.variables.filter((v) => v.table).map((v) => v.name);
   // every screen is known now: the ones a Menu names, and the ones an object on every screen isn't on
   const screenCalled = (l, name) => { const s = project.screens.find((x) => x.name === name); if (!s) err(l, `There's no screen called "${name}".${meant(name, project.screens.map((x) => x.name))}`); return s; };
   for (const { o, l, names } of res.notOn || []) {
@@ -1147,8 +1190,39 @@ export function readEventText(text) {
   }
   for (const { o, l } of res.everyScreen || []) if (o.everyScreen && o.instances.some((i) => i.parent)) err(l, `${o.name} is inside something. Put every screen: yes on what it's in, and it goes along.`);
   for (const { l, names } of res.menus || []) for (const n of names) screenCalled(l, n);
+  for (const { name, setting, l, b, screen } of res.formNames || []) {
+    if (setting.type === 'screen') {
+      if (project.screens.some((x) => x.name === name) || (b.id === 'opensForm' && panelNamed(screen, name))) continue;
+      const other = setting.also?.find(([w]) => w === name.toLowerCase());
+      if (other) b[setting.name] = other[0]; else screenCalled(l, name);
+    } else if (!tableNames.includes(name)) err(l, `There's no table called "${name}" ${setting.missing}.${meant(name, tableNames)}`);
+  }
+  for (const { inst, l } of res.savesTo || []) {
+    if (/^nothing$/i.test(inst.savesTo)) { inst.savesTo = NOT_SAVED; continue; }
+    const [table, column] = columnOf(inst.savesTo) || [], fields = project.variables.find((v) => v.name === table)?.table?.fields;
+    if (!table) err(l, `Write savesTo as a table and one of its columns, such as savesTo: "${tableNames[0] || 'hires'}.name", or savesTo: "nothing" for a box that isn't meant to be saved`);
+    else if (!fields) err(l, `There's no table called "${table}" for savesTo.${meant(table, tableNames)}`);
+    else if (!fields.some((f) => f.name === column)) err(l, `${table} has no column called "${column}".${meant(column, fields.map((f) => f.name))}`);
+  }
+  for (const { inst, o, l } of res.filters || []) {
+    const sc = project.screens.find((s) => s.objects.includes(o));
+    const spec = parseFilterSpec(inst.filters);
+    const target = sc?.objects.find((x) => x.name === spec.target);
+    if (!target) err(l, `There's no Cards or Table called "${spec.target}" on ${sc?.name} for filters.${meant(spec.target, (sc?.objects || []).filter((x) => FILTER_TARGET_KINDS.includes(x.kind)).map((x) => x.name))}`);
+    else if (!FILTER_TARGET_KINDS.includes(target.kind)) err(l, `${spec.target} isn't Cards or a Table, so filters can't point to it.`);
+    else {
+      const tbl = target.instances?.[0]?.source && project.variables.find((v) => v.name === target.instances[0].source && v.table);
+      if (tbl && !tbl.table.fields.some((f) => f.name === spec.column)) {
+        err(l, `${tbl.name} has no column called "${spec.column}" for filters.${meant(spec.column, tbl.table.fields.map((f) => f.name))}`);
+      }
+    }
+    if ((o.kind === 'dropdown' || o.kind === 'ticklist') && !inst.source && inst.options === COMPONENTS[o.kind].extra.options) {
+      inst.options = '';
+      if (o.kind === 'dropdown' && inst.value === COMPONENTS.dropdown.extra.value) inst.value = '';
+    }
+  }
   if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
-  for (const k of ['notOn', 'everyScreen', 'menus', 'at']) delete res[k];
+  for (const k of ['notOn', 'everyScreen', 'menus', 'at', 'formNames', 'savesTo', 'filters']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page' || u.kind === '3D file').map((u) => u.name), err);
   delete res.parts;
   if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });

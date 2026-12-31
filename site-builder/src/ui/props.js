@@ -1,6 +1,7 @@
 import { whyCss } from './css-why.js';
 // The properties panel for what's picked, or for the page when nothing is.
 import { cssSettings, classSettings, pageCssSettings, inlineSettings } from './css-editor.js';
+import { markVisualCss, visualCssSection } from './css-controls.js';
 import { h } from './dom.js';
 import { componentsUsing, isWritten, pagesUsingUpload } from '../core/generate.js';
 import { appField } from './app-field.js';
@@ -11,6 +12,7 @@ import { htmlToParts } from '../core/html-to-parts.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { offers, shows } from '../core/levels.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
+import { applyComponentLook, readComponentCssLook } from '../core/component-looks.js';
 import { PICTURES, isWebPicture, uploadFileName, uploadId, webPictureId, webPictureUrl } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInContainer, putInRow, containerPartners, removeBox, rowPartners, setProp, uid } from '../core/tree.js';
@@ -151,17 +153,41 @@ function componentSection(n) {
     return h('div', { class: 'field comp-box' }, h('div', { class: 'legend' }, 'My component'), openBtn, form, useExisting);
   }
   const { count } = componentUsage(state.project, comp.id);
-  const setLook = (key, val) => {
-    commit(() => { const c = componentById(state.project, comp.id); if (c) c.look[key] = val; },
-      { css: `Updated .${comp.className} in style.css.` });
-    renderProps(true);
+  const looksBox = h('div', { class: 'comp-looks' });
+  const drawLooks = () => {
+    const now = readComponentCssLook(comp, state.project.customCss);
+    const setLook = (label, key, val, own) => {
+      const next = applyComponentLook(state.project, comp, key, val);
+      if (next === (state.project.customCss || '')) return;
+      markVisualCss('.' + comp.className, key === 'surface' ? 'background' : key === 'align' ? 'text-align' : 'border');
+      commit(() => { if (next) state.project.customCss = next; else delete state.project.customCss; },
+        own && val !== 'default' ? { message: `Took the place of your own ${label.toLowerCase()}, ${own}. Undo brings it back.` } : { css: `Updated .${comp.className} in style.css.` });
+      drawLooks();
+      area.querySelector('.vc')?.refresh?.();
+      looksBox.querySelector(`[data-comp-look="${key}:${val}"]`)?.focus();
+    };
+    const pills = (label, key, options) => {
+      const own = now?.[key]?.own;
+      return h('div', { class: 'comp-row-wrap' },
+        h('div', { class: 'comp-row' },
+          h('span', { class: 'comp-label' }, label),
+          h('div', { class: 'comp-pills', role: 'radiogroup', 'aria-label': label }, ...options.map(([v, text]) => h('button', {
+            type: 'button', role: 'radio', 'aria-checked': String(now?.[key] === v), 'data-comp-look': `${key}:${v}`,
+            onclick: () => setLook(label, key, v, own),
+          }, text)))),
+        own ? h('p', { class: 'hint comp-own' }, 'Your own: ', h('code', {}, own)) : '');
+    };
+    looksBox.replaceChildren(...(now ? [
+      pills('Surface', 'surface', COMPONENT_SURFACES),
+      pills('Align', 'align', COMPONENT_ALIGNS),
+      pills('Border', 'border', COMPONENT_BORDERS),
+      h('p', { class: 'hint' }, count > 1 ? `Changing this updates all ${count} copies in style.css.` : 'Changing this writes .' + comp.className + ' in style.css.'),
+    ] : [
+      h('p', { class: 'hint' }, `The buttons are waiting: the CSS for .${comp.className} has something unfinished, or is there twice.${state.set < 3 ? ' Set Parts to Layout to fix it.' : ' Fix it in Your CSS.'}`),
+    ]));
   };
-  const pills = (label, key, options) => h('div', { class: 'comp-row' },
-    h('span', { class: 'comp-label' }, label),
-    h('div', { class: 'comp-pills', role: 'radiogroup', 'aria-label': label }, ...options.map(([v, text]) => h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(comp.look[key] === v), 'data-comp-look': `${key}:${v}`,
-      onclick: () => setLook(key, v),
-    }, text))));
+  looksBox.refresh = drawLooks;
+  drawLooks();
   const renameForm = h('div', { class: 'comp-form', hidden: true });
   const renameBox = h('input', { type: 'text', name: 'comp-rename', value: comp.name, 'aria-label': 'New component name' });
   const doRename = () => {
@@ -177,10 +203,7 @@ function componentSection(n) {
   return h('div', { class: 'field comp-box' },
     h('div', { class: 'legend' }, `Shared look: ${comp.name}`),
     h('p', { class: 'hint comp-meta' }, 'Class: ', h('code', {}, '.' + comp.className), ` (used ${count === 1 ? 'once' : count + ' times'})`),
-    pills('Surface', 'surface', COMPONENT_SURFACES),
-    pills('Align', 'align', COMPONENT_ALIGNS),
-    pills('Border', 'border', COMPONENT_BORDERS),
-    h('p', { class: 'hint' }, count > 1 ? `Changing this updates all ${count} copies in style.css.` : 'Changing this writes .' + comp.className + ' in style.css.'),
+    looksBox,
     renameForm,
     h('div', { class: 'comp-actions' },
       h('button', { type: 'button', 'data-do': 'rename-component', onclick: () => { renameForm.hidden = false; renameBox.value = comp.name; renameBox.focus(); } }, 'Rename…'),
@@ -462,6 +485,7 @@ export function renderProps(force = false) {
   };
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
     behaviourSection(n, () => renderProps(true)), showWhenField(find(page(), id).node, () => renderProps(true)), componentSection(n),
+    visualCssSection(n, area, () => renderProps(true)),
     classSettings(n, () => renderProps(true)), inlineSettings(n),
     shows(state.set, 'local-css') ? whyCss(id) : '',
     shows(state.set, 'box-model') ? boxModelSection(id) : '',

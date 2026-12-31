@@ -22,6 +22,7 @@
 // An AI's reply is never exact, so names are matched whatever their capitals and spaces, and a line that isn't one of the kinds is
 // shown as words. Nothing here can fail to read: what's odd shows up in the picture and in planGaps.
 import { screenMap } from './map.js';
+import { formChanges } from './form-row.js';
 import { sharedEventsFor } from './shared.js';
 import { menuScreens } from './every-screen.js';
 import { functionsOf, findFunction } from './functions.js';
@@ -31,6 +32,8 @@ import { EVENT_TEXT_NUMBER } from './event-text.js';
 import { FUNCTION_NAMES } from '../../../event-core/expr.js';
 
 export const PLAN_KINDS = ['list', 'button', 'tap', 'box', 'choice', 'words'];
+// A plan calls each part what App Builder calls it (2.82.1). Plans made before that said Box, Choice and Words, and still read the same
+const KIND_OF = { 'text input': 'box', dropdown: 'choice', text: 'words' };
 const PLAN_LINE = /^[ \t]*#[ \t]+Plan\b/im;
 const LONGEST = 20000;
 const BLANK = /^(\((empty|blank|none|nothing|not \w+)( yet)?\)|empty|blank|[-–—])$/i; // an example with nothing there yet, however it's written
@@ -97,7 +100,7 @@ export function readPlan(text) {
   }
   // "removes from items and uses" is two things, unless something is called that
   for (const i of items) for (const k of ['save', 'remove']) i[k] = i[k].flatMap((n) => { const parts = n.split(/\s+and\s+/i); return !tableOf(plan, n) && parts.length > 1 && parts.every((x) => tableOf(plan, x)) ? parts : [n]; });
-  // "Choice Ingredient: from ingredients" offers what's saved there: the column with the choice's name, or its names. With no options at
+  // "Dropdown Ingredient: from ingredients" offers what's saved there: the column with the choice's name, or its names. With no options at
   // all, it's the table or column it's named after, or the one holding what a step chooses in it
   for (const i of items) if (i.kind === 'choice') {
     const m = i.note.match(/^(?:chosen |picked )?(?:from|one of|any of)\s+(?:the\s+|your\s+|saved\s+)*(.+?)(?:\s+list)?[.]?$/i), column = (t) => t.columns.findIndex((c) => same(c, i.name));
@@ -130,10 +133,10 @@ function walk(plan, use, needs) {
   let on = plan.screens[0]; const typed = [];
   for (const s of use.steps) {
     const here = on.items, no = (why) => `“${use.name}” gets stuck at “${s.text}”: ${why}.`;
-    if (s.op === 'type') { if (!here.some((i) => i.kind === 'box' && alike(i.name, s.name))) return no(`there’s no box for ${s.name} on ${on.name}`); typed.push(s.value); continue; }
+    if (s.op === 'type') { if (!here.some((i) => i.kind === 'box' && alike(i.name, s.name))) return no(`there’s no Text input for ${s.name} on ${on.name}`); typed.push(s.value); continue; }
     if (s.op === 'choose') {
       const c = here.find((i) => i.kind === 'choice' && alike(i.name, s.name));
-      if (!c) return no(`there’s no choice called ${s.name} on ${on.name}`);
+      if (!c) return no(`there’s no Dropdown called ${s.name} on ${on.name}`);
       const options = optionsIn(plan, c);
       if (options.length && ![...options, ...(c.from ? typed : [])].some((o) => same(o, s.value))) return no(`${c.name} has no ${s.value}`);
       typed.push(s.value); continue;
@@ -160,15 +163,15 @@ const keeps = (i, s) => [...i.save.map((t) => ({ t, adds: true, words: `${doing(
 const alike = (a, b) => { const x = key(a), y = key(b); return x === y || (x.length > 2 && y.length > 2 && (x.includes(y) || y.includes(x))); };
 
 function itemOf(before, after) {
-  const m = before.match(/^(List|Button|Tap|Box|Choice|Words)\b\s*(?:of\s+(?=\S))?(.*)$/i);
-  const kind = m ? m[1].toLowerCase() : 'words';
+  const m = before.match(/^(List|Button|Tap|Text input|Dropdown|Text|Box|Choice|Words)\b\s*(?:of\s+(?=\S))?(.*)$/i);
+  const said = m ? m[1].toLowerCase() : 'text', kind = KIND_OF[said] || said;
   let name = m ? m[2].trim() : before, note = after;
   if (m && !name) { const p = note.match(/^([^(]*)\((.*)\)\s*$/); if (p) { name = p[1].trim(); note = p[2]; } else { name = note; note = ''; } } // "Box: Title", "Choice: Key (C, D)"
   const find = (re) => [...after.matchAll(re)].map((x) => x[1].trim()).filter(Boolean);
   const end = String.raw`([^,;.]+?)(?=\s+and\s+(?:goes|saves|removes)\b|[,;.]|$)`;
   const go = find(new RegExp(String.raw`\b(?:goes|go|opens|back)\s+(?:back\s+)?(?:to\s+)?${end}`, 'gi'))[0];
   const tableNames = (re) => find(re).map((t) => t.replace(/^the\s+/i, ''));
-  return { kind, name: name || kind, note, go: go ? screenName(go) : '',
+  return { kind, name: name || said, note, go: go ? screenName(go) : '',
     save: tableNames(new RegExp(String.raw`\bsaves?\s+(?:it\s+)?(?:to|in|into)\s+${end}`, 'gi')),
     remove: tableNames(new RegExp(String.raw`\b(?:removes?|deletes?)\s+(?:it\s+)?from\s+${end}`, 'gi')) };
 }
@@ -329,6 +332,7 @@ function actionsOn(project, screen) {
     walk(e.children);
   } };
   walk(sharedEventsFor(project, screen)); walk(screen.events);
+  for (const o of screen.objects || []) out.push(...formChanges(o));
   return out;
 }
 
@@ -394,17 +398,17 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '- Total to collect: adds up the cost of every hire. $60 and $100 is $160',
     '- Long hire: a warning when a hire is over 7 days. 10 days gets the warning',
     '## Screen Hires',
-    '- Words Total to collect',
+    '- Text Total to collect',
     '- List hires: tool, who',
     '- Tap a hire: goes to Hire',
     '- Button New hire: goes to Hire',
     '## Screen Hire',
-    '- Box Tool',
-    '- Box Who',
-    '- Box Price a day: number',
-    '- Box Days: number',
-    '- Words Cost of this hire',
-    '- Words Long hire',
+    '- Text input Tool',
+    '- Text input Who',
+    '- Text input Price a day: number',
+    '- Text input Days: number',
+    '- Text Cost of this hire',
+    '- Text Long hire',
     '- Button Save: saves to hires, goes to Hires',
     '- Button Returned: removes from hires, goes to Hires',
     '- Button Back: goes to Hires',
@@ -434,13 +438,13 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
     '  - Press Save',
     '  - See $300 in Total to collect',
     '```',
-    '- Under What it does for you, write one to four things: a name, how it\'s worked out, and an example with real numbers. Use the same name on a Words or Button line of the screen it\'s on.',
-    '- Use only these kinds of line on a screen: List, Tap, Button, Box, Choice and Words. A box can be `number`, `date`, `time` or `long`.',
+    '- Under What it does for you, write one to four things: a name, how it\'s worked out, and an example with real numbers. Use the same name on a Text or Button line of the screen it\'s on.',
+    '- Use only these kinds of line on a screen: List, Tap, Button, Text input, Dropdown and Text. A Text input can be `number`, `date`, `time` or `long`.',
     '- After a button or a tap, say only what it does: `goes to` a screen, `saves to` something, or `removes from` it. Use the same names every time. Save each change where the sums read it, so a new price goes in the list of prices, and give people a way to change or remove what they\'ve saved.',
-    '- A Choice has its options after the colon, or `from` and something saved: `Choice Tool: from tools`. Use exactly the same words for an option everywhere, so not `kg` in one place and `kilograms` in another.',
+    '- A Dropdown has its options after the colon, or `from` and something saved: `Dropdown Tool: from tools`. Use exactly the same words for an option everywhere, so not `kg` in one place and `kilograms` in another.',
     '- A List shows something saved. If the app works a list out, such as the hires that are late, give it its own name and leave it out of Saved.',
     '- Under each thing that\'s saved, add two made-up examples, with no commas inside a value. If there\'s nothing there yet, leave it empty.',
-    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` words `in` a box, or `Choose` an option `in` a choice, or `See` an answer `in` some Words. Use See for each thing the app works out, one exact answer at a time, because App Builder looks for that answer in the finished app. Set off every warning at least once. If I gave you an example with numbers, make it one of the jobs, with my numbers. Each job starts on the first screen, with the examples under Saved. If a step has nowhere to happen, change the screens.',
+    '- Under How people use it, write the one to three jobs people do most. Follow your own screens step by step: `Press` a button, `Tap` one of the examples, `Type` something `in` a Text input, or `Choose` an option `in` a Dropdown, or `See` an answer `in` a Text. Use See for each thing the app works out, one exact answer at a time, because App Builder looks for that answer in the finished app. Set off every warning at least once. If I gave you an example with numbers, make it one of the jobs, with my numbers. Each job starts on the first screen, with the examples under Saved. If a step has nowhere to happen, change the screens.',
     '- Give every screen a way in and a way out.',
     '',
     'Don\'t build the app when I say the plan is right. I\'ll make the screens in App Builder, then come back and ask you for the logic.',
@@ -452,14 +456,14 @@ export function buildPlanPrompt({ goal = '', device = 'web', notes = [], version
 export const logicGoal = (planText, extra = '', { piece = '', later = [] } = {}) => [
   ...(piece ? [
     `Add the logic for one part of the plan: ${piece}. We're building this app together, a part at a time, so I can try each one and understand it. Its screens, example rows and moves between screens came from the plan below, which I've agreed.`,
-    `- Do only what this part needs, with any Words on the screens it uses.${later.length ? ` Leave the rest as it is, even where a button does nothing yet. We'll do it next: ${later.join('; ')}.` : ''}`,
+    `- Do only what this part needs, with any Text on the screens it uses.${later.length ? ` Leave the rest as it is, even where a button does nothing yet. We'll do it next: ${later.join('; ')}.` : ''}`,
     '- If there\'s a choice about how this part should work, ask me first, with up to two short questions, and wait for my answers. Otherwise send the app.',
     '- Keep the overview to this part: what happens, step by step, in everyday words. End it with one thing for me to try.',
   ] : ['Add the logic. This is a starter app: its screens, example rows and moves between screens were made from the plan below, which I\'ve agreed. Make everything in the plan work.']),
   '- Keep the names of its screens, tables and columns, and keep every way between screens.',
   '- The plan leaves things out, so add whatever the logic needs, such as a column that says which row belongs to which, a variable, or a message. Say what you added in the overview.',
   '- What it does for you is the point of the app. Really work out each answer from what\'s saved or typed in, never as fixed words, and keep it up to date when something changes. Check it against its example.',
-  '- Make each line of Words show what it says. Put sensible choices in a dropdown that has none. Check boxes before saving.',
+  '- Make each Text show what it says. Put sensible choices in a Dropdown that has none. Check each Text input before saving.',
   `- Try the steps ${piece ? 'of this part' : 'under How people use it'} in your head, and make every one work. Keep the words on the buttons and boxes they name.`,
   '- You can tidy the layout, but don\'t take anything out.',
   '- If part of the plan can\'t be done, say so in the overview\'s first bullet, and do the closest thing that works.',

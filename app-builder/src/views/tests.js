@@ -80,7 +80,7 @@ export function initTests(root) {
       data.length || texts.length ? h('div', {}, h('span', { class: 'lbl' }, data.length ? '' : 'Expect: '),
         ...texts.map((t) => chip(`${t} shows "…"`, `- ${t} shows ""`, `Checks what ${t} shows: type the text between the quotes`, 'tests-expect-shows:' + t)),
         chip('The screen shows "…"', '- The screen shows ""', 'Checks that some text on the screen shows this', 'tests-expect:shows')) : null,
-      h('p', { class: 'muted small' }, 'Steps: Click X, Click X 3 times, Type "…" in X, Switch X on, Choose "…" in X, Click X row 0, Wait 2 seconds, Press Space, Close and reopen the app. Expect: something true (minutes == 25, total > 0), TotalText shows "…", The screen shows "…", The screen is Home. Test data: put {minutes} in a step, then a table under Test data: (| minutes | total |, one row per value) runs the test once per row.')].filter(Boolean));
+      h('p', { class: 'muted small' }, 'Steps: Click X, Click X 3 times, Type "…" in X, Type "…" in X row 0 column, Switch X on, Choose "…" in X, Click X row 0, Wait 2 seconds, Press Space, Close and reopen the app. Expect: something true (minutes == 25, total > 0), TotalText shows "…", The screen shows "…", The screen is Home. Test data: put {minutes} in a step, then a table under Test data: (| minutes | total |, one row per value) runs the test once per row.')].filter(Boolean));
   }
 
   // ---------- ● Record a test: play the app from a fresh start; what's done becomes steps ----------
