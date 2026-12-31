@@ -4,7 +4,7 @@
 **Approved.** Matthew on version 5: "I think that's ok but make a form to this table button I assume is shared rather than only one tab?" It was taken as a yes to building and to the wording, with that button in every view.
 
 1. **Make a form from a table:** live, App Builder 2.86.0.
-2. **Text view and Objects view:** both built, in pull request 119 (2.88.0). They go live when it merges.
+2. **Text view and Objects view:** live, App Builder 2.87.0 and 2.88.0. Not yet tried by Matthew or on a real phone.
 
 Mock-up: `table-to-form-mockup/index.html` (open it in a browser). Older versions are in `earlier/`.
 

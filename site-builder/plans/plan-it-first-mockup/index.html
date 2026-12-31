@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-up: Plan it first for Site Builder (not approved)</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --ink: #1c2333;
+    --muted: #5b6472;
+    --line: #d8dee6;
+    --accent: #1f5f7a;
+    --accent-soft: #e8f3f8;
+    --ok: #1d7a3a;
+    --bad: #b42318;
+    --warn-bg: #fffbeb;
+    --warn-line: #f0c75e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #e9edf2;
+    color: var(--ink);
+  }
+  .banner {
+    position: sticky; top: 0; z-index: 10;
+    background: #1c2333; color: #fff;
+    padding: 10px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .banner strong { margin-right: 6px; color: #ffd670; }
+  .banner button {
+    border: 1px solid #48546b; background: #2b354a; color: #fff;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px;
+  }
+  .banner button[aria-pressed="true"] {
+    background: #fff; color: #1c2333; border-color: #fff; font-weight: 600;
+  }
+  .wrap { padding: 20px 14px 48px; display: flex; justify-content: center; }
+  .window {
+    width: min(740px, 96vw);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.16);
+    padding: 18px 20px 20px;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  header h2 { margin: 0; font-size: 1.2rem; }
+  button {
+    font: inherit; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  button.main-button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.quiet { border: 0; background: none; color: var(--accent); padding: 2px 4px; text-decoration: underline; }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .ai-note {
+    margin: 10px 0; padding: 8px 12px;
+    border: 1px solid var(--warn-line); border-radius: 8px;
+    background: var(--warn-bg); color: #5c3d00; font-size: .92rem;
+  }
+  .ai-tabs {
+    display: flex; gap: 6px; margin: 12px 0; padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ai-tabs button {
+    padding: 5px 14px; border-radius: 99px; color: var(--muted); font-weight: 600;
+  }
+  .ai-tabs button[aria-selected="true"] {
+    border-color: var(--accent); background: var(--accent); color: #fff;
+  }
+  .ai-mode-row { display: flex; gap: 8px; margin: 0 0 12px; }
+  .ai-field { display: block; margin-bottom: 11px; font-weight: 600; }
+  .ai-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  textarea, select {
+    display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    font: inherit; font-weight: 400;
+  }
+  textarea.mono {
+    font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace;
+    white-space: pre; overflow: auto;
+  }
+  .ai-check { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; line-height: 1.4; }
+  .ai-check input { margin-top: 3px; }
+  .ai-app-box {
+    margin: 0 0 12px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  }
+  .hint { color: var(--muted); font-size: .9rem; margin: 6px 0 10px; }
+  .start-note {
+    margin: 12px 0 8px; padding: 8px 11px; border-radius: 8px;
+    background: var(--bg); color: var(--muted); font-size: .9rem;
+  }
+  .start-note strong { color: var(--ink); }
+  .ai-foot {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin: 14px -20px -20px; padding: 12px 20px;
+    border-top: 1px solid var(--line); background: var(--panel);
+    border-radius: 0 0 14px 14px;
+  }
+  .ai-foot .gap { flex: 1; }
+
+  /* Plan sketch */
+  .plan-view { margin-top: 12px; }
+  .plan-tabs { display: flex; gap: 6px; margin: 10px 0; }
+  .plan-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .plan-menubar {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 5px 10px; margin-bottom: 8px;
+    border: 1px dashed #9aa6b5; border-radius: 8px; background: #f8fafc; font-size: 12.5px;
+  }
+  .plan-menubar span.pill {
+    padding: 2px 8px; border-radius: 99px; background: #e8eef4; font-weight: 600;
+  }
+  .plan-scroll {
+    overflow-x: auto; padding: 4px 2px 10px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fbfcfd;
+  }
+  .plan-flow { position: relative; }
+  .plan-flow svg { position: absolute; inset: 0; pointer-events: none; }
+  .plan-line { fill: none; stroke: #4b6584; stroke-width: 1.75; }
+  .plan-tip { fill: #4b6584; }
+  .plan-flow text { font-size: 11px; fill: #334155; font-weight: 600; }
+  .plan-page {
+    position: absolute;
+    background: #fff;
+    border: 2px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 8px;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .plan-page.lit { border-color: var(--accent); border-style: solid; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .plan-page .pg-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .plan-page .pg-head strong { font-size: 13px; }
+  .plan-page .pg-badge {
+    font-size: 10.5px; padding: 1px 6px; border-radius: 99px;
+    background: #f1f5f9; color: var(--muted); border: 1px solid var(--line);
+  }
+  .plan-item {
+    padding: 4px 7px; border: 1px solid #cbd5e1; border-radius: 6px;
+    background: #f8fafc; font-size: 12px; line-height: 1.3;
+  }
+  .plan-item small { display: block; color: var(--muted); font-size: 11px; }
+  .plan-item.hero { background: #eef6fa; border-color: #9dc6d8; font-weight: 600; }
+  .plan-item.go {
+    text-align: left; width: 100%; background: #fff; border: 1.5px solid var(--accent);
+    color: var(--accent); font-weight: 600; cursor: pointer;
+  }
+  .plan-item.go:hover { background: var(--accent-soft); }
+  .plan-item.app {
+    background: #f3f0ff; border: 1.5px dashed #6d4aff; color: #3b2499;
+  }
+  .plan-item.app b { display: block; }
+
+  .plan-card-list { display: grid; gap: 8px; }
+  .plan-card {
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg);
+  }
+  .plan-card strong { display: block; margin-bottom: 4px; }
+  .plan-card ol, .plan-card ul { margin: 4px 0 0 18px; padding: 0; }
+
+  .plan-gaps {
+    margin-top: 10px; padding: 10px 12px;
+    border-left: 4px solid #d92d20; border-radius: 6px; background: #fef3f2;
+  }
+  .plan-gaps ul { margin: 6px 0 0 18px; padding: 0; }
+  .ai-ok { color: var(--ok); font-weight: 600; margin: 10px 0 6px; }
+
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+  .thumb { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .thumb-body { height: 92px; padding: 8px; background: linear-gradient(180deg, #e8f3f8 34%, #fff 34%); font-size: 11px; color: var(--muted); }
+  .thumb-body b { display: block; color: var(--ink); margin-bottom: 4px; }
+  .thumb figcaption { padding: 5px 8px; border-top: 1px solid var(--line); font-weight: 600; font-size: 12.5px; }
+
+  .demo-toggle {
+    display: inline-flex; gap: 6px; align-items: center; margin-bottom: 8px;
+    font-size: 12.5px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="banner" role="region" aria-label="Mock-up switcher">
+  <strong>MOCK-UP ONLY (not approved)</strong>
+  <button type="button" data-scene="new-site" aria-pressed="true">1. New site</button>
+  <button type="button" data-scene="new-with-app" aria-pressed="false">2. New site + app</button>
+  <button type="button" data-scene="paste-plan" aria-pressed="false">3. Pasted plan (sketch)</button>
+  <button type="button" data-scene="finish-plan" aria-pressed="false">4. Finish this site</button>
+  <button type="button" data-scene="check-site" aria-pressed="false">5. Checked site</button>
+</div>
+
+<div class="wrap">
+  <div class="window" id="app"></div>
+</div>
+
+<script>
+const app = document.getElementById('app');
+const buttons = [...document.querySelectorAll('.banner button')];
+
+const PLAN_TEXT = `# Plan Street tool library
+- For: neighbours who want to see what tools we lend, when we're open, and join
+
+## Page Home
+- Hero: Borrow tools from your street for free
+- Button Browse tools: goes to Tools
+- Card row How it works: Pick a tool, Book a slot, Return it clean
+- Text section Opening times: Saturdays 9–12 behind the hall
+- Link How to join: goes to Join
+
+## Page Tools
+- Hero: Tools you can borrow
+- App Tool finder: Search tools by name or category and log a loan
+- Show more Borrowing rules: Loan length, broken tools, late returns
+
+## Page Join
+- Hero: Become a member
+- Form Membership form: Name, Street, Email
+- Button Back to home: goes to Home
+
+## Page Thanks
+- not in the menu
+- Hero: Thanks for joining
+- Button Browse tools: goes to Tools
+
+## App Tool finder
+- What it does: filters tools by category and warns if a tool is already out
+- Screens: Browse tools, Loan a tool
+- Messages with page: none
+
+## How people use it
+- Borrow a tool
+  - Open Home
+  - Press Browse tools
+  - See Tool finder on Tools
+- Join the library
+  - Open Home
+  - Press How to join
+  - See Membership form on Join`;
+
+let planSubTab = 'pages';
+let showGap = true;
+let showMissing = true;
+
+function shell({ tab, body, foot, hideNote = false }) {
+  return `
+    <header>
+      <h2>Create with text / AI</h2>
+      <button type="button">Close</button>
+    </header>
+    ${hideNote ? '' : `<p class="ai-note"><strong>Made for quick prototyping and classroom tools.</strong> If you’re trying to learn how websites are made, ask the AI to <em>guide you step by step</em> rather than building the site for you, or start from a template. Use an AI tool your school allows, if your teacher says you can.</p>`}
+    <div class="ai-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="${tab === 1}">1. Copy prompt</button>
+      <button type="button" role="tab" aria-selected="${tab === 2}">2. Paste &amp; build</button>
+    </div>
+    ${body}
+    <div class="ai-foot">${foot}</div>
+  `;
+}
+
+function renderNew(withApp) {
+  app.innerHTML = shell({
+    tab: 1,
+    body: `
+      <label class="ai-field">What’s the site for?
+        <textarea rows="2">A site for our street’s tool library. Neighbours can borrow tools for free.</textarea>
+      </label>
+      <label class="ai-field">Who’s it for, and what should they find or do?
+        <textarea rows="2">Neighbours. See what we lend, when we’re open, and how to join.</textarea>
+      </label>
+      <div class="ai-two">
+        <label class="ai-field">Style<select><option>Clean</option></select></label>
+        <label class="ai-field">Colours<select><option>Ocean</option></select></label>
+      </div>
+      <label class="ai-check"><input type="checkbox"> <span><strong>Include custom CSS</strong> (rules and styles for your parts)</span></label>
+      <label class="ai-check"><input type="checkbox" ${withApp ? 'checked' : ''}> <span><strong>Include an app</strong> (one interactive App Builder app inside the site)</span></label>
+      ${withApp ? `
+        <div class="ai-app-box">
+          <label class="ai-field">What should the app do?
+            <textarea rows="2">Search tools by name or category, and let people log a loan.</textarea>
+          </label>
+          <p class="hint" style="margin:0">▸ App options &nbsp;·&nbsp; <em>Plan it first will include a short App section in the plan so you can agree where it sits and what it does before anything is built.</em></p>
+        </div>` : ''}
+      <p class="start-note">
+        <strong>Plan it first:</strong> your AI agrees the pages${withApp ? ' and app' : ''} with you, and you see them before anything is built.
+        <strong>Just build it:</strong> it writes the whole site${withApp ? ' and app' : ''} straight away, which suits a small idea. Each one copies a prompt for your AI chat.
+      </p>
+      <details><summary>Preview prompt</summary><textarea class="mono" rows="5" readonly>Help me plan a small website before anyone builds it. Don't write the site or any code yet.${withApp ? '\nInclude one embedded App Builder app in the plan (which page it sits on, what it does, its screens, and any messages with the page).' : ''}\n...</textarea></details>
+    `,
+    foot: `
+      <span class="gap"></span>
+      <button type="button">Next: Paste reply →</button>
+      <button type="button">Just build it</button>
+      <button type="button" class="main-button">Plan it first</button>
+    `,
+  });
+}
+
+function renderPastePlan() {
+  const pages = [
+    { name: 'Home', menu: true, items: [
+      { kind: 'hero', label: 'Hero', note: 'Borrow tools from your street for free' },
+      { kind: 'go', label: 'Browse tools →', to: 'Tools' },
+      { kind: 'part', label: 'Card row: How it works', note: 'Pick a tool, Book a slot, Return it clean' },
+      { kind: 'part', label: 'Text section: Opening times', note: 'Saturdays 9–12 behind the hall' },
+      { kind: 'go', label: 'How to join →', to: 'Join' },
+    ]},
+    { name: 'Tools', menu: true, items: [
+      { kind: 'hero', label: 'Hero', note: 'Tools you can borrow' },
+      { kind: 'app', label: 'App: Tool finder', note: 'Search tools by name or category and log a loan' },
+      { kind: 'part', label: 'Show more: Borrowing rules', note: 'Loan length, broken tools, late returns' },
+    ]},
+    { name: 'Join', menu: true, items: [
+      { kind: 'hero', label: 'Hero', note: 'Become a member' },
+      { kind: 'part', label: 'Form: Membership form', note: 'Name, Street, Email' },
+      { kind: 'go', label: 'Back to home →', to: 'Home' },
+    ]},
+    { name: 'Thanks', menu: false, items: [
+      { kind: 'hero', label: 'Hero', note: 'Thanks for joining' },
+      { kind: 'go', label: 'Browse tools →', to: 'Tools' },
+    ]},
+  ];
+  const W = 185, GAP = 46, H = 250, TOP = 54;
+  const width = pages.length * (W + GAP) - GAP + 16;
+  const height = TOP + H + 56;
+  const mid = (n) => n * (W + GAP) + W / 2 + 8;
+  const links = [
+    { a: 0, b: 1, label: 'Browse tools' },
+    { a: 0, b: 2, label: 'How to join' },
+    { a: 2, b: 0, label: 'Back to home' },
+    { a: 3, b: 1, label: 'Browse tools' },
+  ];
+  const paths = links.map((l) => {
+    const fwd = l.b > l.a;
+    const y = fwd ? TOP : TOP + H;
+    const span = Math.abs(l.b - l.a);
+    const rise = (fwd ? -1 : 1) * (14 + 16 * span);
+    const x1 = mid(l.a) + (fwd ? 18 : -18);
+    const x2 = mid(l.b) + (fwd ? -18 : 18);
+    return `<path class="plan-line" marker-end="url(#tip)" d="M${x1} ${y} C${x1} ${y + rise * 1.1} ${x2} ${y + rise * 1.1} ${x2} ${y + (fwd ? -4 : 4)}"/>
+      <text x="${(x1 + x2) / 2}" y="${y + rise * 0.85 + (fwd ? -4 : 14)}" text-anchor="middle">${l.label}</text>`;
+  }).join('');
+
+  const pageCards = pages.map((p, i) => `
+    <div class="plan-page" data-page="${p.name}" style="left:${i * (W + GAP) + 8}px;top:${TOP}px;width:${W}px;height:${H}px">
+      <div class="pg-head"><strong>${p.name}</strong>${p.menu ? '' : '<span class="pg-badge">not in menu</span>'}</div>
+      ${p.items.map((it) => {
+        if (it.kind === 'hero') return `<div class="plan-item hero">${it.label}<small>${it.note}</small></div>`;
+        if (it.kind === 'go') return `<button type="button" class="plan-item go" data-go="${it.to}">${it.label}</button>`;
+        if (it.kind === 'app') return `<div class="plan-item app"><b>${it.label}</b><small>${it.note}</small></div>`;
+        return `<div class="plan-item">${it.label}<small>${it.note}</small></div>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  const subBody = planSubTab === 'pages' ? `
+    <div class="plan-menubar"><strong>Menu bar (every page):</strong> <span class="pill">Home</span> <span class="pill">Tools</span> <span class="pill">Join</span></div>
+    <div class="plan-scroll">
+      <div class="plan-flow" style="width:${width}px;height:${height}px">
+        <svg width="${width}" height="${height}" aria-hidden="true">
+          <defs><marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" class="plan-tip"/></marker></defs>
+          ${paths}
+        </svg>
+        ${pageCards}
+      </div>
+    </div>
+  ` : planSubTab === 'app' ? `
+    <div class="plan-card-list">
+      <div class="plan-card">
+        <strong>Tool finder (on Tools)</strong>
+        <div><b>What it does:</b> filters tools by category and warns if a tool is already out</div>
+        <div><b>Screens:</b> Browse tools, Loan a tool</div>
+        <div><b>Messages with page:</b> none</div>
+      </div>
+    </div>
+  ` : `
+    <div class="plan-card-list">
+      <div class="plan-card">
+        <strong>Borrow a tool</strong>
+        <ol><li>Open Home</li><li>Press Browse tools</li><li>See Tool finder on Tools</li></ol>
+      </div>
+      <div class="plan-card">
+        <strong>Join the library</strong>
+        <ol><li>Open Home</li><li>Press How to join</li><li>See Membership form on Join</li></ol>
+      </div>
+    </div>
+  `;
+
+  app.innerHTML = shell({
+    tab: 2,
+    hideNote: true,
+    body: `
+      <p class="hint">Paste the whole reply from your AI chat. If it’s a plan, Site Builder draws it for you. If it’s a site, Site Builder checks it. Press Read it to start.</p>
+      <textarea class="mono" rows="5">${PLAN_TEXT}</textarea>
+      <div class="plan-view">
+        <p><strong>Your plan for “Street tool library”.</strong> It’s only a sketch, so change whatever you like: ask your AI, or edit the words above and press Read it again.</p>
+        <div class="demo-toggle">
+          <button type="button" class="quiet" id="toggle-gap">${showGap ? 'Show clean plan (no gaps)' : 'Show with a gap'}</button>
+        </div>
+        <div class="plan-tabs" role="group" aria-label="Show">
+          <button type="button" data-sub="pages" aria-pressed="${planSubTab === 'pages'}">Pages (4)</button>
+          <button type="button" data-sub="app" aria-pressed="${planSubTab === 'app'}">App (1)</button>
+          <button type="button" data-sub="uses" aria-pressed="${planSubTab === 'uses'}">How people use it (2)</button>
+        </div>
+        ${subBody}
+        ${showGap ? `
+          <div class="plan-gaps">
+            <strong>Worth sorting out first</strong>
+            <ul><li>Thanks is marked “not in the menu”, and no page links to it yet.</li></ul>
+          </div>
+        ` : `<p class="ai-ok">Every page can be reached, and all links match. Is it what you had in mind?</p>`}
+      </div>
+    `,
+    foot: `
+      <button type="button">Read it</button>
+      ${showGap ? `<button type="button">Copy these for AI</button>` : ''}
+      <span class="gap"></span>
+      <button type="button" class="main-button">Make these pages</button>
+    `,
+  });
+
+  app.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => { planSubTab = b.dataset.sub; renderPastePlan(); }));
+  app.querySelector('#toggle-gap').addEventListener('click', () => { showGap = !showGap; renderPastePlan(); });
+  app.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    const target = b.dataset.go;
+    app.querySelectorAll('.plan-page').forEach((card) => {
+      const on = card.dataset.page === target;
+      card.classList.toggle('lit', on);
+      if (on) card.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
+  }));
+}
+
+function renderFinish() {
+  app.innerHTML = shell({
+    tab: 1,
+    body: `
+      <div class="ai-mode-row">
+        <button type="button" class="main-button">Finish this site</button>
+        <button type="button">Start a new site</button>
+      </div>
+      <p class="hint" style="margin-top:0">These starter pages came from your plan for <strong>“Street tool library”</strong>. Your AI gets both the starter pages and the plan, fills in the real words, layout and app, and sends the finished site back. Use the chat you planned in, if you still have it.</p>
+      <label class="ai-field">Anything else to tell it? (optional)
+        <textarea rows="2" placeholder="e.g. Keep the tone friendly and add a short FAQ about broken tools."></textarea>
+      </label>
+      <label class="ai-check"><input type="checkbox"> <span><strong>Include custom CSS</strong> (rules and styles for your parts)</span></label>
+      <label class="ai-check"><input type="checkbox" checked> <span><strong>Include an app</strong> (Tool finder, from your plan)</span></label>
+      <details><summary>Preview prompt</summary><textarea class="mono" rows="5" readonly>Finish this site from the starter pages and agreed plan below. Keep the page names and links, replace placeholders with real words, and include the embedded app "Tool finder"...\n\n## The starter site\n# Site Street tool library\n...\n\n## The plan\n# Plan Street tool library\n...</textarea></details>
+    `,
+    foot: `
+      <span class="gap"></span>
+      <button type="button">Next: Paste reply →</button>
+      <button type="button" class="main-button">Copy prompt</button>
+    `,
+  });
+}
+
+function renderCheck() {
+  app.innerHTML = shell({
+    tab: 2,
+    hideNote: true,
+    body: `
+      <div class="demo-toggle">
+        <button type="button" class="quiet" id="toggle-missing">${showMissing ? 'Show everything found' : 'Show with 2 things missing'}</button>
+      </div>
+      <p class="ai-ok">Ready: “Street tool library”, with 4 pages and 1 embedded app. Check it looks right before you make it.</p>
+      <div class="thumbs">
+        <figure class="thumb"><div class="thumb-body"><b>Borrow tools for free</b>Pick a tool, book a slot, return it clean.</div><figcaption>Home</figcaption></figure>
+        <figure class="thumb"><div class="thumb-body"><b>Tools you can borrow</b>[App: Tool finder]</div><figcaption>Tools</figcaption></figure>
+        <figure class="thumb"><div class="thumb-body"><b>Become a member</b>Membership form</div><figcaption>Join</figcaption></figure>
+        <figure class="thumb"><div class="thumb-body"><b>Thanks for joining</b>Browse tools</div><figcaption>Thanks</figcaption></figure>
+      </div>
+      ${showMissing ? `
+        <div class="plan-gaps">
+          <strong>2 of the 11 things in your plan aren’t there yet</strong>
+          <ul>
+            <li>Show more “Borrowing rules” on Tools</li>
+            <li>A link from Home to Join (“How to join”)</li>
+          </ul>
+        </div>
+        <p class="hint">This checks the pages, links and parts in your plan. Look over the previews and try the app yourself too.</p>
+      ` : `
+        <p class="ai-ok">Everything in your plan is there (11 things).</p>
+        <p class="hint">This checks the pages, links and parts in your plan. Look over the previews and try the app yourself too.</p>
+      `}
+    `,
+    foot: `
+      <button type="button">Read it</button>
+      ${showMissing ? `<button type="button" class="main-button">Copy what’s missing for AI</button>` : ''}
+      <span class="gap"></span>
+      <button type="button" class="${showMissing ? '' : 'main-button'}">${showMissing ? 'Make it anyway' : 'Make the site'}</button>
+    `,
+  });
+  app.querySelector('#toggle-missing').addEventListener('click', () => { showMissing = !showMissing; renderCheck(); });
+}
+
+const SCENES = {
+  'new-site': () => renderNew(false),
+  'new-with-app': () => renderNew(true),
+  'paste-plan': renderPastePlan,
+  'finish-plan': renderFinish,
+  'check-site': renderCheck,
+};
+
+buttons.forEach((b) => b.addEventListener('click', () => {
+  buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  SCENES[b.dataset.scene]();
+}));
+SCENES['new-site']();
+</script>
+</body>
+</html>

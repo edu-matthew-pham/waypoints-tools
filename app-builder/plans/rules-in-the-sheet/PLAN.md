@@ -1,10 +1,10 @@
 # Rules and filters in the event sheet: plan
 
-**Status: mock-up only. Matthew hasn't approved building it.** Open `index.html` in a browser to try it. It's one page with no server.
+**Status: approved to build Stage 2 after Stage 1 (Filters) merges.** Open `index.html` in a browser to try it. It's one page with no server.
 
 ## Where it's up to (31 Dec 2026, Sydney)
 
-- Layout and names decided by Matthew (31 Dec 2026). Stage 1 (Filters + `lists:`) is started on `app-builder-filters`; Stage 2 (Rules & How it works in the event sheet) follows after Stage 1.
+- Layout and names decided by Matthew (31 Dec 2026). Stage 1 (Filters + `lists:`) is built on `app-builder-filters`; Matthew approved merging it once both CI runs pass and then starting Stage 2 (Rules & How it works in the event sheet). Both runs passed on 801b3e12; main has since changed, so both workflows must pass again.
 - The mock-up works on a phone and is up to date with earlier decisions.
 
 ## Decided by Matthew (31 Dec 2026)
@@ -14,7 +14,7 @@
 
 ## What it is
 
-One event sheet with two kinds of block. Rules (computed values, filters, Texts that keep themselves up to date, form behaviours) sit above the events you write. Underlined parts are tapped to change them, with pickers. **+ Add rule** sits beside **+ Add event**. A rule on the sheet is the same thing as the setting on its column, Cards or button, never a copy. Each rule opens to its text and to the events that would do the same job. **English** is a view for reading, made from the text by fixed patterns, with no AI.
+One event sheet with two kinds of block. Rules (computed values, filters, Texts that keep themselves up to date, form behaviours) sit above the events you write. Underlined parts are tapped to change them, with pickers. **+ Add rule** sits beside **+ Add event**. A rule on the sheet is the same thing as the setting on its column, Cards or button, never a copy. Each rule opens to its text and to the events that would do the same job. **How it works** is a view for reading, made from the text by fixed patterns, with no AI.
 
 It includes both filters from the filters mock-up: the one the maker sets, always on, and the controls people use.
 

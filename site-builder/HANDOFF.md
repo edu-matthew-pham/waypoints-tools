@@ -18,6 +18,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
 | `plans/site-builder-top-bar-plan.md` | The top bar's menus, and App Builder's bar to match later. Built (0.34.0) |
+| `plans/plan-it-first-plan.md` | Plan it first in Create with text / AI: rough page sketch, shared menu bar, optional App block, starter pages, Finish this site, and plan check. Built in 0.75.0 (saved format v27) |
 | `plans/site-builder-design-text-plan.md` | Create with text / AI, and the text format. Built (0.35.0); one real AI reply tried (ChatGPT, 23 Dec 2026) |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
@@ -52,7 +53,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 26** (`VERSION` in `src/core/tree.js`, with what each one added). Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 27** (`VERSION` in `src/core/tree.js`, with what each one added). Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.

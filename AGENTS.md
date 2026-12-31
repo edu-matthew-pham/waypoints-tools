@@ -6,19 +6,19 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.88.0 and Site Builder 0.74.9. The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.88.0 and Site Builder 0.75.0. The lessons run their own copy, App Builder 2.70.0. Newest are Text view and Objects, beside Design. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
-| **Filters for Cards and Tables (`lists:` + `where` + filter controls)** | `app-builder-filters` | Built (App Builder 2.89.0, Stage 1). Pushed for GitHub CI and Matthew's go-ahead to merge |
+| **Filters for Cards and Tables (`lists:` + `where` + filter controls)** | `app-builder-filters` | Built (App Builder 2.89.0, Stage 1). Both full CI runs passed; Matthew approved merge and Stage 2. Bringing in main and rerunning both workflows |
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
-**Mock-ups only. Don't build these until Matthew says yes:** rules in the event sheet (Stage 2, after Filters; names and layout decided 31 Dec 2026) and PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
+**Mock-ups only. Don't build these until Matthew says yes:** PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
 
-**Next:** nothing is agreed, so ask Matthew.
+**Next:** Rules and How it works (Stage 2), approved by Matthew for after Filters merges.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.

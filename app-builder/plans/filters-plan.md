@@ -1,7 +1,7 @@
 # Filters for Cards and Tables
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Built** on branch `app-builder-filters` (App Builder 2.89.0). Unit tests (`row-filters.test.js`, `event-language.test.js`, `standalone-export.test.js`, `ai-coverage.test.js`) and Playwright browser tests (`row-filters.test.mjs`, `table-view.test.mjs`) pass locally. Waiting for full GitHub Actions CI and Matthew's go-ahead to merge before Stage 2 (`rules-in-the-sheet/PLAN.md`).
+**Built** on branch `app-builder-filters` (App Builder 2.89.0). Unit tests (`row-filters.test.js`, `event-language.test.js`, `standalone-export.test.js`, `ai-coverage.test.js`) and Playwright browser tests (`row-filters.test.mjs`, `table-view.test.mjs`) pass locally. Both GitHub Actions runs passed on 801b3e12 (52850713944 and 52850714068); Matthew approved the merge and Stage 2. Bringing in Site Builder 0.75.0 and rerunning both full workflows before merging. Next: Stage 2 (`rules-in-the-sheet/PLAN.md`).
 Mock-up: `filters-mockup/index.html` (open it in a browser).
 
 ## What he said
