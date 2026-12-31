@@ -1,6 +1,6 @@
 # Why App Builder works the way it does
 
-The ideas behind the design, and which ones are settled. Written 30 December 2026 and brought up to date on 31 December for version 2.90.0, Sydney time.
+The ideas behind the design, and which ones are settled. Written 30 December 2026 and brought up to date on 31 December for version 2.92.0, Sydney time.
 For what's live, read `NOW.md`. For plans feature by feature, read `ROADMAP.md`. If this page and the code disagree, trust the code.
 
 ## Two uses, two aims
@@ -66,6 +66,8 @@ Events suit *when this happens, do that*. They're long-winded for *this is alway
 
 **Rules and How it works (live since 2.90.0)** show these parts together, on the Events tab. **Rules** sits above a screen's events and lists what's always on: computed values, filters, words that update themselves and behaviours. It's for changing them, and each one is the real setting, not a copy. **How it works** is for reading: the whole app in plain words, made from the app itself with no AI. Only your own comments in it can go out of date.
 
+**What just happened (live since 2.92.0)** is for when the app is running. It says in a sentence what the last thing you did led to, and shows which event did it. The other two say what the app should do. This one says what it did.
+
 ## Computed values (live since 2.75.0)
 How they work is in `README.md` › Computed values. These are the reasons. A table column or a variable can be **computed**: you say how to work it out, and it keeps itself up to date.
 
@@ -101,7 +103,7 @@ An early estimate said this app could drop from 79 lines to 9. That was too hope
 **The form behaviours saved more, but mostly in apps that are mostly forms.** They took the tool hire app's 70 lines down to 42, counting their own lines. Café costs went from 248 to 215, and bakery hours from 70 to 63 (`README.md` › A form for one row). So with both, the tool hire app is 60 lines, formulas included, where it started at 81. It hasn't been rebuilt with self-updating words and filters, so nobody has counted what those save.
 
 ## Still to find out
-- **Is the whole app easy to follow now?** Rules and How it works were built for that, but nobody has tested them with people yet. Next step: open a real app that uses them and see what's still hard to follow.
+- **Is the whole app easy to follow now?** Rules, How it works and What just happened all help with that, but nobody has tested them with people yet. Next step: open a real app that uses them and see what's still hard to follow.
 
 ## Parked
 - **Rules that write the events for you,** from blanks you fill in, with no AI. A rough trial replaced 34 of the tool hire app's 79 event lines, and the app still passed its checks. It's parked because values that keep themselves right leave fewer events to write. The Rules section is a different thing: it shows settings that run as they are, and writes no events.
