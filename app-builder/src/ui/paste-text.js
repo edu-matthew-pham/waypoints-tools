@@ -110,7 +110,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
       if (problems.length) {
         parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
           h('ul', { class: 'paste-list' }, ...problems.map((p) => { const message = p.did ? `When ${p.did}: ${p.message}` : p.message; return p.line ? line('bad', { ...p, message }) : h('li', { class: 'bad' }, message); })));
-      } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
+      } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: tried.dead.length ? '' : 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
       if (open?.plan && (sameApp() || sameName(project.name, open.name))) {
         project.plan = open.plan;
         const agreed = readPlan(open.plan), check = checkPlan(agreed, project), used = planHowto(agreed, project);

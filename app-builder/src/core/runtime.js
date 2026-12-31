@@ -260,6 +260,7 @@ export class Runtime extends EventRuntime {
     if (d.emptyText) props.emptyText = d.emptyText;
     if (od.kind === 'table') for (const k of ['headings', 'dates', 'summary']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
+    if (od.kind === 'text' && d.style) props.style = d.style;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
     if (od.kind === 'dropdown' && d.label) props.label = d.label;
     if (d.parent) props.parent = d.parent;

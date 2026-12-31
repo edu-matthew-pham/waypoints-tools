@@ -7,7 +7,7 @@ import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { dropdownOptions, insideLayout, isContainerKind, tabNames, tickedFrom, ticksHeight } from '../core/components.js';
+import { TEXT_STYLES, dropdownOptions, insideLayout, isContainerKind, tabNames, tickedFrom, ticksHeight } from '../core/components.js';
 import { cardWidth, cardsOf, rowProps } from '../core/cards.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
@@ -289,6 +289,11 @@ export function initDesign(root) {
           h('option', { value: '', selected: !inst.valign }, 'Middle'),
           h('option', { value: 'top', selected: inst.valign === 'top' }, 'Top'),
           h('option', { value: 'bottom', selected: inst.valign === 'bottom' }, 'Bottom'))));
+    }
+    if (obj.kind === 'text') {
+      extra.push(h('label', { class: 'f' }, h('span', {}, 'Style'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:style', 'aria-label': 'Style', onchange: (e) => { if (e.target.value) inst.style = e.target.value; else delete inst.style; hooks.commit(); } },
+          Object.entries(TEXT_STYLES).map(([id, label]) => h('option', { value: id, selected: (inst.style || '') === id }, label)))));
     }
     if (obj.kind === 'toggle') {
       extra.push(h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: !!inst.on, onchange: (e) => { inst.on = e.target.checked; hooks.commit(); } }), h('span', {}, inst.look === 'tick' ? 'Starts ticked' : 'Starts on')));

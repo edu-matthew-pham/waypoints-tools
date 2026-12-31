@@ -18,7 +18,7 @@ import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project), ...inFunctions(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -179,4 +179,32 @@ function unasked(project) {
     ...hears.filter((h) => !asked.has(h.tag)).map((h) => { const left = [...asked].filter((t) => !heard.has(t)); return { eventId: h.ev.id, message: `This never runs, as nothing asks "${h.tag}".${left.length === 1 ? ` There's a question called "${left[0]}" that nothing answers: use the same name for both.` : ` Add Confirm "${h.tag}": message = "Are you sure?", or take this event out.`}` }; }),
     ...asks.filter((a) => a.typed && !heard.has(a.tag)).map((a) => ({ eventId: a.ev.id, message: `Prompt "${a.tag}" asks for something, but nothing uses the answer. Add an event: Dialog "${a.tag}" confirmed. What was typed is Dialog.value.` })),
   ];
+}
+
+// "SaveButton clicked" inside a function: running the function doesn't listen for it, so it never runs
+const startsWith = (ev) => (ev.comment == null && (ev.conds || []).find((c) => CONDITIONS[c.type]?.trigger)) || null;
+function inFunctions(project) {
+  return (project.functions || []).flatMap((f) => [...allEvents(f.events || [])].flatMap((ev) => {
+    const c = startsWith(ev);
+    if (!c || CONDITIONS[c.type].timer === 'after') return []; // the engine says why After can't wait in one
+    return [{ eventId: ev.id, message: `This never runs, as it\u2019s inside the function ${f.name}(). Move it, and what\u2019s under it, to ${c.target ? 'the screen it\u2019s on' : 'a screen'}, starting with ##.` }];
+  }));
+}
+
+// Buttons that do nothing when they're pressed: [{ objectId, object, message }]. Not in lookOver, as an app that's half made has some, and it still works.
+// A button does something if an event starts with it (or with its group, or what it's on), or it has a behaviour that works by pressing or dragging it
+const BY_PRESSING = ['draggable', 'oneChosen', 'checksForm', 'opensForm', 'savesForm', 'removesRow'];
+export function deadButtons(project) {
+  const heard = new Set(), lost = new Set(), groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
+  const hear = (events, into) => { for (const ev of allEvents(events || [])) { const c = startsWith(ev); if (c?.target) for (const name of [c.target, ...(groups.get(c.target) || [])]) into.add(name); } };
+  for (const s of [project.allScreens || {}, ...project.screens]) hear(s.events, heard);
+  for (const f of project.functions || []) hear(f.events, lost); // already said, by inFunctions
+  return project.screens.flatMap((s) => {
+    const at = new Map((s.objects || []).flatMap((o) => (o.instances || []).map((i) => [i.id, { o, i }])));
+    // pressing something on a card can choose the card, or turn it over
+    const onSomething = (i) => { for (let up = at.get(i.parent), n = 0; up && n < 30; up = at.get(up.i.parent), n++) if ((up.o.kind === 'repeater' && (heard.has(up.o.name) || behaviourOf(up.o, 'opensForm'))) || behaviourOf(up.o, 'flips')?.onTap) return true; return false; };
+    return (s.objects || []).filter((o) => o.kind === 'button' && o.instances?.length && !heard.has(o.name) && !lost.has(o.name)
+      && !BY_PRESSING.some((id) => behaviourOf(o, id)) && !behaviourOf(o, 'flips')?.onTap && !o.instances.every((i) => onSomething(i)))
+      .map((o) => ({ objectId: `${s.id}\0${o.name}`, object: o.name, message: `Nothing happens when ${o.name} is pressed. Give it an event, ## ${o.name} clicked, or take it out.` }));
+  });
 }
