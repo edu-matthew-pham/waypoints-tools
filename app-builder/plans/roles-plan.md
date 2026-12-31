@@ -1,0 +1,77 @@
+# An organiser for apps with Supabase: plan
+
+**Read from commit** `920f50b` (31 Dec 2026, App Builder 2.90.0). It fills in layers 3 and 4 of `supabase-plan.md`.
+
+## Where it's up to
+**Not approved. Nothing is built in App Builder.** Waiting for an answer: is step 1 the right first step? Everything here is a suggestion.
+The database rules for steps 1 and 2 were tried on this computer, and held (see **What was tested**).
+
+## What it's for
+An app where many people send something in, and one person decides. A submitter sees only their own requests. The assessor sees everyone's, and answers them.
+
+Today no kind of table does this. **Private** hides a request from the assessor too. Both **Shared** kinds show every submitter's requests to every other submitter.
+A menu in the app that says "Acting as" is only a switch: anyone can flip it, and Supabase never hears about it.
+
+## Steps
+Each one is useful alone, and each builds on the one before.
+
+| Step | What it adds | What it still can't do |
+|---|---|---|
+| **1. An organiser** | A fourth choice under **Who can use them**: people see their own rows, and an organiser sees and changes everyone's. The app knows whether the person signed in is an organiser | A submitter could still write in the decision, or change a request after sending it |
+| **2. Lock and decide** | "People can change their rows while `status` is Draft." Fields that only an organiser can change, such as `decision` | Rows in a second table that belong to a request aren't locked with it |
+| **3. Rows that belong to a row** | A request's lines and notes follow its owner and its lock | One sign-in for each submitting business |
+| **4. Groups** | Several people in one business see the same requests | |
+
+Pictures in Supabase tables and rows that update by themselves are separate jobs. Neither is needed for steps 1 to 4.
+
+## Step 1 in detail
+**In Supabase**
+- One small list of who the organisers are, `waypoints_organisers`. Only the maker can change it, in Supabase. A signed-in person can ask only about themselves.
+- The rules for reading, changing and deleting become "it's your row, or you're an organiser". Adding stays "in your own name".
+- Nobody, including an organiser, can change who a row belongs to.
+- It's always a new table. A private table never becomes this kind, because people saved private rows thinking nobody else in the app would see them.
+
+**In App Builder**
+- The new choice in the table's window, with its setup text explained part by part, and Check it. Check it has to look at the organisers' list as well as the table.
+- In Supabase's Properties, under People: a line to paste that makes someone an organiser, and one that stops it.
+- A way for events and conditions to ask if the person signed in is an organiser, to show the right screen or button. **Hiding a button isn't the protection. The rules in Supabase are.**
+- The sign-in box says that an organiser can see what people save.
+- **Try to break the rules** gets a third made-up person, the organiser, and tries to make the second one an organiser.
+- With the example rows (Run without signing in, Tests, play links), the maker can switch between the two to see both sides. It's clearly marked as pretend.
+
+**Why the list is in the database and not in the person's account details:** people can edit some of their own account details in Supabase, so a role there could be faked. Its protected kind works, but a change waits for the next sign-in or renewal, and the maker can't see everyone's in one place.
+
+## Found while checking the code
+- **Row numbers will clash.** An app that numbers its own rows (`id` 1, 2, 3) gives two submitters the same number, because neither can see the other's rows. The organiser then sees two number 2s, and lines joined by that number go to both. Step 3 needs links that use Supabase's own row id. Until then the guide and AI instructions should say so.
+- **The rules check is strict on purpose.** `rulesProblem` accepts exactly four known rules, so each new kind has to be added there. It doesn't look at triggers, which step 2 uses.
+- **A refused change is already handled.** The app puts the row back and says it couldn't be saved. Step 2 should say why: "It's been sent, so it can't be changed."
+
+## What has to come first
+Nothing, for agreeing the design.
+
+**Before step 1 merges:** someone signs in to a shared table from an app on two devices, and uses **Try to break the rules**, with a real project. Neither has been done, and step 1 stands on both.
+
+**Other open work.** Pull requests 107 and 126 don't touch the Supabase files, where most of step 1 goes. They do touch `player.js`, and 126 touches `catalog.js` and `LANGUAGE.md`, where the "is this an organiser?" part goes. So start with the database part, and do that part after they merge.
+
+## What was tested (31 Dec 2026)
+Postgres 16 on this computer, with a small stand-in for Supabase's sign-in. **Not a real project, not Supabase's own software, and not from an app.** Two submitters, Ana and Ben, and an organiser. All 23 checks gave the expected answer. The text is in `roles/`.
+
+| Try | Step 1 | Step 2 |
+|---|---|---|
+| Ben reads, changes or deletes Ana's request, or adds one in her name | Stopped | |
+| Ben makes himself an organiser | Refused | |
+| The organiser reads everyone's requests, and answers Ana's | Works | Works |
+| The organiser takes Ana's request as their own | Refused | |
+| Someone who hasn't signed in reads anything | Refused | |
+| Ana writes in her own decision | **Allowed:** this is the gap step 2 closes | Refused |
+| Ana marks her own request Approved | Not tried | Refused |
+| Ana changes, deletes or reopens a request she has sent | Not tried | Refused |
+
+## To decide
+| Question | Suggested | Why, and what it costs |
+|---|---|---|
+| Is step 1 the first step? | Yes | It's the smallest one that keeps submitters apart. Real decisions need step 2 as well |
+| One organiser role, or roles the maker names? | One | Two sides cover most apps. Named roles need a rule for each role and table, which is much harder to check |
+| What is the role called? | Organiser | `supabase-plan.md` already uses it. Admin is the more usual word |
+| Can an organiser change what someone sent, or only answer it? | Everything in step 1, then a choice in step 2 | Changing someone's figures without their knowing matters for money or marks |
+| Does each submitting business share one sign-in? | Yes until step 4 | Simple, but nobody can tell which person in the business did something |

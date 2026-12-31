@@ -13,6 +13,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 | What | Where | What's left |
 |---|---|---|
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
+| **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Plan only, `app-builder/plans/roles-plan.md`. **Don't build.** Waiting for a yes to its first step |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
 
 **Mock-ups only. Don't build these until Matthew says yes:** PDFs. The plans and mock-ups are in `app-builder/plans/`; its `README.md` lists each one's status.
