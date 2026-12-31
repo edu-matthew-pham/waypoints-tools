@@ -13,10 +13,8 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 | What | Where | What's left |
 |---|---|---|
 | **What just happened:** a running app's history | Pull request 107, `claude/project-thread-7ulov8` | **Don't merge.** Waiting for Matthew to try it. It's behind `main` and conflicts with it |
+| **PDFs in App Builder** (2.91.0): Step 1 of `app-builder/plans/pdf-plan.md` | Pull request 126, `app-builder-pdf-plan` | **Don't merge.** Built and tested, with drag to move a pin or box. Waiting for Matthew to try it. Steps 2 to 4 aren't approved |
 | **Why App Builder works the way it does** | Pull request 103, `claude/project-thread-76mmha` | **Don't merge.** Waiting for Matthew to read it |
-
-**PDF plan:** `app-builder-pdf-plan` — Step 1 **built** (31 Dec 2026): `pdf` extension object, `media:` PDF storage, lazy-loaded PDF.js legacy build (`pdf/1/`), `marks:` / `fills:`, adjustable box corners, early cropped-image capture, Site Plan Jobs template, unit tests (`tests/pdf.test.js`), and Playwright browser test (`tests/browser/pdf.test.mjs`). Waiting for full GitHub CI and Matthew's review before merging.
-
 
 **Next:** Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 

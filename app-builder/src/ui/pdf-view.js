@@ -5,11 +5,13 @@ import { h } from './dom.js';
 import { fmt } from '../../../event-core/expr.js';
 import { loadPdfJs } from './pdf-file.js';
 import {
-  PDF_LARGE_BYTES, formatMark, parseMark, markMatchesFile,
+  PDF_LARGE_BYTES, formatMark, parseMark, markMatchesFile, moveMark,
   resizeBoxCorner, extractTextInBox, parseFills, checkFillValue,
 } from '../core/pdf.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+// how far a press goes before it's a drag: a finger wobbles more than a mouse, so a tap on a mark never nudges it
+const DRAG_FROM = { mouse: 5, touch: 10, pen: 10 };
 
 export const pdfUi = ({ report, media }) => ({
   make: (design) => {
@@ -70,8 +72,8 @@ export const pdfUi = ({ report, media }) => ({
 
     const el = h('div', { class: 'pdf-box' }, toolbar, alertEl, viewport, draftBar);
     Object.assign(el, {
-      _p: null, _doc: null, _docKey: '', _fileKey: '', _page: 1, _pageCount: 1, _zoom: 1,
-      _tool: 'pan', _words: [], _draft: null, _drag: null, _renderToken: 0,
+      _p: null, _doc: null, _docKey: null, _tag: '', _known: [], _missingRef: '', _names: {}, _page: 1, _pageCount: 1, _zoom: 1,
+      _tool: 'pan', _words: [], _draft: null, _drag: null, _press: null, _renderToken: 0,
       _els: { fileName, panBtn, pinBtn, boxBtn, fillsSel, prevBtn, pageIn, pageOf, nextBtn, zLabel, openBtn, alertEl, missingCard, missingWhy, paper, canvas, svg, viewport, draftBar, draftTitle, draftPreview, draftThumb, draftWarn },
     });
 
@@ -123,16 +125,27 @@ export const pdfUi = ({ report, media }) => ({
       } else {
         showAlert('', '');
       }
-      const ref = media.keepPdf ? await media.keepPdf(f) : URL.createObjectURL(f);
-      el._localOverride = { src: media.pdf?.(ref)?.src || URL.createObjectURL(f), name: f.name, ref };
-      el._docKey = ref;
-      el._fileKey = f.name;
-      openDocument(el._localOverride.src, f.name);
-      report(el, { opened: { file: ref, name: f.name } });
+      // a copy of one that isn't on this device takes its place, so the rows and marks that point to it still do
+      const missing = el._missingRef && el._docKey;
+      const kept = (media.keepPdf && await media.keepPdf(f, el._missingRef)) || '';
+      const link = media.pdf?.(kept)?.src || URL.createObjectURL(f);
+      const file = missing || kept || link;
+      el._docKey = file;
+      el._names[file] = f.name;
+      el._missingRef = '';
+      el._page = 1;
+      openDocument(link, f.name, { tag: missing && !missing.startsWith('media:') ? missing : '', known: [file, f.name] });
+      report(el, { opened: { file, name: f.name }, page: 1 });
     });
 
-    async function openDocument(src, label) {
+    // tag: what new marks say they're on ('' for the PDF's own id, the same whenever and wherever that file is opened).
+    // known: everything a mark on this PDF may say
+    async function openDocument(src, label, { tag = '', known = [] } = {}) {
       const token = ++el._renderToken;
+      el._doc = null;
+      el._words = [];
+      el._draft = null;
+      paintDraftBar();
       missingCard.hidden = true;
       paper.hidden = false;
       fileName.textContent = label || 'Document.pdf';
@@ -142,12 +155,16 @@ export const pdfUi = ({ report, media }) => ({
         const doc = await lib.getDocument({ url: src, isEvalSupported: false }).promise;
         if (token !== el._renderToken) return;
         el._doc = doc;
+        const id = doc.fingerprints?.[0] || '';
+        el._tag = tag || id || known[0] || '';
+        el._known = [el._tag, id, ...known];
         el._pageCount = doc.numPages || 1;
         el._page = clamp(el._page || 1, 1, el._pageCount);
         pageIn.max = String(el._pageCount);
         pageOf.textContent = `of ${el._pageCount}`;
         await renderPage();
         report(el, { page: el._page, pageCount: el._pageCount });
+        el._scrollToMark?.();
       } catch (e) {
         if (token !== el._renderToken) return;
         el._doc = null;
@@ -160,7 +177,7 @@ export const pdfUi = ({ report, media }) => ({
       }
     }
 
-    async function renderPage() {
+    async function renderPage(keep) {
       if (!el._doc) return;
       const token = ++el._renderToken;
       const pg = await el._doc.getPage(el._page);
@@ -171,8 +188,7 @@ export const pdfUi = ({ report, media }) => ({
       nextBtn.disabled = el._page >= el._pageCount;
 
       const one = pg.getViewport({ scale: 1 });
-      const rect = viewport.getBoundingClientRect();
-      const fitScale = Math.max(0.25, Math.min(((rect.width || 480) - 24) / one.width, ((rect.height || 360) - 24) / one.height));
+      const fitScale = Math.max(0.25, Math.min(((viewport.offsetWidth || 480) - 24) / one.width, ((viewport.offsetHeight || 360) - 24) / one.height));
       const scale = fitScale * el._zoom;
       const view = pg.getViewport({ scale });
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -182,6 +198,8 @@ export const pdfUi = ({ report, media }) => ({
       canvas.height = Math.round(hi.height);
       canvas.style.width = `${Math.round(view.width)}px`;
       canvas.style.height = `${Math.round(view.height)}px`;
+      paper.style.transform = '';
+      if (keep) scrollSoThat(keep);
       await pg.render({ canvasContext: canvas.getContext('2d'), viewport: hi }).promise;
       if (token !== el._renderToken) return;
       el.dataset.pdfReady = 'true';
@@ -198,6 +216,7 @@ export const pdfUi = ({ report, media }) => ({
         el._words = [];
       }
       paintOverlay();
+      el._scrollToMark();
     }
 
     function cropCanvas(box) {
@@ -218,9 +237,10 @@ export const pdfUi = ({ report, media }) => ({
       el._draft.crop = cropCanvas(el._draft);
       const fills = parseFills(el._p?.fills);
       const col = el._draft.fillField || fills[0] || '';
-      if (col && fills.length) {
-        const chk = checkFillValue(col, el._draft.words);
-        el._draft.warn = chk.ok ? '' : chk.warning;
+      if (col && fills.length && el._draft.editingIndex == null) {
+        const chk = checkFillValue(col, el._draft.words, el._p?.fieldTypes?.[col]);
+        const now = fmt(el._p?.items?.[el._p.selected]?.[col] ?? '');
+        el._draft.warn = !chk.ok ? chk.warning : now && now !== el._draft.words ? `This replaces “${now}”.` : '';
       } else {
         el._draft.warn = '';
       }
@@ -243,7 +263,7 @@ export const pdfUi = ({ report, media }) => ({
     function confirmDraft() {
       const d = el._draft;
       if (!d) return;
-      const mark = formatMark({ kind: 'box', x: d.x, y: d.y, w: d.w, h: d.h, file: el._fileKey });
+      const mark = formatMark({ kind: 'box', x: d.x, y: d.y, w: d.w, h: d.h, file: el._tag });
       const crop = d.crop && media.keepPicture ? media.keepPicture(d.crop) : d.crop;
       const fills = parseFills(el._p?.fills);
       const fillColumn = fills.length ? (d.fillField || fillsSel.value || fills[0]) : '';
@@ -276,14 +296,15 @@ export const pdfUi = ({ report, media }) => ({
         const pg = Number(row.page ?? 1);
         if (pg !== el._page) return;
         const m = parseMark(row.mark);
-        if (!m || !markMatchesFile(m, el._fileKey)) return;
+        if (!m || !markMatchesFile(m, el._known)) return;
         if (el._draft?.editingIndex === index) return;
         const sel = el._p?.selected === index;
         const badge = String(row.label || row.number || (index + 1));
         if (m.kind === 'pin') {
-          const x = m.x * W, y = m.y * H;
+          const at = el._drag?.kind === 'pin' && el._drag.index === index ? el._drag.now : m; // follows the finger
+          const x = at.x * W, y = at.y * H;
           const fill = String(row.done || '').toLowerCase() === 'yes' ? '#1f8a5b' : '#cf3229';
-          const g = add('g', { tabindex: '0', role: 'button', 'aria-label': `Pin ${badge}`, style: 'cursor:pointer' });
+          const g = add('g', { tabindex: '0', role: 'button', 'aria-label': `Pin ${badge}`, class: 'pdf-pin', style: 'cursor:move' });
           if (sel) {
             const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
             halo.setAttribute('cx', x); halo.setAttribute('cy', y - 22); halo.setAttribute('r', '18');
@@ -299,7 +320,7 @@ export const pdfUi = ({ report, media }) => ({
           txt.textContent = badge.slice(0, 5);
           g.append(path, txt);
           const pick = (e) => { e.stopPropagation(); report(el, { markClicked: { rowIndex: index } }); };
-          g.addEventListener('pointerdown', pick);
+          g.addEventListener('pointerdown', (e) => press(e, { kind: 'pin', index, from: m, now: m, tap: () => pick(e) }));
           g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } });
         } else {
           const x = m.x * W, y = m.y * H, w = m.w * W, hPx = m.h * H;
@@ -325,10 +346,13 @@ export const pdfUi = ({ report, media }) => ({
       if (el._draft && el._draft.page === el._page) {
         const d = el._draft;
         const x = d.x * W, y = d.y * H, w = d.w * W, hPx = d.h * H;
-        add('rect', { x, y, width: w, height: hPx, fill: 'rgba(37,99,235,0.16)', stroke: '#2563eb', 'stroke-width': 2.5, 'stroke-dasharray': '5 3', rx: 3 });
+        add('rect', { x, y, width: w, height: hPx, fill: 'rgba(37,99,235,0.16)', stroke: '#2563eb', 'stroke-width': 2.5, 'stroke-dasharray': '5 3', rx: 3, class: 'pdf-held', style: 'cursor:move' })
+          .addEventListener('pointerdown', (e) => press(e, { kind: 'move', from: { ...d }, tap: () => {} }));
         for (const [corner, cx, cy] of [['nw', x, y], ['ne', x + w, y], ['sw', x, y + hPx], ['se', x + w, y + hPx]]) {
           const c = add('circle', { cx, cy, r: 8, fill: '#fff', stroke: '#2563eb', 'stroke-width': 2.5, style: `cursor:${corner === 'nw' || corner === 'se' ? 'nwse-resize' : 'nesw-resize'}` });
+          c.setAttribute('class', 'pdf-held');
           c.addEventListener('pointerdown', (e) => {
+            if (e.button) return;
             e.stopPropagation();
             el._drag = { kind: 'handle', corner };
             try { svg.setPointerCapture(e.pointerId); } catch {}
@@ -342,13 +366,22 @@ export const pdfUi = ({ report, media }) => ({
       return { x: clamp((e.clientX - r.left) / (r.width || 1), 0, 1), y: clamp((e.clientY - r.top) / (r.height || 1), 0, 1) };
     };
 
+    // A press on a pin or on the box being adjusted: a tap until it has gone far enough, then a drag
+    function press(e, what) {
+      if (e.button || el._drag) return;
+      e.stopPropagation();
+      el._press = { ...what, x: e.clientX, y: e.clientY, start: ptOf(e), far: DRAG_FROM[e.pointerType] ?? DRAG_FROM.mouse };
+      try { svg.setPointerCapture(e.pointerId); } catch {}
+    }
+
     svg.addEventListener('pointerdown', (e) => {
       if (e.button && e.pointerType === 'mouse') return;
+      if (el._pinch) return;
       if (el._tool === 'pan' || !el._doc) return;
       const p = ptOf(e);
       if (el._tool === 'pin') {
-        const mark = formatMark({ kind: 'pin', x: p.x, y: p.y, file: el._fileKey });
-        report(el, { markAdded: { kind: 'pin', page: el._page, mark, words: '', crop: '' } });
+        // dropped as the finger lifts, so the first finger of a pinch doesn't leave one behind
+        press(e, { kind: 'drop', tap: () => report(el, { markAdded: { kind: 'pin', page: el._page, mark: formatMark({ kind: 'pin', x: p.x, y: p.y, file: el._tag }), words: '', crop: '' } }) });
         return;
       }
       if (el._tool === 'box') {
@@ -359,8 +392,18 @@ export const pdfUi = ({ report, media }) => ({
     });
 
     svg.addEventListener('pointermove', (e) => {
-      if (!el._drag || !el._draft) return;
+      if (el._press && el._press.kind !== 'drop' && Math.hypot(e.clientX - el._press.x, e.clientY - el._press.y) > el._press.far) {
+        el._drag = el._press;
+        el._press = null;
+      }
+      if (!el._drag) return;
       const p = ptOf(e);
+      if (el._drag.kind === 'pin') {
+        el._drag.now = moveMark(el._drag.from, p.x - el._drag.start.x, p.y - el._drag.start.y);
+        paintOverlay();
+        return;
+      }
+      if (!el._draft) return;
       if (el._drag.kind === 'new') {
         el._draft.x = Math.min(el._drag.start.x, p.x);
         el._draft.y = Math.min(el._drag.start.y, p.y);
@@ -368,13 +411,23 @@ export const pdfUi = ({ report, media }) => ({
         el._draft.h = Math.abs(p.y - el._drag.start.y);
       } else if (el._drag.kind === 'handle') {
         Object.assign(el._draft, resizeBoxCorner(el._draft, el._drag.corner, p));
+      } else if (el._drag.kind === 'move') {
+        const { x, y } = moveMark(el._drag.from, p.x - el._drag.start.x, p.y - el._drag.start.y);
+        Object.assign(el._draft, { x, y });
       }
       paintOverlay();
     });
 
     svg.addEventListener('pointerup', () => {
-      if (!el._drag) return;
-      el._drag = null;
+      const pressed = el._press, drag = el._drag;
+      el._press = el._drag = null;
+      if (pressed) { pressed.tap(); return; }
+      if (!drag) return;
+      if (drag.kind === 'pin') { // the same row, with its new place
+        report(el, { markUpdated: { rowIndex: drag.index, page: el._page, mark: formatMark({ ...drag.now, kind: 'pin', file: drag.from.file || el._tag }) } });
+        paintOverlay();
+        return;
+      }
       if (el._draft && (el._draft.w < 0.015 || el._draft.h < 0.012)) {
         el._draft = null;
         paintDraftBar();
@@ -385,18 +438,76 @@ export const pdfUi = ({ report, media }) => ({
       paintOverlay();
     });
 
+    // the browser took over, or a second finger came down: nothing moves
+    function letGo() {
+      const { _drag: drag } = el;
+      el._press = el._drag = null;
+      if (drag?.kind === 'new') el._draft = null;
+      if (drag?.kind === 'move') Object.assign(el._draft, { x: drag.from.x, y: drag.from.y });
+      if (drag) { paintDraftBar(); paintOverlay(); }
+    }
+    svg.addEventListener('pointercancel', letGo);
+
+    // Two fingers zoom and move the page whichever tool is chosen, as people expect on a phone or iPad (Decision 4a)
+    const middle = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+    const apart = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+    // the stage is drawn bigger or smaller to fit its space, so a distance on the screen isn't the same one in here
+    const shrunk = () => viewport.getBoundingClientRect().width / (viewport.offsetWidth || 1) || 1;
+    // scrolls so that a place on the page (0 to 1) is at a place on the screen
+    function scrollSoThat({ u, v, x, y }) {
+      const r = canvas.getBoundingClientRect(), s = shrunk();
+      viewport.scrollLeft += (r.left + u * r.width - x) / s;
+      viewport.scrollTop += (r.top + v * r.height - y) / s;
+    }
+    viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 2 || !el._doc) return;
+      e.preventDefault();
+      letGo();
+      panDrag = null;
+      const m = middle(e.touches), r = canvas.getBoundingClientRect(), s = shrunk();
+      el._pinch = { from: apart(e.touches), zoom: el._zoom, by: 1, s, at: m, last: m, u: (m.x - r.left) / (r.width || 1), v: (m.y - r.top) / (r.height || 1) };
+      paper.style.transformOrigin = `${(m.x - r.left) / s}px ${(m.y - r.top) / s}px`;
+    }, { passive: false });
+    const touchMoves = (e) => {
+      if (el._pinch && e.touches.length === 2) {
+        e.preventDefault();
+        const g = el._pinch;
+        g.last = middle(e.touches);
+        g.by = clamp(apart(e.touches) / g.from, 0.5 / g.zoom, 2.5 / g.zoom);
+        paper.style.transform = `translate(${(g.last.x - g.at.x) / g.s}px, ${(g.last.y - g.at.y) / g.s}px) scale(${g.by})`; // drawn sharp when it stops
+      } else if (el._pinch || el._press || el._drag) e.preventDefault(); // or the browser scrolls instead of dragging
+    };
+    const pinchOver = (e) => {
+      if (!el._pinch || e.touches.length) return;
+      const g = el._pinch;
+      el._pinch = null;
+      el._zoom = clamp(Math.round(g.zoom * g.by * 100) / 100, 0.5, 2.5);
+      zLabel.textContent = `${Math.round(el._zoom * 100)}%`;
+      renderPage({ u: g.u, v: g.v, x: g.last.x, y: g.last.y });
+    };
+    viewport.addEventListener('touchmove', touchMoves, { passive: false });
+    for (const type of ['touchend', 'touchcancel']) viewport.addEventListener(type, pinchOver);
+    // The marks are drawn again as one is dragged, and a finger's events go on arriving at the one it touched, which
+    // isn't in the page any more. So that one passes them on
+    viewport.addEventListener('touchstart', ({ target }) => {
+      if (target === svg || !svg.contains(target) || target._passes) return;
+      target._passes = true;
+      target.addEventListener('touchmove', (e) => { if (!target.isConnected) touchMoves(e); }, { passive: false });
+      for (const type of ['touchend', 'touchcancel']) target.addEventListener(type, (e) => { if (!target.isConnected) pinchOver(e); });
+    }, { capture: true, passive: true });
+
     // Click-and-drag panning in Pan mode
     let panDrag = null;
     viewport.addEventListener('pointerdown', (e) => {
-      if (el._tool !== 'pan' || e.button !== 0 || e.target.closest('button, g')) return;
-      panDrag = { x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+      if (el._tool !== 'pan' || e.button !== 0 || e.pointerType === 'touch' || e.target.closest('button, g, .pdf-held')) return; // a finger scrolls by itself
+      panDrag = { x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop, s: shrunk() };
       viewport.classList.add('panning');
       try { viewport.setPointerCapture(e.pointerId); } catch {}
     });
     viewport.addEventListener('pointermove', (e) => {
       if (!panDrag) return;
-      viewport.scrollLeft = panDrag.left - (e.clientX - panDrag.x);
-      viewport.scrollTop = panDrag.top - (e.clientY - panDrag.y);
+      viewport.scrollLeft = panDrag.left - (e.clientX - panDrag.x) / panDrag.s;
+      viewport.scrollTop = panDrag.top - (e.clientY - panDrag.y) / panDrag.s;
     });
     for (const ev of ['pointerup', 'pointercancel']) {
       viewport.addEventListener(ev, () => { panDrag = null; viewport.classList.remove('panning'); });
@@ -415,6 +526,15 @@ export const pdfUi = ({ report, media }) => ({
     });
 
     el._openDocument = openDocument;
+    // brings the chosen mark into view when the page is bigger than the space for it
+    el._scrollToMark = (wanted) => {
+      if (wanted) el._wantsMark = true;
+      const m = el._wantsMark && el._doc && el._renderedPage === el._page && parseMark(el._p?.items?.[el._p.selected]?.mark);
+      if (!m) return;
+      el._wantsMark = false;
+      const r = viewport.getBoundingClientRect();
+      scrollSoThat({ u: m.x + (m.w || 0) / 2, v: m.y + (m.h || 0) / 2, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    };
     el._goPage = goPage;
     el._paintOverlay = paintOverlay;
     el._showAlert = showAlert;
@@ -448,23 +568,24 @@ export const pdfUi = ({ report, media }) => ({
     }
 
     // Jump to requested page from Show mark action
-    if (p.gotoPage && p.gotoPage !== el._lastGotoSeq?.page) {
-      el._lastGotoSeq = { page: p.gotoPage, seq: p.gotoSeq };
-      el._goPage(p.gotoPage);
-    }
+    const jump = p.gotoSeq && p.gotoSeq !== el._gotoSeq ? p.gotoPage : 0;
+    el._gotoSeq = p.gotoSeq;
 
     // Resolve PDF source unless locally overridden for the same file key
     const desired = String(p.file ?? '').trim();
     if (desired !== el._docKey) {
+      el._page = jump || (el._docKey === null ? p.page : 1) || 1;
       el._docKey = desired;
-      el._localOverride = null;
+      el._missingRef = '';
       const src = media.pdf ? media.pdf(desired) : { kind: 'none', why: 'No PDF chosen yet.' };
       if (src.kind === 'file' || src.kind === 'link') {
-        el._fileKey = src.name || desired;
+        const name = el._names[desired] || src.name || desired;
         el._showAlert('', '');
-        el._openDocument(src.src, src.name || desired);
+        // a PDF the app names, or one from a link, is known by that. One from this device is known by its own id
+        el._openDocument(src.src, name, { tag: src.kind === 'link' || src.name === desired ? desired : '', known: [desired, src.name === 'PDF' ? '' : src.name] });
       } else if (src.kind === 'missing') {
         el._doc = null;
+        el._missingRef = src.ref || '';
         fileName.textContent = src.name || 'Missing PDF';
         missingWhy.textContent = src.why;
         missingCard.hidden = false;
@@ -476,8 +597,8 @@ export const pdfUi = ({ report, media }) => ({
         paper.hidden = true;
         el._showAlert('info', src.why || 'No PDF chosen yet.');
       }
-    } else {
-      el._paintOverlay();
-    }
+    } else if (jump && jump !== el._page) el._goPage(jump);
+    else el._paintOverlay();
+    if (jump) el._scrollToMark(true);
   },
 });

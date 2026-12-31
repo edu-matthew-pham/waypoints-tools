@@ -26,6 +26,12 @@ export function formatMark(m) {
   return `box:${fmt4(x)},${fmt4(y)},${fmt4(w)},${fmt4(h)}${tag}`;
 }
 
+// A mark slid across its page by dx, dy (page-relative). Its size stays the same and it stops at the page's edges.
+export function moveMark(m, dx, dy) {
+  const x = r4(Math.min(1 - (m.w || 0), Math.max(0, m.x + dx))), y = r4(Math.min(1 - (m.h || 0), Math.max(0, m.y + dy)));
+  return { ...m, x, y };
+}
+
 export function parseMark(v) {
   if (!v) return null;
   if (typeof v === 'object' && (v.kind === 'pin' || v.kind === 'box')) {
@@ -55,11 +61,13 @@ export function markLabel(v) {
   return m.kind === 'pin' ? 'Pin' : 'Box';
 }
 
+// currentFile: what the open PDF is known by, one name or several (its name in the app, its link or reference, the
+// PDF's own id, its file name), so a mark is found again however the same PDF was opened.
 export function markMatchesFile(v, currentFile = '') {
   const m = parseMark(v);
   if (!m) return false;
-  if (!m.file || !currentFile) return true;
-  return m.file === String(currentFile).trim();
+  const known = [currentFile].flat().map((f) => String(f ?? '').trim()).filter(Boolean);
+  return !m.file || !known.length || known.includes(m.file);
 }
 
 export function resizeBoxCorner(box, corner, pt) {
@@ -97,11 +105,11 @@ export function parseFills(s) {
 // Check extracted text before writing into a target column, flagging likely slips without silently discarding data.
 export function checkFillValue(columnName, value, columnType = 'text') {
   const v = String(value ?? '').trim();
-  if (!v) return { ok: false, warning: 'No digital text was found inside this box. Adjust the corners or confirm to keep it blank.' };
+  if (!v) return { ok: false, warning: 'No digital text was found inside this box. If you confirm, what’s already in the column stays.' };
   if (columnType === 'number') {
     const cleaned = v.replace(/[$,\s]/g, '');
     if (!/^-?\d+(\.\d+)?$/.test(cleaned)) {
-      return { ok: false, warning: `"${v}" doesn’t look like a number for ${columnName}. Adjust the box corners or confirm anyway.` };
+      return { ok: false, warning: `"${v}" doesn’t look like a number for ${columnName}. Adjust the box: only a number can go in ${columnName}.` };
     }
     return { ok: true, warning: '' };
   }

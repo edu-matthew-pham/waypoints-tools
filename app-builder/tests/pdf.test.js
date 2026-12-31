@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatMark, parseMark, markLabel, markMatchesFile,
-  resizeBoxCorner, extractTextInBox, parseFills, checkFillValue,
+  resizeBoxCorner, moveMark, extractTextInBox, parseFills, checkFillValue,
 } from '../src/core/pdf.js';
 import { isPictureValue, isPdfValue, setMediaUrl, clearMediaUrls, uploads } from '../src/core/media.js';
 import { pdfSource, pdfAssetName } from '../src/core/assets.js';
@@ -170,4 +170,110 @@ test('Runtime handles markAdded, markUpdated (no duplicate), boxed fills:, and S
   rt.openPdf(pdfInst, 'https://example.com/rev2.pdf');
   assert.equal(pdfInst.props.file, 'https://example.com/rev2.pdf');
   assert.equal(pdfInst.props.page, 1);
+});
+
+test('a mark slides across its page, keeps its size and stops at the edges', () => {
+  assert.deepEqual(moveMark({ kind: 'pin', x: 0.2, y: 0.3 }, 0.1, -0.1), { kind: 'pin', x: 0.3, y: 0.2 });
+  assert.deepEqual(moveMark({ kind: 'box', x: 0.2, y: 0.3, w: 0.4, h: 0.2 }, 0.9, 0.9), { kind: 'box', x: 0.6, y: 0.8, w: 0.4, h: 0.2 });
+  assert.deepEqual(moveMark({ kind: 'box', x: 0.2, y: 0.3, w: 0.4, h: 0.2 }, -1, -1), { kind: 'box', x: 0, y: 0, w: 0.4, h: 0.2 });
+});
+
+test('a mark is found by any name its PDF is known by', () => {
+  assert.equal(markMatchesFile('pin:0.1000,0.1000@abc123', ['abc123', 'plan.pdf']), true);
+  assert.equal(markMatchesFile('pin:0.1000,0.1000@plan.pdf', ['abc123', 'plan.pdf']), true);
+  assert.equal(markMatchesFile('pin:0.1000,0.1000@other', ['abc123', 'plan.pdf']), false);
+});
+
+const APP = (pdf, events = '') => `# App Marks
+
+- event text: 3
+- extension pdf
+- variable log = ""
+- table jobs: page (number), mark, job, done, total (number), file
+
+  | page | mark | job | done | total | file |
+  |---|---|---|---|---|---|
+  | 1 | pin:0.1000,0.1000 | Tap | yes | 5 |  |
+  | 2 | pin:0.2000,0.2000 | Door | no | 6 |  |
+  | 3 | pin:0.3000,0.3000 | Roof | no | 7 | other |
+
+---
+
+# Screen Home
+
+- PlanPdf: pdf; x: 16; y: 16; width: 520; height: 460; marks: jobs${pdf}
+${events}`;
+const play = (src) => {
+  const { project, errors } = readEventText(src);
+  assert.deepEqual(errors, []);
+  const rt = new Runtime(project); rt.start();
+  return { rt, pdf: [...rt.byId.values()].find((i) => i.kind === 'pdf'), jobs: () => rt.globals.get('jobs') };
+};
+
+test('marks: with where shows only those rows, and selectedRow is still the place in the table', () => {
+  const src = APP(' where row.done == "no"', '\n## PlanPdf.mark clicked\n- log = jobs[PlanPdf.selectedRow].job\n\n## PlanPdf.mark added\n- jobs[PlanPdf.selectedRow].done = "yes"\n- jobs[PlanPdf.selectedRow].job = "New"\n');
+  assert.match(eventText(readEventText(src).project), /marks: jobs where row\.done == "no"/);
+  const { rt, pdf, jobs } = play(src);
+  assert.deepEqual(rt.viewItems(pdf).map((r) => r.job), ['Door', 'Roof']);
+  rt.userChange(pdf.id, { markClicked: { rowIndex: 0 } });
+  assert.equal(rt.globals.get('log'), 'Door');
+  assert.equal(rt.markShown(pdf), 0);
+  // its own event hides the new row from the PDF, and still changes the right one, twice
+  rt.userChange(pdf.id, { markAdded: { kind: 'pin', page: 1, mark: 'pin:0.5000,0.5000' } });
+  assert.equal(jobs().length, 4);
+  assert.deepEqual([jobs()[3].job, jobs()[3].done], ['New', 'yes']);
+  assert.equal(rt.markShown(pdf), null);
+  assert.deepEqual(jobs().slice(0, 3).map((r) => r.job), ['Tap', 'Door', 'Roof']);
+});
+
+test('dragging a pin changes its row and nothing else, and only a box is "boxed"', () => {
+  const { rt, pdf, jobs } = play(APP('', '\n## PlanPdf boxed\n- log = "boxed"\n'));
+  rt.userChange(pdf.id, { markUpdated: { rowIndex: 1, page: 2, mark: 'pin:0.6000,0.7000' } });
+  assert.equal(jobs().length, 3);
+  assert.deepEqual({ ...jobs()[1] }, { page: 2, mark: 'pin:0.6000,0.7000', job: 'Door', done: 'no', total: 6, file: '' });
+  assert.equal(pdf.props.selectedRow, 1);
+  assert.equal(rt.globals.get('log'), '');
+});
+
+test('the chosen mark is followed as its table is sorted or a row is removed', () => {
+  const { rt, pdf } = play(APP(''));
+  rt.gotoPdfMark(pdf, 1);
+  rt.sortTable('jobs', 'job', 'up');
+  assert.equal(rt.globals.get('jobs')[pdf.props.selectedRow].job, 'Door');
+  rt.userChange(pdf.id, { markDeleted: { rowIndex: rt.markShown(pdf) } });
+  assert.deepEqual(rt.globals.get('jobs').map((r) => r.job).sort(), ['Roof', 'Tap']);
+  assert.equal(pdf.props.selectedRow, -1);
+});
+
+test('Show mark takes a row, asks to jump each time, and opens the row’s own PDF', () => {
+  const { rt, pdf, jobs } = play(APP(''));
+  rt.gotoPdfMark(pdf, jobs()[1]);
+  const once = pdf.props.gotoSeq;
+  rt.gotoPdfMark(pdf, jobs()[1]);
+  assert.notEqual(pdf.props.gotoSeq, once);
+  assert.equal(pdf.props.file, '');
+  rt.gotoPdfMark(pdf, jobs()[2]);
+  assert.deepEqual([pdf.props.file, pdf.props.page, pdf.props.selectedRow], ['other', 3, 2]);
+});
+
+test('a filling box never writes over the wrong row: no row chosen makes a new one, and a bad reading changes nothing', () => {
+  const { rt, pdf, jobs } = play(APP('; fills: "total, job"'));
+  const box = (words, fillColumn) => rt.userChange(pdf.id, { boxed: { page: 1, mark: 'box:0.1000,0.1000,0.2000,0.1000', words, crop: '', fillColumn } });
+  box('$1,192.00', 'total');
+  assert.equal(jobs().length, 4);
+  assert.equal(jobs()[3].total, 1192);
+  assert.equal(jobs()[0].total, 5);
+  box('Wren Joinery', 'job'); // the same new row
+  assert.deepEqual([jobs().length, jobs()[3].job, jobs()[3].total], [4, 'Wren Joinery', 1192]);
+  box('not a number', 'total');
+  box('', 'job');
+  assert.deepEqual([jobs()[3].job, jobs()[3].total], ['Wren Joinery', 1192]);
+});
+
+test('Undo after removing covers a mark deleted in the PDF', () => {
+  const { rt, pdf, jobs } = play(APP('').replace('- extension pdf', '- extension pdf\n- undo after removing: on'));
+  rt.userChange(pdf.id, { markDeleted: { rowIndex: 0 } });
+  assert.equal(jobs().length, 2);
+  assert.equal(rt.undoRemoving(), true);
+  assert.equal(jobs().length, 3);
 });

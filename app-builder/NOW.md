@@ -67,7 +67,7 @@ Nothing is agreed. On the coverage map, the batches left are **Movement** and **
 
 ## Ideas, not agreed
 
-- **Filters, Rules and PDFs** have plans and mock-ups: `plans/README.md`
+- **PDFs:** Step 1 is built (2.91.0) and waiting in pull request 126. Steps 2 to 4 are only a plan: `plans/pdf-plan.md`
 
 - A flashcards or memory game lesson.
 - The behaviours Marks where you are (a Menu already marks the current screen) and Appears on scroll.

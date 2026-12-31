@@ -878,9 +878,11 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 A `pdf` object displays a PDF document and links pins or boxes to rows of a table.
 
 - **Properties:** `file: "plan"` (an uploaded PDF name, `media:` reference, or `https://` link), `marks: jobs` (the table whose rows appear as marks on the PDF), `fills: "number, date, total"` (columns a box can fill on the selected row), `allow open: yes` (whether people can open another PDF from their device).
-- **Table columns:** A normal `page (number)` column and a `mark (mark)` column store where each pin or box sits.
+- **Which marks show:** `marks: jobs where row.done == "no"`, the same `where` as Cards and Tables.
+- **Table columns:** a `page (number)` column and a `mark` text column store where each pin or box sits. `words`, `crop (picture)` and `file` are filled in when the table has them.
 - **Triggers:** `Plan.mark added`, `Plan.mark clicked`, `Plan boxed`, `Plan opened`.
-- **Actions:** `Open PDF Plan with file`, `Show mark Plan at row`.
+- **Actions:** `Open PDF Plan with file`, `Show mark Plan at Jobs.clickedItem` (a row, or its position in the table from 0).
+- **Readings:** `Plan.selectedRow` is the chosen mark's position in its table, so `jobs[Plan.selectedRow]` is its row, whatever is filtered or sorted. -1 for none.
 
 ## Adding something
 1. Look here and in the dictionary. If the form exists, use it.

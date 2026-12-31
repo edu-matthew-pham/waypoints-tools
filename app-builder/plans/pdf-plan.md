@@ -1,7 +1,7 @@
 # PDFs in App Builder
 
 ## Where it's up to (31 December 2026, Sydney time)
-**Step 1 built on branch `app-builder-pdf-plan` (31 Dec 2026).** Unit tests (`event-core`, `app-builder`, `site-builder`) and Playwright browser test (`tests/browser/pdf.test.mjs`) pass locally. Waiting for full GitHub Actions CI and Matthew's review before merging. Steps 2–4 remain unapproved.
+**Step 1 is built** as App Builder 2.91.0, in pull request 126. Waiting for Matthew to try it before it merges. **Steps 2 to 4 aren't approved,** so nothing in them has been started. `README.md` › 2.91.0 says what Step 1 does and what nobody has tried.
 
 The revised interactive mock-up is in `pdf-mockup-v2/index.html` (open directly in a browser, no server needed). The original mock-up in `pdf-mockup/` is kept for history; it illustrates the earlier one-mark/one-row proposal.
 
@@ -41,7 +41,7 @@ The following are design requirements, not additional approved property names.
 - Keep the original region available alongside a reading so people can check and correct it. Before batch filling, flag missing or inconsistent values. A failed reading must not silently overwrite a confirmed answer; do not treat uncertain handwriting as reliable marks or grades.
 - Never automatically send private documents or identifiable student work to an external AI service. The optional copy/paste handoff follows existing App Builder practice; use non-sensitive or appropriately authorised material only. No integrated paid AI provider is required.
 
-## Build order (scope agreed; implementation still NOT approved)
+## Build order (Step 1 built; Steps 2 to 4 NOT approved)
 1. **One PDF and structured marks.** View a PDF, go to a page (previous/next and page jump), zoom and pan, create Pin and Box marks with adjustable corner handles to refine a selection, extract existing digital text, and plan early image capture. Pin/Box creates a row, including in a linked marks table; Box also fills a selected row's field. Display the marks matching the active filter. Clicking a mark selects its row; selecting a row jumps to and highlights its mark. Reuse Form for one row and Pop-up panels. Include Text view, event text, Rules integration and AI instructions. File opening and storage choices are pending below. Let users refine the box before confirming the reading; adjust an existing box without adding a duplicate record. Check empty/ambiguous selections and incompatible values before writing, without silently discarding the user's data.
 2. **Reusable boxes and batch reading.** Reuse a template across PDFs with the same layout, shift boxes relative to printed anchors (not just a single exact word to the left), set an expected type (text, date, money, number), flag slipped/empty or suspicious values, and jump to the region to correct them. Keep multiple fields of one document together in the same row. Test both ordinary forms and question boxes. Variable layouts, variable-length line-item tables and template authoring UI need further design. Batch OCR is not required for this stage.
 3. **Save a marked copy.** Pen strokes and signatures, plus exporting a new PDF with marks baked in. Keep the original file intact. Do not add visual-only Pen to Step 1.
@@ -65,6 +65,8 @@ Each stage gets its event text, AI instructions and tests. A scan has no existin
 ## Decision 4a: Touch and layout (agreed)
 Adjustable box corners are important and must be in Step 1, not deferred. Use Pan/Browse by default, choose Pin or Box to mark, allow zoom buttons and two-finger gestures even while marking, and reuse the existing record form and Pop-up panel. Redraw-only was turned down because refining a small selection matters on a phone or iPad. Check the controls and touch behaviour in the revised mock-up.
 
+**Added 31 December: dragging a mark to move it** (asked for and approved in the project thread). Drag a pin, or the inside of the box being adjusted, and its own row changes. Up to 5 px is still a tap, or 10 px for a finger, which wobbles more than a mouse. Before this, moving a pin meant deleting it and losing its row's details.
+
 ## Decision 4b: Compatibility (agreed)
 Target iPadOS 16/17 on a best-effort basis without using an outdated or unmaintained dependency. Start with a current, maintained PDF.js legacy build, loaded only in apps that use a PDF. If needed, evaluate narrowly scoped compatibility fixes against real devices. Do not pin an old unsupported PDF.js version just to make an older iPad work. The official [PDF.js browser support table](https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions#which-browsersenvironments-are-supported) lists Safari 18+ for the legacy build; older devices are not officially supported and have not been tested. The [maintainer confirms 4.x is unsupported](https://github.com/mozilla/pdf.js/issues/20509). Recheck both guidance and security status when building. Use WebKit tests, but do not claim iPadOS 16/17 works until tested on real hardware. If reliable compatibility is not feasible with maintained software, show a clear unsupported-browser message and retain the current library.
 
@@ -76,6 +78,12 @@ Support all three ways to open a PDF, reusing App Builder's existing IndexedDB `
 - **Shared rows vs local files:** A table synced via Google Sheets or Supabase can carry a `media:` reference for a PDF that only exists in another person's browser. When that PDF is not on the current device, keep all row data intact and show a clear **"PDF not on this device — open a local copy to view its marks"** prompt so the user can re-attach it locally. True multi-device PDF sharing uses an `https://` link for now, or Drive/Supabase file upload later.
 - **Verified in code (`core/media.js`, `media-store.js`, `share-dialog.js`):** `media-store.js` already stores arbitrary blobs with MIME types, handles `QuotaExceededError` and 80% quota warnings, tracks refs recursively across projects and table rows (`collectRefs`), and cleans up orphans after 24 hours. Before building Step 1, two small updates are needed in `core/media.js`: include `project.pdfs` in `uploads(project)` (so `.app.zip`, `moveUploads`, and `inline` include PDFs) and exclude `application/pdf` from `isPictureValue()`.
 
-## Decisions still open
+## How Step 1 settled the details left open
+- **What a mark stores:** `pin:x,y` or `box:x,y,w,h` as parts of the page (0 to 1), then `@` and which PDF it's on. That's the app's name for the PDF or its link, or for a file someone opens, the PDF's own id. The id was chosen over the file name, which changes, and over the `media:` reference, which is new each time a file is opened.
+- **A linked marks table:** the new row is `marks[PlanPdf.selectedRow]`, so `## PlanPdf.mark added` can set its link. No new setting.
+- **Box fills columns with no row chosen** makes a new row. It used to fill the first row, which could overwrite another record.
+- **Early image capture:** a `crop (picture)` column keeps a picture of the box.
 
-5. Review the revised mock-up (`pdf-mockup-v2/index.html`) and final Step 1 scope (including early cropped-image capture), then decide whether to approve building Step 1. Keep actual device tests (phone, iPadOS 16/17, Safari, real PDFs) outstanding until performed.
+## Decisions still open
+1. Matthew tries Step 1, then says whether to merge it. Actual device tests (phone, iPadOS 16/17, Safari, real PDFs) are outstanding.
+2. Whether to approve Step 2 (reusable boxes and batch reading).

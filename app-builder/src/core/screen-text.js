@@ -170,7 +170,7 @@ export function spots(line) {
     } else {
       const s = /^(\s*)([\w ]+?)(\s*:\s*)(.*?)\s*$/.exec(p), key = s && Object.keys(SPOTS).find((k) => k.toLowerCase() === s[2].toLowerCase());
       if (key && !['screen', 'kind', 'words'].includes(key)) {
-        const a = at + s[1].length + s[2].length + s[3].length, v = (key === 'shows' || key === 'lists') ? s[4].split(/\s+where\s/i)[0] : s[4]; // lists: hires where …: only the table is picked here
+        const a = at + s[1].length + s[2].length + s[3].length, v = ['shows', 'lists', 'marks'].includes(key) ? s[4].split(/\s+where\s/i)[0] : s[4]; // lists: hires where …: only the table is picked here
         out.push({ key, a, b: a + v.length, v: unquoted(v) });
       }
     }

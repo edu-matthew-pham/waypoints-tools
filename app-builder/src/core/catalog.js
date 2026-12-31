@@ -21,7 +21,7 @@ import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 //              fields (one value box per field of the chosen table, or one for each of names, which can be left empty),
 //              message (one of the names an Embed lists in Properties: prm.list is 'sends' or 'listens')
 
-import { ExprError, fmt, OPERATORS, compare } from '../../../event-core/expr.js';
+import { ExprError, fmt, isRecord, OPERATORS, compare } from '../../../event-core/expr.js';
 import { instrumentVoice, INSTRUMENT_NAMES, DRUM_NOTES } from './instruments.js';
 import { colourValue } from './colour.js';
 import { plainValue } from './embed-bridge.js';
@@ -819,7 +819,7 @@ export const ACTIONS = {
   filterView: {
     category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target} by {field} {op} {value}', was: ['Filter {target}: {field} {op} {value}'],
     params: [
-      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart', 'codebox'] }),
+      obj({ kinds: ['table', 'repeater', 'gallery', 'map', 'calendar', 'list', 'chart', 'codebox', 'pdf'] }),
       expr('field', '"any"'),
       { name: 'op', type: 'filterOp' },
       expr('value', '""'),
@@ -1126,8 +1126,8 @@ export const ACTIONS = {
   gotoPdfMark: {
     category: 'Object', label: 'Show mark for row {row} in {target}', text: 'Show mark {target} at {row}',
     params: [obj({ kinds: ['pdf'] }), expr('row', '0')],
-    help: 'Jumps the PDF to that row’s page and highlights its mark (row positions start from 0).',
-    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.gotoPdfMark(inst, num(rt.evalExpr(p.row, c)))),
+    help: 'Jumps the PDF to that row’s page and highlights its mark. Give it the row, such as JobTable.clickedItem, or its position in the table (starting from 0). If the row has its own PDF in a file column, that PDF opens.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { const row = rt.evalExpr(p.row, c); rt.gotoPdfMark(inst, isRecord(row) ? row : num(row)); }),
   },
   sayAloud: {
     category: 'System', label: 'Say {words} {options}', text: 'Say {words}: {options}',

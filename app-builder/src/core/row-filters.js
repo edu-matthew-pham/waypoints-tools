@@ -14,7 +14,7 @@ const wordsOf = (name) => {
 };
 
 export const FILTER_CONTROL_KINDS = ['ticklist', 'dropdown', 'toggle', 'input'];
-export const FILTER_TARGET_KINDS = ['repeater', 'table'];
+export const FILTER_TARGET_KINDS = ['repeater', 'table', 'pdf'];
 
 const SPEC_RE = /^\s*([A-Za-z_]\w*)\.([A-Za-z_]\w*)(?:\s*(>=|<=|>|<|==|!=|=|contains))?\s*$/i;
 
@@ -239,7 +239,7 @@ export function filterProblems(project) {
           if (!spec) { out.push(`${o.name} has filters "${inst.filters}". Write a Cards or Table name and column, such as "HiresCards.type".`); continue; }
           const target = byName.get(spec.target);
           if (!target) { out.push(`${o.name} filters ${spec.target}, which isn’t on ${s.name}.`); continue; }
-          if (!FILTER_TARGET_KINDS.includes(target.kind)) { out.push(`${o.name} filters ${spec.target}, which isn’t Cards or a Table.`); continue; }
+          if (!FILTER_TARGET_KINDS.includes(target.kind)) { out.push(`${o.name} filters ${spec.target}, which isn’t Cards, a Table or a PDF.`); continue; }
           const src = target.instances?.[0]?.source;
           const tbl = src && tables.get(src);
           if (tbl && !tbl.table.fields.some((f) => f.name === spec.column)) {

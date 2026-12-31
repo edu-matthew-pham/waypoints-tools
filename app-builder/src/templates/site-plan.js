@@ -28,13 +28,13 @@ export default {
 - StatusText: text "Tap a row or a mark to inspect it."; x: 756; y: 438; width: 420; height: 40
 
 ## JobTable.item clicked
-- Show mark PlanPdf at JobTable.clickedIndex
-- StatusText.text = "Showing row {JobTable.clickedIndex}"
+- Show mark PlanPdf at JobTable.clickedItem
+- StatusText.text = "Showing: {JobTable.clickedItem.job}"
 
 ## PlanPdf.mark added
 - StatusText.text = "Added mark on page {PlanPdf.page}"
 
 ## PlanPdf.mark clicked
-- StatusText.text = "Selected mark row {PlanPdf.selectedRow}"
+- StatusText.text = "Chosen: {jobs[PlanPdf.selectedRow].job}"
 `,
 };

@@ -573,7 +573,7 @@ sections:
       - type: openPdf
         what: Shows another PDF in a PDF viewer — an uploaded PDF name, a media reference from a table cell, or an https link (PDFs extension).
       - type: gotoPdfMark
-        what: Jumps a PDF viewer to a row's page and highlights its mark (PDFs extension). Row positions start from 0.
+        what: Jumps a PDF viewer to a row's page and highlights its mark (PDFs extension). Give it the row, such as JobTable.clickedItem, or its position in the table, from 0.
       - type: exportPictures
         what: Downloads every picture in a table, as one PDF or a zip of files, named by the first column (Export & Backup extension).
       - type: exportBackup

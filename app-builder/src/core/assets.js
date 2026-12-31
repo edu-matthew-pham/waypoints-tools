@@ -179,8 +179,8 @@ export function pdfSource(project, value) {
   }
   if (isRef(raw)) {
     const src = mediaSrc(raw);
-    if (src) return { kind: 'file', src, name: raw, ref: raw };
-    return { kind: 'missing', ref: raw, name: raw, why: `This row points to a local PDF (${raw}) that isn’t on this device — open a local copy to view its marks.` };
+    if (src) return { kind: 'file', src, name: 'PDF', ref: raw };
+    return { kind: 'missing', ref: raw, name: 'PDF', why: 'This PDF isn’t on this device — open a local copy to view its marks.' };
   }
   if (isDataUrl(raw) || raw.startsWith('blob:')) return { kind: 'file', src: raw, name: 'Document.pdf' };
   if (/^https?:\/\//i.test(raw)) {
