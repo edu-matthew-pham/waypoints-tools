@@ -1013,7 +1013,7 @@ Most of the real-device checklist (`device-tests/README.md`) is done by a script
     . tests/supabase-here.sh start && node tools/hand-checks.mjs --supabase       # Supabase's own software, in Docker
     node tools/hand-checks-page.mjs hand-checks page           # the page, from the results
 
-A check either has its own steps or borrows a browser test by name. If no test has that name, the page says "No test yet", never "Passed".
+A check either has its own steps or borrows a browser test by name. If no test has that name, it fails, unless the check says its feature is still on a branch (`waits`): then the page says "No test yet".
 
 ## The audit page (29 Nov 2026)
 
