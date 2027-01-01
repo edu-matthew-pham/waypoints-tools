@@ -29,7 +29,8 @@ import { getFormAnswers } from './ui/form-answers.js';
 import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
-import { ownTables, shareOf } from './core/supabase.js';
+import { SupabaseProblem } from './supabase-client.js';
+import { ownTables, isShared, organisersSee, asksOrganiser } from './core/supabase.js';
 import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
@@ -86,13 +87,15 @@ export class Player {
   // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows.
   // signIn: may people sign in to the app's Supabase project here (online-loader.js canSignIn)? checkRules: core/supabase.js's rulesProblem, to say if they've changed. Only App Builder passes it
   constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false, google = null, history = null } = {}) {
+    this.examples = examples;
+    this.pretend = false; // with the example rows, is the maker looking at the app as an organiser?
     this.google = google; // drive/google-picker.js, for Import form answers: only where people can sign in to Google
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
     this.stage = new Stage(host, {
       on: {
         click: (id) => this.rt?.click(id),
-        refresh: (table) => this.online.refresh(table),
+        refresh: (table) => this.#refresh(table),
         itemClick: (id, index) => this.rt?.itemClick(id, index),
         reorder: (id, from, to) => this.rt?.reorder(id, from, to),
         gridClick: (id, row, col) => this.rt?.gridClick(id, row, col),
@@ -180,7 +183,10 @@ export class Player {
     this.last = [project, screenId];
     const account = this.online.accountFor(project);
     if (account && !account.session) { this.#askToSignIn(project, account, screenId); return; } // nothing runs until then
+    const asks = asksOrganiser(project);
+    if (account && asks && account.organiser === undefined) { this.#askOrganiser(account); return; } // so Screen starts knows
     if (account) this.#showAccount(account);
+    else if (asks && !this.examples) this.#showSides();
     const rt = new Runtime(structuredClone(this.online.prepare(project)), {
       store: this.#watched(this.storeFor(project)),
       hooks: {
@@ -227,6 +233,7 @@ export class Player {
         listen: (what) => this.speech.listen(what),
       },
     });
+    if (asks) rt.user.organiser = account ? !!account.organiser : this.pretend;
     this.history?.watch(rt);
     this.rt = rt;
     const boxes = project.screens.flatMap((s) => s.objects).filter((o) => o.kind === 'codebox').flatMap((o) => o.instances);
@@ -317,9 +324,29 @@ export class Player {
   #askToSignIn(project, account, screenId) {
     this.history?.clear(); // it could show the rows of whoever was signed in
     this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
-    this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some((v) => shareOf(v)), onDone: () => { this.start(...this.last); this.focus(); } });
+    this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some(isShared), organiser: organisersSee(ownTables(project)), onDone: () => { this.start(...this.last); this.focus(); } });
     this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;
     this.stage.el.before(this.signInEl);
+  }
+  // Before the app starts. Offline, it starts as for anyone else, and Refresh asks again
+  async #askOrganiser(account) {
+    const wait = this.signInEl = h('p', { class: 'ab-signin', role: 'status', 'data-ab': 'finding-out' }, 'Signing in…');
+    this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;
+    this.stage.el.before(wait);
+    try { await account.askOrganiser(); } catch (e) { if (!(e instanceof SupabaseProblem)) throw e; if (account.session) account.asked = { user: account.session.user, is: false }; }
+    if (this.signInEl === wait) this.start(...this.last);
+  }
+  // Someone pressed Refresh. They may have been made an organiser since, and "has loaded" should know
+  async #refresh(table) {
+    const rt = this.rt, project = this.last?.[0], account = project && asksOrganiser(project) && this.online.accountFor(project);
+    if (account?.session) try { const is = await account.askOrganiser(); if (this.rt !== rt) return; rt.user.organiser = is; this.dirty = true; } catch (e) { if (!(e instanceof SupabaseProblem)) throw e; }
+    return this.online.refresh(table);
+  }
+  // Nobody has signed in, so these are the example rows, and either side can be looked at
+  #showSides() {
+    const side = (label, on, id) => h('button', { type: 'button', 'data-ab': id, 'aria-pressed': String(this.pretend === on), onclick: () => { this.pretend = on; this.start(...this.last); this.accountEl.querySelector(`[data-ab="${id}"]`)?.focus(); } }, label);
+    this.accountEl.replaceChildren(h('div', { class: 'ab-account', 'data-ab': 'sides', role: 'group', 'aria-label': 'See the app as' }, h('span', {}, 'Example rows. See the app as:'), side('Anyone', false, 'side-anyone'), side('An organiser', true, 'side-organiser')));
+    this.accountEl.hidden = false;
   }
   #signedOut() { this.start(...this.last); this.#showToast('Please sign in again.'); }
   #showAccount(account) {

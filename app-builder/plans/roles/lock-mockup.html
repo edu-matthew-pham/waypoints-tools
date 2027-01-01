@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock-up: lock rows once they’re sent</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:16px/1.45 Inter,system-ui,sans-serif;color:#1b2333;background:#eef1f8}
+.note{background:#fff4d6;padding:10px 20px;font-size:14px}main{max-width:1180px;margin:18px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}.card{background:#fff;border-radius:12px;box-shadow:0 2px 10px #1b233322;padding:18px 20px}
+h1{font-size:18px;margin:0 0 12px}h2{font-size:16px;margin:18px 0 6px}p{margin:6px 0}.muted{color:#5a6475;font-size:14px}
+label.big{display:flex;gap:10px;border:1px solid #c6cddc;border-radius:8px;padding:10px 12px;margin:6px 0;cursor:pointer}label.big:has(:checked){border-color:#205fd6;background:#eef4ff}
+label.big span span{display:block}.row{display:grid;grid-template-columns:1fr 170px;gap:10px;align-items:center;margin:8px 0}@media(max-width:480px){.row{grid-template-columns:1fr;gap:2px}}
+select,input[type=text],input[type=number]{font:inherit;width:100%;padding:7px 9px;border:1px solid #b6bfd0;border-radius:7px;background:#fff}
+.checks label{display:inline-flex;gap:6px;margin:4px 14px 4px 0}button{font:inherit;padding:7px 14px;border:1px solid #b6bfd0;border-radius:8px;background:#fff;cursor:pointer}
+button.p{background:#205fd6;border-color:#205fd6;color:#fff}button[aria-pressed=true]{background:#205fd6;color:#fff;border-color:#205fd6}.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.req .row{grid-template-columns:90px 1fr}.req{border:1px solid #d5dbe7;border-radius:9px;padding:12px;margin:10px 0}.say{min-height:24px;margin:10px 0;font-weight:600}.no{color:#a3231b}.yes{color:#17663a}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e2e6ef;vertical-align:top}
+:focus-visible{outline:3px solid #7fa8f5;outline-offset:1px}
+</style></head><body>
+<div class="note"><b>Mock-up only, not connected to anything. App Builder has the real one now.</b> Everything here is made up.</div>
+<main>
+<section class="card"><h1>Keep requests in Supabase</h1>
+ <label class="big"><input type="radio" checked aria-label="Private, with an organiser"><span><b>Private, with an organiser</b><span class="muted">Each person sees and changes only their own rows. An organiser sees everyone’s. The other three choices are hidden in this mock-up.</span></span></label>
+ <label class="big"><input type="checkbox" id="on" checked><span><b>Lock rows once they’re sent</b><span class="muted">People can’t change or remove a row after they send it, unless it’s taken back or sent back.</span></span></label>
+ <div id="opts">
+  <div class="row"><label for="field">The field that says where a row is up to</label><select id="field"><option>status</option></select></div>
+  <div class="row"><label for="open">People can change a row while it says</label><input type="text" id="open" value="Draft"></div>
+  <div class="row"><label for="sent">They send it by changing that to</label><input type="text" id="sent" value="Submitted"></div>
+  <label class="big"><input type="checkbox" id="back" checked><span><b>People can take it back to fix a mistake</b><span class="muted">Until an organiser changes the status, for example to Assessing. They fix the same row and send it again, so there’s never a second copy.</span></span></label>
+  <p class="muted">A blank counts as <span class="o"></span>. Only an organiser can set anything else, such as Approved.</p>
+  <h2 id="fl">Fields only an organiser can fill in</h2>
+  <div class="checks" role="group" aria-labelledby="fl"><label><input type="checkbox" data-f="title">title</label><label><input type="checkbox" data-f="amount">amount</label><label><input type="checkbox" data-f="decision" checked>decision</label></div>
+  <h2>What an organiser can change in someone’s row</h2>
+  <label class="big"><input type="radio" name="org" value="some" checked><span><b>Only status and the fields above</b><span class="muted">What the person sent stays as they wrote it.</span></span></label>
+  <label class="big"><input type="radio" name="org" value="all"><span><b>Everything</b><span class="muted">Handy for fixing mistakes, but the person isn’t told.</span></span></label>
+  <label class="big"><input type="checkbox" id="del"><span><b>An organiser can remove other people’s rows</b><span class="muted">Off, there’s always a record of what people sent. You can still remove one in Supabase.</span></span></label>
+ </div>
+ <h2>So, in this table</h2><table><thead><tr><th></th><th>The person</th><th>An organiser</th></tr></thead><tbody id="sum"></tbody></table>
+</section>
+<section class="card"><h1>Try it</h1><p class="muted">A pretend app that uses the settings on the left. Every box is open on purpose, so you can see what Supabase refuses.</p>
+ <div class="btns" role="group" aria-label="Who is signed in"><button id="ana" aria-pressed="true">Ana, who sends it</button><button id="olive" aria-pressed="false">Olive, an organiser</button></div>
+ <form class="req" id="f"><div class="row"><label for="v-title">title</label><input type="text" id="v-title"></div><div class="row"><label for="v-amount">amount</label><input type="number" id="v-amount"></div><div class="row"><label for="v-decision">decision</label><input type="text" id="v-decision"></div>
+ <div class="row"><span>status</span><b id="v-status"></b></div><div class="btns" id="acts"></div></form>
+ <p class="say" role="status" id="say"></p><button id="again">Start again</button>
+</section></main>
+<script>
+const $=(id)=>document.getElementById(id),F=['title','amount','decision'];let who,row;
+const cfg=()=>({on:$('on').checked,back:$('back').checked,del:$('del').checked,open:$('open').value.trim()||'Draft',sent:$('sent').value.trim()||'Submitted',only:[...document.querySelectorAll('[data-f]:checked')].map(x=>x.dataset.f),all:document.querySelector('[name=org]:checked').value==='all'});
+const list=(a)=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
+function refuse(next,c){ // the same questions as lockBody in core/supabase.js
+  const changed=F.filter(k=>String(next[k])!==String(row[k]));
+  if(!c.on)return'';
+  if(who==='olive'){const bad=changed.filter(k=>!c.only.includes(k));return !c.all&&bad.length?`Only Ana can change ${list(bad)}. Send it back if it needs fixing.`:'';}
+  const taking=c.back&&row.status===c.sent&&next.status===c.open;if(row.status!==c.open&&!taking)return row.status===c.sent?'This has been sent, so it can’t be changed.'+(c.back?' Take it back first.':''):`An organiser has it now (${row.status}), so it can’t be changed.`;
+  const bad=changed.filter(k=>c.only.includes(k));if(bad.length)return`Only an organiser can fill in ${list(bad)}.`;
+  return[c.open,c.sent].includes(next.status)?'':'Only an organiser can approve this.';}
+function save(status){const c=cfg(),next={status:status||row.status};for(const k of F)next[k]=$('v-'+k).value;const no=refuse(next,c);if(!no)row=next;show();$('say').textContent=no?`Not saved. ${no}`:'Saved.';$('say').className='say '+(no?'no':'yes');}
+function remove(){const c=cfg(),no=!c.on?'':who==='olive'?(c.del?'':'An organiser can’t remove this. It’s the record of what Ana sent.'):row.status===c.open?'':row.status===c.sent?'This has been sent, so it can’t be removed.'+(c.back?' Take it back first.':''):`An organiser has it now (${row.status}), so it can’t be removed.`;
+  if(!no){const was=who;start();who=was;show();}$('say').textContent=no?`Not removed. ${no}`:'Removed. Here’s a new one to try with.';$('say').className='say '+(no?'no':'yes');}
+function show(){const c=cfg();for(const k of F)$('v-'+k).value=row[k];$('v-status').textContent=row.status;$('ana').setAttribute('aria-pressed',who==='ana');$('olive').setAttribute('aria-pressed',who==='olive');
+  $('acts').replaceChildren(...(who==='ana'?[['Save'],['Send',c.sent],['Take it back',c.open],['Approve it myself','Approved'],['Remove it',null]]:[['Save'],['Start assessing','Assessing'],['Approve','Approved'],['Send it back',c.open],['Remove it',null]]).map(([t,s],i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=i?'':'p';b.onclick=()=>s===null?remove():save(s);return b;}));}
+function draw(){const c=cfg();$('opts').hidden=!c.on;document.querySelectorAll('.o').forEach(x=>x.textContent=c.open);
+  const org=`Can change ${c.all?'everything':list(['status',...c.only])}${c.del?', or remove it':''}`,mine=F.filter(k=>!c.only.includes(k)),rows=c.on?[[`While it says ${c.open}`,`Can change ${list(mine)||'nothing'}, send it or remove it`,org],[`After it’s sent`,c.back?'Can take it back, until an organiser changes the status':'Can only see it',`${org}. Changing status back to ${c.open} sends it back`],['Never','Can’t approve their own',`Can’t change who it belongs to${c.del?'':', remove it'}, or approve their own`]]:[['Any time','Can change everything in their own rows, even the decision','Can change everything, or remove it']];
+  $('sum').innerHTML='';for(const r of rows){const tr=$('sum').insertRow();r.forEach(t=>tr.insertCell().textContent=t);}}
+function start(){who='ana';row={title:'New lights for the hall',amount:'250',decision:'',status:cfg().open};$('say').textContent='';draw();show();}
+for(const n of['ana','olive'])$(n).onclick=()=>{who=n;$('say').textContent='';show();};$('again').onclick=start;$('f').onsubmit=e=>e.preventDefault();
+document.querySelector('main section').addEventListener('input',start);start();
+</script></body></html>

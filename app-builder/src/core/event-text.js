@@ -47,7 +47,7 @@ import { codeBoxLines, codeLines, codesOf } from './code-parts.js';
 import { COMPONENTS, insideLayout, isPopup } from './components.js';
 import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
-import { isOwn, shareOf } from './supabase.js';
+import { isOwn, isShared } from './supabase.js';
 import { computedIn, inSteps, typedFields } from '../../../event-core/computed.js';
 import { stepLines } from '../../../event-core/computed-text.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
@@ -126,7 +126,7 @@ function variableLines(v) {
   const fields = v.table.fields || [];
   const typed = typedFields(fields);
   const head = fields.map((f) => (f.computed ? `${f.name} (computed)` : f.type === 'link' ? `${f.name} (links to ${f.to})` : f.type && f.type !== 'text' ? `${f.name} (${f.type})` : f.name));
-  const out = [`- table ${v.name}: ${head.join(', ')}${shareOf(v) ? SHARED_ROWS : isOwn(v) ? OWN_ROWS : isOnline(v) ? FROM_SHEET : ''}${rem}`]; // which sheet or project stays out: this text goes to AI chats
+  const out = [`- table ${v.name}: ${head.join(', ')}${isShared(v) ? SHARED_ROWS : isOwn(v) ? OWN_ROWS : isOnline(v) ? FROM_SHEET : ''}${rem}`]; // which sheet or project stays out: this text goes to AI chats
   for (const f of fields) if (f.computed && !inSteps(f.computed)) out.push(`  - computed ${f.name} = ${f.computed.f}`);
   if (typed.length && (v.value || []).length) {
     out.push('', `  | ${typed.map((f) => cell(f.name)).join(' | ')} |`, `  |${typed.map(() => '---|').join('')}`);

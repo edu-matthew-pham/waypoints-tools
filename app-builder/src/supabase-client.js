@@ -1,11 +1,11 @@
 // Talks to the maker's own Supabase project (core/supabase.js says what one is): signing in, and reading and saving a
 // person's rows. Ordinary web requests, no library. The password goes to that project and nowhere else.
-import { HIDDEN } from './core/supabase.js';
+import { HIDDEN, ORGANISERS, VERSION, counts } from './core/supabase.js';
 
 export const WAIT = 15000;
 
 // code: signedout (sign in again), unreachable (offline, blocked or paused), busy (try again soon), refused (it will never work as it is), wrong (email or password),
-// unconfirmed, limited (too many tries), key, weak, same, theirs (someone else's row in a shared table)
+// unconfirmed, limited (too many tries), key, weak, same, theirs (someone else's row in a shared table), stale (a locked table's row changed first), nowhere, held (tables that go together, own-rows.js)
 const SAYS = {
   signedout: 'Please sign in again.',
   unreachable: 'Couldn’t reach Supabase. You may be offline, this network may block it, or the project may be paused.',
@@ -17,6 +17,9 @@ const SAYS = {
   key: 'Supabase didn’t accept that key. Copy the publishable key again.',
   weak: 'Choose a longer or less common password.',
   theirs: 'Someone else added that, so only they can change it.',
+  nowhere: 'This has to belong to a row that’s been saved.',
+  held: 'Something in it couldn’t be saved, so it hasn’t been sent.',
+  stale: 'This has changed since it was loaded here, so nothing was saved. Press Refresh to see it now.',
   same: 'That’s the password you have now. Choose a different one.',
 };
 export class SupabaseProblem extends Error {
@@ -115,21 +118,35 @@ export class Account {
     }
   }
 
+  // Is the person signed in an organiser? undefined: not asked yet. Supabase's rules protect the rows: this only says what to show
+  get organiser() { return this.asked?.user === this.session?.user ? this.asked?.is : undefined; }
+  async askOrganiser() {
+    const user = this.session?.user;
+    let is = false;
+    try { is = !!(await this.#rows(ORGANISERS, { select: 'person', limit: '1' }))?.length; } catch (e) { if (e.code !== 'refused') throw e; } // no list in this project: nobody is one
+    this.asked = { user, is };
+    return is;
+  }
+
   // ---------- the rows ----------
   async #rows(table, query, options = {}) {
     return this.ask(`/rest/v1/${encodeURIComponent(table)}?${new URLSearchParams(query)}`, { ...options, token: await this.token() });
   }
   // The newest `most`, oldest first
-  async read({ table, columns, share }, most) {
-    const got = await this.#rows(table, { select: [HIDDEN.id, ...(share ? [HIDDEN.owner] : []), ...new Set(Object.values(columns))].join(','), order: `${HIDDEN.added}.desc`, limit: String(most) });
+  async read(source, most) {
+    const { table, columns, share } = source;
+    const got = await this.#rows(table, { select: [HIDDEN.id, ...(share ? [HIDDEN.owner] : []), ...(counts(source) ? [VERSION] : []), ...new Set(Object.values(columns))].join(','), order: `${HIDDEN.added}.desc`, limit: String(most) });
     if (!Array.isArray(got)) throw new SupabaseProblem('unreachable');
     return got.reverse();
   }
   add({ table }, rows) { return this.#rows(table, {}, { method: 'POST', body: rows.map(({ key, now }) => ({ [HIDDEN.id]: key, ...now })), prefer: 'return=minimal' }); }
   // -> whether it was changed. Supabase says "fine" and changes nothing when a rule stops it, or the row has gone
-  async change({ table }, key, diff) {
-    const got = await this.#rows(table, { [HIDDEN.id]: `eq.${key}`, select: HIDDEN.id }, { method: 'PATCH', body: diff, prefer: 'return=representation' });
-    return Array.isArray(got) && got.length === 1;
+  // version: in a locked table, which version of the row this changes. If it isn't that one any more, nothing changes -> the new version
+  async change(source, key, diff, version) {
+    const { table } = source, lock = counts(source);
+    const got = await this.#rows(table, { [HIDDEN.id]: `eq.${key}`, ...(lock && version ? { [VERSION]: `eq.${version}` } : {}), select: [HIDDEN.id, ...(lock ? [VERSION] : [])].join(',') }, { method: 'PATCH', body: diff, prefer: 'return=representation' });
+    if (!Array.isArray(got) || got.length !== 1) return false;
+    return lock ? got[0][VERSION] : true;
   }
   remove({ table }, keys) { return this.#rows(table, { [HIDDEN.id]: `in.(${keys.join(',')})` }, { method: 'DELETE', prefer: 'return=minimal' }); }
 
@@ -147,6 +164,8 @@ export class Account {
       throw e;
     }
   }
+  // The same for a table and, if it has organisers, the list of them -> the answers rulesProblem needs
+  async rulesFor(table, share) { return Promise.all([this.rules(table), ['organiser', 'linked'].includes(share) ? this.rules(ORGANISERS) : null]); }
   // Does Supabase turn away someone who hasn't signed in? The key is accepted and the table isn't
   async refusesStrangers(table) {
     try { await this.ask(`/rest/v1/${encodeURIComponent(table)}?select=${HIDDEN.id}&limit=1`); return false; } catch (e) {

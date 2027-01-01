@@ -51,7 +51,7 @@ and on **Refresh**; if Google can't be reached, the last copy shows with its tim
 address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
 prompt offers it since 2.66.0, and the person connects their own sheet afterwards. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
 `src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
-The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, or shared: `plans/supabase-plan.md`.
+The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, private with an organiser who sees everyone's (and can lock once they’re sent, and stay hidden from the organiser until then), linked to a table like that and following its rules, or shared: `plans/supabase-plan.md`.
 
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
@@ -1250,6 +1250,15 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **You keep the list of holidays:** it knows none itself. Data from websites can fill a table with a country's public holidays, but some are only for some states. `filter(holidays, "where", "Everywhere")` uses the national ones; add your own state's to a table of your own. If that table hasn't loaded, its dates aren't skipped.
 - **It's for planning,** not for working out legal deadlines. An app with its own function called `addWorkingDays` keeps its own.
 - Codeswitch asked for it, after a real app needed JavaScript to do the same. Exact rules: `../event-core/LANGUAGE.md` › Working days.
+
+**2.97.0 (1 Jan 2027):** Supabase tables where people have different parts (`plans/roles-plan.md`, steps 1 to 3).
+- **Private, with an organiser:** each person sees only their own rows, and an organiser the maker chooses sees everyone's. `User.organiser` is true for an organiser, so an app can show them other buttons. Until Supabase is connected, a line under the running app switches sides.
+- **Lock rows once they're sent:** the maker picks the status column, its words, and which columns only an organiser fills in. People can take a row back to fix it, unless that's turned off. An organiser can't approve their own row, or one that changed after they loaded it.
+- **Keep rows private until they're sent,** off by default: an organiser can't see a draft.
+- **Goes with another table:** rows such as an order's items follow the row they belong to, and lock with it. **Only add to it** makes a history nobody can change.
+- Supabase enforces all of it, with the setup text App Builder writes. **Check it** compares the rules, and **Try to break the rules** signs in as made-up people and tries.
+- **Also:** words in a pop-up panel get their room on a phone the first time it opens, and the AI instructions mention Supabase when there's no Google Sheet.
+- **Code:** `src/core/supabase.js`, `src/own-rows.js`, `src/rules-trial.js`, `src/ui/supabase-lock.js`. Not tried on a real phone or in Safari. Number 2.94 belongs to another branch.
 
 **2.96.0 (1 Jan 2027):** **Has blanks**, a behaviour for a Text input. Words in [square brackets] become boxes to fill in, and Checks form waits for them (*Has blanks*, above). Two new templates use it, each with a table of comments people can change: **Write a Reply** for a business and **Write Feedback** for a class. Codeswitch asked for it, after a real app needed JavaScript to do the same. Not yet tried on a real phone, in Safari or with a screen reader.
 
