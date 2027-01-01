@@ -14,6 +14,7 @@ inputs, driven by an event sheet: *when this happens, do that*. Runs in the brow
     npm install && npm run build    # rebuilds index.html from src/ (esbuild bundles app.js, style.css is inlined)
     npx playwright install chromium # once, for the browser tests
     npm run test:browser            # browser tests: real Chromium, files from disk (tests/browser/)
+    node tools/hand-checks.mjs --device iphone   # the real-device checklist, done by a script and filmed
     npm run audit:lessons           # every published lesson, guided: a student who only follows the ring
     HEADED=1 SLOWMO=300 npm run audit:lessons water   # watch it in a browser window, slowed down, one lesson
     python3 -m http.server 8080     # run locally from the repo root, then open /app-builder/
@@ -1000,6 +1001,18 @@ Tests: `tests/autosave.test.js` (timing, on a pretend clock), `tests/browser/aut
 the file updated after a change, permission needed again, another app not saved over the old file, the reminder and
 a downloaded copy). Not yet tried: whether a drive sign-in lasts a whole lesson on school laptops (the refresh token
 should keep it going; when it doesn't, the line says *sign in again*).
+
+## The hand checks, filmed (2 Jan 2027)
+
+Most of the real-device checklist (`device-tests/README.md`) is done by a script, with a video of each check. The steps are in
+`device-tests/checks.mjs`. `.github/workflows/app-builder-hand-checks.yml` runs them on pull requests, on pushes to main and weekly, and
+`pages.yml` publishes main's newest page at https://tools.learningwaypoints.com/app-builder/audit/checks/ (unlisted, noindex).
+
+    node tools/hand-checks.mjs --device iphone P1 P2           # some checks on one device: iphone, ipad, android or laptop
+    . tests/supabase-here.sh start && node tools/hand-checks.mjs --supabase       # Supabase's own software, in Docker
+    node tools/hand-checks-page.mjs hand-checks page           # the page, from the results
+
+A check either has its own steps or borrows a browser test by name. If no test has that name, the page says "No test yet", never "Passed".
 
 ## The audit page (29 Nov 2026)
 

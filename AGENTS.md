@@ -27,7 +27,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | Tool | Read |
 |---|---|
-| App Builder | `app-builder/NOW.md` for what's live, untested and next, and `app-builder/device-tests/README.md` for the checks a person does on real devices. `app-builder/HANDOFF.md`, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
+| App Builder | `app-builder/NOW.md` for what's live, untested and next, and `app-builder/device-tests/README.md` for the real-device checks: a script does and films most of them, so don't ask Matthew to do by hand what it can. Add a check there for a new feature. `app-builder/HANDOFF.md`, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
 | Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report). `WEBKIT-REPORT.md` has problems found in Safari's engine |
 | Shared engine | `event-core/README.md`. Both builders depend on it: run both tools' tests after any change |
 | The words of an event, in either builder | `event-core/LANGUAGE.md`, the standard both follow. **New wording goes there first,** then in the tool |

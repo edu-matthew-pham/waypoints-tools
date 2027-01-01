@@ -48,7 +48,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 
 The automatic tests pass for all of these. What's missing is the real thing.
 
-**`device-tests/README.md` has a step-by-step check for each one,** with what to expect, two ready-made test apps and a place for results. None has been done yet. Keep that page and this list in step.
+**A script now does most of these on every pull request, with a video of each:** https://tools.learningwaypoints.com/app-builder/audit/checks/. It runs at phone and iPad sizes in Safari's engine, and uses Supabase's own software. `device-tests/README.md` says what that can't show, which is what this list is about. No person has done any of them yet. Keep that page and this list in step.
 
 **Needs an account**
 - Google Sheets with Matthew's own sheet.

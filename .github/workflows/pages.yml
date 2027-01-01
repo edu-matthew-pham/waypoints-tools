@@ -1,12 +1,12 @@
 # Publishes the site (tools.learningwaypoints.com) from main, plus the newest lesson audit page at /app-builder/audit/
-# (made by the weekly "App Builder: tests" run; unlisted, noindex). Needs Settings › Pages › Source: GitHub Actions.
+# (made by the weekly "App Builder: tests" run; unlisted, noindex) and the filmed hand checks at /app-builder/audit/checks/ ("App Builder: hand checks"). Needs Settings › Pages › Source: GitHub Actions.
 # Runs on every push to main, after each tests run on main, and by hand.
 name: Publish site
 on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["App Builder: tests"]
+    workflows: ["App Builder: tests", "App Builder: hand checks"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -39,6 +39,16 @@ jobs:
             echo "Audit page from run $run" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No audit page yet (the weekly lesson audit makes one)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # pull requests make this page too, so only one made from this repo's own main is published
+      - name: Newest hand checks page
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          run=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=hand-checks-page&per_page=100" \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" -R "${{ github.repository }}" -n hand-checks-page -D _site/app-builder/audit/checks
+            echo "Hand checks page from run $run" >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }

@@ -1,7 +1,7 @@
 // Browser tests: App Builder in real Chromium (Playwright), with every request answered from files on disk, so no
 // server is needed. The tutorials site (lessons, their source.json, the list of tutorials) is answered from
 // tests/fixtures. Run: npm run test:browser (needs `npx playwright install chromium` once).
-import { chromium, firefox, webkit } from 'playwright';
+import { chromium, devices, firefox, webkit } from 'playwright';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,20 +22,26 @@ export const region = (files, name) => JSON.parse(files['app.json'].split('// re
 
 let browser = null;
 // Watch it run: HEADED=1 shows the browser window; SLOWMO=300 waits that many ms between actions.
-export async function launch() {
-  browser ??= await ({ firefox, webkit }[process.env.BROWSER] || chromium).launch({ headless: !process.env.HEADED, slowMo: Number(process.env.SLOWMO) || 0, executablePath: (!process.env.BROWSER && process.env.CHROMIUM_PATH) || undefined }); // BROWSER=webkit is Safari's engine
+export async function launch(options = {}) {
+  browser ??= await ({ firefox, webkit }[process.env.BROWSER] || chromium).launch({ headless: !process.env.HEADED, slowMo: Number(process.env.SLOWMO) || 0, args: options.args, executablePath: (!process.env.BROWSER && process.env.CHROMIUM_PATH) || undefined }); // BROWSER=webkit is Safari's engine
   return browser;
 }
-export async function close() { await browser?.close(); browser = null; }
+export async function close() {
+  if (process.env.VIDEO) for (const c of browser?.contexts() || []) await c.close(); // a video is only finished when its page's context closes
+  await browser?.close(); browser = null;
+}
 
 // test('…', touchHere, …): for a test that moves fingers itself
 export const touchHere = { skip: process.env.BROWSER ? 'only Chromium lets a test send raw touches' : false };
 
 // A fresh page (its own storage). lessons: { 'code/apps/x': 'fixture-name' }; list: the tutorials list to serve.
-// video: a folder to record the page into (a .webm, written when its context closes; the lesson audit's --video)
-export async function page({ view = [1300, 860], lessons = {}, list = null, noSavePicker = false, video = null, dpr = 1, touch = false } = {}) {
+// video: a folder to record the page into (a .webm, written when its context closes; the lesson audit's --video). VIDEO=<folder>
+// does the same for every page of a test run, which is how the hand checks film the tests they borrow (tools/hand-checks.mjs).
+// device: one of Playwright's devices, such as 'iPhone 15', in place of view, touch and dpr.
+export async function page({ view = [1300, 860], lessons = {}, list = null, noSavePicker = false, video = process.env.VIDEO || null, dpr = 1, touch = false, device = null } = {}) {
+  if (device) view = [devices[device].viewport.width, devices[device].viewport.height];
   const b = await launch();
-  const ctx = await b.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: dpr, acceptDownloads: true, ...(touch ? { hasTouch: true, isMobile: true } : {}),
+  const ctx = await b.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: dpr, acceptDownloads: true, ...(touch ? { hasTouch: true, isMobile: true } : {}), ...(device ? devices[device] : {}),
     ...(video ? { recordVideo: { dir: video, size: { width: view[0], height: view[1] } } } : {}) });
   // only Chromium lets a test read what was copied, so the others get a pretend clipboard
   if (process.env.BROWSER) await ctx.addInitScript(() => { let kept = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { kept = String(t); }, readText: async () => kept } }); });

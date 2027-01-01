@@ -5,6 +5,7 @@
 - extension export
 - extension webdata
 - extension sensors
+- mic: on
 - table lines: what, quantity (number), cost (number)
 
   | what | quantity | cost |
