@@ -31,6 +31,7 @@ An app where the picture is part of the record: a broken tap on a repair request
 | Delete one | Whoever added it or an organiser (anyone signed in, if people edit each other's rows), and only once no row uses it |
 
 - **Locking needs nothing new.** Once a row is locked it can't point at another file, the file can't be changed, and it can't be deleted while the row uses it. So `lockBody` and `followBody` are unchanged, and tables already set up don't need to run them again.
+- **Rows that are private until they're sent** (`lock.hide`, `roles-plan.md`) keep their pictures private too. An organiser gets a file only while they can see its row. Turning the setting on later rewrites the picture rules for the table and those linked to it.
 - The file is sent before its row. If it's refused, only that change is undone. With no internet it waits, like any other change.
 - A picture is fetched when something first shows it, four at a time, and kept only until the person signs out or closes the app.
 - A picture that's replaced or removed is deleted from Supabase after the row is saved, and later still if Undo could bring it back.
@@ -41,7 +42,7 @@ An app where the picture is part of the record: a broken tap on a repair request
 - **One bucket for every table.** Loosening one table's rules could open them all.
 
 ## What it doesn't do
-- **Some files can be left behind,** using space with no row: when the maker deletes a person or a table inside Supabase, when the page closes before tidying up, and when someone deletes a linked row holding an organiser's picture.
+- **Some files can be left behind,** using space with no row: when the maker deletes a person or a table inside Supabase, when the page closes before tidying up, when someone deletes a linked row holding an organiser's picture, and when an organiser removes someone's row from a table whose rows are private until they're sent.
 - Anyone signed in to the project could upload files that no row uses. Others can't see them, but they take up space. (In a table where people edit each other's rows, anyone signed in can see every file.)
 - Pictures are fetched again on each visit, which counts towards the project's monthly download limit.
 - A play link still shows the example rows.
