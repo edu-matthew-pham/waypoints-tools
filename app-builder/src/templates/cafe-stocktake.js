@@ -3,7 +3,7 @@
 export default {
   id: 'cafe-stocktake',
   title: 'Café Stocktake',
-  tier: 'data',
+  tier: 'work',
   blurb: 'Count what’s left, choose how many weeks to order for, and get an order in whole boxes. The sum is one Python function that you can change.',
   tags: ['Python', 'Tables', 'Phone'],
   text: `# App Café Stocktake

@@ -98,7 +98,7 @@ ${tasks[0][2].trimEnd().split('\n').map((l) => (l ? '  ' + l : l)).join('\n')}
 export const codePractice = {
   id: 'code-practice',
   title: 'Code Practice',
-  tier: 'data',
+  tier: 'common',
   blurb: 'Finish each piece of Python, run it, and see which checks it passes. The tasks and checks are two tables, so you can write your own.',
   tags: ['Python', 'Code box', 'Tables'],
   text: practice('Code Practice', 'python', PYTHON, PYTHON_CHECKS),
@@ -106,7 +106,7 @@ export const codePractice = {
 export const pagePractice = {
   id: 'web-page-practice',
   title: 'Web Page Practice',
-  tier: 'data',
+  tier: 'common',
   blurb: 'Finish four small web pages, from a heading to a button that counts. Each page is drawn beside its code, and checked.',
   tags: ['HTML and CSS', 'Code box', 'Tables'],
   text: practice('Web Page Practice', 'html', PAGES, PAGE_CHECKS),

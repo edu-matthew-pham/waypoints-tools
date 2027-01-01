@@ -2,7 +2,7 @@
 // Written by tools/build.mjs from tools/showcase.mjs (the eight cards) and src/templates.js (the full template list),
 // so titles and the list never drift. Pictures: tools/teacher-pictures.mjs. Plain, warm voice; claims true to the tool.
 import { SHOWCASE } from './showcase.mjs';
-import { TEMPLATES, TEMPLATE_TIERS, templateById } from '../src/templates.js';
+import { TEMPLATES, TEMPLATE_TIERS, templatesIn, templateById } from '../src/templates.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TUTORIALS = 'https://tutorials.learningwaypoints.com/code/';
@@ -22,7 +22,7 @@ export function teachersPage() {
 </li>`;
   }).join('\n');
   const list = TEMPLATE_TIERS.filter((tier) => tier.id !== 'lessons').map((tier) => {
-    const items = TEMPLATES.filter((t) => t.tier === tier.id);
+    const items = templatesIn(tier.id);
     return `<h3>${esc(tier.label)}</h3>
 <ul class="list">
 ${items.map((t) => `  <li><a href="./#template=${encodeURIComponent(t.id)}" target="_blank" rel="noopener">${esc(t.title)}</a>${t.blurb ? ` <span class="muted">${esc(t.blurb)}</span>` : ''}</li>`).join('\n')}
