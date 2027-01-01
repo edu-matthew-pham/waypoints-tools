@@ -247,6 +247,16 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
+**Blanks to fill in (from 2.96.0).** Square brackets in a Text input's words are blanks:
+
+```text
+- Note: text input "Please send [what] by [date]."; takes: "long"; x: 24; y: 80; height: 160
+  - behaviour HasBlanks; canChange: yes
+```
+
+- **The brackets are in the text itself,** not in a setting, so words from a table can have blanks too. `{ }` stays for values the app works out.
+- **`blanksLeft`, not `left`,** for the same reason as `secondsRemaining`.
+
 **One row of a table on a form (from 2.78.0).** Tapping a row, filling in a form and saving it are ready-made:
 
 ```text
