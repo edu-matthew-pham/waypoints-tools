@@ -414,8 +414,8 @@ function ordersApp({ lock = LOCK, follow = FOLLOW } = {}) {
   p.variables = [lines, orders]; useSupabase(orders, { name: 'orders', share: 'organiser', lock }); useSupabase(lines, { name: 'lines', share: 'linked', follow }); return p;
 }
 // Two tables in Supabase, for one organiser who sees it all. busy: refuse(method, table, row) -> the message it refuses with
-async function orderDesk(rows = { orders: [], lines: [] }, refuse = () => '') {
-  const p = ordersApp(), log = [], reply = (status, data) => ({ ok: status < 300, status, text: async () => (data === undefined ? '' : JSON.stringify(data)) }), net = { down: false };
+async function orderDesk(rows = { orders: [], lines: [] }, refuse = () => '', follow = FOLLOW) {
+  const p = ordersApp({ follow }), log = [], reply = (status, data) => ({ ok: status < 300, status, text: async () => (data === undefined ? '' : JSON.stringify(data)) }), net = { down: false };
   const fetch = async (url, { method, body }) => {
     const u = new URL(url), t = u.pathname.split('/').pop(), b = body && JSON.parse(body), id = u.searchParams.get('_row_id');
     if (net.down) throw new TypeError('offline');
@@ -480,4 +480,10 @@ test('an order that can’t be removed keeps its lines, and offline changes wait
   d.drop('Lines', 0); d.drop('Orders', 0); await d.save(); assert.equal(d.get('Orders').length, 2); assert.deepEqual(d.get('Lines').map((r) => r.item), ['Item 1', 'Item 2']); assert.match(d.text('Orders'), /been sent/);
   d.net.down = true; d.add('Orders', { number: '3', status: '"Draft"' }); d.add('Lines', { orderNo: '3', item: '"Late"' }); await d.save(); assert.match(d.text('Orders'), /Not saved yet/); assert.ok(d.online.unsaved);
   d.net.down = false; await d.online.refresh('Orders'); await d.wait(); assert.equal(d.rows.lines.length, 3); assert.ok(!d.online.unsaved); assert.deepEqual(d.get('Lines').map((r) => r.item), ['Item 1', 'Item 2', 'Late']);
+});
+test('a log says only what happened: nothing is added about a change that was refused', async () => {
+  const d = await orderDesk(twoOrders(), (method, t, r) => (t === 'orders' && r.status === 'Approved' && r._row_id === O(1) ? 'waypoints_decide' : ''), { ...FOLLOW, only: [], log: true });
+  for (const n of [1, 2]) { d.set('Orders', n - 1, 'status', '"Approved"'); d.add('Lines', { orderNo: String(n), item: '"Approved it"' }); } await d.save();
+  assert.deepEqual(d.rows.orders.map((r) => r.status), ['Draft', 'Approved']); assert.deepEqual(d.rows.lines.map((r) => r.item), ['Item 1', 'Item 2', 'Approved it']); assert.equal(d.rows.lines[2].orderNo, O(2));
+  assert.equal(d.get('Lines').length, 3); assert.match(d.text('Lines'), /Only an organiser can do that/); assert.ok(!d.online.unsaved);
 });

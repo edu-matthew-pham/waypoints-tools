@@ -86,7 +86,8 @@ export class OwnRows {
   changes() { return this.known ? changesBetween(this.rows, this.known, this.table.source) : { add: [], change: [], remove: [] }; }
   // Send the changes -> false when Supabase couldn't be reached.
   // part: 'first' sends new rows and ones being taken back, 'last' the rest (TogetherRows). hold: rows that mustn't be sent off yet
-  async pass(part = '', hold = null) {
+  // without: rows whose change was refused, so nothing is added to a log about it
+  async pass(part = '', hold = null, without = null) {
     const { source } = this.table, lock = source.lock;
     let { add, change: changed, remove: removed } = this.changes();
     if (part === 'first') {
@@ -110,6 +111,11 @@ export class OwnRows {
     this.back = removed.filter((key) => !mine(key));
     if (refused.size || this.back.length) this.undone = new SupabaseProblem('theirs');
     for (const x of changed) if (held(x)) { refused.set(x.key, false); this.undone = new SupabaseProblem('held'); }
+    if (without?.size) {
+      const untrue = add.filter((x) => without.has(this.#rowFor(x.now)));
+      for (const x of untrue) { refused.set(x.key, false); this.undone = this.parent.undone; }
+      add = add.filter((x) => !untrue.includes(x));
+    }
     const added = (x) => { this.known.set(x.key, x.now); this.versions.set(x.key, 1); if (this.parent) this.belongs.set(x.key, this.#sending(x.now)[source.follow.column]); this.sent = true; };
     // Adding rows one at a time only when they can't all go together: one was refused, or an earlier answer got lost
     const addOne = async (x) => {
@@ -150,6 +156,7 @@ export class OwnRows {
         }
       }
     } catch (e) { this.pending = true; this.#failed(e, 'unsaved'); return false; }
+    for (const key of [...refused.keys(), ...this.back]) this.no?.add(key);
     if (refused.size || this.back.length) this.#undo(refused);
     return true;
   }
@@ -229,7 +236,7 @@ export class OwnRows {
 }
 
 // A table and the ones that go with it. New rows are saved before what belongs to them, and a row is sent off only once
-// everything in it is saved, because then it locks.
+// everything in it is saved, because then it locks. Rows of a log come last: one that says "sent" isn't kept if sending was refused.
 export class TogetherRows {
   constructor(parent, kids) {
     this.all = [parent, ...kids]; this.parent = parent; this.kids = kids; this.saving = this.loading = null;
@@ -247,9 +254,11 @@ export class TogetherRows {
     while (all.some((o) => o.pending)) {
       for (const o of all) o.pending = false;
       const stuck = new Set(); // rows with something in them that Supabase refused
+      const isLog = (k) => k.table.source.follow.log; parent.no = new Set(); // rows whose own change it refused
       let ok = !kids.some((k) => k.differs) || await parent.pass('first');
-      for (const k of kids) { k.stuck = stuck; ok = ok && await k.pass(); }
+      for (const k of kids.filter((x) => !isLog(x))) { k.stuck = stuck; ok = ok && await k.pass(); }
       ok = ok && await parent.pass('last', stuck);
+      for (const k of kids.filter(isLog)) ok = ok && await k.pass('', null, parent.no);
       if (!ok) { for (const o of all) o.pending ||= o.differs; return false; }
       for (const k of kids) k.left();
     }
