@@ -50,9 +50,12 @@ function drawOnline(n, online) {
 // What a form's button found wrong with this box (Checks form): words under it, joined to it for a screen reader
 let problems = 0;
 function drawProblem(n, { needed, problem = '', kind }) {
-  const control = kind === 'ticklist' ? n.inner : ['input', 'dropdown', 'toggle'].includes(kind) && (n.inner.matches('select') ? n.inner : n.inner.querySelector('input, textarea'));
+  const blanks = kind === 'input' && n.inner.querySelector(':scope > .blanks:not([hidden])');
+  const control = blanks || kind === 'ticklist' ? blanks || n.inner : ['input', 'dropdown', 'toggle'].includes(kind) && (n.inner.matches('select') ? n.inner : n.inner.querySelector('input, textarea'));
   if (!control) return;
-  const box = kind === 'input' || kind === 'dropdown'; // a group of ticks can't be said to be required, only described
+  if (n.said && n.said !== control) for (const a of ['aria-required', 'aria-describedby', 'aria-invalid']) n.said.removeAttribute(a); // it has changed between its words and its blanks
+  n.said = control;
+  const box = !blanks && (kind === 'input' || kind === 'dropdown'); // a group of ticks can't be said to be required, only described
   if (needed && box) control.setAttribute('aria-required', 'true'); else control.removeAttribute('aria-required');
   n.wrap.classList.toggle('wrong', !!problem);
   if (!problem) { if (n.problem) { n.problem.remove(); n.problem = null; control.removeAttribute('aria-describedby'); control.removeAttribute('aria-invalid'); } return; }
@@ -61,7 +64,7 @@ function drawProblem(n, { needed, problem = '', kind }) {
     n.wrap.append(n.problem);
   }
   if (n.problem.lastChild.textContent !== problem) n.problem.lastChild.textContent = problem;
-  control.setAttribute('aria-describedby', n.problem.id); if (kind !== 'ticklist') control.setAttribute('aria-invalid', 'true');
+  control.setAttribute('aria-describedby', n.problem.id); if (kind !== 'ticklist' && !blanks) control.setAttribute('aria-invalid', 'true');
 }
 
 export class Stage {
@@ -351,7 +354,7 @@ export class Stage {
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
-      (RENDER[n.as] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
+      (RENDER[n.as] || RENDER.text).write(n.inner, it.blanks ? { ...writeProps, _blanks: it.blanks } : this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
       drawProblem(n, it);
       if (it.kind === 'dropdown') drawLabel(n, p.label);
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
@@ -425,7 +428,7 @@ export class Stage {
   }
 
   // the keyboard goes to this thing's own control: the first box to fix in a form
-  goTo(id) { this.nodes.get(id)?.wrap.querySelector('input, textarea, select')?.focus(); }
+  goTo(id) { if (this.nodes.get(id)?.inner._blanks?.focusFirst()) return; this.nodes.get(id)?.wrap.querySelector('input, textarea, select')?.focus(); }
 
   // An event turned a control off or on (setEnabled): faded, and the browser stops the mouse, touch, keys and Tab.
   // A button that turns itself off had the keyboard focus, so the app takes it, or keys would stop reaching the app.

@@ -108,6 +108,7 @@ export const BLOCK_PURPOSE = {
   "setFlips": "screen",
   "setTicked": "screen",
   "setMustBeFilledIn": "screen",
+  "setHasBlanks": "screen",
   "setReorders": "screen",
   "setChecksForm": "screen",
   "setFormPassed": "screen",

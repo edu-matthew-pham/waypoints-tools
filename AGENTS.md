@@ -14,7 +14,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 |---|---|---|
 | **Pictures in Supabase tables** | `claude/project-thread-rb2h15` | Pull request 132, built on the organiser (2.97.0). It needs a picture tried in a real project. `app-builder/plans/photos-plan.md` |
 
-**Next:** Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
+**Next:** Has blanks (2.96.0), Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.

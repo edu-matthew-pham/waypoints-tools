@@ -5,6 +5,7 @@ import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
 import { dataUrlToBytes, isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownChoice, dropdownOptions, progressOf, tabNames, tickedFrom } from '../core/components.js';
+import { blanksBox } from './blanks-box.js';
 import { heldText } from '../core/input-kinds.js';
 import { choicesOf } from '../core/pick-list.js';
 import { pickUi } from './stage-pick.js';
@@ -252,10 +253,11 @@ export const RENDER = {
         const box = takes === 'long' ? h('textarea', { id }) : h('input', { id, type: ['number', 'date', 'time'].includes(takes) ? takes : 'text', step: takes === 'number' ? 'any' : null });
         for (const [k, v] of [['spellcheck', 'false'], ['autocomplete', 'off'], ['placeholder', design ? 'Text input' : '']]) box.setAttribute(k, v);
         el._box?.remove();
-        el.append(box);
+        el.firstChild.after(box);
         el._box = box; el._takes = takes;
       };
       el._make('');
+      el._design = design;
       return el;
     },
     write: (el, p) => {
@@ -267,7 +269,10 @@ export const RENDER = {
       for (const [k, v] of [['min', p.from], ['max', p.to]]) if ((box.getAttribute(k) ?? '') !== String(v ?? '')) { if (v === undefined) box.removeAttribute(k); else box.setAttribute(k, v); }
       const text = heldText(takes, p.text); // half a number ("-") reads as '', so it's left alone while it's typed
       if (box.value !== text && !(text === '' && box.value === '')) box.value = text;
+      if (p._blanks) el._blanks ||= blanksBox(el, el._design); // HasBlanks: drawn the first time something has it
+      el._blanks?.write(p);
     },
+    read: (t) => { const el = t.closest('.inp'); return t.closest('.blanks') ? el._blanks.read() : t.value; },
   },
   image: {
     make: () => h('img', { alt: '', draggable: 'false' }),

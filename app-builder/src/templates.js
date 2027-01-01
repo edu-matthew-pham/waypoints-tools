@@ -26,6 +26,8 @@ import soundboard from './templates/soundboard.js';
 import aiShapes from './templates/ai-shapes.js';
 import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
+import writeAReply from './templates/write-a-reply.js';
+import writeFeedback from './templates/write-feedback.js';
 import receipts from './templates/receipts.js';
 import fieldworkLog from './templates/fieldwork-log.js';
 import coolRoom from './templates/cool-room.js';
@@ -82,6 +84,8 @@ export const TEMPLATES = [
   flashcards,
   toolkit,
   budget,
+  writeAReply,
+  writeFeedback,
   logbook,
   catalogue,
   kanban,
