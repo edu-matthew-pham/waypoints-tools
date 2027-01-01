@@ -25,6 +25,7 @@ import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { blanksIn } from './blanks.js';
+import { asQuestion } from './needed-when.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
@@ -348,6 +349,7 @@ export class Runtime extends EventRuntime {
       throw new ExprError(`${o} only has a value when it takes numbers. Use ${o}.text`);
     }
     if (p === 'value' && inst.kind === 'dropdown' && !(p in inst.vars)) return this.choiceOf(inst);
+    if (p === 'changed' && BOX_KINDS.includes(inst.kind) && !(p in inst.vars)) return this.#changedBox(inst);
     if (p === 'date' && inst.kind === 'calendar' && !(p in inst.vars)) return inst.props.date || dayNow();
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
@@ -365,7 +367,7 @@ export class Runtime extends EventRuntime {
   // What's inside a Cards object as the screen opens is the pattern: it comes off the screen, and each row showing gets
   // copies of it, kept with that row for as long as it's there (so what someone typed on a card stays on it).
   // what someone typed or picked is new for a Text that names it, though nothing the app keeps has changed
-  fire(name, about) { if (name === 'changed' && this.liveNow?.length) this.changed(); return super.fire(name, about); }
+  fire(name, about) { if (name === 'changed' && (this.liveNow?.length || this.having('mustBeFilledIn').some((i) => this.ruleOf(i, 'mustBeFilledIn').when))) this.changed(); return super.fire(name, about); }
   get allInstances() { this.#dealCards(); return super.allInstances; }
   instancesOf(name) { this.#dealCards(); return super.instancesOf(name); }
   // the cards of one Cards object: { keys: [one for each row showing], height }, or null when it has no pattern
@@ -552,7 +554,24 @@ export class Runtime extends EventRuntime {
   // Checks form: what's wrong with each box that's showing, kept on it as inst.problem for the stage to draw, and the first
   // one to go to (formFocus). A message goes as soon as its box is right, and none is shown before the button is pressed.
   #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, tab: i.props.tab, tabs: i.props.tabs, inst: i })); }
-  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.kind === 'dropdown' ? { ...inst.props, value: this.choiceOf(inst) } : inst.props, this.working(inst, 'mustBeFilledIn'), this.working(inst, 'hasBlanks')); }
+  #problemOf(inst) {
+    if (inst.props.disabled || !this.isEffectivelyVisible(inst)) return '';
+    const must = this.neededNow(inst), blanks = must || !this.working(inst, 'mustBeFilledIn')?.when ? this.working(inst, 'hasBlanks') : null; // its blanks can wait too, while it isn't needed
+    return problemWith(inst.kind, inst.kind === 'dropdown' ? { ...inst.props, value: this.choiceOf(inst) } : inst.props, must, blanks);
+  }
+  // its MustBeFilledIn, if it's needed as things are: always, or when its formula is true. One that can't be worked out is said,
+  // and the box stays needed, so nothing is saved without it
+  neededNow(inst) {
+    const rule = this.working(inst, 'mustBeFilledIn');
+    if (!rule?.when) return rule;
+    const mates = inst.card ? this.allInstances.filter((i) => i.card?.key === inst.card.key) : [inst], { row, index } = inst.card || {};
+    const ctx = { picked: new Map(mates.map((i) => [i.object, [i]])), loop: inst.card ? [{ kind: isRecord(row) ? 'row' : 'item', item: row, index }] : [], clicked: null, fn: null };
+    try { return this.evalExpr(asQuestion(rule.when), ctx) ? rule : null; } catch (e) {
+      if (!(e instanceof ExprError)) throw e;
+      this.reportError(null, `${inst.object}, when it must be filled in: ${e.message}`);
+      return rule;
+    }
+  }
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;
@@ -564,9 +583,15 @@ export class Runtime extends EventRuntime {
     }
     this.formFocus = first?.id ?? null;
     this.setProp(button, 'ChecksForm.passed', !first);
+    this.sometimes = this.having('mustBeFilledIn').filter((i) => i.problem && this.ruleOf(i, 'mustBeFilledIn').when);
   }
-  #lookAgain(inst) { if (inst.problem) { inst.problem = this.#problemOf(inst); this.changed(); } }
-  optionalBoxes() { return this.having('checksForm').length ? optionalIds([...this.objects.values()].map((o) => o.def), this.#things()) : new Set(); }
+  // A box that was needed only because of something else may not be any more. The player asks before it draws
+  tick() { super.tick(); this.lookAgain(); }
+  lookAgain() {
+    for (const inst of this.sometimes || []) if (this.byId.get(inst.id) === inst) this.#lookAgain(inst);
+  }
+  #lookAgain(inst) { if (!inst.problem) return; const was = inst.problem; inst.problem = this.#problemOf(inst); if (inst.problem !== was) this.changed(); }
+  optionalBoxes() { return this.having('checksForm').length ? optionalIds([...this.objects.values()].map((o) => o.def), this.#things(), ({ inst }) => !!this.ruleOf(inst, 'mustBeFilledIn')?.when && !this.neededNow(inst)) : new Set(); }
 
   setFormPassed(inst, passed) {
     if (!this.ruleOf(inst, 'checksForm')) throw new ExprError(`${inst.object} doesn't have the ChecksForm behaviour. Add it in the Design tab.`);
@@ -603,6 +628,14 @@ export class Runtime extends EventRuntime {
     Object.assign(props, boxShowing(kind, props, row[column], kind === 'ticklist' ? this.optionsOf({ props }) : []));
   }
   #boxes(table) { return this.allInstances.filter((i) => !i.card && BOX_KINDS.includes(i.kind) && columnOf(i.props.savesTo)?.[0] === table); }
+  // Amount.changed: is what's in this box different from the row that's open? Never, on a form for a new one
+  #changedBox(inst) {
+    const [table, column] = columnOf(inst.props.savesTo) || [], row = this.openRows.get(table);
+    if (!table) throw new ExprError(`${inst.object}.changed needs a saved value to compare with. Give ${inst.object} savesTo, or compare it yourself`);
+    if (!row || !(column in row)) return false;
+    const holds = (props) => JSON.stringify(boxValue(inst.kind, props));
+    return holds(inst.props) !== holds({ ...inst.props, ...boxShowing(inst.kind, inst.props, row[column], inst.kind === 'ticklist' ? this.optionsOf(inst) : []) });
+  }
   // the form on this screen, for the row that's open now or for a new one
   #refill(table) {
     for (const inst of this.#boxes(table)) {

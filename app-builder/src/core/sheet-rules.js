@@ -9,6 +9,7 @@
 import { parse } from '../../../event-core/expr.js';
 import { allEvents } from '../../../event-core/events.js';
 import { BEHAVIOURS, behaviourText } from './behaviours.js';
+import { sayWhen } from './needed-when.js';
 import { eventsFor as behaviourEvents } from './behaviour-events.js';
 import { isTable } from './project.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
@@ -131,7 +132,7 @@ export function sayTemplateWords(text, project = null) {
 }
 
 // One plain-English sentence pattern for each of App Builder's behaviours.
-export function sayBehaviour(b, objName, objKind = '') {
+export function sayBehaviour(b, objName, objKind = '', project = null, screen = null) {
   const btn = objKind === 'button';
   switch (b.id) {
     case 'draggable': return `${objName} can be dragged ${b.dropOn ? `onto ${b.dropOn}` : 'anywhere'}${b.dropOn ? `. If it misses, it ${b.missed === 'back' ? 'goes back to where it was' : 'stays where it’s dropped'}` : ''}`;
@@ -142,7 +143,7 @@ export function sayBehaviour(b, objName, objKind = '') {
     case 'snapsToGrid': return `${objName} lands on a grid over ${b.within || 'the screen'}, in squares ${b.width} wide and ${b.height} high`;
     case 'flips': return `${objName} turns over ${b.onTap ? 'when tapped' : 'when an event says'}`;
     case 'reorders': return `${objName} lets people drag its rows into a different order`;
-    case 'mustBeFilledIn': return `${objName} must be filled in${b.message ? `. If not, it says “${b.message}”` : ''}`;
+    case 'mustBeFilledIn': return `${objName} must be filled in${b.when ? ` when ${sayWhen(b.when, project, screen) || sayFormula(b.when, project, true)}` : ''}${b.message ? `. If not, it says “${b.message}”` : ''}`;
     case 'hasBlanks': return `Words in [square brackets] in ${objName} are blanks to fill in${b.canChange ? ', and people can change the other words too' : ''}`;
     case 'checksForm': return `When ${objName} is tapped, it checks the boxes ${b.within ? `in ${b.within}` : 'on the whole screen'} and says what to fix`;
     case 'opensForm': return `When ${btn ? `${objName} is tapped` : `a row in ${objName} is tapped`}, it opens ${btn ? 'an empty form' : 'that row in the form'} on ${b.screen ? `the screen ${b.screen}` : 'this screen'}`;
@@ -295,7 +296,7 @@ export function rulesFor(project, screen = null) {
           obj: o,
           inst,
           behaviour: b,
-          sentence: sayBehaviour(b, o.name, o.kind),
+          sentence: sayBehaviour(b, o.name, o.kind, project, sc),
           text: `- ${behaviourText(b)}`,
           eventsNote: made?.events?.length ? 'The behaviour does the job, so these events don’t run — they show what it would take to write by hand.' : (made?.notes?.[0] || ''),
           eventsText: evText,
