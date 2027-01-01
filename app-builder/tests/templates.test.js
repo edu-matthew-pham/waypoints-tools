@@ -10,6 +10,7 @@ import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
 import { validateSheet } from '../src/core/catalog.js';
 import { checkProject } from '../src/core/project.js';
+import { shareOf, ownTables, signsIn, lockProblem, fieldsProblem } from '../src/core/supabase.js';
 import { Runtime } from '../src/core/runtime.js';
 import { noteFull, PIANO_LOW, PIANO_HIGH } from '../src/core/instruments.js';
 import { validateHead, runHead } from '../src/core/pattern-model.js';
@@ -708,6 +709,55 @@ test('case-timeline and changes-log: an entry goes in date order, and the log ad
     assert.deepEqual(rt.errors, []);
   }
 });
+test('request-and-decide: sent, sent back with a reason, changed, accepted, and only what each person can do shows', () => {
+  const run = (organiser, rows) => { const rt = new Runtime(buildTemplate('request-and-decide')); if (rows) rt.project.variables.find((v) => v.name === 'requests').value = rows; rt.user.organiser = organiser; rt.start(); rt.tick(); return rt; };
+  const tools = (rt) => { const one = (n) => rt.instancesOf(n)[0]; return { one, rows: () => rt.globals.get('requests'), press: (n) => { rt.click(one(n).id); rt.tick(); }, seen: (n) => rt.isEffectivelyVisible(one(n)), text: (n) => one(n).props.text, type: (n, w) => rt.typeInto(one(n).id, w),
+    open: (what) => { const c = one('RequestCards'), at = rt.viewItems(c).findIndex((r) => r.what === what); assert.ok(at >= 0, what); rt.itemClick(c.id, at); rt.tick(); assert.equal(rt.screen.name, 'Request'); } }; };
+  const stored = (rows) => rows.map(({ progress, isWaiting, isAnswered, isBack, ...r }) => r);
+
+  // someone asks
+  let rt = run(false), t = tools(rt), before = t.rows().length;
+  assert.equal(t.text('CountText'), '2 waiting for an answer. 1 sent back to you.');
+  assert.deepEqual([t.seen('AddButton'), t.seen('PrintButton')], [true, false]);
+  t.press('AddButton');
+  t.press('SendButton'); assert.equal(t.rows().length, before, 'it needs a title and a name');
+  t.type('WhatInput', 'New drill'); t.type('NameInput', 'Ben'); t.type('CostInput', '120'); t.press('KeepButton');
+  assert.deepEqual([rt.screen.name, t.rows().at(-1).progress, t.rows().at(-1).sentOn], ['Requests', 'Draft', '']);
+  t.open('New drill'); assert.deepEqual(['SenderPart', 'SentPart', 'DecidePart', 'ReopenButton'].map(t.seen), [true, false, false, false]);
+  t.press('ChangeButton'); assert.deepEqual([rt.screen.name, t.text('WhatInput')], ['Ask', 'New drill']);
+  t.type('DetailInput', 'The old one smokes.'); t.press('SendButton');
+  assert.deepEqual([t.rows().length, t.rows().at(-1).progress, t.rows().at(-1).details], [before + 1, 'Waiting', 'The old one smokes.']); assert.ok(t.rows().at(-1).sentOn);
+  t.open('New drill'); assert.deepEqual(['SenderPart', 'SentPart', 'DecidePart', 'ReopenButton'].map(t.seen), [false, true, false, false]);
+  t.press('TakeBackButton'); assert.equal(t.rows().at(-1).progress, 'Draft'); assert.ok(t.seen('SenderPart')); t.press('SendNowButton'); assert.equal(t.rows().at(-1).progress, 'Waiting');
+  t.open('Paint for the open day'); assert.deepEqual(['SenderPart', 'SentPart', 'DecidePart', 'ReopenButton'].map(t.seen), [false, false, false, false], 'an answered one is only to read');
+  assert.match(t.text('AnswerText'), /^Lee \(example\) answered on /); assert.deepEqual(rt.errors, []);
+
+  // an organiser answers
+  rt = run(true, stored(t.rows())); t = tools(rt); const drill = () => t.rows().find((r) => r.what === 'New drill');
+  assert.deepEqual([t.seen('AddButton'), t.seen('PrintButton')], [false, true]);
+  assert.ok(rt.viewItems(t.one('RequestCards')).every((r) => r.progress === 'Waiting'), 'the ones to answer come first');
+  t.open('New drill'); assert.deepEqual(['SenderPart', 'SentPart', 'DecidePart', 'ReopenButton'].map(t.seen), [false, false, true, false]);
+  t.press('AcceptButton'); assert.equal(drill().progress, 'Waiting', 'it needs a name');
+  t.type('DeciderInput', 'Lee'); for (const b of ['SendBackButton', 'NoButton']) { t.press(b); assert.equal(drill().progress, 'Waiting', b + ' needs a reason'); }
+  rt.userChange(t.one('ReplyPicker').id, 'Change the cost'); rt.tick(); assert.match(t.text('ReasonInput'), /\$\[amount\]/);
+  t.press('SendBackButton'); assert.equal(drill().progress, 'Waiting', 'a blank is left');
+  t.type('ReasonInput', 'Please bring the cost down to $90.'); t.press('SendBackButton');
+  assert.deepEqual([rt.screen.name, drill().status, drill().progress, drill().reason, drill().answeredBy], ['Requests', 'Draft', 'Sent back', 'Please bring the cost down to $90.', 'Lee']); assert.ok(drill().answeredOn);
+  t.open('Tap in the workroom drips'); assert.equal(t.text('DeciderInput'), 'Lee', 'the name is remembered'); t.type('ReasonInput', 'Not this time.'); t.press('NoButton');
+  assert.equal(t.rows().find((r) => /^Tap/.test(r.what)).progress, 'Not accepted'); assert.deepEqual(rt.errors, []);
+
+  // sent again, then accepted with nothing to add, and the answer changed
+  rt = run(false, stored(t.rows())); t = tools(rt); t.open('New drill'); assert.match(t.text('AnswerText'), /cost down to \$90/); t.press('SendNowButton');
+  rt = run(true, stored(t.rows())); t = tools(rt); t.open('New drill'); t.type('DeciderInput', 'Lee'); assert.equal(t.text('ReasonInput'), '', 'the last answer isn’t sent twice'); t.press('AcceptButton');
+  assert.deepEqual([drill().progress, drill().reason], ['Accepted', '']); rt.userChange(t.one('RequestCards').id, { clearFilters: true });
+  t.open('New drill'); t.press('ReopenButton'); assert.equal(drill().progress, 'Waiting'); assert.ok(t.seen('DecidePart')); assert.deepEqual(rt.errors, []);
+});
+test('request-and-decide starts Supabase’s setup with an organiser and a lock, and never as connected', () => {
+  const p = checkProject(buildTemplate('request-and-decide')), v = p.variables.find((x) => x.name === 'requests');
+  assert.equal(shareOf(v), 'organiser'); assert.equal(v.source.table, undefined); assert.deepEqual(ownTables(p), []); assert.equal(signsIn(p), null);
+  const names = v.table.fields.filter((f) => !f.computed).map((f) => f.name); assert.equal(lockProblem(v.source.lock), ''); for (const c of [v.source.lock.column, ...v.source.lock.only]) assert.ok(names.includes(c), c);
+  assert.equal(fieldsProblem(v), '');
+});
 test('a template’s pictures are all there, and each is one its text names', () => {
   for (const t of TEMPLATES.filter((x) => x.pictures)) {
     assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
@@ -722,7 +772,7 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
+    'request-and-decide': ['myName'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
     'case-timeline': ['personName', 'caseName', 'reference', 'entries'], 'changes-log': ['personName', 'caseName', 'reference', 'entries'],
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],

@@ -24,7 +24,7 @@ export function openTableSetup(tableName, { share } = {}) {
   const suggested = () => tableNameFor(table.name).slice(0, 42) + (there ? ({ '': '_private', organiser: '_organiser', linked: '_linked' }[chosen] ?? '_shared') : '');
   const name = () => (fresh() ? typed || suggested() : table.source.table);
   const columns = () => (fresh() ? Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) : { ...table.source.columns, ...newColumns(table) });
-  const fields = typedFields(table.table.fields), locking = lockSettings(fields.map((f) => ({ name: f.name, type: f.type, column: there ? { ...table.source.columns, ...newColumns(table) }[f.name] : f.name })), there && was === 'organiser' ? table.source.lock ?? null : null, () => { again = false; draw(); }, there && was === 'organiser');
+  const fields = typedFields(table.table.fields), locking = lockSettings(fields.map((f) => ({ name: f.name, type: f.type, column: there ? { ...table.source.columns, ...newColumns(table) }[f.name] : f.name })), isOwn(table) && was === 'organiser' ? table.source.lock ?? null : null, () => { again = false; draw(); }, there && was === 'organiser');
   // when a table goes with another, the lock is that one's
   const following = linkedSettings(fields.map((f) => ({ name: f.name, type: f.type, to: f.to, column: there && was === 'linked' ? { ...table.source.columns, ...newColumns(table) }[f.name] : f.name })), S.project.variables.filter((v) => v !== table), there && was === 'linked' ? table.source.follow : null, () => { again = false; draw(); });
   const follow = () => (chosen === 'linked' ? followOf(following.value()) : null);

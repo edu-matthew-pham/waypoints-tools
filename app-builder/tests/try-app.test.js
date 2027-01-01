@@ -23,7 +23,13 @@ test('no false alarms: every template and sample passes, with its buttons presse
     pressed += r.buttons.pressed; all += r.buttons.all;
   }
   // Case Timeline and Changes Log each have two that wait for a photo or a saved entry: tests/browser/records-work.test.mjs presses them
-  assert.ok(pressed >= all - 2 - 4, `${pressed} of ${all} buttons`);
+  // Request and Decide has one for a photo, and one for a request that's been answered: tests/templates.test.js
+  assert.ok(pressed >= all - 2 - 4 - 2, `${pressed} of ${all} buttons`);
+});
+
+test('an app with an organiser is used as one too, so a slip only they would meet is found', () => {
+  const r = tried('- extension supabase', '- table jobs: what', '# Screen Home', '- Answer: button "Answer"; hidden: yes', '## Screen starts', '### User.organiser == true', '- Show Answer', '## Answer clicked', '- jobs[0].what = "Yes"');
+  assert.match(said(r).join(), /^I pressed Answer: /); assert.deepEqual(r.buttons.missed, []);
 });
 
 test('typed text used as a number, in two events: both are found once, with where and how', () => {

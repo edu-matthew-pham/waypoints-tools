@@ -46,6 +46,8 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Supabase tables with an organiser, rows that lock once sent, and rows that belong to a row** (2.97.0). Tried in Supabase's own software with three people signed in. Codeswitch set it up in a real project. Not yet tried on a real phone or in Safari. `plans/roles-plan.md`
 - **Pictures in Supabase tables** (2.98.0). Tried in Supabase's own software with three people signed in. Not yet tried on a real phone or in Safari. `plans/photos-plan.md`
 
+- **Request and Decide,** a template for expenses, excursions and repairs (2.102.0). On a branch until it's merged. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
+
 ## Not tested yet
 
 The automatic tests pass for all of these. What's missing is the real thing.

@@ -13,8 +13,10 @@
 //
 // It uses each screen three times, with the text boxes empty, then with 3 in them, then with Sam. It gets to a screen the way a
 // person would, by pressing something that goes there, so a results screen isn't opened before there are any results.
+// An app that asks User.organiser is used as an organiser as well.
 // It runs a copy with nothing plugged in: no sound, downloads, links or storage. It can't tell a wrong answer from a right one.
 import { Runtime } from './runtime.js';
+import { asksOrganiser } from './supabase.js';
 import { deadButtons, lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
@@ -35,7 +37,7 @@ function everyEvent(events, fn) { for (const ev of events || []) { fn(ev); every
 
 export function tryApp(project, { now = () => Date.now() } = {}) {
   const stopAt = now() + LONGEST, problems = [], told = new Set(), seen = new Set(), pressed = new Set(), used = new Set(), reached = new Set();
-  let actions = 0, early = false;
+  let actions = 0, early = false, organiser = false;
   const nameOf = (id) => project.screens.find((s) => s.id === id)?.name;
 
   // what the events listen to: a Text or Image is only worth clicking if something happens
@@ -83,13 +85,15 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       look(a.did);
     };
     const answer = () => { for (let n = 0; asked.length && n < 20; n++) { const { box, checks, name } = asked.shift(); if (box) rt.boxDone(box, checks, { ok: true, value: checks.map(() => ({ ok: true })) }); else rt.codeDone(name, { ok: true, value: [] }); rt.tick(); } asked = []; };
+    rt.user.organiser = organiser;
     try { rt.start(); rt.tick(); answer(); } catch (e) { add(null, e?.message || String(e), 'the app opened'); }
     look('the app opened');
     return { rt, act, lastFilter: () => filtered };
   }
 
   const ways0 = new Map(); // how each screen was first reached
-  for (const typed of TYPED) {
+  for (const [side, typed] of (asksOrganiser(project) ? [false, true] : [false]).flatMap((is) => TYPED.map((t) => [is, t]))) {
+    organiser = side;
     const ways = new Map([[project.screens[0]?.id, []]]); // screen -> what to do, from the start, to get there
     for (const [screen, way] of ways) {
       let run = open(), done = [];
@@ -117,12 +121,12 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
         }
         if (early || run.rt.screenId !== screen) break;
       }
-      for (const [id, w] of ways) { reached.add(id); if (!ways0.has(id)) ways0.set(id, w); }
+      for (const [id, w] of ways) { reached.add(id); if (!ways0.has(id)) ways0.set(id, { way: w, side }); }
       if (early) break;
     }
     if (early) break;
   }
-  for (const [screen, way] of ways0) narrowing(screen, way);
+  for (const [screen, { way, side }] of ways0) { organiser = side; narrowing(screen, way); }
   return report();
 
   // Searches and filters: choosing All, or emptying the search, brings everything back; and part of a word finds something
