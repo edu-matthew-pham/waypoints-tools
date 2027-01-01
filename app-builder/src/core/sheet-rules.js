@@ -129,7 +129,7 @@ export function sayTemplateWords(text, project = null) {
   return '“' + s.replace(/\{([^{}]*)\}/g, (_, inner) => `[${sayFormula(inner, project)}]`) + '”';
 }
 
-// One plain-English sentence pattern for each of App Builder's 13 behaviours.
+// One plain-English sentence pattern for each of App Builder's behaviours.
 export function sayBehaviour(b, objName, objKind = '') {
   const btn = objKind === 'button';
   switch (b.id) {
@@ -142,6 +142,7 @@ export function sayBehaviour(b, objName, objKind = '') {
     case 'flips': return `${objName} turns over ${b.onTap ? 'when tapped' : 'when an event says'}`;
     case 'reorders': return `${objName} lets people drag its rows into a different order`;
     case 'mustBeFilledIn': return `${objName} must be filled in${b.message ? `. If not, it says “${b.message}”` : ''}`;
+    case 'hasBlanks': return `Words in [square brackets] in ${objName} are blanks to fill in${b.canChange ? ', and people can change the other words too' : ''}`;
     case 'checksForm': return `When ${objName} is tapped, it checks the boxes ${b.within ? `in ${b.within}` : 'on the whole screen'} and says what to fix`;
     case 'opensForm': return `When ${btn ? `${objName} is tapped` : `a row in ${objName} is tapped`}, it opens ${btn ? 'an empty form' : 'that row in the form'} on ${b.screen ? `the screen ${b.screen}` : 'this screen'}`;
     case 'savesForm': return `When ${objName} is tapped, it saves the form to ${b.table ? `the table ${b.table}` : '(choose a table)'}, then ${b.then === 'new' ? 'stays here, ready for a new one' : b.then ? `goes to the screen ${b.then}` : 'stays here and keeps it open'}. It ${b.adds ? 'can add new rows' : 'can only change rows already there'}`;
