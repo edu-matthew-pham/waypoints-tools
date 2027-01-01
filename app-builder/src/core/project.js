@@ -24,7 +24,7 @@ import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 import { hasExtension, enabledExtensions } from './extensions.js';
-import { BOX_KINDS } from './form-row.js';
+import { BOX_KINDS, columnOf } from './form-row.js';
 import { isOnline, isSheet } from './online-source.js';
 import { cleanSupabase } from './supabase.js';
 import { cleanEveryScreen, withEveryScreen } from './every-screen.js';
@@ -389,6 +389,8 @@ import { CODE_VALUES, cleanCodes, codeWords, codesOf, signature } from "./code-p
 import { cleanMessages } from "../../../shared/app-messages.js";
 
 // a Text input that takes a number also has .value
+// a box that saves to a column can say if it's different from the row that's open: Amount.changed
+export const savesSomewhere = (o) => BOX_KINDS.includes(o.kind) && o.instances.some((i) => columnOf(i.savesTo));
 const givesNumber = (o) => o.kind === 'input' && o.instances[0]?.takes === 'number';
 
 // fn (optional): the function being edited, for the values it names
@@ -396,7 +398,7 @@ export function scopeFor(project, screen, fn) {
   screen = withWebPage(project, withEveryScreen(project, screen));
   const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
     ...(o.behaviours?.length ? { behaviours: o.behaviours.map((b) => b.id), dropOn: behaviourOf(o, 'draggable')?.dropOn } : {}),
-    ...(givesNumber(o) ? { number: true } : {}),
+    ...(givesNumber(o) ? { number: true } : {}), ...(savesSomewhere(o) ? { saves: true } : {}),
     ...(o.kind === 'embed' ? { sends: messageNames(o.instances[0]?.sends), listens: messageNames(o.instances[0]?.listens) } : {}) }));
   const groups = groupsOf(project).map((g) => {
     const { memberKinds, vars, behaviours } = groupInfo(project, screen, g);
@@ -471,7 +473,7 @@ export function exprScopeFor(project, screen, fn) {
     inside: BEHAVIOUR_VALUES, // what comes after a behaviour's name: Card.Draggable.enabled
     // an Embed's values are the names it sends (Sim.period)
     objects: new Map([
-      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name), ...(givesNumber(o) ? ['value'] : []), ...(onCard(screen, o) ? ['index', 'row'] : []),
+      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name), ...(givesNumber(o) ? ['value'] : []), ...(savesSomewhere(o) ? ['changed'] : []), ...(onCard(screen, o) ? ['index', 'row'] : []),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...codesOf(project).map((c) => [c.name, new Set(CODE_VALUES)]), // OrderList.result

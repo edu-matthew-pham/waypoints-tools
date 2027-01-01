@@ -34,6 +34,7 @@ import { localNameProblem, usedIn } from './rename.js';
 import { check } from '../../../event-core/expr.js';
 import { SUMMARIES } from './table-view.js';
 import { meant } from '../../../event-core/names.js';
+import { neededProblems } from './needed-when.js';
 import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
 import { addObject, scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
@@ -1229,6 +1230,7 @@ export function readEventText(text) {
     }
   }
   if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
+  if (res.at) for (const { o, message } of neededProblems(project)) err(res.at.get(o), message);
   for (const k of ['notOn', 'everyScreen', 'menus', 'at', 'formNames', 'savesTo', 'filters']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page' || u.kind === '3D file').map((u) => u.name), err);
   delete res.parts;

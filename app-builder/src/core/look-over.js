@@ -9,6 +9,7 @@ import { canLive, formulasIn, wordsSetByEvents } from './live-text.js';
 import { check, parse } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
 import { formProblems } from './form-row.js';
+import { neededProblems } from './needed-when.js';
 import { filterProblems } from './row-filters.js';
 import { matchFor, missedBoxes } from './form-match.js';
 import { COLUMN_SETTINGS } from './components.js';
@@ -18,7 +19,7 @@ import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project), ...inFunctions(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onNeeded(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project), ...inFunctions(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -35,6 +36,7 @@ const onPanels = (project) => objectsOf(project).filter(({ o }) => o.kind === 'c
 // a box in a form that nothing saves: what's typed there would be lost
 const onMissed = (project) => missedBoxes(project).map(({ s, o, i, table }) => { const m = matchFor(project, s, o, i); return { objectId: `${s.id}\0${o.name}`, message: `${o.name} isn't saved anywhere, though other boxes in its form save to ${table}, so what people put there is lost. Give it savesTo: "${table}.${m?.table === table ? m.column || m.add : 'column'}"${m?.add ? ` and add that column to ${table}` : ''}, or savesTo: "nothing" if it isn't meant to be saved.` }; });
 const onForms = (project) => formProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
+const onNeeded = (project) => neededProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
 const onFilters = (project) => filterProblems(project).map((message) => ({ message }));
 
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card

@@ -47,14 +47,15 @@ export function inForm(all, button, within) {
   return things.filter((t) => { const box = boxOf(t); return !!box && (!own || own === box); });
 }
 
-// The ids of the Text inputs and Tick lists whose label says (optional): in a form with something that must be filled in, and not that themselves
-export function optionalIds(objects, things) {
+// The ids of the Text inputs and Tick lists whose label says (optional): in a form with something that must be filled in, and not that themselves.
+// notNow(t): one that's needed only when something else is so, and it isn't (while the app runs)
+export function optionalIds(objects, things, notNow = () => false) {
   const defs = new Map(objects.map((o) => [o.name, o])), must = (t) => ['mustBeFilledIn', 'hasBlanks'].some((id) => behaviourOf(defs.get(t.name), id)), out = new Set();
   for (const b of things) {
     const rule = behaviourOf(defs.get(b.name), 'checksForm');
     if (!rule) continue;
     const form = inForm(things, b, rule.within);
-    if (form.some(must)) for (const t of form) if ((t.kind === 'input' || t.kind === 'ticklist') && !must(t)) out.add(t.id);
+    if (form.some(must)) for (const t of form) if ((t.kind === 'input' || t.kind === 'ticklist') && (!must(t) || notNow(t))) out.add(t.id);
   }
   return out;
 }
