@@ -1,11 +1,13 @@
 // Talks to the maker's own Supabase project (core/supabase.js says what one is): signing in, and reading and saving a
 // person's rows. Ordinary web requests, no library. The password goes to that project and nowhere else.
-import { HIDDEN, ORGANISERS, VERSION, counts } from './core/supabase.js';
+import { HIDDEN, ORGANISERS, VERSION, counts, photoBucket } from './core/supabase.js';
+import { RowPhotos } from './row-photos.js';
 
-export const WAIT = 15000;
+export const WAIT = 15000, PHOTO_WAIT = 90000; // a picture on a slow phone takes a while
 
 // code: signedout (sign in again), unreachable (offline, blocked or paused), busy (try again soon), refused (it will never work as it is), wrong (email or password),
-// unconfirmed, limited (too many tries), key, weak, same, theirs (someone else's row in a shared table), stale (a locked table's row changed first), nowhere, held (tables that go together, own-rows.js)
+// unconfirmed, limited (too many tries), key, weak, same, theirs (someone else's row in a shared table), stale (a locked table's row changed first), nowhere, held (tables that go together, own-rows.js),
+// photo (it wouldn't take the picture), photogone (the picture isn't here to send), nophotos (the table isn't set up for them)
 const SAYS = {
   signedout: 'Please sign in again.',
   unreachable: 'Couldn’t reach Supabase. You may be offline, this network may block it, or the project may be paused.',
@@ -20,6 +22,9 @@ const SAYS = {
   nowhere: 'This has to belong to a row that’s been saved.',
   held: 'Something in it couldn’t be saved, so it hasn’t been sent.',
   stale: 'This has changed since it was loaded here, so nothing was saved. Press Refresh to see it now.',
+  photo: 'Supabase couldn’t keep that picture, so that change has been undone.',
+  photogone: 'That picture couldn’t be read, so that change has been undone. Take or choose it again.',
+  nophotos: 'This app isn’t set up to keep pictures yet, so that change has been undone. Tell the person who runs it.',
   same: 'That’s the password you have now. Choose a different one.',
 };
 export class SupabaseProblem extends Error {
@@ -34,6 +39,7 @@ const browser = (which) => ({
 const good = (s) => (s && [s.token, s.refresh, s.user, s.email].every((x) => typeof x === 'string') && Number.isFinite(s.ends) ? s : null);
 
 export class Account {
+  static pictures = {}; // what a page can do with a picture (row-photos.js): player.js says
   constructor({ address, key }, { fetch, wait = WAIT, now = () => Date.now(), tab = browser('sessionStorage'), kept = browser('localStorage') } = {}) {
     Object.assign(this, { address, key, fetch, wait, now, tab, kept });
     this.name = `appbuilder.signedin.${new URL(address).hostname.split('.')[0]}`;
@@ -48,29 +54,31 @@ export class Account {
     this.memory = (stay ? this.kept : this.tab).set(this.name, s) ? null : s;
     return s;
   }
-  forget() { this.memory = null; this.tab.set(this.name, null); this.kept.set(this.name, null); }
+  forget() { this.pics?.clear(); this.pics = null; this.memory = null; this.tab.set(this.name, null); this.kept.set(this.name, null); }
 
-  // One request -> its JSON. Throws a SupabaseProblem
-  async ask(path, { method = 'GET', body, token, prefer } = {}) {
-    const limit = new AbortController(), timer = setTimeout(() => limit.abort(), this.wait);
+  // One request -> its JSON. Throws a SupabaseProblem. file: a picture to send. blob: answer with the file
+  async ask(path, { method = 'GET', body, token, prefer, file, blob, wait = this.wait } = {}) {
+    const limit = new AbortController(), timer = setTimeout(() => limit.abort(), wait);
     let r, text;
     try {
       r = await (this.fetch || globalThis.fetch)(this.address + path, {
         method, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: limit.signal,
-        headers: { apikey: this.key, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) },
-        ...(body ? { body: JSON.stringify(body) } : {}),
+        headers: { apikey: this.key, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : file ? { 'Content-Type': file.type } : {}), ...(prefer ? { Prefer: prefer } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : file ? { body: file } : {}),
       });
+      if (blob && r.ok) return await r.blob();
       text = await r.text();
     } catch { throw new SupabaseProblem('unreachable'); } finally { clearTimeout(timer); }
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { if (r.ok) throw new SupabaseProblem('unreachable'); } // something else on this network answered
     if (r.ok) return data;
     const why = String(data?.error_code || data?.code || ''), detail = String(data?.message || data?.msg || '');
-    if (r.status >= 500 || r.status === 408) throw new SupabaseProblem(r.status === 540 ? 'unreachable' : 'busy', detail);
-    if (r.status === 429) throw new SupabaseProblem('limited', detail);
-    if (r.status === 401 && token) throw new SupabaseProblem('signedout', detail);
-    if (r.status === 401 && why !== '42501') throw new SupabaseProblem('key', detail);
-    throw Object.assign(new SupabaseProblem('refused', detail), { why, status: r.status });
+    const status = path.startsWith('/storage/') ? Number(data?.statusCode) || r.status : r.status; // for a file it answers 400, and says which inside
+    if (status >= 500 || status === 408) throw new SupabaseProblem(status === 540 ? 'unreachable' : 'busy', detail);
+    if (status === 429) throw new SupabaseProblem('limited', detail);
+    if (token && (status === 401 || (status === 403 && path.startsWith('/storage/') && /jwt|jws|\bexp\b|signature/i.test(detail)))) throw new SupabaseProblem('signedout', detail);
+    if (status === 401 && why !== '42501') throw new SupabaseProblem('key', detail);
+    throw Object.assign(new SupabaseProblem('refused', detail), { why, status });
   }
 
   // ---------- the person ----------
@@ -150,6 +158,22 @@ export class Account {
   }
   remove({ table }, keys) { return this.#rows(table, { [HIDDEN.id]: `in.(${keys.join(',')})` }, { method: 'DELETE', prefer: 'return=minimal' }); }
 
+  // ---------- the pictures in them ----------
+  // This person's (row-photos.js). Someone else signing in gets their own
+  get photos() {
+    const user = this.session?.user;
+    if (this.pics && this.pics.user !== user) { this.pics.clear(); this.pics = null; }
+    return (this.pics ??= new RowPhotos(this, Account.pictures));
+  }
+  async photo(table, path) { return this.ask(`/storage/v1/object/authenticated/${photoBucket(table)}/${path}`, { token: await this.token(), blob: true, wait: PHOTO_WAIT }); }
+  async addPhoto(table, path, file) {
+    try { await this.ask(`/storage/v1/object/${photoBucket(table)}/${path}`, { method: 'POST', file, token: await this.token(), wait: PHOTO_WAIT }); } catch (e) {
+      if (e.code === 'refused') throw new SupabaseProblem(e.status === 404 ? 'nophotos' : 'photo', e.detail);
+      throw e;
+    }
+  }
+  async removePhotos(table, paths) { return this.ask(`/storage/v1/object/${photoBucket(table)}`, { method: 'DELETE', body: { prefixes: paths }, token: await this.token() }); }
+
   // ---------- the maker's checks: nobody signed in ----------
   // Does this address and key work? -> { signUps: can anyone make themselves an account? }
   async check() {
@@ -158,14 +182,14 @@ export class Account {
     return { signUps: !d.disable_signup };
   }
   // What waypoints_rules says about a table (core/supabase.js, rulesProblem), or null when it isn't there
-  async rules(table) {
-    try { return await this.ask('/rest/v1/rpc/waypoints_rules', { method: 'POST', body: { table_name: table } }); } catch (e) {
+  async rules(table, about = 'waypoints_rules') {
+    try { return await this.ask(`/rest/v1/rpc/${about}`, { method: 'POST', body: { table_name: table } }); } catch (e) {
       if (e.why === 'PGRST202' || e.why === '42883') return null; // the setup text hasn't been run
       throw e;
     }
   }
-  // The same for a table and, if it has organisers, the list of them -> the answers rulesProblem needs
-  async rulesFor(table, share) { return Promise.all([this.rules(table), ['organiser', 'linked'].includes(share) ? this.rules(ORGANISERS) : null]); }
+  // The same for a table and, if it has them, the list of organisers and its pictures -> the answers rulesProblem needs
+  async rulesFor(table, share, photos) { return Promise.all([this.rules(table), ['organiser', 'linked'].includes(share) ? this.rules(ORGANISERS) : null, photos?.length ? this.rules(table, 'waypoints_photo_rules') : null]); }
   // Does Supabase turn away someone who hasn't signed in? The key is accepted and the table isn't
   async refusesStrangers(table) {
     try { await this.ask(`/rest/v1/${encodeURIComponent(table)}?select=${HIDDEN.id}&limit=1`); return false; } catch (e) {

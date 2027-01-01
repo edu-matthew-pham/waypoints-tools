@@ -11,6 +11,7 @@
 // event   = { id, else, conds:[{type,...params}], actions:[{type,...params}], children:[event] }
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
+import { moneyValue } from './money-columns.js';
 import { computedIn, settleComputed, typedFields } from '../../../event-core/computed.js';
 import { instrumentVoice } from './instruments.js';
 import { cleanInput, inputValue } from './input-kinds.js';
@@ -314,7 +315,9 @@ export { fieldValue } from '../../../event-core/values.js';
 export function parseCells(text) {
   const src = String(text ?? '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
   if (src === '') return [];
-  const sep = src.includes('\t') ? '\t' : ',';
+  // one column of money, as a spreadsheet copies it: the comma in $1,450 isn't between two cells
+  const lines = src.split('\n').filter((l) => l.trim()), money = lines.filter((l) => moneyValue(l) !== null).length;
+  const sep = src.includes('\t') ? '\t' : money && money >= lines.length - (moneyValue(lines[0]) === null ? 1 : 0) ? null : ',';
   const rows = [[]];
   let cell = '', i = 0, quoted = false;
   while (i < src.length) {
@@ -335,29 +338,36 @@ export function parseCells(text) {
 
 // Paste cells into a table, starting at a row (1-based) and field; rows are added as needed. A first row that
 // repeats the field names is skipped. Nothing changes if any number field gets text: { error } says where.
-// Returns { rows, skipped } (skipped: cells past the last field, which are left out).
-export function pasteRows(table, text, { row = 1, field } = {}) {
+// $1,450 in a number column is 1450. An empty text column that's given only money becomes a number column, when toNumber(field) allows it.
+// Returns { rows, skipped } (skipped: cells past the last field, which are left out), and money: the columns whose values had a $.
+export function pasteRows(table, text, { row = 1, field, toNumber = () => false } = {}) {
   const fields = typedFields(table.table.fields); // a computed column fills itself in
   let cells = parseCells(text);
   let col = Math.max(0, fields.findIndex((f) => f.name === field));
   if (cells.length > 1 && cells[0].every((c, i) => fields[col + i] && c.toLowerCase() === fields[col + i].name.toLowerCase())) cells = cells.slice(1);
   if (!cells.length) return { rows: 0, skipped: 0 };
+  const pasted = (f) => cells.map((r) => r[fields.indexOf(f) - col] ?? '').filter((c) => c !== ''), money = new Set();
+  const turned = fields.filter((f, n) => n && f.type === 'text' && pasted(f).length && pasted(f).every((c) => moneyValue(c) !== null)
+    && table.value.every((r, i) => (i >= row - 1 && i < row - 1 + cells.length) || (r[f.name] ?? '') === '') && toNumber(f));
   let skipped = 0;
   const writes = [];
   for (const [ri, r] of cells.entries()) {
     for (const [ci, c] of r.entries()) {
       const f = fields[col + ci];
       if (!f) { if (c !== '') skipped++; continue; }
-      const res = fieldValue(f.type, c);
+      const type = turned.includes(f) ? 'number' : f.type, dollars = type === 'number' ? moneyValue(c) : null;
+      if (dollars !== null) money.add(f.name);
+      const res = dollars !== null ? { value: dollars } : fieldValue(type, c);
       if (res.error) return { error: `row ${row + ri}, ${f.name}: ${res.error}` };
       writes.push([row - 1 + ri, f.name, res.value]);
     }
   }
+  for (const f of turned) { f.type = 'number'; for (const r of table.value) r[f.name] = fieldValue('number', moneyValue(r[f.name]) ?? r[f.name]).value ?? null; }
   for (const [ri, name, value] of writes) {
     while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])));
     table.value[ri][name] = value;
   }
-  return { rows: cells.length, skipped };
+  return { rows: cells.length, skipped, ...(money.size ? { money: [...money], turned: turned.map((f) => f.name) } : {}) };
 }
 
 export function groupsOf(project) { return project?.groups || []; }

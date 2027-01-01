@@ -84,7 +84,7 @@ function standIn() {
 function realOne() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), head = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ role: 'service_role', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 });
   const admin = head + '.' + createHmac('sha256', SECRET).update(head).digest('base64url');
-  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list, public.club_list_organiser, public.items, public.notes, public.requests, public.waypoints_organisers; drop function if exists public.requests_row_lock(); drop function if exists public.items_row_lock(); drop function if exists public.notes_row_lock(); drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
+  psql('drop table if exists public.reading_log, public.reading_log_shared, public.club_list, public.club_list_organiser, public.items, public.notes, public.requests, public.waypoints_organisers cascade; drop function if exists public.requests_row_lock(); drop function if exists public.items_row_lock(); drop function if exists public.notes_row_lock(); drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
   return {
     sql(text) { psql(text); execSync('sleep 1.5'); }, // PostgREST reads the new table a moment later
     closeSignUps() { this.closed = true; }, // the program here has them off already: its answer is changed, below

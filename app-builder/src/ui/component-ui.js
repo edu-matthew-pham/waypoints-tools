@@ -9,7 +9,7 @@ import { blanksBox } from './blanks-box.js';
 import { heldText } from '../core/input-kinds.js';
 import { choicesOf } from '../core/pick-list.js';
 import { pickUi } from './stage-pick.js';
-import { doesMore, headingsOf, shownAs, summaryOf, summaryValue } from '../core/table-view.js';
+import { doesMore, headingsOf, isMoney, shownAs, summaryOf, summaryValue } from '../core/table-view.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 import { codeBoxUi } from './code-box.js';
@@ -155,8 +155,9 @@ const setText = (inner, p) => { if (inner.textContent !== p.text) inner.textCont
 function summaryRow(p, rows, fields) {
   const sums = summaryOf(p);
   if (!rows.length || !fields.some((f) => sums[f])) return null;
-  return h('tfoot', {}, h('tr', { role: 'row', class: 'tbl-sums' }, fields.map((f) => h('td', { role: 'cell' }, sums[f] ? [h('small', {}, sums[f]), summaryValue(sums[f], rows, f)] : null))));
+  return h('tfoot', {}, h('tr', { role: 'row', class: 'tbl-sums' }, fields.map((f) => h('td', { role: 'cell', class: moneyCell(p, f) }, sums[f] ? [h('small', {}, sums[f]), summaryValue(sums[f], rows, f, p)] : null))));
 }
+const moneyCell = (p, f) => (isMoney(p, f) ? 'money' : null); // lined up on the right, under its heading
 function writeTable(inner, p, rows, fields) {
   inner.classList.add('more');
   if (!inner._parts) {
@@ -180,7 +181,7 @@ function writeTable(inner, p, rows, fields) {
   const top = scroll.scrollTop, left = scroll.scrollLeft;
   const heads = headingsOf(p), heading = (f) => {
     const dir = view.sort?.field === f ? view.sort.dir : '';
-    return p.sorts ? h('th', { role: 'columnheader', 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, heads[f] || f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader' }, heads[f] || f);
+    return p.sorts ? h('th', { role: 'columnheader', class: moneyCell(p, f), 'aria-sort': dir ? (dir === 'up' ? 'ascending' : 'descending') : 'none' }, h('button', { type: 'button', class: 'tbl-sort' + (dir ? ' on' : ''), 'data-field': f }, h('span', {}, heads[f] || f), h('span', { class: 'tbl-dir', 'aria-hidden': 'true' }, dir === 'up' ? '▲' : dir === 'down' ? '▼' : '↕'))) : h('th', { role: 'columnheader', class: moneyCell(p, f) }, heads[f] || f);
   };
   const box = (r, f, i) => {
     const { box: kind, options } = boxes[f], v = fmt(r?.[f] ?? ''), about = fields[0] === f ? `row ${i + 1}` : fmt(r?.[fields[0]] ?? '') || `row ${i + 1}`;
@@ -189,7 +190,7 @@ function writeTable(inner, p, rows, fields) {
     if (kind === 'pick') el = h('select', attrs, (options.includes(v) ? ['', ...options] : v ? ['', v, ...options] : ['', ...options]).map((o) => h('option', { value: o, selected: o === v }, o || '—')));
     else { el = h('input', { ...attrs, type: { number: 'number', date: 'date' }[kind] || 'text', autocomplete: 'off', ...(kind === 'number' ? { step: 'any', inputmode: 'decimal' } : {}) }); el.value = v; }
     el._was = el.value;
-    return h('td', { role: 'cell', class: 'edits' }, el);
+    return h('td', { role: 'cell', class: isMoney(p, f) ? 'edits money' : 'edits' }, el);
   };
   inner._drawing = true; // what's taken away loses the keyboard, which isn't someone leaving a cell
   scroll.replaceChildren(h('table', {},
@@ -200,7 +201,7 @@ function writeTable(inner, p, rows, fields) {
         if (boxes[f]) return box(r, f, i);
         const v = (r && f in r ? r[f] : '') ?? '';
         const ml = markLabel(v);
-        return h('td', { role: 'cell' }, ml ? h('span', { class: 'cell-mark' }, ml) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : shownAs(p, v));
+        return h('td', { role: 'cell', class: moneyCell(p, f) }, ml ? h('span', { class: 'cell-mark' }, ml) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? thumb(v) : shownAs(p, v, f));
       }));
       tr._row = r;
       if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
@@ -389,7 +390,7 @@ export const RENDER = {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
       const more = doesMore(p) || !!p.hasFilters; // people can sort, search, filter or change it (core/table-view.js; ui/stage-table.js listens)
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.summary, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total, p.hasFilters, p.filtering, p.emptyText] : [])]);
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.headings, p.dates, p.money, p.summary, p.online?.settled, ...(more ? [p.source, p.sorts, p.search, p.view, p.boxes, p.total, p.hasFilters, p.filtering, p.emptyText] : [])]);
       if (inner._key === key) return;
       inner._key = key;
       if (more) { writeTable(inner, p, rows, fields); return; }
@@ -397,14 +398,14 @@ export const RENDER = {
       const heads = headingsOf(p), cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
       inner.replaceChildren(h('div', { class: 'tbl-scroll' }, h('table', {},
-        h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', heads[f] || f)))),
+        h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', heads[f] || f, moneyCell(p, f))))),
         h('tbody', {}, rows.length
           ? rows.map((r, i) => {
             const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
             const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
               const v = (r && f in r ? r[f] : '') ?? '';
               const ml = markLabel(v);
-              return ml ? h('td', { role: 'cell' }, h('span', { class: 'cell-mark' }, ml)) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', shownAs(p, v));
+              return ml ? h('td', { role: 'cell' }, h('span', { class: 'cell-mark' }, ml)) : (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', shownAs(p, v, f), moneyCell(p, f));
             }));
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;

@@ -3,12 +3,13 @@
 import { COMPONENTS, dropdownOptions, insideLayout, isPopup } from './components.js';
 import { behaviourOf, newBehaviour } from './behaviours.js';
 import { BOX_KINDS } from './form-row.js';
+import { startMoney } from './money-columns.js';
 import { childrenOf, findInstance, isTable } from './project.js';
 import { INPUT_KINDS, changeKind, changeLabel } from './input-kinds.js';
 import { USUAL, lineAs, makeWay, newBox, objectLine, readScreenText, screenText } from './screen-text.js';
 
 export const WORDED = ['text', 'button', 'toggle'], LABELLED = ['input', 'dropdown', 'ticklist'];
-const SHOWS = { table: ['columns', 'edits', 'summary'], repeater: ['titleField', 'bodyField', 'pictureField', 'colourField'], chart: ['xField', 'yField'] };
+const SHOWS = { table: ['columns', 'edits', 'money', 'summary'], repeater: ['titleField', 'bodyField', 'pictureField', 'colourField'], chart: ['xField', 'yField'] };
 export const kindName = (k) => COMPONENTS[k]?.label || k;
 
 // Top to bottom, with what's inside something under it. [{ o, i, deep, copy }]
@@ -72,7 +73,7 @@ export function write(project, screen, o, i, key, v) {
     case 'label': if (o.kind === 'ticklist') i.label = v; else changeLabel(i, v); break;
     case 'takes': changeKind(i, v); break;
     case 'colour': i.color = v; break;
-    case 'shows': i.source = v; for (const k of SHOWS[o.kind] || []) if (i[k]) i[k] = ''; break;
+    case 'shows': i.source = v; for (const k of SHOWS[o.kind] || []) if (i[k]) i[k] = ''; if (o.kind === 'table') startMoney(project, i); break;
     case 'savesTo': if (v) i.savesTo = v; else delete i.savesTo; break;
     default: i[key] = v;
   }
