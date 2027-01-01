@@ -1246,6 +1246,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.101.0 (2 Jan 2027):** **due dates in working days.** `addWorkingDays(row.sent, 10, daysOff, "date")` is the date 10 working days later. It skips Saturdays, Sundays and the dates in a table's column, such as holidays and days closed, one date to a row. Leave the table out to skip weekends only.
+- **You keep the list of holidays:** it knows none itself. Data from websites can fill a table with a country's public holidays, but some are only for some states. `filter(holidays, "where", "Everywhere")` uses the national ones; add your own state's to a table of your own. If that table hasn't loaded, its dates aren't skipped.
+- **It's for planning,** not for working out legal deadlines. An app with its own function called `addWorkingDays` keeps its own.
+- Codeswitch asked for it, after a real app needed JavaScript to do the same. Exact rules: `../event-core/LANGUAGE.md` › Working days.
+
 **2.96.0 (1 Jan 2027):** **Has blanks**, a behaviour for a Text input. Words in [square brackets] become boxes to fill in, and Checks form waits for them (*Has blanks*, above). Two new templates use it, each with a table of comments people can change: **Write a Reply** for a business and **Write Feedback** for a class. Codeswitch asked for it, after a real app needed JavaScript to do the same. Not yet tried on a real phone, in Safari or with a screen reader.
 
 **2.95.0 (1 Jan 2027):** two templates, and a group for them.

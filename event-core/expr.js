@@ -358,7 +358,7 @@ function roundTo(x, places = 0) {
   return Number(`${Math.round(Number(`${text}e${places}`))}e-${places}`); // by moving the point, as 1.005 * 100 isn't quite 100.5
 }
 // Added after apps were already made, so an app's own function with one of these names is still the one it uses
-const NEW_NAMES = new Set(['average', 'asMoney', 'asDate', 'daysBetween', 'addDays']);
+const NEW_NAMES = new Set(['average', 'asMoney', 'asDate', 'daysBetween', 'addDays', 'addWorkingDays']);
 
 // A YYYY-MM-DD date as a count of days, so that sums go by the calendar and a day the clocks change is still one day. A blank is null
 const DAY = 86400000;
@@ -383,6 +383,24 @@ export function addDays(date, days) {
   const to = new Date((from + n) * DAY);
   if (!(to.getUTCFullYear() >= 1000 && to.getUTCFullYear() <= 9999)) throw new ExprError(`addDays() can't go as far as ${fmt(n)} days from ${fmt(date)}`);
   return to.toISOString().slice(0, 10);
+}
+
+// addWorkingDays("2027-01-22", 3) is 2027-01-27, as Saturday and Sunday don't count. Counting starts the day after, or the
+// day before when days is below 0. off: dates to skip as well, a list of them or a table and its column of dates
+const MOST_WORKING_DAYS = 10000; // about 38 years, so a slip in a number doesn't keep the app counting
+export function addWorkingDays(date, days, off = [], field) {
+  const fn = 'addWorkingDays', from = dayNumber(date, fn), n = needNum(days);
+  if (!Number.isInteger(n)) throw new ExprError(`addWorkingDays() needs a whole number of days, but this is ${fmt(n)}. Use round(...) on it first.`);
+  if (Math.abs(n) > MOST_WORKING_DAYS) throw new ExprError(`addWorkingDays() counts up to ${MOST_WORKING_DAYS} days, but this is ${fmt(n)}.`);
+  if (!Array.isArray(off)) throw new ExprError('The dates to skip in addWorkingDays() are a list, or a table and its column of dates: addWorkingDays(today(), 10, daysOff, "date")');
+  const table = off.find(isRecord);
+  if (table && field === undefined) throw new ExprError(`The dates to skip are in a table, so say which column has them: addWorkingDays(today(), 10, daysOff, "${Object.keys(table)[0]}")`);
+  const skip = new Set(off.map((x) => dayNumber(isRecord(x) ? fieldOf(x, fmt(field), 'This') : x, fn))); // a blank is null, which no day is
+  if (from === null) return '';
+  const step = n < 0 ? -1 : 1, weekend = (day) => (((day + 3) % 7) + 7) % 7 > 4; // day 0, 1 January 1970, was a Thursday
+  let at = from;
+  for (let left = Math.abs(n); left > 0;) { at += step; if (!weekend(at) && !skip.has(at)) left--; }
+  return addDays(date, at - from);
 }
 
 // asMoney(1739.2) is $1,739.20: always two decimal places. A blank number stays blank
@@ -427,7 +445,7 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysBetween', 'daysAgo', 'addDays', 'weekday', 'asMoney', 'asDate', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysBetween', 'daysAgo', 'addDays', 'addWorkingDays', 'weekday', 'asMoney', 'asDate', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
 //   hasFunction?(name): the app has its own function with this name
@@ -527,6 +545,10 @@ export function evaluate(n, env) {
         const both = n.name === 'daysBetween';
         if (n.args.length !== 2) throw new ExprError(both ? 'daysBetween() needs two dates, the start first: daysBetween(row.due, today())' : 'addDays() needs a date and how many days: addDays(today(), 7)');
         return (both ? daysBetween : addDays)(...n.args.map(ev));
+      }
+      if (n.name === 'addWorkingDays') {
+        if (n.args.length < 2 || n.args.length > 4) throw new ExprError('addWorkingDays() needs a date and how many days, and can take a table of dates to skip: addWorkingDays(today(), 10) or addWorkingDays(today(), 10, daysOff, "date")');
+        return addWorkingDays(...n.args.map(ev));
       }
       if (n.name === 'weekday') {
         if (n.args.length !== 1) throw new ExprError('weekday() needs a date like today() or "2026-12-16"');
@@ -689,6 +711,7 @@ export const FUNCTION_HELP = {
   daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
   daysBetween: ['daysBetween(start, end)', 'Days from one YYYY-MM-DD date to another. Below 0 if the end is earlier, and blank if either is blank.', 'max(0, daysBetween(row.due, today()))'],
   addDays:   ['addDays(date, n)', 'The YYYY-MM-DD date n days after a date, or before it if n is below 0.', 'addDays(today(), 7)'],
+  addWorkingDays: ['addWorkingDays(date, n) or addWorkingDays(date, n, table, "field")', 'The YYYY-MM-DD date n working days after a date, skipping Saturdays, Sundays and any dates in a table, such as holidays. Counting starts the next day.', 'addWorkingDays(today(), 10, daysOff, "date")'],
   distance:  ['distance(lat1, lon1, lat2, lon2)', 'How far apart two places are, in kilometres.', 'round(distance(Location.lat, Location.lon, row.lat, row.lon), 1)'],
   weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
   asMoney:   ['asMoney(x) or asMoney(x, sign)', 'A number written as money, with its own $ sign and two decimal places.', 'asMoney(739.2)  gives $739.20'],

@@ -13,6 +13,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 | What | Where | What's left |
 |---|---|---|
 | **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Pull request 128. Step 1 is built. **Don't merge.** It needs a try with a real project. Step 2, locking, has an agreed mock-up and waits for that. `app-builder/plans/roles-plan.md` |
+| **Due dates in working days** (App Builder 2.101.0) | `claude/project-thread-2fedq0` | Built and tested. **Don't merge** until Codeswitch says so. Merge after 2.97.0 to 2.99.0: take in `main`, check the version number and rebuild |
 
 **Next:** Has blanks (2.96.0), Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
