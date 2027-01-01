@@ -175,7 +175,11 @@ export const CHECKS = [
   { id: 'L1', title: 'The six data websites', on: ['laptop'], needs: 'internet', left: 'Whether a school network lets them through.', does: async (t) => {
     await t.buttons(); await t.menu('Data');
     for (const [name, want] of [['Weather', /5 rows, \d{4}-\d\d-\d\d -?\d/], ['Places', /\d+ rows, Ballarat/], ['Quakes', /\d+ rows, [\d.]+ \S/], ['Holidays', /\d+ rows, 2027-\d\d-\d\d \S/], ['Money', /\d+ rows, [A-Z]{3} [\d.]+/], ['Wildlife', /\d+ rows, \S/]]) {
-      await t.step(`Press ${name}`, 'Rows come in, with a sensible first one', async () => { await t.button(name + 'Button'); await t.w(name + 'Text').getByText(want).waitFor({ timeout: 30000 }).catch(async () => { throw new Error(`The app showed “${await t.w(name + 'Text').innerText()}”. ${(await t.p.locator('.ab-toast').allInnerTexts()).join(' ')}`); }); });
+      await t.step(`Press ${name}`, 'Rows come in, with a sensible first one', async () => { await t.button(name + 'Button');
+        // GitHub's computers share their addresses, so a website may say they have asked too often: wait, then ask again
+        const busy = t.p.getByText('too many questions for now'), rows = t.w(name + 'Text').getByText(want);
+        for (let i = 0; i < 2; i++) { await rows.or(busy).first().waitFor({ timeout: 30000 }).catch(() => {}); if (await rows.count() || !await busy.count()) break; await t.p.waitForTimeout(65000); await t.button(name + 'Button'); await t.p.waitForTimeout(1000); }
+        await t.w(name + 'Text').getByText(want).waitFor({ timeout: 30000 }).catch(async () => { throw new Error(`The app showed “${await t.w(name + 'Text').innerText()}”. ${(await t.p.locator('.ab-toast').allInnerTexts()).join(' ')}`); }); });
     }
   } },
   { id: 'L2', title: 'Real map pictures', on: ['laptop'], needs: 'internet', does: async (t) => {
@@ -189,7 +193,7 @@ export const CHECKS = [
   { id: 'L5', title: 'The real AI voice', on: ['laptop'], needs: 'internet', standsIn: 'The picture in the recording is grey, as a test browser can’t film its own tab. The voice is the real one.', left: 'Whether the voice sounds right: listen to the recording here.', does: async (t) => {
     await t.p.addInitScript(() => {
       window.CropTarget = { fromElement: async () => ({}) };
-      navigator.mediaDevices.getDisplayMedia = async () => { const c = Object.assign(document.createElement('canvas'), { width: 320, height: 200 }), g = c.getContext('2d'); let n = 0; setInterval(() => { g.fillStyle = n++ % 2 ? '#ccc' : '#bbb'; g.fillRect(0, 0, 320, 200); }, 50); const s = c.captureStream(30); s.getVideoTracks()[0].cropTo = async () => {}; return s; };
+      if (navigator.mediaDevices) navigator.mediaDevices.getDisplayMedia = async () => { const c = Object.assign(document.createElement('canvas'), { width: 320, height: 200 }), g = c.getContext('2d'); let n = 0; setInterval(() => { g.fillStyle = n++ % 2 ? '#ccc' : '#bbb'; g.fillRect(0, 0, 320, 200); }, 50); const s = c.captureStream(30); s.getVideoTracks()[0].cropTo = async () => {}; return s; };
     });
     await t.copy(); await t.howto('Video: Add a hire\n\nSay: Press New hire to start.\n- Click NewButton\nSay: Then type the name of the tool.\n- Type "Mixer" in ToolBox');
     await t.step('Choose an AI voice and press Make the voice', 'It downloads and says it’s ready', async () => {
