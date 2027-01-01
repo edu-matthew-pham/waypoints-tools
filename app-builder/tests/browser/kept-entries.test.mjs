@@ -83,7 +83,8 @@ test('a browser with no room left says so, keeps what was saved, and saves the r
   await fill(p, 0);
   await at(p, 'NoteButton').click();
   await bar(p).getByText('Your latest changes aren’t saved.').waitFor();
-  assert.equal(await notes(p).count(), 2, 'the app still has it');
+  await notes(p).nth(1).waitFor(); // the app still has it (it's drawn a moment after the bar)
+  assert.equal(await notes(p).count(), 2);
   const kept = () => p.evaluate(() => Object.entries(localStorage).filter(([k]) => k.endsWith('.remember.notes')).map(([, v]) => JSON.parse(v).length)[0]);
   assert.equal(await kept(), 1, 'what was saved before is untouched');
   await bar(p).getByRole('button', { name: 'OK' }).click();
