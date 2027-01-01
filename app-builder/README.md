@@ -1248,6 +1248,11 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.96.0 (1 Jan 2027):** **Has blanks**, a behaviour for a Text input. Words in [square brackets] become boxes to fill in, and Checks form waits for them (*Has blanks*, above). Two new templates use it, each with a table of comments people can change: **Write a Reply** for a business and **Write Feedback** for a class. Codeswitch asked for it, after a real app needed JavaScript to do the same. Not yet tried on a real phone, in Safari or with a screen reader.
 
+**2.95.0 (1 Jan 2027):** two templates, and a group for them.
+- **My Case Timeline** keeps what happened, when, and what shows it, with up to 8 photos, and prints it in date order. **Changes Log** is the same app for building and engineering jobs, with cost, days and who agreed. They record; they never advise, work out deadlines or check a design.
+- **Records & Work** is a new group in Templates. Hire Desk, Site Plan Jobs, Café Stocktake, Cool Room Log, Receipts to Expenses, Messages from Your Website and the Gear Loan Tracker moved there. Code Practice and Web Page Practice moved to Everyday. Links to them haven't changed.
+- A template can show in a second group (`also:` in its file), only where people would look in both: Kanban Task Board, Fieldwork Log and Cool Room Log.
+
 **2.93.1 (1 Jan 2027):** entries and pictures that could be lost.
 - In an app opened from a shared link, pictures added with **Import pictures** went when the page was reloaded. They, and a PDF someone opens, now go in the browser's media store, as in an exported app (`src/play-page.js`). Ones already lost can't come back.
 - When the browser has no room left, the app says **Your latest changes aren't saved** and keeps saying so until they are. What was saved before stays. Once something else is saved, it tries again. It also asks before the page closes (`src/player.js` › `#watched`). Before, it said nothing. It also says when a picture or recording can't be kept.

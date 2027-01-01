@@ -33,6 +33,8 @@ import fieldworkLog from './templates/fieldwork-log.js';
 import coolRoom from './templates/cool-room.js';
 import bandSongs from './templates/band-songs.js';
 import websiteMessages from './templates/website-messages.js';
+import caseTimeline from './templates/case-timeline.js';
+import changesLog from './templates/changes-log.js';
 import hireDesk from './templates/hire-desk.js';
 import sitePlan from './templates/site-plan.js';
 import { codePractice, pagePractice } from './templates/code-practice.js';
@@ -50,16 +52,21 @@ import linearExplorer from './templates/linear-explorer.js';
 import makeATune from './templates/make-a-tune.js';
 import instrumentLab from './templates/instrument-lab.js';
 
-// The groups in the Templates window. Each template's own tier says which one it's in.
+// The groups in the Templates window. Each template's own tier says which one it's in. `also` names a second one, only where
+// people would really look in both; never a third.
 export const TEMPLATE_TIERS = [
   { id: 'common', label: 'Everyday', blurb: 'Everyday tools and classroom staples. Many can be made your own by editing a table.' },
   { id: 'data', label: 'Data & Media', blurb: 'Collections, boards and logs, with search, photos, drawing and voice notes.' },
+  { id: 'work', label: 'Records & Work', blurb: 'Keep track of jobs, stock, bookings and what happened, with pages to print or send.' },
   { id: 'games', label: 'Games', blurb: 'Small games and a pixel studio, with timers, copies and grids.' },
   { id: 'music', label: 'Music & Sound', blurb: 'Play, record and arrange sounds. Make a Tune is a good first one to change.' },
   { id: 'science', label: 'Maths & Science', blurb: 'Record an experiment, explore a graph, or try an AI model.' },
   { id: 'embeds', label: 'Embeds', blurb: 'Activities and widgets that run inside an embedded page. Use them as they are, or change their code. They’re shared as a file, not a link.' },
   { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
 ];
+
+// its own templates first, then the ones that are also in it
+export const templatesIn = (tier) => [...TEMPLATES.filter((t) => t.tier === tier), ...TEMPLATES.filter((t) => t.also === tier)];
 
 const LESSON_TEMPLATES = [
   { id: 'lesson-tracker', title: 'Practice tracker', tier: 'lessons', blurb: 'Typed minutes input added to a running total.', tags: ['Level 2'], make: SAMPLES['Practice tracker'] },
@@ -85,6 +92,8 @@ export const TEMPLATES = [
   linkedTables,
   pretendUsers,
   fieldworkLog,
+  caseTimeline,
+  changesLog,
   hireDesk,
   sitePlan,
   websiteMessages,

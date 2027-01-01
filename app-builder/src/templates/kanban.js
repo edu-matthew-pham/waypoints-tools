@@ -2,6 +2,7 @@ export default {
   id: 'kanban',
   title: 'Kanban Task Board',
   tier: 'data',
+  also: 'work',
   blurb: 'Three filtered Cards columns (To do, Doing, Done) in equal Container columns bound to one remembered tasks table.',
   tags: ['Cards', 'Container', 'Filter', 'Tables', 'Remember'],
   text: `# App Kanban Task Board

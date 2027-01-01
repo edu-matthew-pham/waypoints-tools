@@ -6,16 +6,15 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.93.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are words that fit in a Container, Text styles and naming buttons that do nothing (2.93.0), What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.95.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are two templates, My Case Timeline and Changes Log, in a Records & Work group (2.95.0), entries and pictures that no longer go missing (2.93.1), words that fit in a Container, Text styles and naming buttons that do nothing (2.93.0), What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
 | **An organiser for apps with Supabase** | `claude/project-thread-3v9imr` | Pull request 128. Step 1 is built. **Don't merge.** It needs a try with a real project. Step 2, locking, has an agreed mock-up and waits for that. `app-builder/plans/roles-plan.md` |
-| **Has blanks**, boxes to fill in a Text input | `claude/project-thread-6qy0zp` | Pull request 134. Built and tested as 2.96.0, with two templates. **Don't merge** until Codeswitch has tried it. Take in `main` and the next version number first. `app-builder/README.md` › Has blanks |
 
-**Next:** Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
+**Next:** Has blanks (2.96.0), Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 
 **Always ask Matthew first**
 - Publishing the tutorials site. Each yes he gave was for one publish.

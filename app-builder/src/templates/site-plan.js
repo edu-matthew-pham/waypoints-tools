@@ -2,7 +2,7 @@
 export default {
   id: 'site-plan',
   title: 'Site Plan Jobs',
-  tier: 'data',
+  tier: 'work',
   blurb: 'Open any PDF plan or document, drop pins or boxes linked to a jobs table, and jump straight between rows and marks.',
   tags: ['PDFs', 'Tables', 'Marks'],
   text: `# App Site Plan Jobs
