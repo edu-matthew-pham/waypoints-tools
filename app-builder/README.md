@@ -51,7 +51,7 @@ and on **Refresh**; if Google can't be reached, the last copy shows with its tim
 address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
 prompt offers it since 2.66.0, and the person connects their own sheet afterwards. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
 `src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
-The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, or shared: `plans/supabase-plan.md`.
+The **Supabase** extension keeps rows in the maker's Supabase project, where people sign in. Each table is private to each person, private with an organiser who sees everyone's (and can lock once they’re sent, and stay hidden from the organiser until then), linked to a table like that and following its rules, or shared: `plans/supabase-plan.md`.
 
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
@@ -1234,7 +1234,7 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.94.0 (1 Jan 2027):** money in a Table.
+**2.99.0 (2 Jan 2027):** money in a Table.
 - **Money** is a tick under each number column in Properties (`money: "cost, paid"`): 1450 is shown as $1,450.00, lined up on the right, and so are its Total, Average, Biggest and Smallest. A search finds it written either way. Events, sorting and a cell people can change still use the plain number. A Table without the setting is as it was.
 - **Ticked for you when it's clear** (asked for by Codeswitch): when a Table is first given a table to list, a number column with a clear name (`cost`, `hirePrice`, `amountPaid`) starts with Money ticked. `total` and `amount` don't, as they could be hours or grams.
 - **Values with a $** can be pasted or typed into a number column, which took only plain numbers before: $1,450.00 is 1450, and Money is ticked. An empty text column given only money becomes a number column, and a note says so. An app that's opened is never changed, and lessons are left alone. A column pasted before any Table lists it is remembered until the page is closed.
@@ -1242,6 +1242,26 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **Said before it runs:** a money column that isn't there, or isn't a number column.
 - **The instructions for an AI** ask for `money` and `dates: "words"` on every table with money or dates. *Budget* and *Receipts to expenses* use them.
 - **Code:** `src/core/money-columns.js` (the names, reading $ values, ticking), `isMoney`, `shownAs` and `moneyProblems` in `src/core/table-view.js`. Tests: `tests/table-money.test.js`.
+
+**2.98.0 (1 Jan 2027):** picture columns in Supabase tables (`plans/photos-plan.md`).
+- **A picture column now works in a table kept in Supabase.** The files go in a private folder in the maker's own Supabase Storage, one for each table. Sounds are still refused.
+- **Who sees a picture follows its row,** including locked rows, linked rows and drafts an organiser can't see. A picture can't be changed, or deleted while a row uses it.
+- The setup text, **Check it** and **Try to break the rules** cover pictures. A table already set up gets a short text to run when a picture column is added.
+- **Code:** `src/row-photos.js`, `src/own-rows.js`, `src/core/supabase.js`. `tests/supabase-here.sh` runs Supabase's own software for the tests. Not tried on a real phone or in Safari.
+
+**2.97.0 (1 Jan 2027):** Supabase tables where people have different parts (`plans/roles-plan.md`, steps 1 to 3).
+- **Private, with an organiser:** each person sees only their own rows, and an organiser the maker chooses sees everyone's. `User.organiser` is true for an organiser, so an app can show them other buttons. Until Supabase is connected, a line under the running app switches sides.
+- **Lock rows once they're sent:** the maker picks the status column, its words, and which columns only an organiser fills in. People can take a row back to fix it, unless that's turned off. An organiser can't approve their own row, or one that changed after they loaded it.
+- **Keep rows private until they're sent,** off by default: an organiser can't see a draft.
+- **Goes with another table:** rows such as an order's items follow the row they belong to, and lock with it. **Only add to it** makes a history nobody can change.
+- Supabase enforces all of it, with the setup text App Builder writes. **Check it** compares the rules, and **Try to break the rules** signs in as made-up people and tries.
+- **Also:** words in a pop-up panel get their room on a phone the first time it opens, and the AI instructions mention Supabase when there's no Google Sheet.
+- **Code:** `src/core/supabase.js`, `src/own-rows.js`, `src/rules-trial.js`, `src/ui/supabase-lock.js`. Not tried on a real phone or in Safari. Numbers 2.94 to 2.96 belong to other branches.
+
+**2.93.1 (1 Jan 2027):** entries and pictures that could be lost.
+- In an app opened from a shared link, pictures added with **Import pictures** went when the page was reloaded. They, and a PDF someone opens, now go in the browser's media store, as in an exported app (`src/play-page.js`). Ones already lost can't come back.
+- When the browser has no room left, the app says **Your latest changes aren't saved** and keeps saying so until they are. What was saved before stays. Once something else is saved, it tries again. It also asks before the page closes (`src/player.js` › `#watched`). Before, it said nothing. It also says when a picture or recording can't be kept.
+- A backup file still holds only a reference to an imported picture or a recording, not the file itself.
 
 **2.93.0 (31 Dec 2026):** words that fit, three styles for a Text, and buttons that do nothing are named.
 - **Words that fit:** in a Container or Tabs that stacks its things, a Text gets taller when its words need more room, and Formatted text does while there's room. What's under them moves down, and the Container grows into the empty space below it. With none left, what's in it scrolls. Design shows the same. Nothing changes where the words already fit, for a thing set to fill, or for a Text placed freely on a screen. The height you give is the least it will be.

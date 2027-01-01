@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { copyText } from './event-text-view.js';
 import { Account, SupabaseProblem } from '../supabase-client.js';
 import { isOnline } from '../core/online-source.js';
-import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, SHARES, shareOf, newPasswordText, madePassword } from '../core/supabase.js';
+import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, missingFields, SHARES, shareOf, newPasswordText, madePassword, hasOrganiser, isLinked, parentOf, makeOrganiserText, stopOrganiserText } from '../core/supabase.js';
 import { openTableSetup } from './supabase-setup.js';
 import { whatCouldGoWrong } from './supabase-safety.js';
 
@@ -69,8 +69,8 @@ function connect(on) {
 function connected(on) {
   const tables = S.project.variables.filter((v) => v.table);
   const row = (v) => {
-    const there = ownTables(S.project).includes(v), missing = there ? Object.keys(newColumns(v)) : [];
-    const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : SHARES[shareOf(v)].label;
+    const there = ownTables(S.project).includes(v), missing = there ? missingFields(v) : [];
+    const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : SHARES[shareOf(v)].label + (v.source.lock ? '. Rows lock once they’re sent' : '') + (isLinked(v) ? `: ${parentOf(S.project, v)?.name ?? 'but that table isn’t in Supabase now'}` : '');
     return h('div', { class: 'supa-table' + (there && !missing.length ? ' on' : ''), 'data-ab': `supa-table:${v.name}` },
       h('span', { class: 'supa-name' }, v.name), h('span', { class: 'muted small' }, says),
       isOnline(v) && !isOwn(v) ? null : button(!there ? 'Keep it there…' : missing.length ? 'Add…' : 'Check…', `keep:${v.name}`, () => openTableSetup(v.name), 'small' + (there && !missing.length ? '' : ' primary')));
@@ -109,11 +109,24 @@ function people(on) {
     const password = madePassword();
     made.textContent = (await copyText(newPasswordText(email.value, password))) ? `Copied. Run it in Supabase’s SQL Editor, then give them this password: ${password}` : 'Couldn’t copy.';
   });
+  const who = h('input', { class: 'ctl', type: 'email', autocomplete: 'off', placeholder: 'olive@example.com', 'aria-label': 'The organiser’s email', 'data-ab': 'supa-organiser' });
+  const told = h('p', { class: 'muted small', role: 'status', 'data-ab': 'supa-organiser-say' });
+  const copyLine = (text, does) => async () => {
+    if (!/^\S+@\S+$/.test(who.value.trim())) { told.textContent = 'Type their email first.'; who.focus(); return; }
+    told.textContent = (await copyText(text(who.value))) ? `Copied the text to ${does}` : 'Couldn’t copy.';
+  };
+  const organisers = !ownTables(S.project).some(hasOrganiser) ? null : h('details', { class: 'supa-forgot', 'data-ab': 'supa-organisers' }, h('summary', {}, 'Choose an organiser'),
+    muted('An organiser sees and can change everyone’s rows in ', b(ownTables(S.project).filter(hasOrganiser).map((v) => v.name).join(' and ')), ', and in any other app’s tables in this project that have an organiser. Add them as a user first.'),
+    muted('Supabase has to do this, so type their email, copy the text, paste it into Supabase’s ', link(page(on.address, '/sql/new'), 'SQL Editor'), ' and press ', b('Run'), '.'),
+    who, h('div', { class: 'btn-row' }, button('Copy text to add them', 'organiser-make', copyLine(makeOrganiserText, 'add them. When you run it in Supabase, it answers with their email. They then press Refresh in the app.')),
+      button('Copy text to remove them', 'organiser-stop', copyLine(stopOrganiserText, 'remove them. It works as soon as you run it in Supabase, but rows already on their screen stay until they refresh.'))), told,
+    muted('To see who the organisers are, open ', b('waypoints_organisers'), ' in Supabase’s Table Editor.'));
   return [
     h('h4', {}, 'People'), open,
     h('p', { class: 'small' }, 'Only people you add can sign in. In Supabase, open ', link(page(on.address, '/auth/users'), 'Users', 'supa-users'), ', choose ', b('Add user'), ', and type their email and a first password. They can change it in your app.'),
     muted('Try it first with two made-up people, such as ana@example.com and ben@example.com. Neither should see the other’s rows in a private table. If Supabase can’t add someone, wait a few minutes and try again.'),
+    organisers,
     h('details', { class: 'supa-forgot' }, h('summary', {}, 'Someone forgot their password'),
       muted('Set a new one for them. Don’t delete them and add them again, because that deletes their rows.'), email, h('div', {}, reset), made),
-  ];
+  ].filter(Boolean);
 }

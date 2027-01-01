@@ -2,7 +2,7 @@
 
 Updated 31 December 2026, Sydney time, against `main`. What's half done, and on which branch, is at the top of `../AGENTS.md`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.93.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
+**Live: App Builder 2.98.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -39,7 +39,10 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **What just happened, and one running app** (2.92.0): a plain sentence about the last thing you did, the history behind it, and an app that carries on between Events and Run. Tried in the browser by the person who asked for it, before Events and Run were joined. Not yet tried on a real phone, or with a real AI chat. `README.md` › What just happened
 - **Words that fit in a Container, a Text's Style, and buttons that do nothing are named** (2.93.0). Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a screen reader. `README.md` › Versions
 
-- **Money in a Table** (2.94.0): built on `claude/project-thread-wmbzyt`, waiting for Codeswitch to try it. `README.md` › Versions
+- **Entries and pictures that could be lost** (2.93.1): imported pictures stay in a shared link's app, and a full browser says so. On a branch until it's merged. Not yet tried on a real phone or in Safari. `README.md` › Versions
+- **Supabase tables with an organiser, rows that lock once sent, and rows that belong to a row** (2.97.0). Tried in Supabase's own software with three people signed in. Codeswitch set it up in a real project. Not yet tried on a real phone or in Safari. `plans/roles-plan.md`
+- **Pictures in Supabase tables** (2.98.0). Tried in Supabase's own software with three people signed in. Not yet tried on a real phone or in Safari. `plans/photos-plan.md`
+- **Money in a Table** (2.99.0): a tick for each number column, ticked already when it's clear. Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a real AI chat. `README.md` › Versions
 
 ## Not tested yet
 
