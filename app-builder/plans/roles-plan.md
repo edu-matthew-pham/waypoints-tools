@@ -70,6 +70,10 @@ A tick under **Private, with an organiser**: **Lock rows once they're sent**. Of
 - **What an organiser can change** in someone's row: only those fields (suggested), or everything.
 - **An organiser follows the same rules as anyone else in their own rows,** so they can't approve their own.
 - **An organiser can't remove other people's rows,** so there's a record. A setting allows it, off to start with (chosen 31 Dec 2026). It covers unsent rows too, or an organiser could send one back and then remove it. The maker can always remove a row in Supabase.
+- **Rows can be private until they're sent** (added 1 Jan 2027, off to start with). Then an organiser can't see a row before it's sent, or while its owner has taken it back. It's in the three rules for reading, changing and deleting, so what belongs to the row is hidden too.
+  - **Sending back needs a word of its own,** such as Sent back. If an organiser changed the status to Draft, the row would vanish from them halfway through, and anything they write about it would be refused. Its owner changes Sent back to Draft, and it's private again.
+  - **It can be turned on later, and not off.** People wrote their drafts knowing an organiser couldn't see them. The word for a draft and the status field have to stay too.
+  - In the code it's `lock.hide`, which holds that word.
 - **Refused changes say why:** "This has been sent, so it can't be changed."
 - **In Supabase** it's a trigger, `waypoints_lock`, because a rule can't compare a row before and after a change. Check it compares it, word for word, with the one App Builder writes for these settings (`lockBody` in `core/supabase.js`), so any change to that text means everyone with a locked table has to run it again.
 - **It can be turned on later** for a table that already has an organiser. The rows stay.

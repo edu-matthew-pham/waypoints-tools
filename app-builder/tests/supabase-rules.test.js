@@ -93,6 +93,37 @@ test('rows lock once they’re sent, in a real database', { skip: !PSQL }, () =>
   use(LOCK); add('ana', 'title, "Status"', `'C', 'It''s sent'`); run(`delete from auth.users where email = 'ana@example.com'`); assert.equal(run(`select count(*) from ${T} where title = 'C'`), '0');
 });
 
+test('an organiser can’t see a row until it’s sent, in a real database', { skip: !PSQL }, () => {
+  const LOCK = { column: 'Status', open: "Isn't \\ sent", sent: 'Sent', only: ['decision'], back: true, all: false, remove: false }, HIDE = { ...LOCK, hide: 'Sent back' }, T = 't_hide', OPEN = `"Status" = 'Isn''t \\ sent'`;
+  const LINE = { table: T, key: 'number', column: 'of', only: [], log: false }, LOG = { ...LINE, log: true };
+  run(`insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')} on conflict do nothing;`);
+  const make = (name, ...fields) => ({ name, table: { fields: fields.map(([n, type = 'text']) => ({ name: n, type })) }, value: [] }), v = make('Claims', ['number', 'number'], ['title'], ['Status'], ['decision']);
+  const check = (lock, name = T) => rulesProblem(rules(name), name, ['title'], 'organiser', rules(ORGANISERS), lock), why = (r) => /waypoints_\w+/.exec(r)?.[0].slice(10) ?? (r.startsWith('refused') ? 'refused' : r);
+  // from the start, or turned on later
+  run(setupText(v, 't_hide_now', 'organiser', HIDE)); assert.equal(check(HIDE, 't_hide_now'), ''); assert.notEqual(check(LOCK, 't_hide_now'), ''); assert.notEqual(check({ ...HIDE, open: 'Draft' }, 't_hide_now'), '');
+  run(setupText(v, T, 'organiser', LOCK)); useSupabase(v, { name: T, share: 'organiser', lock: LOCK }); assert.match(check(HIDE), /doesn’t hide rows/);
+  const kids = [['t_hide_lines', LINE], ['t_hide_log', LOG]].map(([name, follow]) => { const k = make(name, ['of', 'number'], ['item']); run(setupText(k, name, 'linked', LOCK, follow)); useSupabase(k, { name, share: 'linked', follow }); return k; });
+  run(changeText(v, 'organiser', HIDE, false, { linked: kids })); useSupabase(v, { name: T, share: 'organiser', lock: HIDE }); assert.equal(check(HIDE), '');
+  for (const k of kids) assert.equal(rulesProblem(rules(k.name), k.name, ['of', 'item'], 'linked', rules(ORGANISERS), HIDE, k.source.follow), '');
+  run(makeOrganiserText('olive@example.com'));
+  const A = uuid(5), sees = (who) => [T, 't_hide_lines', 't_hide_log'].map((t) => as(who, `select count(*) from ${t}`)).join(), set = (who, what) => why(as(who, `update ${T} set ${what} where title = 'A' returning 1`)), to = (who, word) => set(who, `"Status" = '${word}'`);
+  const log = (who) => why(as(who, `insert into t_hide_log (of, item) values ('${A}', 'note')`));
+  as('ana', `insert into ${T} (_row_id, title) values ('${A}', 'A')`); as('ana', `insert into t_hide_lines (of, item) values ('${A}', 'Lamp')`); assert.equal(log('ana'), '');
+  assert.equal(sees('ana'), '1,1,1'); assert.equal(sees('olive'), '0,0,0'); assert.equal(to('olive', 'Approved'), ''); assert.ok(['refused', 'nowhere'].includes(log('olive'))); assert.equal(as('olive', `delete from ${T} where title = 'A' returning 1`), '');
+  assert.equal(set('ana', OPEN), '1'); assert.equal(sees('olive'), '0,0,0'); // the word itself, as well as a blank
+  assert.equal(to('ana', 'Sent'), '1'); assert.equal(sees('olive'), '1,1,1'); assert.equal(sees('ben'), '0,0,0'); assert.equal(log('olive'), '');
+  // taken back: private again
+  assert.equal(set('ana', OPEN), '1'); assert.equal(sees('olive'), '0,0,0'); assert.equal(to('ana', 'Sent back'), 'decide'); assert.equal(to('ana', 'Sent'), '1');
+  // sent back: both still see it, and its owner opens it again
+  assert.equal(set('olive', OPEN), 'hidden'); assert.equal(to('olive', ''), 'hidden'); assert.equal(set('olive', `"Status" = 'Sent back', decision = 'Fix it'`), '1'); assert.equal(sees('olive'), '1,1,2'); assert.equal(log('olive'), '');
+  assert.equal(set('ana', "title = 'A'"), 'back'); assert.equal(to('ana', 'Sent'), 'back'); assert.equal(why(as('ana', `update t_hide_lines set item = 'x'`)), 'back'); assert.equal(why(as('ana', `delete from ${T}`)), 'back');
+  assert.equal(set('ana', OPEN), '1'); assert.equal(sees('olive'), '0,0,0'); assert.equal(as('ana', `update t_hide_lines set item = 'Desk' returning 1`), '1'); assert.equal(to('ana', 'Sent'), '1'); assert.equal(to('olive', 'Approved'), '1'); assert.equal(set('ana', OPEN), 'taken');
+  // an organiser's own row is theirs to see
+  as('olive', `insert into ${T} (title) values ('O')`); assert.equal(as('olive', `select count(*) from ${T} where title = 'O'`), '1'); assert.equal(as('ana', `select count(*) from ${T} where title = 'O'`), '0');
+  run(`drop policy "read own or organiser" on ${T}; create policy "read own or organiser" on ${T} for select to authenticated using (true)`); assert.match(check(HIDE), /aren’t the ones/);
+  run(changeText(v, 'organiser', HIDE, true)); assert.equal(check(HIDE), '');
+});
+
 test('rows that belong to a row go by its rules, in a real database', { skip: !PSQL }, () => {
   const LOCK = { column: 'status', open: 'Draft', sent: 'Submitted', only: ['decision'], back: true, all: false, remove: false }, F = { table: 't_orders', key: 'number', column: 'order', only: ['checked'], log: false }, LOG = { ...F, only: [], log: true };
   run(`insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')} on conflict do nothing;`);

@@ -53,11 +53,11 @@ export async function tryRules(project, source, field, owner, other, { organiser
       const mine = async (body) => { const t = await a.token(); return refused(() => a.ask(`${row}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}` })}`, { token: t, method: 'PATCH', body, prefer: 'return=minimal' })); };
       note('decide', await mine({ [lock.column]: 'Trying to decide' }));
       const boss = await listed(c), again = { [lock.column]: lock.open };
-      if (typed && (boss || lock.back)) {
-        open = () => (boss ? c : a).change({ table: source.table }, key, again);
+      if (boss && lock.hide) note('early', !(await c.ask(`${row}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}`, select: HIDDEN.id })}`, { token: await c.token() })).length);
+      if (boss ? typed || lock.hide : typed && lock.back) {
+        open = () => reopen(boss && c, a, source.table, key, lock);
         await mine({ [lock.column]: lock.sent });
-        await mine({ [column]: value });
-        note('sent', (await look())?.[column] == null);
+        if (typed) { await mine({ [column]: value }); note('sent', (await look())?.[column] == null); }
       }
     }
     if (organiser) {
@@ -69,7 +69,7 @@ export async function tryRules(project, source, field, owner, other, { organiser
       await refused(() => try1('PATCH', { [HIDDEN.owner]: olive.user }));
       note('keeps', (await look())?.[HIDDEN.owner] === ana.user);
       if (lock && !tries.find((t) => t.what === 'sees').held) {
-        open = () => c.change({ table: source.table }, key, { [lock.column]: lock.open });
+        open = () => reopen(c, a, source.table, key, lock);
         if (typed && !lock.all) { await refused(() => try1('PATCH', { [column]: value })); note('rewrite', (await look())?.[column] == null); }
         if (!lock.remove) { await refused(() => c.ask(`${row}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}` })}`, { token: oliveToken, method: 'DELETE', prefer: 'return=minimal' })); note('erase', !!(await look())); }
       }
@@ -80,6 +80,12 @@ export async function tryRules(project, source, field, owner, other, { organiser
     await a.signOut(); await b.signOut(); await c.signOut();
   }
   return { tries, left };
+}
+
+// Puts a sent row back to the word its owner can delete it with. boss: an organiser, when there's one to send it back
+async function reopen(boss, owner, table, key, { column, open, hide }) {
+  if (boss) await boss.change({ table }, key, { [column]: hide ?? open });
+  if (!boss || hide) await owner.change({ table }, key, { [column]: open });
 }
 
 // The same for a table that goes with another. The first person adds a row to the other table and one here that belongs to it.
@@ -105,13 +111,16 @@ export async function tryLinked(project, source, field, owner, other, { organise
     if (typed) { await change(b, { [column]: value }); note('change', (await look())?.[column] == null); }
     await refused(() => as(b, one, { method: 'DELETE', prefer: quiet })); note('delete', !!(await look()));
     note('slip', await refused(() => as(b, {}, { method: 'POST', body: [{ [HIDDEN.id]: late, [follow.column]: top }], prefer: quiet })));
-    const boss = await listed(c), set = (who, status) => who.change({ table: parent.table }, top, { [lock.column]: status });
+    const boss = await listed(c), seesIt = async () => !!(await as(c, { ...one, select: HIDDEN.id })).length;
+    if (boss && lock?.hide) note('early', !(await seesIt()));
+    const set = (who, status) => who.change({ table: parent.table }, top, { [lock.column]: status });
     if (typed && follow.log) { await change(a, { [column]: value }); note('fixed', (await look())?.[column] == null); }
-    if (typed && !follow.log && lock && (boss || lock.back)) {
-      open = () => set(boss ? c : a, lock.open);
-      await set(a, lock.sent); await change(a, { [column]: value }); note('late', (await look())?.[column] == null);
+    if (lock && (boss && lock.hide || (typed && !follow.log && (boss || lock.back)))) {
+      open = () => reopen(boss && c, a, parent.table, top, lock);
+      await set(a, lock.sent);
+      if (typed && !follow.log) { await change(a, { [column]: value }); note('late', (await look())?.[column] == null); }
     }
-    note('sees', !(await as(c, { ...one, select: HIDDEN.id })).length, true);
+    note('sees', !(await seesIt()), true);
     if (boss && typed && !follow.log && lock && !lock.all) { await change(c, { [column]: value }); note('rewrite', (await look())?.[column] == null); }
     if (boss && (follow.log || (lock && !lock.remove))) { await refused(() => as(c, one, { method: 'DELETE', prefer: quiet })); note('erase', !!(await look())); }
     note('stranger', await a.refusesStrangers(source.table));
