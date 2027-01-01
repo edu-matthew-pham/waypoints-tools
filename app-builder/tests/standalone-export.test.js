@@ -30,8 +30,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 770 KB for PDFs Step 1: pdf-view.js, core/pdf.js, and PDF toolbar/overlay CSS (PDF.js itself stays lazy-loaded in pdf/1/)
   // 775 KB since 2.93.0: about 4 KB for words that fit in a Container, and a Text's style
   // 785 KB for tables with an organiser, and rows that lock: User.organiser, rows that belong to a row, the two sides of the example rows, and the setup text
-  // 795 KB for pictures in Supabase tables: about 9 KB to send, fetch and tidy the files, and their setup text
-  assert.ok(shellHtml.length < 795_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 800 KB since 2.98.0, for pictures in Supabase tables: about 9 KB to send, fetch and tidy the files, and their setup text
+  assert.ok(shellHtml.length < 800_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

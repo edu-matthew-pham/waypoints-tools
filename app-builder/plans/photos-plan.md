@@ -3,12 +3,7 @@
 **Read from commit** `b55b9e1` (1 Jan 2027), the tip of pull request 128. It follows `roles-plan.md`, because who sees a picture depends on who sees its row.
 
 ## Where it's up to
-Matthew asked for it on 31 Dec 2026: "Great can you plan and build photos in supabase". **It's built on `claude/project-thread-rb2h15`, on top of pull request 128, and not merged (pull request 132).** How it works, below, is an assistant's suggestion for him to agree or change.
-
-**Left before it merges**
-1. Pull request 128 merges first.
-2. Try it with a real project, on a phone and a computer. Ask first.
-3. Take in `main`, the next free version number, and its README entry.
+Matthew asked for it on 31 Dec 2026: "Great can you plan and build photos in supabase". It came in App Builder 2.98.0 (pull request 132). How it works, below, is an assistant's suggestion for him to agree or change.
 
 ## What it's for
 An app where the picture is part of the record: a broken tap on a repair request, or the damage on a returned hire item. Until now a table in Supabase refused any column with pictures. **Sounds are still refused.**

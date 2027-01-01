@@ -37,13 +37,17 @@ import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
 import { createModelEngine } from './ui/model-engine.js';
 
+// Is this what a browser says when a site has used all the room it allows? (Firefox has its own name for it)
+const isFull = (e) => e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
 // "Remember between visits": one localStorage entry per variable under `base`. Fails safe: with storage blocked,
-// the app still runs and just forgets.
+// the app still runs and just forgets. With storage full, save answers false (what was there before stays), and the Player says so.
 export function localStore(base) {
   const key = (name) => `${base}.remember.${name}`;
   return {
     load: (name) => { try { const t = localStorage.getItem(key(name)); return t === null ? undefined : JSON.parse(t); } catch { return undefined; } },
-    save: (name, value) => { try { if (value === undefined) localStorage.removeItem(key(name)); else localStorage.setItem(key(name), JSON.stringify(value)); } catch { /* storage blocked */ } },
+    save: (name, value) => {
+      try { if (value === undefined) localStorage.removeItem(key(name)); else localStorage.setItem(key(name), JSON.stringify(value)); return true; } catch (e) { return !isFull(e); }
+    },
   };
 }
 
@@ -144,7 +148,9 @@ export class Player {
       e.preventDefault(); e.stopPropagation(); this.rt?.undoRemoving();
     });
     this.accountEl = h('div', { hidden: true }); // who's signed in, for an app whose rows are in Supabase
-    host.append(this.accountEl, this.hint, this.credits, this.toastEl, this.dlgEl);
+    this.notSaved = new Set(); // remembered names whose latest value didn't fit in this browser
+    this.fullEl = h('div', { class: 'ab-full', role: 'alert', hidden: true, 'data-ab': 'not-saved' });
+    host.append(this.accountEl, this.hint, this.credits, this.toastEl, this.fullEl, this.dlgEl);
     this.signInEl = null;
     this.store = store;
     this.history = history; // the editor's record of what the app does (edu/history.js)
@@ -163,7 +169,7 @@ export class Player {
     // changes to someone's own rows that haven't been sent yet: send them, and ask before the page closes
     addEventListener('pagehide', () => this.online.save());
     addEventListener('online', () => this.online.save());
-    addEventListener('beforeunload', (e) => { if (this.online.unsaved) { this.online.save(); e.preventDefault(); } });
+    addEventListener('beforeunload', (e) => { if (this.online.unsaved) { this.online.save(); e.preventDefault(); } else if (this.notSaved.size) e.preventDefault(); });
     this.speech = new Speech(this);
     this.rt = null;
     this.dirty = false;
@@ -200,7 +206,7 @@ export class Player {
     const lasts = !account || !ownTables(project).some((v) => v.source.photos) || project.variables.some((v) => v.remember && v.table?.fields.some((f) => f.type === 'picture'));
     const keep = this.keepMade = (d) => (lasts ? this.keepMedia(d) : keepHere(d));
     const rt = new Runtime(structuredClone(this.online.prepare(project)), {
-      store: this.storeFor(project),
+      store: this.#watched(this.storeFor(project)),
       hooks: {
         onChange: () => { this.dirty = true; },
         onError: () => { this.dirty = true; },
@@ -317,6 +323,27 @@ export class Player {
     const store = typeof this.store === 'function' ? this.store() : this.store, user = this.online.accountFor(project)?.session?.user;
     return store && user ? { load: (name) => store.load(`${user}.${name}`), save: (name, value) => store.save(`${user}.${name}`, value) } : store;
   }
+  // The same store, saying so when a change doesn't fit. Once something else is saved there may be room, so what didn't fit is tried again
+  #watched(store) {
+    if (!store) return store;
+    const mine = (name) => this.rt?.remembered?.has(name);
+    return { load: (name) => store.load(name), save: (name, value) => {
+      if (store.save(name, value) === false) { if (mine(name)) { this.notSaved.add(name); this.sayNotSaved(); } return; }
+      this.notSaved.delete(name);
+      if (this.fullEl.hidden && !this.notSaved.size) return;
+      for (const n of this.notSaved) if (store.save(n, this.rt.globals.get(n)) !== false) this.notSaved.delete(n);
+      if (!this.notSaved.size && this.fullFor === 'values') { this.fullEl.hidden = true; this.#showToast('There’s room again, and your changes are saved.'); }
+    } };
+  }
+  // Stays until it's saved or closed, and comes back with the next change that doesn't fit. file: a picture or recording that couldn't be kept
+  sayNotSaved({ file = false } = {}) {
+    if (!file) this.fullFor = 'values'; else if (!this.notSaved.size) this.fullFor = 'file';
+    const words = this.fullFor === 'file' ? ['A picture or recording couldn’t be kept in this browser.', ' It will be gone when you close or reload this page.']
+      : ['Your latest changes aren’t saved.', ' This browser has no room left for them, so they’ll be lost if you close, reload or restart. Remove pictures or entries you don’t need to make room.'];
+    if (!this.fullEl.hidden && this.fullEl.textContent.startsWith(words[0])) return; // already said
+    this.fullEl.replaceChildren(h('p', {}, h('strong', {}, words[0]), words[1]), h('button', { type: 'button', class: 'btn', onclick: () => { this.fullEl.hidden = true; this.focus(); } }, 'OK'));
+    this.fullEl.hidden = false;
+  }
   #askToSignIn(project, account, screenId) {
     this.history?.clear(); // it could show the rows of whoever was signed in
     this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
@@ -375,6 +402,7 @@ export class Player {
     clearTimeout(this.toastTimer);
     this.undoShows = false;
     this.toastEl.hidden = true;
+    this.notSaved.clear(); this.fullEl.hidden = true;
     this.dlgEl.hidden = true;
     this.dlgEl.replaceChildren();
     cancelAnimationFrame(this.raf);
