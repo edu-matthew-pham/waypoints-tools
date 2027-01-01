@@ -37,7 +37,7 @@ sources.soundBase = MEDIA_SOURCES.soundBase;
 useMedia({ ...projectMedia(() => S.project), keepPdf: mediaStore.keepPdf, keepPicture: (data) => mediaStore.keepNow(data) });
 fetch(MEDIA_SOURCES.extraSounds, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => { addBuiltinSounds(list); hooks.refresh?.(); }).catch(() => {});
 import { SAMPLES, sampleById } from './samples.js';
-import { TEMPLATE_TIERS, TEMPLATES, templateById, loadTemplate } from './templates.js';
+import { TEMPLATE_TIERS, templatesIn, templateById, loadTemplate } from './templates.js';
 import * as mediaStore from './media-store.js';
 import { buildSave, readProjectFile, savesAsZip, saveName } from './project-file.js';
 import { isTicket } from '../../shared/app-handoff.js';
@@ -604,7 +604,7 @@ function openTemplates() {
     active = tierId;
     const tier = TEMPLATE_TIERS.find((t) => t.id === active) || TEMPLATE_TIERS[0];
     tabs.replaceChildren(...TEMPLATE_TIERS.map((t) => {
-      const count = TEMPLATES.filter((x) => x.tier === t.id).length;
+      const count = templatesIn(t.id).length;
       return h('button', {
         class: 'tl-tab plain' + (t.id === active ? ' on' : ''), type: 'button', role: 'tab',
         'aria-selected': String(t.id === active), 'data-ab': 'tpl-tier:' + t.id,
@@ -612,7 +612,7 @@ function openTemplates() {
       }, t.label, h('span', { class: 'tl-n' }, String(count)));
     }));
     tierIntro.textContent = tier.blurb;
-    const items = TEMPLATES.filter((x) => x.tier === active);
+    const items = templatesIn(active);
     panel.replaceChildren(h('ul', {}, items.map((tpl) => h('li', {},
       h('button', { class: 'tl-item', type: 'button', 'data-ab': 'template:' + tpl.id, onclick: () => pick(tpl) },
         h('span', { class: 'tl-title' }, tpl.title,

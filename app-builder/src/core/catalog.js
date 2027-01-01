@@ -787,6 +787,7 @@ export const ACTIONS = {
   },
   setFlips: switchFor('flips', 'flipping {target}', 'it stays on the side it’s showing.'),
   setMustBeFilledIn: switchFor('mustBeFilledIn', 'needing {target}', 'it can be left empty.'),
+  setHasBlanks: switchFor('hasBlanks', 'filling in blanks in {target}', 'it’s an ordinary box, and the brackets show.'),
   setReorders: switchFor('reorders', 'reordering {target}', 'the rows stay in the order they’re in.'),
   setChecksForm: switchFor('checksForm', 'checking {target}’s form', 'the boxes aren’t checked, and its form always passes.'),
   setFormPassed: {

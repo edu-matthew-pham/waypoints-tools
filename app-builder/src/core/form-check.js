@@ -3,6 +3,7 @@
 import { heldText } from './input-kinds.js';
 import { tabNames } from './components.js';
 import { behaviourOf } from './behaviours.js';
+import { blanksProblem } from './blanks.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // a limit in words: 2027-02-13 is 13 February 2027, and 09:30 is 9:30 am
@@ -23,9 +24,11 @@ const FILL_IN = { input: () => 'Fill this in.', dropdown: () => 'Choose one.', t
 
 // What's wrong with one box, in words for the person using the app, or ''.
 // must: its MustBeFilledIn behaviour, if that's switched on. A box that can be left empty is only checked when it isn't.
-export function problemWith(kind, props, must) {
+// blanks: its HasBlanks behaviour, if that's switched on.
+export function problemWith(kind, props, must, blanks) {
   if (!FILL_IN[kind]) return '';
   if (isBlank(kind, props)) return must ? must.message || FILL_IN[kind](props) : '';
+  if (kind === 'input' && blanks && blanksProblem(props.text)) return blanksProblem(props.text);
   if (kind !== 'input' || !ASKS[props.takes]) return '';
   const { takes, from, to } = props, t = heldText(takes, props.text), v = takes === 'number' ? Number(t) : t;
   return (from !== undefined && v < from) || (to !== undefined && v > to) ? limitWords(props) : '';
@@ -46,7 +49,7 @@ export function inForm(all, button, within) {
 
 // The ids of the Text inputs and Tick lists whose label says (optional): in a form with something that must be filled in, and not that themselves
 export function optionalIds(objects, things) {
-  const defs = new Map(objects.map((o) => [o.name, o])), must = (t) => !!behaviourOf(defs.get(t.name), 'mustBeFilledIn'), out = new Set();
+  const defs = new Map(objects.map((o) => [o.name, o])), must = (t) => ['mustBeFilledIn', 'hasBlanks'].some((id) => behaviourOf(defs.get(t.name), id)), out = new Set();
   for (const b of things) {
     const rule = behaviourOf(defs.get(b.name), 'checksForm');
     if (!rule) continue;

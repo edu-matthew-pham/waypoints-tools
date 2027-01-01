@@ -162,6 +162,19 @@ export const BEHAVIOURS = {
     helpFor: { dropdown: 'It starts on “Choose one”, so a choice is one somebody made.', ticklist: 'At least one has to be ticked.', toggle: 'It has to be switched on, or ticked.' },
     forAi: 'It does nothing until a Button with ChecksForm is pressed. A Dropdown with it starts empty, on “Choose one”. A Tick list needs at least one ticked, and a Toggle has to be on, such as “I agree”. Leave message out unless other words are better than “Fill this in.”, “Choose one.”, “Tick at least one.” or “Tick this to go on.”.',
   },
+  // what counts as a blank, and the text with some filled in: blanks.js. The boxes: ui/blanks-box.js
+  hasBlanks: {
+    id: 'hasBlanks', name: 'HasBlanks', title: 'Has blanks', hint: 'Words in [square brackets] become boxes to fill in, as in “Send it by [date]”.',
+    suits: ['input'],
+    settings: [
+      { name: 'canChange', label: 'People can change the other words too', type: 'yesno', default: true },
+    ],
+    gives: ['enabled', 'blanksLeft'],
+    blocks: { cond: [], act: ['setHasBlanks'] },
+    reads: [],
+    help: 'Type the words with their blanks as its text, or have an event put them in, such as from a table of comments. The same blank twice is filled in once. A button with Checks form won’t go on while a blank is empty.',
+    forAi: 'For letters, replies, feedback and sentence starters with gaps. Use it with takes: "long" and a height of 150 or more. Put the words in with an event, such as `Comment.text = find(comments, "topic", Picker.value).words`, or as its starting text. `Comment.text` is always the whole text: what was typed is in it, and a blank still to fill in keeps its brackets. So don’t write events or a separate Text input for each blank. ChecksForm looks for blanks that are left, without MustBeFilledIn. `Comment.HasBlanks.blanksLeft` is how many.',
+  },
   checksForm: {
     id: 'checksForm', name: 'ChecksForm', title: 'Checks form', hint: 'Pressing it checks the boxes, and says what to fix beside each one.',
     suits: ['button'],
@@ -172,7 +185,7 @@ export const BEHAVIOURS = {
     starts: () => ({ passed: false }),
     blocks: { cond: ['formPassed'], act: ['setChecksForm'] },
     reads: [],
-    help: 'It checks what must be filled in, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before your own events save anything. Things that are hidden aren’t checked.',
+    help: 'It checks what must be filled in, any blanks that are left, and that numbers, dates and times are within their limits. Its clicked event still runs, so ask whether the form passed before your own events save anything. Things that are hidden aren’t checked.',
     forAi: 'Use it with MustBeFilledIn on each box that’s needed. It checks those, and the from and to of each Text input, then shows a message under each box to fix and goes to the first. So don’t write events that look for empty boxes or numbers out of range, or a Text for the messages. `clicked` runs either way: put the saving under `### SendButton.ChecksForm.passed == true`. Labels of boxes that can be left empty get “(optional)” by themselves. Only what’s showing is checked, so a form in steps can have a button for each step. For a rule of your own, such as two boxes that must match, add a check under passed, use a Toast, and write `SendButton.ChecksForm.passed = false`.',
   },
   // One row of a table on a form (what they do: runtime.js, one row at a time; which boxes: form-row.js)

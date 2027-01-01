@@ -12,7 +12,7 @@ const PICTURES = {
 export default {
   id: 'receipts',
   title: 'Receipts to Expenses (AI chat)',
-  tier: 'data',
+  tier: 'work',
   blurb: 'Your own AI chat reads photos of receipts. Paste its answer back, check each one beside its photo, and see the spending by category. Comes with made-up receipts.',
   tags: ['AI chat', 'Pictures', 'Charts', 'Progress bar', 'Export'],
   pictures: PICTURES,

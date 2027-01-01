@@ -29,7 +29,7 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 735 KB since 2.89.0: about 6 KB for where filters, filter controls, Cards search and Tick list buttons
   // 770 KB for PDFs Step 1: pdf-view.js, core/pdf.js, and PDF toolbar/overlay CSS (PDF.js itself stays lazy-loaded in pdf/1/)
   // 775 KB since 2.93.0: about 4 KB for words that fit in a Container, and a Text's style
-  // 785 KB for tables with an organiser, and rows that lock: User.organiser, rows that belong to a row, the two sides of the example rows, and the setup text
+  // 800 KB since 2.97.0: about 6 KB for Has blanks, then 15 KB for tables with an organiser, rows that lock, rows that belong to a row, and their setup text
   // 800 KB since 2.98.0, for pictures in Supabase tables: about 9 KB to send, fetch and tidy the files, and their setup text
   assert.ok(shellHtml.length < 800_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });

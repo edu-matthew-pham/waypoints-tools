@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { drawEventText, copyText } from './event-text-view.js';
 import { isContainerKind } from '../core/components.js';
+import { changeKind } from '../core/input-kinds.js';
 import { eventsFor } from '../core/behaviour-events.js';
 import { formTables, inPanel, panelNamed } from '../core/form-row.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
@@ -13,7 +14,7 @@ import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehavio
 export function behaviourProps(obj, { inst, turned, places, can, tables, changed, project, screen }) {
   const suits = behavioursFor(obj.kind).filter((b) => b.needs !== 'tables' || tables), have = obj.behaviours || [];
   if (!have.length && (!can || !suits.length)) return [];
-  const add = (id) => { (obj.behaviours ||= []).push({ ...newBehaviour(id), ...onlyTable(id) }); changed(); };
+  const add = (id) => { (obj.behaviours ||= []).push({ ...newBehaviour(id), ...onlyTable(id) }); if (id === 'hasBlanks') for (const i of obj.instances) if (i.takes !== 'long') changeKind(i, 'long'); changed(); }; // blanks need the room
   // the app's only table, or the one this screen's form is for
   const onlyTable = (id) => { const all = project.variables.filter((v) => v.table).map((v) => v.name), here = [...formTables(screen)], pick = here.length === 1 ? here : all; return BEHAVIOURS[id].settings.some((s) => s.type === 'table') && pick.length === 1 ? { table: pick[0] } : {}; };
   const remove = (b) => { obj.behaviours = have.filter((x) => x !== b); if (!obj.behaviours.length) delete obj.behaviours; changed(); };

@@ -3,7 +3,7 @@
 export default {
   id: 'hire-desk',
   title: 'Hire Desk',
-  tier: 'data',
+  tier: 'work',
   blurb: 'Scan a tool to see how to use it and when it’s free, then book it out. A calendar shows who has what.',
   tags: ['Calendar', 'QR codes', 'Formatted text', 'Phone'],
   text: `# App Hire Desk
