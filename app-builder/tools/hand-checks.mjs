@@ -21,6 +21,9 @@ const { page, launch, close, loadProject, openApp, BASE, ROOT } = await import('
 const { CHECKS } = await import('../device-tests/checks.mjs');
 const { buildTemplate } = await import('../src/templates.js');
 const special = supabase ? 'supabase' : internet ? 'internet' : undefined, label = special || key;
+// without these the tests quietly use a stand-in, and the page would claim the real thing
+const unset = supabase ? ['SUPABASE_PSQL', 'SUPABASE_AUTH', 'SUPABASE_REST', 'SUPABASE_STORAGE', 'SUPABASE_JWT'].filter((n) => !process.env[n]) : [];
+if (unset.length) { console.error('Start Supabase first, with the dot:  . tests/supabase-here.sh start   Missing: ' + unset.join(', ')); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
 // README.md's links open the two test apps, so the links are tested too
@@ -115,7 +118,8 @@ for (const [n, check] of CHECKS.entries()) {
     r.test = `${at === '.' ? 'app-builder' : 'site-builder'}/tests/browser/${file}.test.mjs`;
     // Node counts a file with no test of that name as one pass, so only a test seen by name counts, and never a skipped one
     const said = [...run.stdout.matchAll(/^\s*(ok|not ok) \d+ - (.+?)(?: # (\w+).*)?$/gm)].filter(([, , title, not]) => new RegExp(test).test(title) && !/\.mjs$/.test(title) && !not);
-    if (!said.length) { r.outcome = 'none'; r.why = 'No test does this in this version of App Builder yet.'; }
+    if (!said.length && run.status !== 0) { r.outcome = 'failed'; r.why = 'The test couldn’t start.\n' + plain((run.stdout + run.stderr).split('\n').filter((l) => !/^(TAP|# (Subtest|node:|\s*(\^|triggerUn)))/.test(l)).join('\n')); }
+    else if (!said.length) { r.outcome = 'none'; r.why = 'No test does this in this version of App Builder yet.'; }
     else { const bad = said.some((x) => x[1] === 'not ok'); r.outcome = bad ? 'failed' : 'passed'; r.ran = said.map((x) => x[2]); if (bad) r.why = plain(/error: ([^]*?)\n\s+(?:code|stack|name|expected):/.exec(run.stdout)?.[1] || run.stdout.slice(-600)); }
   } else {
     let t; const args = [];

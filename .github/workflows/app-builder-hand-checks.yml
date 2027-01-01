@@ -38,8 +38,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: app-builder/package-lock.json }
       - run: npm ci
-      - if: matrix.device == 'iphone' # one check borrows a Site Builder test
-        run: npm ci --prefix ../site-builder
+      - if: matrix.device == 'iphone' # one check borrows a Site Builder test, which has its own version of Playwright
+        working-directory: site-builder
+        run: npm ci && npx playwright install --with-deps webkit
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - if: matrix.device == 'laptop' # to look inside the video App Builder makes
         run: sudo apt-get install -y ffmpeg
