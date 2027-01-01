@@ -2,7 +2,7 @@
 
 Updated 31 December 2026, Sydney time, against `main`. What's half done, and on which branch, is at the top of `../AGENTS.md`. Check each pull request's state on GitHub first, since this page can be out of date.
 
-**Live: App Builder 2.98.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
+**Live: App Builder 2.102.0.** `README.md` › Versions says what each version added. The lessons have their own copy, 2.70.0.
 
 **Merging.** On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost. It's tied to the holidays, so ask again once they end.
 Each merge takes in `main` first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
@@ -47,7 +47,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Pictures in Supabase tables** (2.98.0). Tried in Supabase's own software with three people signed in. Not yet tried on a real phone or in Safari. `plans/photos-plan.md`
 - **Money in a Table** (2.99.0): a tick for each number column, ticked already when it's clear. Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a real AI chat. `README.md` › Versions
 
-- **Request and Decide,** a template for expenses, excursions and repairs (2.102.0). On a branch until it's merged. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
+- **Request and Decide,** a template for expenses, excursions and repairs (2.102.0). Merged with Codeswitch's go-ahead. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
 
 ## Not tested yet
 
