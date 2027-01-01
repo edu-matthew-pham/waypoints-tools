@@ -45,6 +45,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Two templates and a Records & Work group** (2.95.0). Codeswitch said yes to putting it live. Not yet tried on a real phone or in Safari. `README.md` › Versions
 - **Supabase tables with an organiser, rows that lock once sent, and rows that belong to a row** (2.97.0). Tried in Supabase's own software with three people signed in. Codeswitch set it up in a real project. Not yet tried on a real phone or in Safari. `plans/roles-plan.md`
 - **Pictures in Supabase tables** (2.98.0). Tried in Supabase's own software with three people signed in. Not yet tried on a real phone or in Safari. `plans/photos-plan.md`
+- **Money in a Table** (2.99.0): a tick for each number column, ticked already when it's clear. Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a real AI chat. `README.md` › Versions
 
 ## Not tested yet
 

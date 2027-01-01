@@ -29,6 +29,7 @@ import { keep, keepBlob, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { openObjectPicker } from '../ui/object-picker.js';
+import { startMoney } from '../core/money-columns.js';
 import { addPicked, isReadyMade } from '../core/ready-made.js';
 import { readyMadeProps } from '../ui/ready-made-props.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
@@ -391,7 +392,7 @@ export function initDesign(root) {
     }
     if (obj.kind === 'table') {
       const tables = S.project.variables.filter(isTable);
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Lists rows from table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; delete inst.where; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Lists rows from table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.columns = ''; if (inst.edits) inst.edits = ''; delete inst.money; if (offers()) startMoney(S.project, inst); delete inst.where; hooks.commit(); } },
         h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
         tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Lists rows from table'), sel));

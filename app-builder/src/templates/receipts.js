@@ -207,7 +207,7 @@ export default {
 - TotalText: text ""; x: 32; y: 72; width: 680; height: 40
 - TotalNote: text ""; x: 32; y: 114; width: 680; height: 28; colour: "#5a6478"
 - SpendingChart: chart; x: 32; y: 156; width: 480; height: 420; shows: spending; chartType: "bar"; xField: "category"; yField: "total"
-- ExpensesTable: table; x: 536; y: 156; width: 632; height: 420; shows: expenses; columns: "code, shop, date, category, total"
+- ExpensesTable: table; x: 536; y: 156; width: 632; height: 420; shows: expenses; columns: "code, shop, date, category, total"; dates: "words"; money: "total"
 - ExcelButton: button "Download expenses (Excel)"; x: 536; y: 596; width: 308; height: 46
 - CsvButton: button "Download expenses (CSV)"; x: 860; y: 596; width: 308; height: 46; colour: "#5a6478"
 

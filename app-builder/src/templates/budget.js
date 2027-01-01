@@ -57,7 +57,7 @@ export default {
 - FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftColumn
 - FilterLabel: text "Filter:"; width: 56; height: 30; in: FilterRow
 - FilterPicker: dropdown; width: 288; height: 38; shows: filterChoices; in: FilterRow; fill: yes
-- ExpensesView: table; width: 352; height: 286; shows: expenses; in: LeftColumn; fill: yes
+- ExpensesView: table; width: 352; height: 286; shows: expenses; money: "amount"; in: LeftColumn; fill: yes
 - RightColumn: container; width: 376; height: 556; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow; fill: yes
 - ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightColumn
 - SpendChart: chart; width: 376; height: 310; shows: categoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightColumn
