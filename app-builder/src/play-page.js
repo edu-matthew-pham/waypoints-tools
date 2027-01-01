@@ -3,6 +3,7 @@
 // Uses only the Player (core plus the stage), like any page could.
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
+import { keepNow, keepPdf, afterRemembered, setNotify } from './media-store.js';
 import * as google from './drive/google-picker.js';
 import { checkProject } from './core/project.js';
 import { decodeApp, linkKey } from './core/share-link.js';
@@ -56,11 +57,13 @@ export async function startPlay(code, { soundBase } = {}) {
       compact ? h('a', { class: 'btn', href: playUrl.href, target: '_blank', rel: 'noopener', 'data-ab': 'play-open-app' }, 'Open app') : null,
       h('a', { class: compact ? 'btn play-copy' : 'btn primary', href: openCopy, target: '_blank', rel: 'noopener', 'data-ab': 'open-copy', title: 'Open your own copy to look inside or change it. The original stays as it is.' }, 'Open a copy in App Builder'), fullscreenStatus),
     area);
-  const player = new Player(host, { store: localStore(playBase(link)), media: projectMedia(() => project, { soundBase }), signIn: false, google });
+  const player = new Player(host, { store: localStore(playBase(link)), media: { ...projectMedia(() => project, { soundBase }), keepPdf }, signIn: false, google,
+    keepMedia: (d) => (d instanceof Blob ? keepNow(d) : d) }); // a file goes in the media store, so it's still there after a reload; the rest as in app-player.js
+  setNotify((words, lost) => { if (lost) player.sayNotSaved({ file: true }); });
   player.stage.fitTo(area, () => innerHeight - 100);
   const start = () => { player.start(project); player.focus(); };
   await askForRecords(project, link);
-  start();
+  afterRemembered(project, player.storeFor(project), start);
 }
 
 // A changed app has a new link, and each link keeps its own records. If this browser has some from the link before, offer them
