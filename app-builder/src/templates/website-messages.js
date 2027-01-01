@@ -3,7 +3,7 @@
 export default {
   id: 'website-messages',
   title: 'Messages from Your Website',
-  tier: 'data',
+  tier: 'work',
   blurb: 'See what people send with your website’s Google Form, answer them by email, and tick off the ones you’ve dealt with.',
   tags: ['Google Form', 'Cards', 'Phone'],
   text: `# App Messages from Your Website

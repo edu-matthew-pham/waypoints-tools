@@ -4,6 +4,7 @@ export default {
   id: 'fieldwork-log',
   title: 'Fieldwork Log',
   tier: 'data',
+  also: 'science',
   blurb: 'Log what you find outside, where you are or where you tap the map. Say your notes, get the forecast, and compare with what others have seen nearby.',
   tags: ['Maps', 'Speech', 'Data from websites', 'Phone'],
   text: `# App Fieldwork Log
