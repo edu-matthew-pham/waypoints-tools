@@ -3,7 +3,7 @@
 **Read from commit** `920f50b` (31 Dec 2026, App Builder 2.90.0). It fills in layers 3 and 4 of `supabase-plan.md`.
 
 ## Where it's up to
-**Step 1 was chosen on 31 Dec 2026. It's built on this branch, in pull request 128, and not merged.** **Step 2, locking, was approved on 1 Jan 2027** ("Build locking") and is built here too. So is **step 3, rows that belong to a row**, approved the same day ("Can we do linked rows now?"). Step 4 isn't approved.
+**Step 1 was chosen on 31 Dec 2026. It came in App Builder 2.97.0 (pull request 128).** **Step 2, locking, was approved on 1 Jan 2027** ("Build locking") and came with it. So is **step 3, rows that belong to a row**, approved the same day ("Can we do linked rows now?"). Step 4 isn't approved.
 **Step 2 follows its mock-up,** `roles/lock-mockup.html`.
 
 Built: the fourth choice, **Private, with an organiser**; its setup text; Check it, which also checks the list of organisers; **Choose an organiser** under People; a third person in **Try to break the rules**; the sign-in box's words; and the AI instructions.

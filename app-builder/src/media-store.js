@@ -12,7 +12,7 @@ const STORE = 'media';
 const GRACE = 24 * 3600 * 1000; // media nothing points to is tidied after a day (another tab may still be using it)
 const FULL = 0.8; // warn when the site has used this much of what the browser allows
 
-let notify = () => {};
+let notify = () => {}; // (words, lost): lost is true when a file wasn't kept, and false when it's only a warning
 export function setNotify(fn) { notify = fn; }
 
 let dbp = null;
@@ -72,7 +72,7 @@ export async function keepBlob(blob) {
   } catch (e) {
     notify(e?.name === 'QuotaExceededError'
       ? 'There is no room left in this browser to keep that. Save your project, then delete pictures or recordings you no longer need.'
-      : 'Could not keep that file in this browser.');
+      : 'Could not keep that file in this browser.', true);
     return null;
   }
   setMediaUrl(ref, URL.createObjectURL(blob), blob.type);
@@ -86,10 +86,10 @@ export function keepNow(data) {
   const ref = newRef(hasMediaUrl);
   setMediaUrl(ref, URL.createObjectURL(blob), blob.type);
   db().then(async (d) => {
-    if (!d) return;
+    if (!d) { if (data instanceof Blob) notify('Could not keep that in this browser, so it will be gone when this page closes.', true); return; }
     persist();
     try { await tx(d, 'readwrite', (s) => s.put({ id: ref, blob, type: blob.type, size: blob.size, added: Date.now() })); checkRoom(); }
-    catch (e) { notify(e?.name === 'QuotaExceededError' ? 'There is no room left in this browser to keep that picture. Save your project, then delete pictures you no longer need.' : 'Could not keep that picture in this browser.'); }
+    catch (e) { notify(e?.name === 'QuotaExceededError' ? 'There is no room left in this browser to keep that picture. Save your project, then delete pictures you no longer need.' : 'Could not keep that picture in this browser.', true); }
   });
   return storeOk === false && !(data instanceof Blob) ? data : ref; // a recording with no store lives in memory only
 }
@@ -139,6 +139,13 @@ export async function load(value) {
     } catch { missing++; }
   }
   return missing;
+}
+
+// Load the files an app's remembered values point to, then begin: its events can't wait for them. With none, it begins
+// straight away. store: where the app remembers
+export function afterRemembered(project, store, begin) {
+  const refs = collectRefs(project.variables.filter((v) => v.remember).map((v) => store?.load(v.name)));
+  if (refs.size) load([...refs]).catch(() => {}).then(begin); else begin();
 }
 
 // The kept file for a reference (a recording's play range is ignored), or null
