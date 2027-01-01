@@ -139,7 +139,7 @@ Use a laptop and a phone with the same account. Do the group once with Google Dr
 - [ ] **S3. Undo after removing.** With Undo after removing ticked in the app's Properties, Ana removes her own row and presses Undo. Ben presses Refresh.
   - Expect: the row comes back once, for both people.
 
-**S4 to S7** (organisers, rows that lock, rows that belong to a row, and pictures) are done only by the script. Each starts once its feature is on `main`; until then the page says "No test yet".
+**S4 to S7** (organisers, rows that lock, rows that belong to a row, and pictures) are done only by the script. The pictures check, S7, starts once pictures are on `main`; until then the page says "No test yet".
 
 ## Laptop, micro:bit and printer
 

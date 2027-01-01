@@ -169,7 +169,7 @@ export const CHECKS = [
   ...[['S7', 'Pictures in a private table', 'pictures in a private table', 'supabase-photos'], ['S7', 'Pictures with an organiser and a lock, on three devices', 'pictures go by an organiser', 'supabase-photos'],
     ['S1', 'Private rows: set up, try to break the rules, two people', 'set up, sign in as two people'], ['S2', 'A shared table, two people', 'a shared table'], ['S2', 'A shared table, two devices at once', 'two devices at once'],
     ['S4', 'An organiser sees everyone’s rows, and nobody else does', 'an organiser sees everyone'], ['S5', 'Rows lock once they’re sent', 'rows lock once'], ['S5', 'An organiser can’t see a row until it’s sent', 'an organiser can’t see'], ['S6', 'Rows that go with another table', 'rows that go with another'],
-  ].map(([id, title, test, file = 'supabase']) => ({ id, title, on: ['laptop'], needs: 'supabase', waits: /^S[4-7]/.test(id) || /two devices at once/.test(test), // pull requests 128 and 132
+  ].map(([id, title, test, file = 'supabase']) => ({ id, title, on: ['laptop'], needs: 'supabase', waits: id === 'S7', // pull request 132
      borrows: { file, test }, standsIn: 'Supabase’s own database and sign-in programs, on GitHub’s computer, with made-up people.', left: 'The settings of your own hosted project. Check it, inside App Builder, looks at those.' })),
 
   { id: 'L1', title: 'The six data websites', on: ['laptop'], needs: 'internet', left: 'Whether a school network lets them through.', does: async (t) => {
