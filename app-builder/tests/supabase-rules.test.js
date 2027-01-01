@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
-import { setupText, changeText, changeParts, rulesProblem, makeOrganiserText, stopOrganiserText, useSupabase, ORGANISERS, SHARES } from '../src/core/supabase.js';
+import { setupText, changeText, changeParts, rulesProblem, makeOrganiserText, stopOrganiserText, useSupabase, photosProblem, ORGANISERS, SHARES } from '../src/core/supabase.js';
 
 const PSQL = process.env.RULES_PSQL, IDS = { ana: 1, ben: 2, olive: 3 }, uuid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
 const run = (sql) => execSync(`${PSQL} -v ON_ERROR_STOP=1 -qAt`, { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
@@ -161,4 +161,65 @@ test('rows that belong to a row go by its rules, in a real database', { skip: !P
   run(changeText(lines, 'linked', null, false, { follow: { ...F, only: [] } })); assert.equal(line('ben', 'checked = 3', 'Desk'), '1');
   run(`create policy "z" on t_lines for select to authenticated using (true)`); assert.match(check(lines, null, { ...F, only: [] }), /aren’t the ones/); run('drop policy "z" on t_lines');
   run(`delete from auth.users where email = 'ben@example.com'`); assert.equal(run('select count(*) from t_lines'), '0');
+});
+
+test('a picture goes by its row, in a real database', { skip: !PSQL }, () => {
+  // a small stand-in for Supabase's Storage: its two tables, and nobody gets in without a rule
+  run(`create schema storage; grant usage on schema storage to anon, authenticated;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); alter table storage.buckets enable row level security;
+    create table storage.objects (bucket_id text, name text, owner_id text); alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;
+    insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')} on conflict do nothing;`);
+  const LOCK = { column: 'status', open: 'Draft', sent: 'Submitted', only: [], back: true, all: false, remove: true }, answer = (n) => JSON.parse(as(null, `select public.waypoints_photo_rules('${n}')`));
+  // fields called name and owner_id: the rules on the files mustn't take those for the file's own
+  const make = (...more) => ({ name: 'x', table: { fields: [['name', 'text'], ['owner_id', 'text'], ['photo', 'picture'], ...more].map(([name, type]) => ({ name, type })) }, value: [] });
+  const jobs = make(['status', 'text']), items = make(['job', 'text']), F = { table: 'p_organiser', key: 'name', column: 'job', only: [], log: false };
+  for (const share of Object.keys(SHARES)) {
+    const linked = share === 'linked', v = linked ? items : make(['status', 'text']), n = 'p_' + (share || 'private'), lock = linked || share === 'organiser' ? LOCK : null; run(setupText(linked ? items : share === 'organiser' ? jobs : v, n, share, lock, linked ? F : null));
+    for (const other of Object.keys(SHARES)) assert.equal(photosProblem(answer(n), n, other, ['photo']) === '', share === other || (['organiser', 'linked'].includes(share) && ['organiser', 'linked'].includes(other)) || (['', 'own'].includes(share) && ['', 'own'].includes(other)), `${share} looked at as ${other}`);
+  }
+  run(makeOrganiserText('olive@example.com'));
+  const J = uuid(4), I = uuid(5), put = (who, t, row, f, owner = IDS[who]) => as(who, `insert into storage.objects values ('${t}_photos', '${row}/${f}', '${uuid(owner)}')`), sees = (who, t) => as(who, `select count(*) from storage.objects where bucket_id = '${t}_photos'`), del = (who, t, f) => as(who, `delete from storage.objects where bucket_id = '${t}_photos' and name like '%/${f}' returning 1`), both = (t) => ['ana', 'ben', 'olive', null].map((w) => sees(w, t));
+  // sent before the row is there: only the one who sent it, and an organiser
+  assert.equal(put('ana', 'p_organiser', J, 'a.jpg'), ''); assert.deepEqual(both('p_organiser'), ['1', '0', '1', '0']); assert.match(put('ben', 'p_organiser', J, 'b.jpg', 1), /^refused/); assert.match(as(null, `insert into storage.objects values ('p_organiser_photos', 'x', null)`), /^refused/);
+  as('ana', `insert into p_organiser (_row_id, name, photo) values ('${J}', 'J', 'photo:${J}/a.jpg')`); assert.equal(del('ben', 'p_organiser', 'a.jpg'), '');
+  // the row says it, so nobody can delete it, before it's sent or after. Nobody can write over one or move it
+  for (const status of ['Draft', 'Submitted']) { as('ana', `update p_organiser set status = '${status}'`); for (const who of ['ana', 'olive']) assert.equal(del(who, 'p_organiser', 'a.jpg'), '', who + status); }
+  for (const who of ['ana', 'ben', 'olive']) assert.equal(as(who, `update storage.objects set name = 'x' returning 1`), ''); assert.match(as('ana', `update p_organiser set photo = 'photo:other'`), /waypoints_sent/); assert.match(as('olive', `update p_organiser set photo = null`), /waypoints_theirs/);
+  // one that goes with a row in the other table is seen by whoever sees that, whoever added it
+  as('ana', `update p_organiser set status = 'Draft'`); put('ana', 'p_linked', I, 'i.jpg'); assert.equal(as('ana', `insert into p_linked (_row_id, job, photo) values ('${I}', '${J}', 'photo:${I}/i.jpg')`), ''); put('olive', 'p_linked', I, 'o.jpg'); assert.deepEqual(both('p_linked'), ['2', '0', '2', '0']);
+  assert.equal(del('olive', 'p_linked', 'i.jpg'), ''); assert.equal(del('ana', 'p_linked', 'o.jpg'), '');
+  // removed with its row: then the files can go
+  assert.equal(as('ana', `delete from p_organiser returning 1`), '1'); assert.equal(del('ben', 'p_linked', 'i.jpg'), ''); assert.equal(del('ana', 'p_linked', 'i.jpg'), '1'); assert.equal(del('olive', 'p_linked', 'o.jpg'), '1'); assert.equal(del('ana', 'p_organiser', 'a.jpg'), '1');
+  // private: an organiser means nothing. Shared: everyone signed in sees it
+  for (const [t, want] of [['p_private', ['1', '0', '0', '0']], ['p_own', ['1', '1', '1', '0']], ['p_all', ['1', '1', '1', '0']]]) { put('ana', t, J, 'a.jpg'); as('ana', `insert into ${t} (_row_id, photo) values ('${J}', 'photo:${J}/a.jpg')`); assert.deepEqual(both(t), want, t); assert.equal(del('ben', t, 'a.jpg'), '', t); }
+  assert.equal(as('ben', 'delete from p_all returning 1'), '1'); assert.equal(del('ben', 'p_all', 'a.jpg'), '1');
+  // a row of Ben's that names Ana's file doesn't get him it, or stop her tidying it
+  as('ben', `insert into p_private (_row_id, photo) values ('${uuid(6)}', 'photo:${J}/a.jpg')`); assert.equal(sees('ben', 'p_private'), '0'); as('ana', 'update p_private set photo = null'); assert.equal(del('ana', 'p_private', 'a.jpg'), '1');
+
+  // who can edit changes, a second picture field, and rules changed behind the maker's back
+  const v = make(['status', 'text']); useSupabase(v, { name: 'p_own', share: 'own' }); v.table.fields.push({ name: 'after', type: 'picture' }); run(changeText(v, 'all')); useSupabase(v, { name: 'p_own', columns: { ...v.source.columns, after: 'after' }, share: 'all' });
+  const check = () => photosProblem(answer('p_own'), 'p_own', 'all', v.source.photos); assert.deepEqual(v.source.photos, ['photo', 'after']); assert.equal(check(), '');
+  const on = 'storage.objects', loose = (doIt, undo, re) => { run(doIt); assert.match(check(), re, doIt); run(undo); assert.equal(check(), '', undo); };
+  loose(`update storage.buckets set public = true where id = 'p_own_photos'`, `update storage.buckets set public = false`, /Anyone on the internet/);
+  loose(`create policy "all in" on ${on} for select to anon using (true)`, `drop policy "all in" on ${on}`, /all in/);
+  loose(`create policy "sly" on ${on} for select to anon using ((bucket_id = 'x' and owner_id = 'y') or true)`, `drop policy "sly" on ${on}`, /sly/);
+  loose(`create policy "ours" on ${on} for select to anon using (bucket_id = 'p_own_photos')`, `drop policy "ours" on ${on}`, /ours/);
+  loose(`create policy "p_own photos: more" on ${on} for update to authenticated using (true)`, `drop policy "p_own photos: more" on ${on}`, /aren’t the ones/);
+  loose(`alter policy "p_own photos: delete" on ${on} using (bucket_id = 'p_own_photos')`, changeText(v, 'all', null, false, { photos: true }), /aren’t the ones/);
+  loose(`create or replace function public.p_own_photo_used(file text) returns boolean language sql as 'select false'`, changeText(v, 'all', null, false, { photos: true }), /aren’t the ones/);
+  run(`create policy "someone else's app" on ${on} for select to anon using (bucket_id = 'avatars')`); run(`create policy "and theirs" on ${on} for all to authenticated using (bucket_id = 'avatars' and (owner_id = 'x' or name = 'y'))`); assert.equal(check(), '');
+});
+
+test('an organiser gets a picture only once its row is sent, in a real database', { skip: !PSQL }, () => {
+  const LOCK = { column: 'status', open: 'Draft', sent: 'Submitted', only: [], back: true, all: false, remove: false }, HIDE = { ...LOCK, hide: 'Sent back' }, F = { table: 'h_jobs', key: 'name', column: 'job', only: [], log: true };
+  run(`insert into auth.users values ${Object.entries(IDS).map(([n, i]) => `('${uuid(i)}', '${n}@example.com')`).join(', ')} on conflict do nothing;`);
+  const make = (name, ...fields) => ({ name, table: { fields: fields.map(([n, type = 'text']) => ({ name: n, type })) }, value: [] }), jobs = make('jobs', ['name'], ['status'], ['photo', 'picture']), items = make('items', ['job'], ['photo', 'picture']);
+  run(setupText(jobs, 'h_jobs', 'organiser', LOCK)); useSupabase(jobs, { name: 'h_jobs', share: 'organiser', lock: LOCK }); run(setupText(items, 'h_items', 'linked', LOCK, F)); useSupabase(items, { name: 'h_items', share: 'linked', follow: F }); run(makeOrganiserText('olive@example.com'));
+  const J = uuid(4), I = uuid(5), check = (n, share, lock) => photosProblem(JSON.parse(as(null, `select public.waypoints_photo_rules('${n}')`)), n, share, ['photo'], lock), sees = (who) => ['h_jobs', 'h_items'].map((t) => as(who, `select count(*) from storage.objects where bucket_id = '${t}_photos'`)).join();
+  for (const [t, row] of [['h_jobs', J], ['h_items', I]]) as('ana', `insert into storage.objects values ('${t}_photos', '${row}/a.jpg', '${uuid(1)}')`);
+  as('ana', `insert into h_jobs (_row_id, name, photo) values ('${J}', 'J', 'photo:${J}/a.jpg')`); as('ana', `insert into h_items (_row_id, job, photo) values ('${I}', '${J}', 'photo:${I}/a.jpg')`); assert.equal(sees('olive'), '1,1');
+  // turned on later: the pictures' rules change with it, in both tables
+  assert.notEqual(check('h_jobs', 'organiser', HIDE), ''); run(changeText(jobs, 'organiser', HIDE, false, { linked: [items] })); assert.equal(check('h_jobs', 'organiser', HIDE), ''); assert.equal(check('h_items', 'linked', HIDE), '');
+  assert.deepEqual(['ana', 'ben', 'olive'].map(sees), ['1,1', '0,0', '0,0']); as('ana', `update h_jobs set status = 'Submitted'`); assert.equal(sees('olive'), '1,1'); as('ana', `update h_jobs set status = 'Draft'`); assert.equal(sees('olive'), '0,0');
+  run(setupText(jobs, 'h_new', 'organiser', HIDE)); assert.equal(check('h_new', 'organiser', HIDE), '');
 });

@@ -86,7 +86,7 @@ export function createModelEngine({ resolvePicture, onResult, onError, trainerBa
         if (type !== 'image' && type !== 'pose') {
           throw new Error(`Pattern Trainer ${type || 'unknown'} models are not yet supported in Classify picture (use an image or pose model).`);
         }
-        const src = resolvePicture ? resolvePicture(pictureValue) : pictureValue;
+        const src = resolvePicture ? await resolvePicture(pictureValue) : pictureValue;
         if (!src) throw new Error('There is no picture to classify yet.');
         const img = await loadImage(src);
         const sq = centreSquare(img);

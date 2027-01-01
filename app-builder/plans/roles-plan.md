@@ -31,7 +31,7 @@ Each one is useful alone, and each builds on the one before.
 | **3. Rows that belong to a row** | A request's lines and notes follow its owner and its lock | One sign-in for each submitting business |
 | **4. Groups** | Several people in one business see the same requests | |
 
-Pictures in Supabase tables and rows that update by themselves are separate jobs. Neither is needed for steps 1 to 4.
+Pictures in Supabase tables (`photos-plan.md`) and rows that update by themselves are separate jobs. Neither is needed for steps 1 to 4.
 
 ## Step 1 in detail
 **In Supabase**

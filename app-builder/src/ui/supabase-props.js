@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { copyText } from './event-text-view.js';
 import { Account, SupabaseProblem } from '../supabase-client.js';
 import { isOnline } from '../core/online-source.js';
-import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, newColumns, SHARES, shareOf, newPasswordText, madePassword, hasOrganiser, isLinked, parentOf, makeOrganiserText, stopOrganiserText } from '../core/supabase.js';
+import { isOwn, projectOf, ownTables, disconnect, readProjectAddress, ADDRESS_HELP, keyProblem, missingFields, SHARES, shareOf, newPasswordText, madePassword, hasOrganiser, isLinked, parentOf, makeOrganiserText, stopOrganiserText } from '../core/supabase.js';
 import { openTableSetup } from './supabase-setup.js';
 import { whatCouldGoWrong } from './supabase-safety.js';
 
@@ -69,7 +69,7 @@ function connect(on) {
 function connected(on) {
   const tables = S.project.variables.filter((v) => v.table);
   const row = (v) => {
-    const there = ownTables(S.project).includes(v), missing = there ? Object.keys(newColumns(v)) : [];
+    const there = ownTables(S.project).includes(v), missing = there ? missingFields(v) : [];
     const says = !there ? (isOnline(v) && !isOwn(v) ? 'Reads a Google Sheet' : 'Not kept in Supabase') : missing.length ? `${missing.join(' and ')} not in Supabase yet` : SHARES[shareOf(v)].label + (v.source.lock ? '. Rows lock once they’re sent' : '') + (isLinked(v) ? `: ${parentOf(S.project, v)?.name ?? 'but that table isn’t in Supabase now'}` : '');
     return h('div', { class: 'supa-table' + (there && !missing.length ? ' on' : ''), 'data-ab': `supa-table:${v.name}` },
       h('span', { class: 'supa-name' }, v.name), h('span', { class: 'muted small' }, says),
