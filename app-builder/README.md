@@ -1246,6 +1246,12 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.98.0 (1 Jan 2027):** picture columns in Supabase tables (`plans/photos-plan.md`).
+- **A picture column now works in a table kept in Supabase.** The files go in a private folder in the maker's own Supabase Storage, one for each table. Sounds are still refused.
+- **Who sees a picture follows its row,** including locked rows, linked rows and drafts an organiser can't see. A picture can't be changed, or deleted while a row uses it.
+- The setup text, **Check it** and **Try to break the rules** cover pictures. A table already set up gets a short text to run when a picture column is added.
+- **Code:** `src/row-photos.js`, `src/own-rows.js`, `src/core/supabase.js`. `tests/supabase-here.sh` runs Supabase's own software for the tests. Not tried on a real phone or in Safari.
+
 **2.97.0 (1 Jan 2027):** Supabase tables where people have different parts (`plans/roles-plan.md`, steps 1 to 3).
 - **Private, with an organiser:** each person sees only their own rows, and an organiser the maker chooses sees everyone's. `User.organiser` is true for an organiser, so an app can show them other buttons. Until Supabase is connected, a line under the running app switches sides.
 - **Lock rows once they're sent:** the maker picks the status column, its words, and which columns only an organiser fills in. People can take a row back to fix it, unless that's turned off. An organiser can't approve their own row, or one that changed after they loaded it.

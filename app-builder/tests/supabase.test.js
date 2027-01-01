@@ -59,7 +59,7 @@ test('table names and fields Supabase can take', () => {
   assert.equal(tableNameProblem('reading_log'), '');
   assert.ok(tableNameProblem('Reading; drop'));
   assert.equal(fieldsProblem(book()), '');
-  assert.match(fieldsProblem({ table: { fields: [{ name: 'photo', type: 'picture' }] } }), /photo/);
+  assert.match(fieldsProblem({ table: { fields: [{ name: 'noise', type: 'sound' }] } }), /noise/);
   assert.match(fieldsProblem({ table: { fields: [{ name: '_row_id', type: 'text' }] } }), /Rename _row_id/);
   assert.match(fieldsProblem({ table: { fields: [] } }), /no fields/);
 });

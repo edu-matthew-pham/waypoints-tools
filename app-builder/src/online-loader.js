@@ -109,7 +109,7 @@ export class OnlineData {
     this.#say(run, v.name, { phase: 'loading' });
     this.leaving.then(() => (this.run === run ? this.refresh(v.name) : null));
     if (!this.checkRules) return;
-    account.rulesFor(v.source.table, shareOf(v)).then(([answer, organisers]) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v), organisers, run.lock(v), v.source.follow ?? null), () => '') // no answer: loading says why
+    account.rulesFor(v.source.table, shareOf(v), v.source.photos).then(([answer, organisers, photos]) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v), organisers, run.lock(v), v.source.follow ?? null, { columns: v.source.photos, answer: photos }), () => '') // no answer: loading says why
       .then((problem) => { if (problem && this.run === run) { run.rules.push(problem); this.onState?.(v.name, run.states.get(v.name)); } });
   }
   // Can an event change this table's rows yet? changed: one has
@@ -195,7 +195,7 @@ function ownText(s, lock, time = (at) => clockText(at)) {
   if (s.phase === 'saving') return 'Saving…';
   if (s.phase === 'loaded') return `${s.saved ? 'Saved' : 'Updated'} ${time(s.at)}` + (s.more ? `. Only the newest ${MAX_ROWS.toLocaleString('en')} rows are here.` : '');
   if (s.phase === 'unsaved') return 'Not saved yet. Keep this page open, and try again when you’re online.';
-  if (s.phase === 'undone' && ['theirs', 'stale', 'nowhere', 'held'].includes(s.problem?.code)) return s.problem.message;
+  if (s.phase === 'undone' && ['theirs', 'stale', 'nowhere', 'held', 'photo', 'photogone', 'nophotos'].includes(s.problem?.code)) return s.problem.message;
   if (s.phase === 'undone') return lockSays(s.problem?.detail, lock) || 'That couldn’t be saved, so it’s been undone.';
   if (s.phase === 'old') return `These may be out of date. They’re from ${time(s.at)}.`;
   if (s.phase === 'none') return 'Couldn’t get the rows. You may be offline, or this network may block them.';

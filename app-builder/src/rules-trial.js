@@ -1,7 +1,7 @@
 // "Try to break the rules": one made-up person tries to get at another's row, and says what Supabase did. It touches only a
 // blank row it adds for the first person, and deletes that at the end. Both sign-ins last as long as the try and are never kept.
 import { Account, SupabaseProblem } from './supabase-client.js';
-import { HIDDEN, ORGANISERS, newRowId } from './core/supabase.js';
+import { HIDDEN, ORGANISERS, newRowId, photoBucket, photoValue } from './core/supabase.js';
 
 const nowhere = { get: () => null, set: () => false };
 // Supabase refusing is the answer we want. Anything else (offline, a missing table) stops the try
@@ -9,6 +9,24 @@ const refused = async (go) => { try { await go(); return false; } catch (e) { if
 
 // What people may do to each other's rows in a shared table. Everything else should be stopped
 const ALLOWED = { '': [], own: ['read'], all: ['read', 'change', 'delete'], organiser: [] };
+
+// A tiny picture for the first person's row, which the second person and a stranger go after. It's gone again at the end
+const DOT = () => new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], { type: 'image/png' });
+async function tryPicture(a, b, { table, photos = [], follow }, key, note, shared) {
+  if (!photos.length) return;
+  const path = `${key}/${newRowId()}.png`, turnedAway = async (go) => { try { await go(); return false; } catch (e) { if (e.code === 'refused') return true; throw e; } };
+  const says = async (value) => refused(async () => a.ask(`/rest/v1/${encodeURIComponent(table)}?${new URLSearchParams({ [HIDDEN.id]: `eq.${key}` })}`, { token: await a.token(), method: 'PATCH', body: { [photos[0]]: value }, prefer: 'return=minimal' }));
+  await a.addPhoto(table, path, DOT());
+  try {
+    const inUse = !follow?.log && !(await says(photoValue(path))); // the row names it, so nobody can delete it
+    note('photo', await turnedAway(() => b.photo(table, path)), shared);
+    await turnedAway(() => b.removePhotos(table, [path]));
+    note('photocut', !(await turnedAway(() => a.photo(table, path))));
+    if (inUse) { await turnedAway(() => a.removePhotos(table, [path])); note('photokeep', !(await turnedAway(() => a.photo(table, path)))); }
+    note('photoout', await turnedAway(() => a.ask(`/storage/v1/object/public/${photoBucket(table)}/${path}`, { blob: true })));
+    if (inUse) await says(null);
+  } finally { await a.removePhotos(table, [path]).catch(() => {}); }
+}
 
 // owner, other: { email, password }; source: a table's { table, columns, share }; field: one of its fields, { name, type }
 //   -> { tries: [{ what, held, allowed }], left: is the blank row still there? }
@@ -36,6 +54,7 @@ export async function tryRules(project, source, field, owner, other, { organiser
     const token = await b.token(), as = (query, more) => b.ask(`${row}?${new URLSearchParams(query)}`, { token, ...more });
     const got = await as({ select: HIDDEN.id, [HIDDEN.owner]: `neq.${ben.user}`, limit: '1' });
     note('read', Array.isArray(got) && !got.length);
+    await tryPicture(a, b, source, key, (what, held, yes) => tries.push({ what, held, allowed: !!yes }), allowed.includes('read'));
     // Supabase says "fine" and changes nothing when a rule stops a change, so the owner looks at the row before and after
     const look = async () => (await a.ask(`${row}?${new URLSearchParams({ select: `${HIDDEN.owner},${column}`, [HIDDEN.id]: `eq.${key}` })}`, { token: await a.token() }))?.[0];
     if (!(await look())) throw new SupabaseProblem('unreachable'); // its owner can't see it, so there's nothing to compare
@@ -108,6 +127,7 @@ export async function tryLinked(project, source, field, owner, other, { organise
     const look = async () => (await as(a, { ...one, select: `${HIDDEN.owner},${column}` }))?.[0], change = (who, body) => refused(() => as(who, one, { method: 'PATCH', body, prefer: quiet }));
     if (!(await look())) throw new SupabaseProblem('unreachable');
     note('read', !(await as(b, { ...one, select: HIDDEN.id })).length);
+    await tryPicture(a, b, source, key, note);
     if (typed) { await change(b, { [column]: value }); note('change', (await look())?.[column] == null); }
     await refused(() => as(b, one, { method: 'DELETE', prefer: quiet })); note('delete', !!(await look()));
     note('slip', await refused(() => as(b, {}, { method: 'POST', body: [{ [HIDDEN.id]: late, [follow.column]: top }], prefer: quiet })));

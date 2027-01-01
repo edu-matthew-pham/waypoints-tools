@@ -78,7 +78,7 @@ export function choosePictures(player) {
       const url = URL.createObjectURL(file);
       try {
         const c = await drawnTo(url, SIDE), blob = await new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.82); });
-        kept.push(player.keepMedia(blob));
+        kept.push(player.keepMade(blob));
       } catch { missed++; } finally { URL.revokeObjectURL(url); }
     }
     if (rt !== player.rt) return;

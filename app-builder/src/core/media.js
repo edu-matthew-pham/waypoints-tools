@@ -40,11 +40,25 @@ export function refsInText(text, into = new Set()) {
 
 // file reference -> object URL (and its type, e.g. image/png or audio/webm) for files loaded while App Builder is open
 const urls = new Map(), types = new Map();
-export const mediaUrl = (ref) => urls.get(refFile(ref)) || '';
+// Some files are only fetched when something first shows them (row-photos.js): reference -> how to ask, or null when that
+// failed. Until it's here, a grey picture stands in. Its address ends in the reference, so the page can find it and swap it
+const later = new Map();
+export function bringLater(ref, get) { later.set(refFile(ref), get); }
+export function clearLater(ref) { const f = refFile(ref), url = urls.get(f); later.delete(f); urls.delete(f); types.delete(f); if (url) URL.revokeObjectURL(url); }
+const standIn = (words) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#e6e9ef"/><text x="80" y="65" font-family="sans-serif" font-size="13" fill="#4a5468" text-anchor="middle">${words}</text></svg>`)}`;
+const COMING = standIn('Loading…'), LOST = standIn('Couldn’t load');
+function notHere(ref) {
+  if (!later.has(ref)) return '';
+  const get = later.get(ref);
+  if (get) get();
+  return (get ? COMING : LOST) + '#' + ref;
+}
+export const mediaUrl = (ref) => urls.get(refFile(ref)) || notHere(refFile(ref));
 export const hasMediaUrl = (ref) => urls.has(refFile(ref));
+export const refTaken = (ref) => urls.has(ref) || later.has(ref);
 export const mediaType = (ref) => types.get(refFile(ref)) || '';
 export function setMediaUrl(ref, url, type = '') { urls.set(ref, url); if (type) types.set(ref, type); }
-export function clearMediaUrls() { urls.clear(); types.clear(); }
+export function clearMediaUrls() { urls.clear(); types.clear(); later.clear(); }
 // a picture or sound value as something a page can show or play: a reference becomes its URL (with its play range),
 // anything else is kept
 export const mediaSrc = (v) => {
