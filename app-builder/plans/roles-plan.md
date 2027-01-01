@@ -89,7 +89,7 @@ A fifth choice, **Goes with another table**, for lines, notes or a history. Each
 - **Removing a row removes what belongs to it,** in Supabase and on the screen.
 - **A row can't move** to another one, or be added to one the person can't see.
 - **Numbers that clash are solved here.** Supabase keeps its own row id, not the app's number. If an organiser sees two number 1s, the later one shows as another number, or as "PC-01 (2)", on that screen only, and its lines stay with it.
-- **Saving in order:** a new row is saved, then what belongs to it, and only then is it sent, because sending locks it. If something in it is refused, it isn't sent, and the app says so.
+- **Saving in order:** a new row is saved, then what belongs to it, and only then is it sent, because sending locks it. If something in it is refused, it isn't sent, and the app says so. Rows of a log are saved last, and left out if the change they're about was refused, so a log never says something that didn't happen.
 - **If the other table's lock changes,** its text to paste rewrites the rules of the tables that go with it.
 - **Not yet:** rows that belong to a row that itself belongs to another. The example rows don't lock here either.
 
