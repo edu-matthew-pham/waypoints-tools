@@ -1240,7 +1240,12 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **Goes with another table:** rows such as an order's items follow the row they belong to, and lock with it. **Only add to it** makes a history nobody can change.
 - Supabase enforces all of it, with the setup text App Builder writes. **Check it** compares the rules, and **Try to break the rules** signs in as made-up people and tries.
 - **Also:** words in a pop-up panel get their room on a phone the first time it opens, and the AI instructions mention Supabase when there's no Google Sheet.
-- **Code:** `src/core/supabase.js`, `src/own-rows.js`, `src/rules-trial.js`, `src/ui/supabase-lock.js`. Not tried on a real phone or in Safari. Numbers 2.94 to 2.96 belong to other branches.
+- **Code:** `src/core/supabase.js`, `src/own-rows.js`, `src/rules-trial.js`, `src/ui/supabase-lock.js`. Not tried on a real phone or in Safari. Numbers 2.94 and 2.96 belong to other branches.
+
+**2.95.0 (1 Jan 2027):** two templates, and a group for them.
+- **My Case Timeline** keeps what happened, when, and what shows it, with up to 8 photos, and prints it in date order. **Changes Log** is the same app for building and engineering jobs, with cost, days and who agreed. They record; they never advise, work out deadlines or check a design.
+- **Records & Work** is a new group in Templates. Hire Desk, Site Plan Jobs, Café Stocktake, Cool Room Log, Receipts to Expenses, Messages from Your Website and the Gear Loan Tracker moved there. Code Practice and Web Page Practice moved to Everyday. Links to them haven't changed.
+- A template can show in a second group (`also:` in its file), only where people would look in both: Kanban Task Board, Fieldwork Log and Cool Room Log.
 
 **2.93.1 (1 Jan 2027):** entries and pictures that could be lost.
 - In an app opened from a shared link, pictures added with **Import pictures** went when the page was reloaded. They, and a PDF someone opens, now go in the browser's media store, as in an exported app (`src/play-page.js`). Ones already lost can't come back.

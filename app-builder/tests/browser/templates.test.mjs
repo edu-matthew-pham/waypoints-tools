@@ -31,7 +31,7 @@ test('Templates modal renders every group and loads templates cleanly', async ()
   const p = await page(); await openApp(p);
   await showTop(p, 'templates');
   await p.click("[data-ab='templates']");
-  for (const tier of ['common', 'data', 'games', 'music', 'science', 'embeds', 'lessons']) {
+  for (const tier of ['common', 'data', 'work', 'games', 'music', 'science', 'embeds', 'lessons']) {
     await p.click(`[data-ab='tpl-tier:${tier}']`);
     assert.ok(await p.locator('.tl-item').count() >= 1);
   }

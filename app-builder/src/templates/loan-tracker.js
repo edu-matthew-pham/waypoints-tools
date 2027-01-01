@@ -1,7 +1,7 @@
 export default {
   id: 'loan-tracker',
   title: 'Maker Lab & Gear Loan Tracker',
-  tier: 'data',
+  tier: 'work',
   blurb: 'Check lab or club gear in and out with colour-coded overdue cards, date-range filters, fault log, multi-sheet Excel (.xlsx) export, and JSON backup/restore.',
   tags: ['Export', 'Tabs', 'Container', 'Cards', 'Dialogs'],
   text: `# App Gear Loan Tracker
