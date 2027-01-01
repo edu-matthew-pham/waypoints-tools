@@ -24,6 +24,7 @@ import { formProblem, newAnswers } from './form-answers.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
+import { blanksIn } from './blanks.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
@@ -463,6 +464,7 @@ export class Runtime extends EventRuntime {
   behaviourValue(inst, id, value) {
     if (id === 'snapsToGrid' && value !== 'enabled') return this.#squareOf(inst)?.[value] ?? -1; // from where it is now
     if (id === 'savesForm' && value !== 'enabled') { const { table } = this.ruleOf(inst, id); return value === 'place' ? this.placeOpen(table) : this.justAdded === inst.id || !this.openRows.has(table); }
+    if (id === 'hasBlanks' && value === 'blanksLeft') return blanksIn(inst.props.text).length;
     return inst.props[`${BEHAVIOURS[id].name}.${value}`] ?? startValues(this.ruleOf(inst, id) || { id })[value];
   }
   // its settings, if it has the behaviour and it's switched on
@@ -550,7 +552,7 @@ export class Runtime extends EventRuntime {
   // Checks form: what's wrong with each box that's showing, kept on it as inst.problem for the stage to draw, and the first
   // one to go to (formFocus). A message goes as soon as its box is right, and none is shown before the button is pressed.
   #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, tab: i.props.tab, tabs: i.props.tabs, inst: i })); }
-  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.kind === 'dropdown' ? { ...inst.props, value: this.choiceOf(inst) } : inst.props, this.working(inst, 'mustBeFilledIn')); }
+  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.kind === 'dropdown' ? { ...inst.props, value: this.choiceOf(inst) } : inst.props, this.working(inst, 'mustBeFilledIn'), this.working(inst, 'hasBlanks')); }
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;

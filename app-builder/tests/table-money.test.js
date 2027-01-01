@@ -1,4 +1,4 @@
-// Money columns in a Table (2.94.0): 1450 is shown as $1,450.00, and is still 1450 to events
+// Money columns in a Table (2.99.0): 1450 is shown as $1,450.00, and is still 1450 to events
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readEventText } from '../src/core/event-text-read.js';

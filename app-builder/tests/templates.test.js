@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEMPLATES, TEMPLATE_TIERS, buildTemplate, loadTemplate, templateById } from '../src/templates.js';
+import { TEMPLATES, TEMPLATE_TIERS, templatesIn, buildTemplate, loadTemplate, templateById } from '../src/templates.js';
 import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
 import { validateSheet } from '../src/core/catalog.js';
@@ -22,6 +22,7 @@ test('every template builds, validates cleanly with 0 warnings, and round-trips 
 
   for (const tpl of TEMPLATES) {
     assert.ok(tierIds.has(tpl.tier), `${tpl.id} has valid tier ${tpl.tier}`);
+    if (tpl.also) assert.ok(tierIds.has(tpl.also) && tpl.also !== tpl.tier, `${tpl.id} has a valid second group`);
     assert.ok(tpl.title && tpl.blurb, `${tpl.id} has title and blurb`);
 
     if (tpl.text) {
@@ -320,7 +321,8 @@ test('make-a-tune: plays its tune once, a beat at a time, on the instrument chos
 });
 
 test('the Templates window: each group has something in it, and every embed is with the embeds', () => {
-  for (const t of TEMPLATE_TIERS) assert.ok(TEMPLATES.some((x) => x.tier === t.id), t.id);
+  for (const t of TEMPLATE_TIERS) assert.ok(templatesIn(t.id).length, t.id);
+  assert.deepEqual(TEMPLATES.filter((t) => t.also).map((t) => [t.id, t.tier, t.also]), [['kanban', 'data', 'work'], ['fieldwork-log', 'data', 'science'], ['cool-room', 'work', 'science']]);
   const embeds = TEMPLATES.filter((t) => !['lessons'].includes(t.tier) && buildTemplate(t.id).pages?.length).map((t) => t.id);
   assert.deepEqual(TEMPLATES.filter((t) => t.tier === 'embeds').map((t) => t.id), embeds);
 });
@@ -691,6 +693,21 @@ test('field guide: a page can show one place or all of them, and hears which pla
   assert.deepEqual(sent, [['spot', 'Fern gully'], ['spot', 'Fern gully'], ['spot', 'Creek']]);
   assert.deepEqual(rt.errors, []);
 });
+test('case-timeline and changes-log: an entry goes in date order, and the log adds up what was agreed', () => {
+  for (const [id, form, what] of [['case-timeline', 'Entry', 'whatHappened'], ['changes-log', 'Change', 'whatChanged']]) {
+    const rt = new Runtime(buildTemplate(id)); rt.start(); rt.tick();
+    const one = (n) => rt.instancesOf(n)[0], text = (n) => one(n).props.text, rows = () => rt.globals.get('entries'), before = rows().length;
+    const press = (n) => { rt.click(one(n).id); rt.tick(); };
+    press('AddButton'); assert.equal(rt.screen.name, form);
+    press('SaveButton'); assert.equal(rows().length, before, 'a blank form isn’t saved');
+    rt.typeInto(one('DateInput').id, '2026-01-02'); rt.typeInto(one('WhatInput').id, 'First of all');
+    if (id === 'changes-log') { rt.typeInto(one('CostInput').id, '100'); rt.typeInto(one('AgreedInput').id, 'Dana'); }
+    press('SaveButton');
+    assert.deepEqual([rows().length, rows()[0][what]], [before + 1, 'First of all']);
+    if (id === 'changes-log') assert.match(text('CountText'), /^Agreed \$1,900\.00\. Not agreed yet \$950\.00\./);
+    assert.deepEqual(rt.errors, []);
+  }
+});
 test('a template’s pictures are all there, and each is one its text names', () => {
   for (const t of TEMPLATES.filter((x) => x.pictures)) {
     assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
@@ -705,7 +722,8 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'site-plan': ['jobs'],
+    'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
+    'case-timeline': ['personName', 'caseName', 'reference', 'entries'], 'changes-log': ['personName', 'caseName', 'reference', 'entries'],
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
     'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'], 'fieldwork-log': ['finds'], 'hire-desk': ['started', 'bookings'], 'website-messages': ['messages'], 'cool-room': ['limit', 'gap', 'adjust', 'readings'], 'cafe-stocktake': ['stock'], receipts: ['place', 'categories', 'receipts', 'readings', 'expenses'],

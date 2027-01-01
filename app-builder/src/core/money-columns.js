@@ -1,4 +1,4 @@
-// Ticking Money for people when it's clear (2.94.0). Only as rows are first listed in a Table, or values with a $ come in:
+// Ticking Money for people when it's clear (2.99.0). Only as rows are first listed in a Table, or values with a $ come in:
 // an app that's already made is never changed. Unclear names, such as total (it could be hours), are left alone. No DOM.
 const MONEY = '(?:costs?|prices?|fees?|wages?|salary|salaries|rent|deposits?|refunds?)';
 const NAMED = new RegExp(`(?:^| )(?:${MONEY}(?: (?:each|paid|due|owing|total))?|(?:amount|money|total) (?:paid|due|owing|owed|spent|charged))$`);

@@ -247,6 +247,16 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
+**Blanks to fill in (from 2.96.0).** Square brackets in a Text input's words are blanks:
+
+```text
+- Note: text input "Please send [what] by [date]."; takes: "long"; x: 24; y: 80; height: 160
+  - behaviour HasBlanks; canChange: yes
+```
+
+- **The brackets are in the text itself,** not in a setting, so words from a table can have blanks too. `{ }` stays for values the app works out.
+- **`blanksLeft`, not `left`,** for the same reason as `secondsRemaining`.
+
 **One row of a table on a form (from 2.78.0).** Tapping a row, filling in a form and saving it are ready-made:
 
 ```text
@@ -296,7 +306,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **Settings, not a new object or a behaviour.** It's still a Table, and a Table without them is as it was.
 - **`sorts` and `search` change what this Table is showing, not the table.** `Sort stock by count` still changes the table's own order, for everyone and every screen.
 - **`headings` and `dates` change how it looks (from 2.84.0).** `headings: "hiredBy: Hired by, dueBack: Due back"` gives a column's heading its words, with no commas in them, and a column left out shows its name. `dates: "words"` shows 2027-01-04 as 4 January 2027. Events still use the column's name and the date as it's kept.
-- **`money` names the columns that are money (from 2.94.0),** the same word and the same way of writing it as in `Print`: `money: "cost, paid"` shows 1450 as $1,450.00. Events, sorting and a cell people can change still use the plain number, and `Print StockTable` prints them as money too.
+- **`money` names the columns that are money (from 2.99.0),** the same word and the same way of writing it as in `Print`: `money: "cost, paid"` shows 1450 as $1,450.00. Events, sorting and a cell people can change still use the plain number, and `Print StockTable` prints them as money too.
 - **`summary` adds a row at the bottom (from 2.85.0),** for the rows showing: `summary: "days: Total, tool: Count"`. Total, Average, Biggest and Smallest are for number columns, and Count is for any.
 - **`edits` names the columns,** as `columns` does. All of them at once was turned down: a column such as a price or an id would then be open to a slip nobody planned for.
 - **`edited` runs once the new value is in the table,** and `clickedItem` is that row, as it is now. `changed` was turned down, as it could mean any change to the table, such as one an event made.

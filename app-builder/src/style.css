@@ -99,6 +99,17 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .stage[data-theme="dark"] .tl-row input { accent-color: #6366f1; }
 .stage[data-theme="warm"] .tl-row input { accent-color: #c25e2c; }
 .stage[data-theme="contrast"] .tl-row input { accent-color: #ffeb3b; }
+/* Has blanks: words with a small box for each blank (ui/blanks-box.js) */
+.inp > [hidden] { display: none !important; }
+.blanks { flex: 1 1 0; min-height: 0; overflow: auto; border: 1px solid #b9c0cf; border-radius: 10px; padding: 6px 10px; background: #fff; color: #1c2333; font-size: 16px; }
+.blanks-words { line-height: 38px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.w-input .blank { box-sizing: border-box; display: inline-block; max-width: 100%; height: 32px; margin: 0; padding: 0 8px; border: 1px dashed #3563e9; border-radius: 7px; background: #eef3ff; color: #1c2333; font: inherit; line-height: 30px; }
+.w-input .blank.done { border-style: solid; border-color: #b9c0cf; background: #fff; }
+.w-input .blank::placeholder { color: #55607a; opacity: 1; }
+.w-input .blank:focus { outline: 2px solid #3563e9; outline-offset: 1px; }
+.stage .w.wrong .blank.done { border-color: #b9c0cf; box-shadow: none; }
+.blank-again { padding: 2px 5px; border-radius: 5px; background: #eef1f6; }
+.blanks-swap { flex: none; align-self: flex-start; min-height: 32px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 /* what Checks form found wrong, under the box: words and a mark, not only the colour */
 .w > .problem { position: absolute; left: 0; top: 100%; width: max-content; max-width: 100%; height: auto; box-sizing: border-box; z-index: 3; display: flex; gap: 6px; align-items: flex-start; padding: 3px 6px 3px 0; background: var(--app-bg, #fff); color: var(--wrong, #b42318); font-size: 14px; line-height: 18px; font-weight: 600; pointer-events: none; }
 .w.in-stack > .problem { background: none; }
@@ -1404,6 +1415,10 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .stage[data-theme="dark"] .w-text > .t { color: #f1f5f9; }
 .stage[data-theme="dark"] .w-input .inp > :is(input, textarea), .stage[data-theme="dark"] .w-dropdown > select.dd { background: #222636; color: #f1f5f9; border-color: #3a415a; }
 .stage:is([data-theme="dark"], [data-theme="contrast"]) .w-input .inp > input { color-scheme: dark; }
+.stage[data-theme="dark"] :is(.blanks, .blank.done) { background: #222636; color: #f1f5f9; border-color: #56607f; }
+.stage[data-theme="dark"] .blank:not(.done) { background: #2f3365; color: #f1f5f9; border-color: #a5b4fc; }
+.stage[data-theme="dark"] .blank::placeholder { color: #cbd5e1; }
+.stage[data-theme="dark"] .blank-again { background: #343b57; }
 .stage[data-theme="dark"] .w-button > button { background: #6366f1; }
 .stage[data-theme="dark"] .w-list > .lst, .stage[data-theme="dark"] .w-table > .tbl, .stage[data-theme="dark"] .w-sound > .snd { background: #222636; color: #f1f5f9; border-color: #3a415a; }
 .stage[data-theme="dark"] .w-table th { background: #1c2030; color: #cbd5e1; border-color: #3a415a; }
@@ -1424,6 +1439,9 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .stage[data-theme="contrast"] { background: #000; color: #fff; border-color: #ffeb3b; }
 .stage[data-theme="contrast"].design { background-image: radial-gradient(#333 1px, transparent 1px); }
 .stage[data-theme="contrast"] .w-text > .t, .stage[data-theme="contrast"] .w-toggle > .tg { color: #fff; }
+.stage[data-theme="contrast"] :is(.blanks, .blank, .blank.done) { background: #000; color: #fff; border-color: #ffeb3b; }
+.stage[data-theme="contrast"] .blank::placeholder { color: #ffeb3b; }
+.stage[data-theme="contrast"] .blank-again { background: #333000; }
 .stage[data-theme="contrast"] .w-button > button { background: #ffeb3b; color: #000; font-weight: 700; border: 2px solid #fff; }
 .stage[data-theme="contrast"] .w-input .inp > :is(input, textarea), .stage[data-theme="contrast"] .w-dropdown > select.dd { background: #000; color: #fff; border: 2px solid #ffeb3b; }
 .stage[data-theme="contrast"] .w-list > .lst, .stage[data-theme="contrast"] .w-table > .tbl { background: #000; color: #fff; border: 2px solid #fff; }

@@ -1,4 +1,4 @@
-// Money columns in a Table (2.94.0): ticked in Properties, shown in Design and in the running app
+// Money columns in a Table (2.99.0): ticked in Properties, shown in Design and in the running app
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { page, openApp, close, loadProject } from './helpers.mjs';

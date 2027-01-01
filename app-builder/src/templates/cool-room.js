@@ -3,7 +3,8 @@
 export default {
   id: 'cool-room',
   title: 'Cool Room Log',
-  tier: 'data',
+  tier: 'work',
+  also: 'science',
   blurb: 'A micro:bit watches the temperature of a fridge or cool room. The app writes it down, and says when it’s too warm.',
   tags: ['micro:bit', 'Sensors', 'Chart', 'Records'],
   text: `# App Cool Room Log

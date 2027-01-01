@@ -107,6 +107,7 @@ const CELLS = {
   setFlips: ['{target}', '{enabled} flipping'],
   setReorders: ['{target}', '{enabled} reordering'],
   setMustBeFilledIn: ['{target}', '{enabled} needing it'],
+  setHasBlanks: ['{target}', '{enabled} its blanks'],
   setChecksForm: ['{target}', '{enabled} checking the form'],
   setFormPassed: ['{target}', 'Set form passed to {state}'],
   setOpensForm: ['{target}', '{enabled} opening the form'],

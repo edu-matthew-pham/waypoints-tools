@@ -362,6 +362,19 @@ Events can already do these, so they save writing them. **Show the events** open
 
 **In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
 
+### Has blanks (2.96.0; Level 3)
+`HasBlanks` goes on a Text input. Words in [square brackets] become small boxes, so a comment, a reply or a sentence starter is filled in where it's read: `Please send [what] by [date]`.
+
+- **The box's text is all there is.** `Note.text` is the whole text. A blank that's been filled in is ordinary words in it, and one that hasn't still has its brackets, so it saves to a table, and opens again, like any other text.
+- **The same blank twice** is filled in once.
+- **Checks form** won't pass while a blank is empty, says what's left and goes to the first. `Must be filled in` isn't needed for that.
+- **`Note.HasBlanks.blanksLeft`** is how many are left.
+- **People can change the other words too** (`canChange`, on to start with) adds **Change the words** under the box. Switch it off for an activity where only the blanks should change.
+- **Words come from anywhere:** typed as its starting text, or put in by an event, such as from a table of comments.
+- **Adding it in Properties** makes the box a long answer, for the room.
+- **What it doesn't do.** A blank is always words: it can't be a date or a choice. Square brackets typed into a blank become round ones. `[ ]` with nothing in it isn't a blank. Words that need real square brackets, such as code, will show a box there.
+- **Code:** `src/core/blanks.js` (what a blank is), `src/ui/blanks-box.js` (the boxes). Templates: **Write a Reply** and **Write Feedback**.
+
 ### A form for one row (2.78.0; Level 4)
 Tap a row, change it in a form, save it. In events, that's the same dozens of lines in every app. Three behaviours and one setting do it.
 
@@ -405,7 +418,7 @@ Design suggests where each box on a form saves. It only suggests: a box saves no
 - **Columns to show** has a line for each column: tick it, write its label (or a Table's heading), and move it up. Dates are written in words.
 - **The looks are ordinary cards.** Each column is a Text on a card you design, such as `Days: {row.days}`, and App Builder reads the look back from them. So nothing new is saved, a part's colour and size are kept, and a card with anything else on it is *My own design*.
 - **Changing to a Table, or back,** changes the object and its name (`HiresCards`, `HiresTable`). It isn't done when events use the object, or a part that would go, and it says so.
-- **Money** on a number column (2.94.0) is `money: "cost, paid"`, for $1,450.00.
+- **Money** on a number column (2.99.0) is `money: "cost, paid"`, for $1,450.00.
 - **Two settings on a Table,** left out until they're used: `headings: "hiredBy: Hired by, dueBack: Due back"`, and `dates: "words"` for 4 January 2027. A search finds a date written either way. Events still use the column's own name.
 - **Summary row at the bottom** (2.85.0) is `summary: "days: Total, tool: Count"`. It has Total, Average, Biggest and Smallest for a number column, and Count for any. It's for the rows showing, so a search or filter changes it, and blanks are left out.
 - **Show them on a screen?** is offered under a form whose Save button saves to a table that nothing shows. It adds a screen before the form, with the rows and a button for a new one. On the form it adds Back and Remove, and saving goes back to the rows. All of it is ordinary objects and behaviours, to change or delete.
@@ -1256,7 +1269,14 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **Goes with another table:** rows such as an order's items follow the row they belong to, and lock with it. **Only add to it** makes a history nobody can change.
 - Supabase enforces all of it, with the setup text App Builder writes. **Check it** compares the rules, and **Try to break the rules** signs in as made-up people and tries.
 - **Also:** words in a pop-up panel get their room on a phone the first time it opens, and the AI instructions mention Supabase when there's no Google Sheet.
-- **Code:** `src/core/supabase.js`, `src/own-rows.js`, `src/rules-trial.js`, `src/ui/supabase-lock.js`. Not tried on a real phone or in Safari. Numbers 2.94 to 2.96 belong to other branches.
+- **Code:** `src/core/supabase.js`, `src/own-rows.js`, `src/rules-trial.js`, `src/ui/supabase-lock.js`. Not tried on a real phone or in Safari. Number 2.94 belongs to another branch.
+
+**2.96.0 (1 Jan 2027):** **Has blanks**, a behaviour for a Text input. Words in [square brackets] become boxes to fill in, and Checks form waits for them (*Has blanks*, above). Two new templates use it, each with a table of comments people can change: **Write a Reply** for a business and **Write Feedback** for a class. Codeswitch asked for it, after a real app needed JavaScript to do the same. Not yet tried on a real phone, in Safari or with a screen reader.
+
+**2.95.0 (1 Jan 2027):** two templates, and a group for them.
+- **My Case Timeline** keeps what happened, when, and what shows it, with up to 8 photos, and prints it in date order. **Changes Log** is the same app for building and engineering jobs, with cost, days and who agreed. They record; they never advise, work out deadlines or check a design.
+- **Records & Work** is a new group in Templates. Hire Desk, Site Plan Jobs, Café Stocktake, Cool Room Log, Receipts to Expenses, Messages from Your Website and the Gear Loan Tracker moved there. Code Practice and Web Page Practice moved to Everyday. Links to them haven't changed.
+- A template can show in a second group (`also:` in its file), only where people would look in both: Kanban Task Board, Fieldwork Log and Cool Room Log.
 
 **2.93.1 (1 Jan 2027):** entries and pictures that could be lost.
 - In an app opened from a shared link, pictures added with **Import pictures** went when the page was reloaded. They, and a PDF someone opens, now go in the browser's media store, as in an exported app (`src/play-page.js`). Ones already lost can't come back.

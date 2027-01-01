@@ -210,6 +210,7 @@ const RECIPES = {
   setBack: { objs: ['Flashcard'], hint: 'Run it and press Try it, then turn a card over.', has: { Flashcard: [['flips']] } },
   setFlips: { objs: ['Flashcard'], hint: 'Run it and turn a card over. Press Try it, then try again.', has: { Flashcard: [['flips']] } },
   setMustBeFilledIn: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Press Try it, then click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] }, watch: '"Form passed: {SaveButton.ChecksForm.passed}"' },
+  setHasBlanks: { objs: ['Name'], hint: 'Run it and fill in the blank. Press Try it, and it’s an ordinary box.', has: { Name: [['hasBlanks']] } },
   setReorders: { objs: ['Results'], vars: ['journal'], hint: 'Run it and drag a row by its grip. Press Try it, and the grips go.', has: { Results: [['reorders']] } },
   setChecksForm: { objs: ['Name', 'SaveButton'], blank: 'Name', hint: 'Run it and click Save with the box empty. Press Try it, then click Save again.', has: { Name: [['mustBeFilledIn']], SaveButton: [['checksForm']] }, watch: '"Form passed: {SaveButton.ChecksForm.passed}"' },
   setFormPassed: { ...FORM, hint: 'Run it and click Save with the box empty, then with a song in it.', events: [E('t1', [{ type: 'onClicked', target: 'SaveSong' }], [], [E('t2', [{ type: 'compareText', target: 'SongTitle', op: '=', value: '""' }], [CHECK, text('Show', '"Type a song first"')])])] },

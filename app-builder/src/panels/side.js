@@ -627,7 +627,7 @@ function computedVar(v, i) {
     formulaBtn(item, problem), problem ? h('p', { class: 'computed-bad' }, problem) : null);
 }
 
-// Values with a $ (2.94.0). A lesson says what to do itself, so nothing is ticked or turned into numbers there
+// Values with a $ (2.99.0). A lesson says what to do itself, so nothing is ticked or turned into numbers there
 const canTick = () => !S.locked && !S.rf?.custom && (!S.rf || S.rf.tables);
 const canTurn = (v) => (f) => canTick() && !S.project.screens.some((s) => s.objects.some((o) => o.instances.some((i) => i.savesTo === `${v.name}.${f.name}`)));
 // -> what to say about it
