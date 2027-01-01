@@ -758,6 +758,53 @@ test('request-and-decide starts Supabase’s setup with an organiser and a lock,
   const names = v.table.fields.filter((f) => !f.computed).map((f) => f.name); assert.equal(lockProblem(v.source.lock), ''); for (const c of [v.source.lock.column, ...v.source.lock.only]) assert.ok(names.includes(c), c);
   assert.equal(fieldsProblem(v), '');
 });
+test('document-checklist: asked for, arrived, sent back, checked by a named person, and only links are kept', () => {
+  const rt = new Runtime(buildTemplate('document-checklist')); rt.start(); rt.tick(); rt.tick();
+  const one = (n) => rt.instancesOf(n)[0], rows = () => rt.globals.get('documents'), press = (n) => { rt.click(one(n).id); rt.tick(); }, seen = (n) => rt.isEffectivelyVisible(one(n)), text = (n) => one(n).props.text, type = (n, w) => { rt.typeInto(one(n).id, w); rt.tick(); };
+  const open = (who, what) => { const c = one('DocumentCards'), at = rt.viewItems(c).findIndex((r) => r.who === who && r.what === what); assert.ok(at >= 0, what); rt.itemClick(c.id, at); rt.tick(); assert.equal(rt.screen.name, 'Document'); };
+  const row = (who, what) => rows().find((r) => r.who === who && r.what === what), PARTS = ['LinkInput', 'OpenButton', 'ComingPart', 'CheckPart', 'EditPart', 'AgainButton'], shown = () => PARTS.filter(seen);
+  assert.deepEqual(rows().map((r) => r.progress), ['Late', 'Still to come', 'To check', 'Still to come', 'Checked']);
+  assert.equal(text('CountText'), '3 still to come, 1 of them late. 1 to check.');
+
+  // a usual list goes in once for each person, and another person gets their own
+  const add = (who) => { press('AddUsualButton'); type('WhoForInput', who); rt.userChange(one('JobTicks').id, { option: 'Home loan', on: true }); rt.tick(); assert.deepEqual(rt.viewItems(one('ListCards')).map((r) => r.job), ['Home loan', 'Home loan', 'Home loan']); press('AddAllButton'); assert.equal(rt.screen.name, 'Documents'); };
+  press('AddUsualButton'); press('AddAllButton'); type('WhoForInput', 'Cy'); press('AddAllButton'); assert.equal(rows().length, 5, 'it needs a name, and a list');
+  rt.userChange(one('MainMenu').id, 'Documents'); rt.tick();
+  add('Cy'); assert.equal(rows().length, 8); add('Cy'); assert.equal(rows().length, 8, 'not twice'); add('Dee'); assert.equal(rows().length, 11);
+
+  // arrived: a link has to be one that opens anywhere, and it still isn't checked
+  open('Cy', 'Photo ID'); assert.deepEqual(shown(), ['LinkInput', 'ComingPart', 'EditPart']);
+  for (const wrong of ['C:\\Scans\\id.pdf', 'here: https://example.com/id']) { type('LinkInput', wrong); press('ArrivedButton'); assert.equal(row('Cy', 'Photo ID').arrivedOn, '', wrong); }
+  type('LinkInput', 'https://example.com/id'); press('ArrivedButton');
+  assert.equal(row('Cy', 'Photo ID').progress, 'To check'); assert.deepEqual(shown(), ['LinkInput', 'OpenButton', 'CheckPart', 'EditPart']);
+  press('CheckedButton'); assert.equal(row('Cy', 'Photo ID').progress, 'To check', 'it needs the name of who checked');
+
+  // something's wrong with it: the reason goes in the message, with everything else still to come from them and nobody else
+  press('AnotherButton'); assert.equal(row('Cy', 'Photo ID').progress, 'To check', 'it needs a reason');
+  type('ProblemInput', 'It’s too dark.'); press('AnotherButton'); assert.equal(rt.screen.name, 'Ask');
+  assert.deepEqual([row('Cy', 'Photo ID').progress, row('Cy', 'Photo ID').link], ['Still to come', '']);
+  assert.equal(text('AskInput'), 'Hi Cy,\n\nCould you please send these?\n\n- Last three payslips\n- Bank statements, last three months\n- Photo ID. We need another one: It’s too dark.\n\nPlease put them in the folder we share, not in an email.\n\nThank you');
+  press('EmailButton'); assert.equal(row('Cy', 'Photo ID').askedOn, '', 'opening an email isn’t sending it');
+  press('SentButton'); assert.ok(rows().filter((r) => r.who === 'Cy').every((r) => r.askedOn)); assert.ok(rows().filter((r) => r.who === 'Dee').every((r) => !r.askedOn));
+
+  // paper has no link, and a person checks it
+  open('Cy', 'Photo ID'); press('ArrivedButton'); assert.ok(!seen('OpenButton')); assert.ok(!seen('ProblemText')); type('NameInput', 'Lee'); press('CheckedButton');
+  assert.deepEqual([rt.screen.name, row('Cy', 'Photo ID').progress, row('Cy', 'Photo ID').checkedBy], ['Documents', 'Checked', 'Lee']);
+  open('Cy', 'Photo ID'); assert.deepEqual(shown(), ['AgainButton'], 'a checked one can’t have its link or details changed'); press('AgainButton'); assert.equal(row('Cy', 'Photo ID').progress, 'To check'); assert.equal(text('NameInput'), 'Lee', 'the last name used here is offered');
+  press('NotHereButton'); assert.equal(row('Cy', 'Photo ID').progress, 'Still to come');
+  press('ChangeButton'); assert.deepEqual([rt.screen.name, text('WhatInput')], ['Details', 'Photo ID']); type('DetailInput', 'Both sides'); press('SaveButton'); assert.equal(row('Cy', 'Photo ID').details, 'Both sides');
+  open('Cy', 'Photo ID'); press('RemoveButton'); assert.equal(rows().length, 10);
+
+  // asking without anything wrong, and their own usual lists
+  open('Dee', 'Photo ID'); press('AskButton'); assert.equal(rt.screen.name, 'Ask'); assert.match(text('AskInput'), /^Hi Dee,/); press('LaterButton'); assert.ok(!row('Dee', 'Photo ID').askedOn);
+  rt.userChange(one('MainMenu').id, 'Usual lists'); rt.tick(); press('NewUsualButton'); type('UsualJob', 'Home loan'); type('UsualWhat', 'Rates notice'); press('KeepButton'); assert.equal(rt.globals.get('usual').at(-1).what, 'Rates notice');
+  rt.itemClick(one('UsualTable').id, 8); rt.tick(); assert.equal(text('UsualWhat'), 'Rates notice'); press('DropButton'); assert.equal(rt.globals.get('usual').length, 8);
+
+  // starting their own list empties it, and the example doesn't come back
+  rt.userChange(one('MainMenu').id, 'Set up'); rt.tick(); press('ClearButton'); rt.confirmDialog('clear'); rt.tick(); rt.tick();
+  assert.deepEqual([rt.screen.name, rows().length, rt.globals.get('usual').length], ['Documents', 0, 8]);
+  assert.deepEqual(rt.errors, []);
+});
 test('a template’s pictures are all there, and each is one its text names', () => {
   for (const t of TEMPLATES.filter((x) => x.pictures)) {
     assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
@@ -772,7 +819,7 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'request-and-decide': ['myName'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
+    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'usual', 'documents'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
     'case-timeline': ['personName', 'caseName', 'reference', 'entries'], 'changes-log': ['personName', 'caseName', 'reference', 'entries'],
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],

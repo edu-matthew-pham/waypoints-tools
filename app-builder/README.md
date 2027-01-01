@@ -1279,6 +1279,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.103.0 (2 Jan 2027):** the **Document Checklist** template, in Records & Work.
+- It tracks which documents people still owe you, such as for an accountant, a broker or an office: who each is from, when it's needed, when it was asked for, when it arrived, and who checked it.
+- **Arrived and checked are separate.** A person opens the document and puts their name to the check. The app never reads or judges one. If something's wrong, it goes back to *Still to come* with the reason.
+- **The files stay in the person's own drive** (Codeswitch's choice). The app keeps a link to each, which has to start with `https://`. It can't tell if a file is later moved or deleted.
+- **Usual lists** add every document a job needs in one go. **Ask** writes a message with everything still to come from one person, and opens it in the maker's own email. Nothing is sent by the app.
+- Tested on a phone-sized screen in Chrome's engine: `tests/browser/document-checklist.test.mjs`. Not tried on a real phone or in Safari.
+
 **2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.
 - One person sends a request with its cost, a photo and what shows it. An organiser accepts it, sends it back to be changed, or doesn't accept it. Sending it back and not accepting need a reason, which can start from a table of replies with blanks. It suits expenses, excursions and repairs. A person always decides: the app only keeps the record.
 - **It's made for Supabase,** and uses an organiser, locking and pictures. Until that's connected, it shows example rows, and a line under the app switches sides.

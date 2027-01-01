@@ -98,6 +98,8 @@ Do these in Safari on an iPhone, then in Safari on an iPad, then in Chrome on an
 - [ ] **P17. Rules & How it works (2.90.0).** In your copy of Records test, open Events. Look at Rules, open How it works, then use Open HireTable from a rule.
   - Expect: both can be read without scrolling sideways, and the link goes to the table in Design.
 
+- [ ] **P18. Document Checklist (2.103.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=document-checklist) and press Run. Tap a document that's still to come, paste a link from your own drive, tap It's arrived, then Open the file. Go back and tap Ask for what's missing on another one. The link opens in a new tab, and your email app opens with the list in it. Don't send it.
+
 ## Google account
 
 Sign in yourself, in Google's own window. Use made-up rows and answers, never real people's.
