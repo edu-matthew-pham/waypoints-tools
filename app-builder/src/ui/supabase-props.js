@@ -113,12 +113,13 @@ function people(on) {
   const told = h('p', { class: 'muted small', role: 'status', 'data-ab': 'supa-organiser-say' });
   const copyLine = (text, does) => async () => {
     if (!/^\S+@\S+$/.test(who.value.trim())) { told.textContent = 'Type their email first.'; who.focus(); return; }
-    told.textContent = (await copyText(text(who.value))) ? `Copied. Run it in Supabase’s SQL Editor. It ${does}` : 'Couldn’t copy.';
+    told.textContent = (await copyText(text(who.value))) ? `Copied the text to ${does}` : 'Couldn’t copy.';
   };
   const organisers = !ownTables(S.project).some(hasOrganiser) ? null : h('details', { class: 'supa-forgot', 'data-ab': 'supa-organisers' }, h('summary', {}, 'Choose an organiser'),
     muted('An organiser sees and can change everyone’s rows in ', b(ownTables(S.project).filter(hasOrganiser).map((v) => v.name).join(' and ')), ', and in any other app’s tables in this project that have an organiser. Add them as a user first.'),
-    who, h('div', { class: 'btn-row' }, button('Copy a line that makes them one', 'organiser-make', copyLine(makeOrganiserText, 'answers with their email. They then press Refresh in the app.')),
-      button('Copy a line that stops it', 'organiser-stop', copyLine(stopOrganiserText, 'works straight away, but rows already on their screen stay until they refresh.'))), told,
+    muted('Supabase has to do this, so type their email, copy the text, paste it into Supabase’s ', link(page(on.address, '/sql/new'), 'SQL Editor'), ' and press ', b('Run'), '.'),
+    who, h('div', { class: 'btn-row' }, button('Copy text to add them', 'organiser-make', copyLine(makeOrganiserText, 'add them. When you run it in Supabase, it answers with their email. They then press Refresh in the app.')),
+      button('Copy text to remove them', 'organiser-stop', copyLine(stopOrganiserText, 'remove them. It works as soon as you run it in Supabase, but rows already on their screen stay until they refresh.'))), told,
     muted('To see who the organisers are, open ', b('waypoints_organisers'), ' in Supabase’s Table Editor.'));
   return [
     h('h4', {}, 'People'), open,

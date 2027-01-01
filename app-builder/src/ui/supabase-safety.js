@@ -14,7 +14,7 @@ const SAYS = {
   delete: { held: (a, x) => `${x} tried to delete ${a}’s row. It’s still there.`, broke: (a, x) => `${x} deleted ${a}’s row.`, shared: (a, x) => `${x} could delete ${a}’s row.` },
   add: { held: (a, x) => `${x} tried to add a row in ${a}’s name. Supabase refused it.`, broke: (a, x) => `${x} added a row in ${a}’s name.` },
   promote: { held: (a, x) => `${x} tried to make themselves an organiser. Supabase refused it.`, broke: (a, x) => `${x} made themselves an organiser. Take them off the list: Supabase, then People, in Properties.` },
-  sees: { held: (a, x, o) => `${o} couldn’t see ${a}’s row, so they aren’t an organiser yet. Properties has a line that makes them one.`, shared: (a, x, o) => `${o} could see ${a}’s row.` },
+  sees: { held: (a, x, o) => `${o} couldn’t see ${a}’s row, so they aren’t an organiser yet. Add them under People in Supabase’s Properties.`, shared: (a, x, o) => `${o} could see ${a}’s row.` },
   answers: { held: (a, x, o) => `${o} couldn’t change ${a}’s row.`, shared: (a, x, o) => `${o} could change ${a}’s row.` },
   keeps: { held: (a, x, o) => `${o} tried to make ${a}’s row their own. It’s still ${a}’s.`, broke: (a, x, o) => `${o} made ${a}’s row their own.` },
   decide: { held: (a) => `${a} tried to approve their own row. Supabase refused it.`, broke: (a) => `${a} could set anything as the answer to their own row.` },
