@@ -164,9 +164,10 @@ export const CHECKS = [
     ['D3', 'A sign-in that runs out', 'my-apps', 'no internet, then a sign-in', 'Google Drive'], ['D4', 'A new version keeps the records', 'my-apps', 'a new version of the app keeps', 'Google Drive'],
   ].map(([id, title, file, test, who]) => ({ id, title, on: ['laptop'], borrows: { file, test }, standsIn: `${who} is a stand-in that answers the way the real one does.`, left: 'A real account. Nothing here would notice a change Google makes.' })),
 
-  ...[['S1', 'Private rows: set up, try to break the rules, two people', 'set up, sign in as two people'], ['S2', 'A shared table, two people', 'a shared table'], ['S2', 'A shared table, two devices at once', 'two devices at once'],
+  // the pictures first: their tests start from an empty database, and the others leave locked rows behind
+  ...[['S7', 'Pictures in a private table', 'pictures in a private table', 'supabase-photos'], ['S7', 'Pictures with an organiser and a lock, on three devices', 'pictures go by an organiser', 'supabase-photos'],
+    ['S1', 'Private rows: set up, try to break the rules, two people', 'set up, sign in as two people'], ['S2', 'A shared table, two people', 'a shared table'], ['S2', 'A shared table, two devices at once', 'two devices at once'],
     ['S4', 'An organiser sees everyone’s rows, and nobody else does', 'an organiser sees everyone'], ['S5', 'Rows lock once they’re sent', 'rows lock once'], ['S5', 'An organiser can’t see a row until it’s sent', 'an organiser can’t see'], ['S6', 'Rows that go with another table', 'rows that go with another'],
-    ['S7', 'Pictures in a private table', 'pictures in a private table', 'supabase-photos'], ['S7', 'Pictures with an organiser and a lock, on three devices', 'pictures go by an organiser', 'supabase-photos'],
   ].map(([id, title, test, file = 'supabase']) => ({ id, title, on: ['laptop'], needs: 'supabase', borrows: { file, test }, standsIn: 'Supabase’s own database and sign-in programs, on GitHub’s computer, with made-up people.', left: 'The settings of your own hosted project. Check it, inside App Builder, looks at those.' })),
 
   { id: 'L1', title: 'The six data websites', on: ['laptop'], needs: 'internet', left: 'Whether a school network lets them through.', does: async (t) => {
@@ -190,8 +191,8 @@ export const CHECKS = [
     });
     await t.copy(); await t.howto('Video: Add a hire\n\nSay: Press New hire to start.\n- Click NewButton\nSay: Then type the name of the tool.\n- Type "Mixer" in ToolBox');
     await t.step('Choose an AI voice and press Make the voice', 'It downloads and says it’s ready', async () => {
-      await t.ab('howto-voice').selectOption('bf_emma'); await t.press(t.ab('howto-voice-make')); await t.p.waitForFunction(() => /ready|couldn’t|stopped/i.test(document.querySelector('[data-ab="howto-note"]').textContent), null, { timeout: 300000 });
-      assert.match(await t.ab('howto-note').textContent(), /ready/);
+      await t.ab('howto-voice').selectOption('bf_emma'); await t.press(t.ab('howto-voice-make')); await t.p.waitForFunction(() => /is ready|couldn’t|stopped/i.test(document.querySelector('[data-ab="howto-note"]').textContent), null, { timeout: 300000 });
+      assert.match(await t.ab('howto-note').textContent(), /is ready/);
     });
     await t.step('Record it', 'The video has the voice in it', async () => { await t.press(t.ab('howto-record')); await t.film('howto-voice.mp4', { sound: true }); });
   } },
