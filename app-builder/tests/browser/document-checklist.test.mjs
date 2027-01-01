@@ -19,12 +19,13 @@ test('a usual list, a link, a check and a message, on a phone', async () => {
   await p.goto(BASE + 'index.html#play=' + await encodePlay(buildTemplate('document-checklist')));
   await at(p, 'CountText').getByText('3 still to come, 1 of them late. 1 to check.').waitFor(); await shot(p, 'dc-1-list');
   await press(p, 'AddUsualButton'); await fill(p, 'WhoForInput', 'Cy'); await at(p, 'JobTicks').getByText('New staff member').click();
-  await at(p, 'ListCards').getByText('Signed contract').waitFor(); assert.equal(await at(p, 'JobTicks').locator('button').count(), 3, 'each list once'); assert.equal(await at(p, 'ListCards').getByText('Photo ID').count(), 0); await shot(p, 'dc-2-usual');
+  await at(p, 'ListCards').getByText('Signed contract').waitFor(); assert.equal(await at(p, 'JobTicks').locator('button').count(), 3, 'each list once'); await at(p, 'ListCards').getByText('Photo ID').waitFor({ state: 'detached' }); await shot(p, 'dc-2-usual');
   await press(p, 'AddAllButton'); await open('Signed contract'); await shot(p, 'dc-3-coming');
   await fill(p, 'LinkInput', 'contract.pdf'); await press(p, 'ArrivedButton'); await p.getByText('That isn’t a web link').waitFor(); assert.equal(await at(p, 'CheckPart').isVisible(), false);
   await fill(p, 'LinkInput', 'https://example.com/contract'); await press(p, 'ArrivedButton'); await at(p, 'CheckPart').waitFor(); await shot(p, 'dc-4-check');
   await press(p, 'OpenButton'); assert.equal(await opened(), 'https://example.com/contract');
   await fill(p, 'ProblemInput', 'Page 2 is missing.'); await press(p, 'AnotherButton'); await at(p, 'AskTitle').getByText('Ask Cy').waitFor(); await shot(p, 'dc-5-ask');
+  await p.waitForFunction(() => /Thank you/.test(document.querySelector('[data-ab="widget:AskInput"] textarea, textarea[data-ab="widget:AskInput"]')?.value));
   const message = await typed(p, 'AskInput'); assert.match(message, /- Bank details form\n- Signed contract\. We need another one: Page 2 is missing\.|- Signed contract\. We need another one: Page 2 is missing\.\n- Bank details form/);
   await press(p, 'EmailButton'); const mail = new URL(await opened()); assert.equal(mail.protocol, 'mailto:'); assert.equal(mail.searchParams.get('body').replace(/\r\n/g, '\n'), message);
   await press(p, 'SentButton'); await open('Signed contract'); await at(p, 'ProblemText').waitFor(); await press(p, 'ArrivedButton'); await fill(p, 'NameInput', 'Lee'); await press(p, 'CheckedButton');
