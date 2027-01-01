@@ -5,3 +5,5 @@ node_modules/
 debug.log
 app-builder/tests/evals/out/
 site-builder/tests/evals/out/
+app-builder/hand-checks/
+app-builder/hand-checks-page/
