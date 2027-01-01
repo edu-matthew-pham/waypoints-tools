@@ -39,6 +39,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **What just happened, and one running app** (2.92.0): a plain sentence about the last thing you did, the history behind it, and an app that carries on between Events and Run. Tried in the browser by the person who asked for it, before Events and Run were joined. Not yet tried on a real phone, or with a real AI chat. `README.md` › What just happened
 - **Words that fit in a Container, a Text's Style, and buttons that do nothing are named** (2.93.0). Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a screen reader. `README.md` › Versions
 - **Has blanks** (2.96.0): [square brackets] in a Text input become boxes to fill in, with two templates. Not yet tried on a real phone, in Safari, with a screen reader, or by an AI. `README.md` › Has blanks
+- **Due dates in working days** (2.101.0): `addWorkingDays(row.sent, 10, daysOff, "date")` skips weekends and the dates in a table. Merged with Codeswitch's go-ahead, which also settled the name. Not yet tried on a real phone, or by an AI. `../event-core/LANGUAGE.md` › Working days
 
 - **Entries and pictures that could be lost** (2.93.1): imported pictures stay in a shared link's app, and a full browser says so. Merged with Codeswitch's go-ahead. Not yet tried on a real phone or in Safari. `README.md` › Versions
 

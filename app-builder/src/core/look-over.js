@@ -9,6 +9,7 @@ import { canLive, formulasIn, wordsSetByEvents } from './live-text.js';
 import { check, parse } from '../../../event-core/expr.js';
 import { behaviourOf } from './behaviours.js';
 import { formProblems } from './form-row.js';
+import { neededProblems } from './needed-when.js';
 import { filterProblems } from './row-filters.js';
 import { matchFor, missedBoxes } from './form-match.js';
 import { COLUMN_SETTINGS } from './components.js';
@@ -18,7 +19,7 @@ import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
 import { closest, meant } from '../../../event-core/names.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project), ...inFunctions(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project), ...asWritten(project), ...fixedOrder(project), ...onForms(project), ...onFilters(project), ...onNeeded(project), ...onMissed(project), ...onTables(project), ...onPanels(project), ...wrongTap(project), ...wrongColumns(project), ...unasked(project), ...inFunctions(project)]; }
 
 // Reorders on something that has no order of its own to change
 function fixedOrder(project) {
@@ -35,6 +36,7 @@ const onPanels = (project) => objectsOf(project).filter(({ o }) => o.kind === 'c
 // a box in a form that nothing saves: what's typed there would be lost
 const onMissed = (project) => missedBoxes(project).map(({ s, o, i, table }) => { const m = matchFor(project, s, o, i); return { objectId: `${s.id}\0${o.name}`, message: `${o.name} isn't saved anywhere, though other boxes in its form save to ${table}, so what people put there is lost. Give it savesTo: "${table}.${m?.table === table ? m.column || m.add : 'column'}"${m?.add ? ` and add that column to ${table}` : ''}, or savesTo: "nothing" if it isn't meant to be saved.` }; });
 const onForms = (project) => formProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
+const onNeeded = (project) => neededProblems(project).map(({ s, o, message }) => ({ objectId: `${s.id}\0${o.name}`, message }));
 const onFilters = (project) => filterProblems(project).map((message) => ({ message }));
 
 // a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
@@ -126,7 +128,7 @@ function wrongTap(project) {
 
 // A list, table or column that isn't there: the words are left blank, or nothing is found, and nothing says why
 const SHOWS = ['list', 'table', 'repeater', 'gallery', 'map', 'calendar', 'chart', 'dropdown', 'ticklist'];
-const BY_COLUMN = { filter: 3, find: 3, sum: 2, average: 2, min: 2, max: 2 };
+const BY_COLUMN = { filter: 3, find: 3, sum: 2, average: 2, min: 2, max: 2, addWorkingDays: 4 };
 function wrongColumns(project) {
   const found = [], tables = new Map(project.variables.filter((v) => v.table && !isOnline(v)).map((v) => [v.name, tableFields(v)]));
   const missing = (table, col) => `${table} has no column called "${col}".${meant(col, tables.get(table)) || ` It has: ${tables.get(table).join(', ')}`}`;
@@ -149,8 +151,9 @@ function wrongColumns(project) {
       if (Array.isArray(n)) { n.forEach(walk); return; }
       if (!n || typeof n !== 'object') return;
       if (n.k === 'call' && n.args?.length === BY_COLUMN[n.name] && !(project.functions || []).some((f) => f.name === n.name)) {
-        let from = n.args[0]; while (from?.k === 'call' && from.name === 'filter') from = from.args[0];
-        const col = n.args[1];
+        const at = n.name === 'addWorkingDays' ? 2 : 0; // where the table is: its column comes next
+        let from = n.args[at]; while (from?.k === 'call' && from.name === 'filter') from = from.args[0];
+        const col = n.args[at + 1];
         if (from?.k === 'var' && tables.has(from.name) && !sheet.params?.includes(from.name) && col?.k === 'str' && col.v !== 'any' && !tables.get(from.name).includes(col.v)) say(from.name, col.v);
       }
       Object.values(n).forEach(walk);
@@ -160,7 +163,7 @@ function wrongColumns(project) {
         const source = objectsOf(project).find(({ o }) => o.name === it.target)?.o.instances[0]?.source, col = /^"([^"{}]*)"$/.exec(String(it.field ?? '').trim())?.[1];
         if (tables.has(source) && col && col !== 'any' && !tables.get(source).includes(col)) say(source, col);
       }
-      for (const v of Object.values(it).flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : [x]))) if (typeof v === 'string' && /\b(filter|find|sum|average|min|max)\s*\(/.test(v)) { try { walk(parse(v)); } catch { /* the reader says so */ } }
+      for (const v of Object.values(it).flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : [x]))) if (typeof v === 'string' && /\b(filter|find|sum|average|min|max|addWorkingDays)\s*\(/.test(v)) { try { walk(parse(v)); } catch { /* the reader says so */ } }
     }
   }
   return found;

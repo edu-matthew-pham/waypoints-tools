@@ -353,7 +353,7 @@ export class Stage {
       n.wrap.classList.toggle('tinted', (!!it.option || it.flipped !== undefined) && !!p.color); // either, and a colour of its own
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
-      const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
+      const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.asks ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
       (RENDER[n.as] || RENDER.text).write(n.inner, it.blanks ? { ...writeProps, _blanks: it.blanks } : this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
       drawProblem(n, it);
       if (it.kind === 'dropdown') drawLabel(n, p.label);

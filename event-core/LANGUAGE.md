@@ -247,6 +247,17 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`message` is left out when it's empty.** It's the one setting that is, because the words App Builder uses depend on what the box is.
 - **The limits aren't said twice.** `from` and `to` on the box are the rule, and ChecksForm reads them.
 
+**Needed only when something else is so (from 2.100.0).** One setting on MustBeFilledIn:
+
+```text
+- ReasonInput: text input; label: "Why?"; x: 24; y: 240
+  - behaviour MustBeFilledIn; when: MarkInput.changed == true or UrgentToggle.on == true
+```
+
+- **`when` is a formula,** the same as an event's condition, so there's nothing new to learn. It isn't in quotes, and it's left out when the box is always needed.
+- **Not a new behaviour.** "Required" would be a second word for Must be filled in.
+- **`changed` is a value of any box with `savesTo`:** is it different from the row that was opened? It's false for a new row.
+
 **Blanks to fill in (from 2.96.0).** Square brackets in a Text input's words are blanks:
 
 ```text
@@ -585,6 +596,15 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **`addDays(date, -7)` is a week before.** There's no second word for taking away.
 - **A blank date gives a blank answer,** as a job with no due date isn't late.
 - **They count days on the calendar,** so a day the clocks change is still one day.
+
+## Working days (App Builder, from 2.101.0)
+**`addWorkingDays("2027-01-22", 3)` is `2027-01-27`.** 22 January 2027 is a Friday, so it counts Monday, Tuesday and Wednesday. Before, a due date that skips weekends and holidays took JavaScript. Spreadsheets call it `WORKDAY`; ours follows `addDays`.
+- **Dates to skip come from a table and its column,** as in `sum(expenses, "amount")`: `addWorkingDays(row.sent, 10, daysOff, "date")`. With 26 January in the table, the answer above is `2027-01-28`. A list of dates works too, with no column. Blank cells are left out.
+- **It knows no holidays itself.** They differ by place and year, so the app's maker keeps the list.
+- **Counting starts the next day.** So 0 gives the same date back, even on a weekend, and 1 from a Saturday is Monday. Below 0 counts back.
+- **The weekend is Saturday and Sunday,** and can't be changed yet.
+- **A blank date gives a blank answer,** as with `addDays`.
+- **It's for planning, not for legal deadlines,** which have their own rules about what counts as a day.
 
 ## Removing every row that matches (App Builder, from 2.70.0)
 ```text

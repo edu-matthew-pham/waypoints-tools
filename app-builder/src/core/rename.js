@@ -17,11 +17,15 @@ import { codesOf } from './code-parts.js';
 
 // The sheets whose objects are matched by name (any screen's): the All screens sheet and every function's body
 const wholeAppSheets = (project) => [allScreensEvents(project), ...functionsOf(project).map((f) => f.events)];
+// A behaviour's formula (MustBeFilledIn's when) is changed as an event's would be: each is an item in an event of its own
+const FORMULA = { params: [...new Set(Object.values(BEHAVIOURS).flatMap((b) => b.settings).filter((x) => x.type === 'formula').map((x) => x.name))].map((name) => ({ name, type: 'expr' })) };
+const formulaSettings = (b) => (BEHAVIOURS[b.id]?.settings || []).filter((x) => x.type === 'formula' && b[x.name]);
+const ruled = (screen) => [...screen.events, { rules: screen.objects.flatMap((o) => o.behaviours || []).filter((b) => formulaSettings(b).length) }];
 // each sheet's events with the object names its expressions can mean: every screen, then the whole-app sheets
 const sheets = (project) => {
   const all = objectNames(project);
   return [
-    ...project.screens.map((s) => ({ events: s.events, objects: new Set(s.objects.map((o) => o.name)) })),
+    ...project.screens.map((s) => ({ events: ruled(s), objects: new Set(s.objects.map((o) => o.name)) })),
     ...wholeAppSheets(project).map((events) => ({ events, objects: all })),
   ];
 };
@@ -49,6 +53,7 @@ function eachItem(events, cb) {
   for (const ev of events || []) {
     for (const c of ev.conds || []) cb(c, CONDITIONS[c.type]);
     for (const a of ev.actions || []) cb(a, ACTIONS[a.type]);
+    for (const b of ev.rules || []) cb(b, FORMULA);
     eachItem(ev.children, cb);
   }
 }
@@ -122,7 +127,7 @@ export function renameObject(screen, from, to, project) {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   });
-  fix(screen.events);
+  fix(ruled(screen));
   if (project && !project.screens.some((s) => s !== screen && s.objects.some((x) => x.name === from))) {
     wholeAppSheets(project).forEach(fix);
     for (const g of project.groups || []) g.members = g.members.map((m) => (m === from ? to : m));
@@ -137,7 +142,7 @@ export function kindChanged(project, screen, name, was, now) {
   const word = (src) => rewrite(src, (t) => (t === `${name}.${from[0]}` ? `${name}.${to[0]}` : t));
   eachCard([screen], word);
   const fix = (events) => eachItem(events, (item, entry) => { eachExpr(item, entry, word); if (item.type === from[1] && item.target === name) item.type = to[1]; });
-  fix(screen.events);
+  fix(ruled(screen));
   if (!project.screens.some((s) => s !== screen && s.objects.some((x) => x.name === name))) wholeAppSheets(project).forEach(fix);
 }
 
@@ -150,7 +155,7 @@ export function renameGroup(project, from, to) {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   });
-  for (const s of project.screens || []) fix(s.events);
+  for (const s of project.screens || []) fix(ruled(s));
   wholeAppSheets(project).forEach(fix);
 }
 
@@ -167,7 +172,7 @@ export function renameInstVar(screen, objName, from, to, project) {
     for (const p of entry?.params || []) if (p.type === 'instVar' && objP && item[objP.name] === objName && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t === `${objName}.${from}` ? `${objName}.${to}` : t)));
   });
-  fix(screen.events);
+  fix(ruled(screen));
   const stillThere = (s) => s !== screen && s.objects.some((x) => x.name === objName && x.instanceVars.some((v) => v.name === from));
   if (project && !project.screens.some(stillThere)) wholeAppSheets(project).forEach(fix);
 }
@@ -184,9 +189,10 @@ export function renameField(project, tableName, from, to) {
   eachCard(project.screens, (src) => rewrite(src, (t) => (t === `row.${from}` ? `row.${to}` : t)), (cards) => cards.source === tableName);
   // a computed value names a column by itself (in its own table), after a dot, or in quotes: sum(hires, "lateFee")
   const quoted = new RegExp(`(\\b(?:sum|average|min|max|filter|find)\\(\\s*(?:filter\\(\\s*)?${tableName}\\s*,\\s*")${from}(")`, 'g');
+  const daysOff = new RegExp(`(\\baddWorkingDays\\(.*?,\\s*(?:${tableName}|filter\\(\\s*${tableName}\\s*,[^()]*\\))\\s*,\\s*")${from}("\\s*\\))`, 'g');
   eachComputed(project, (src, table) => {
     const toks = highlight(String(src ?? ''));
-    return toks.map(([k, t], i) => (k !== 'name' ? t : t === from ? (table === v || toks[i - 1]?.[1] === '.' ? to : t) : t.endsWith('.' + from) && (table === v || !t.startsWith('row.')) ? t.slice(0, -from.length) + to : t)).join('').replace(quoted, (all, a, b) => a + to + b);
+    return toks.map(([k, t], i) => (k !== 'name' ? t : t === from ? (table === v || toks[i - 1]?.[1] === '.' ? to : t) : t.endsWith('.' + from) && (table === v || !t.startsWith('row.')) ? t.slice(0, -from.length) + to : t)).join('').replace(quoted, (all, a, b) => a + to + b).replace(daysOff, (all, a, b) => a + to + b);
   });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));

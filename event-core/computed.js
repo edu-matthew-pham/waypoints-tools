@@ -74,6 +74,7 @@ export function usesOf(project, item) {
         if (f && !looked.has(f.name)) { looked.add(f.name); inFunction(f); }
         if (n.name === 'count' && n.args.length === 1 && rowsOf(n.args[0])) return;
         if (ADDS_UP.has(n.name) && n.args.length === 2 && n.args[1].k === 'str') { const t = rowsOf(n.args[0]); if (t) { out.outer.add(`col:${t.name}.${n.args[1].v}`); return; } }
+        if (n.name === 'addWorkingDays' && !f && n.args.length === 4 && n.args[3].k === 'str') { const t = rowsOf(n.args[2]); if (t) { out.outer.add(`col:${t.name}.${n.args[3].v}`); walk(n.args.slice(0, 2)); return; } }
       }
       if (n.k === 'field') { const t = rowsOf(n.e); if (t) { out.outer.add(`col:${t.name}.${n.name}`); return; } }
       if (n.k === 'prop') { if (own && n.obj === 'row') out.own.add(n.prop); else walk({ k: 'var', name: n.obj }); return; }
@@ -445,7 +446,7 @@ export function writeFormula(n) {
   return '';
 }
 
-const CALLED = { daysBetween: 'days', minutesBetween: 'minutes', sum: 'total', average: 'usual', count: 'howMany', filter: 'chosen', find: 'found', if: 'picked', addDays: 'date', max: 'most', min: 'least', round: 'rounded' };
+const CALLED = { daysBetween: 'days', minutesBetween: 'minutes', sum: 'total', average: 'usual', count: 'howMany', filter: 'chosen', find: 'found', if: 'picked', addDays: 'date', addWorkingDays: 'date', max: 'most', min: 'least', round: 'rounded' };
 // One line as steps: what's packed inside comes out first, each with a name. It gives the same answer. taken: names in use
 export function splitIntoSteps(src, taken = []) {
   const used = new Set(taken);

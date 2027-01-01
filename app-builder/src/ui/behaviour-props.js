@@ -5,6 +5,7 @@ import { modal } from './sheet-dialogs.js';
 import { drawEventText, copyText } from './event-text-view.js';
 import { isContainerKind } from '../core/components.js';
 import { changeKind } from '../core/input-kinds.js';
+import { neededWhen } from './needed-when.js';
 import { eventsFor } from '../core/behaviour-events.js';
 import { formTables, inPanel, panelNamed } from '../core/form-row.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
@@ -69,6 +70,7 @@ export function behaviourProps(obj, { inst, turned, places, can, tables, changed
   function control(b, s) {
     const set = (v) => { b[s.name] = v; changed(); };
     const ab = `behaviour-${b.id}:${s.name}`;
+    if (s.type === 'formula') return neededWhen(b, { project, screen, obj, changed });
     if (s.type === 'yesno') {
       return h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: b[s.name], 'data-ab': ab, onchange: (e) => set(e.target.checked) }), h('span', {}, s.label));
     }
