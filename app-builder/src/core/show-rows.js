@@ -6,6 +6,7 @@ import { behaviourOf, behavioursFor, newBehaviour } from './behaviours.js';
 import { cardWidth } from './cards.js';
 import { COMPONENTS, isPopup } from './components.js';
 import { columnOf } from './form-row.js';
+import { startsAsMoney } from './money-columns.js';
 import { missedBoxes } from './form-match.js';
 import { heldText } from './input-kinds.js';
 import { renameObject } from './rename.js';
@@ -78,7 +79,7 @@ export function gridOf(project, screen, obj, inst) {
 // What to start from: the first two columns, and any numbers and dates, with a label where a value on its own wouldn't say what it is
 export function firstRows(project, table) {
   const fields = table.table.fields.filter((f) => f.type !== 'sound');
-  const rows = fields.map((f, n) => { const plain = f.type === 'number' || holdsDates(project, table, f); return { name: f.name, on: n < 2 || plain || f.type === 'picture', label: plain && n ? wordsOf(f.name) + ':' : '', heading: wordsOf(f.name) }; });
+  const rows = fields.map((f, n) => { const plain = f.type === 'number' || holdsDates(project, table, f); return { name: f.name, on: n < 2 || plain || f.type === 'picture', label: plain && n ? wordsOf(f.name) + ':' : '', heading: wordsOf(f.name), money: startsAsMoney(f) }; });
   return [...rows.filter((r) => r.on), ...rows.filter((r) => !r.on)];
 }
 
@@ -145,7 +146,7 @@ export function useLook(project, screen, obj, inst, look) {
   // coming from a Table, or from a design that isn't lines of columns, there are no labels to keep
   const fresh = firstRows(project, table), first = (n) => fresh.find((r) => r.name === n);
   if (now === 'own') rows = fresh; else if (now === 'table') rows = rows.map((r) => ({ ...r, label: first(r.name)?.label || '' }));
-  if (look === 'table') rows = rows.map((r) => ({ ...r, heading: r.heading || first(r.name)?.heading || '' }));
+  if (look === 'table') rows = rows.map((r) => ({ ...r, heading: r.heading || first(r.name)?.heading || '', money: !!first(r.name)?.money }));
   if ((look === 'table') !== (obj.kind === 'table')) swapKind(project, screen, obj, inst, look === 'table' ? 'table' : 'repeater');
   if (look === 'table') inst.dates = 'words';
   useGrid(project, screen, obj, inst, rows, look === 'own' ? 'stack' : look);

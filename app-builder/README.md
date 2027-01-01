@@ -1236,10 +1236,12 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.94.0 (1 Jan 2027):** money in a Table.
 - **Money** is a tick under each number column in Properties (`money: "cost, paid"`): 1450 is shown as $1,450.00, lined up on the right, and so are its Total, Average, Biggest and Smallest. A search finds it written either way. Events, sorting and a cell people can change still use the plain number. A Table without the setting is as it was.
+- **Ticked for you when it's clear** (asked for by Codeswitch): when a Table is first given a table to list, a number column with a clear name (`cost`, `hirePrice`, `amountPaid`) starts with Money ticked. `total` and `amount` don't, as they could be hours or grams.
+- **Values with a $** can be pasted or typed into a number column, which took only plain numbers before: $1,450.00 is 1450, and Money is ticked. An empty text column given only money becomes a number column, and a note says so. An app that's opened is never changed, and lessons are left alone. A column pasted before any Table lists it is remembered until the page is closed.
 - **Print** of a Table prints its money columns as money, unless the action names its own.
 - **Said before it runs:** a money column that isn't there, or isn't a number column.
 - **The instructions for an AI** ask for `money` and `dates: "words"` on every table with money or dates. *Budget* and *Receipts to expenses* use them.
-- **Code:** `isMoney`, `shownAs` and `moneyProblems` in `src/core/table-view.js`. Tests: `tests/table-money.test.js`.
+- **Code:** `src/core/money-columns.js` (the names, reading $ values, ticking), `isMoney`, `shownAs` and `moneyProblems` in `src/core/table-view.js`. Tests: `tests/table-money.test.js`.
 
 **2.93.0 (31 Dec 2026):** words that fit, three styles for a Text, and buttons that do nothing are named.
 - **Words that fit:** in a Container or Tabs that stacks its things, a Text gets taller when its words need more room, and Formatted text does while there's room. What's under them moves down, and the Container grows into the empty space below it. With none left, what's in it scrolls. Design shows the same. Nothing changes where the words already fit, for a thing set to fill, or for a Text placed freely on a screen. The height you give is the least it will be.
