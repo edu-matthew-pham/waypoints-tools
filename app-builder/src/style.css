@@ -1738,6 +1738,10 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 /* In-app Toast & Confirm/Prompt dialogs */
 .ab-toast { position: fixed; right: 20px; bottom: 20px; z-index: 900; max-width: min(420px, calc(100vw - 32px)); padding: 10px 16px; border-radius: 10px; background: #1c2333; color: #fff; font-size: 13.5px; font-weight: 500; box-shadow: 0 10px 28px rgba(15, 23, 42, .24); pointer-events: none; }
 .ab-toast[hidden] { display: none; }
+.ab-full { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 901; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #b42318; border-radius: 10px; background: #fff; color: #1c2333; font-size: 14px; line-height: 1.4; text-align: left; box-shadow: 0 10px 28px rgba(15, 23, 42, .24); }
+.ab-full[hidden] { display: none; }
+.ab-full p { margin: 0; flex: 1; }
+.ab-full .btn { min-height: 44px; min-width: 52px; }
 .ab-toast:has(.ab-undo) { pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 16px; }
 .ab-toast[hidden]:has(.ab-undo) { display: none; }
 .ab-undo { min-width: 72px; min-height: 40px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 8px; background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

@@ -1248,6 +1248,11 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.96.0 (1 Jan 2027):** **Has blanks**, a behaviour for a Text input. Words in [square brackets] become boxes to fill in, and Checks form waits for them (*Has blanks*, above). Two new templates use it, each with a table of comments people can change: **Write a Reply** for a business and **Write Feedback** for a class. Codeswitch asked for it, after a real app needed JavaScript to do the same. Not yet tried on a real phone, in Safari or with a screen reader.
 
+**2.93.1 (1 Jan 2027):** entries and pictures that could be lost.
+- In an app opened from a shared link, pictures added with **Import pictures** went when the page was reloaded. They, and a PDF someone opens, now go in the browser's media store, as in an exported app (`src/play-page.js`). Ones already lost can't come back.
+- When the browser has no room left, the app says **Your latest changes aren't saved** and keeps saying so until they are. What was saved before stays. Once something else is saved, it tries again. It also asks before the page closes (`src/player.js` › `#watched`). Before, it said nothing. It also says when a picture or recording can't be kept.
+- A backup file still holds only a reference to an imported picture or a recording, not the file itself.
+
 **2.93.0 (31 Dec 2026):** words that fit, three styles for a Text, and buttons that do nothing are named.
 - **Words that fit:** in a Container or Tabs that stacks its things, a Text gets taller when its words need more room, and Formatted text does while there's room. What's under them moves down, and the Container grows into the empty space below it. With none left, what's in it scrolls. Design shows the same. Nothing changes where the words already fit, for a thing set to fill, or for a Text placed freely on a screen. The height you give is the least it will be.
 - **Style** on a Text: Heading, Normal or Caption (`style: heading`, `style: caption`). A Heading is a heading to a screen reader. A colour of its own is still used.

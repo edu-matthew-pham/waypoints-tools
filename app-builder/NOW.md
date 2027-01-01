@@ -40,6 +40,8 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Words that fit in a Container, a Text's Style, and buttons that do nothing are named** (2.93.0). Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a screen reader. `README.md` › Versions
 - **Has blanks** (2.96.0, on a branch, not merged): [square brackets] in a Text input become boxes to fill in, with two templates. Not yet tried on a real phone, in Safari, with a screen reader, or by an AI. `README.md` › Has blanks
 
+- **Entries and pictures that could be lost** (2.93.1): imported pictures stay in a shared link's app, and a full browser says so. On a branch until it's merged. Not yet tried on a real phone or in Safari. `README.md` › Versions
+
 ## Not tested yet
 
 The automatic tests pass for all of these. What's missing is the real thing.
