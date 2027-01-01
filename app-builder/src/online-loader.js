@@ -15,9 +15,9 @@
 // Tables of a person's own rows in Supabase (core/supabase.js) go through here too, once they've signed in: own-rows.js gets
 // and saves them. They have more phases: saving, unsaved (kept on the screen, to send later) and undone (Supabase refused).
 import { isOnline, isConnected, sheetAddress, readAnswer, rowsFor, OnlineProblem, MAX_ROWS } from './core/online-source.js';
-import { isOwn, shareOf, signsIn, soundTable } from './core/supabase.js';
+import { isLinked, isOwn, linkedTo, lockSays, parentOf, shareOf, signsIn, soundTable } from './core/supabase.js';
 import { Account, SupabaseProblem } from './supabase-client.js';
-import { OwnRows } from './own-rows.js';
+import { OwnRows, TogetherRows } from './own-rows.js';
 
 export const WAIT = 10000;
 export const GAP = 5000; // an event can't ask Google more often than this ("Every tick: Refresh Fixtures"); a person's own press always asks
@@ -76,7 +76,7 @@ export class OnlineData {
     if (!this.accounts.has(key)) this.accounts.set(key, this.makeAccount(source));
     return this.accounts.get(key);
   }
-  #live(v, project) { return isConnected(v) && (isOwn(v) ? soundTable(v.source) && !!this.accountFor(project)?.session : this.ask()); }
+  #live(v, project) { return isConnected(v) && (isOwn(v) ? soundTable(v.source) && (!isLinked(v) || !!parentOf(project, v)) && !!this.accountFor(project)?.session : this.ask()); }
   // The project to run: online tables start empty, so example rows never look real. Where the page can't ask, it's as it was.
   prepare(project) {
     if (!project.variables.some((v) => this.#live(v, project))) return project;
@@ -87,13 +87,15 @@ export class OnlineData {
     this.stop();
     const tables = new Map(project.variables.filter(isOnline).map((v) => [v.name, v]));
     if (!tables.size) return;
-    this.run = { rt, tables, states: new Map(), asking: new Map(), asked: new Map(), store: this.getStore(), stop: new AbortController(), own: new Map(), rules: [] };
+    this.run = { rt, tables, states: new Map(), asking: new Map(), asked: new Map(), store: this.getStore(), stop: new AbortController(), own: new Map(), rules: [], lock: (v) => (isLinked(v) ? parentOf(project, v)?.source.lock : v.source?.lock) ?? null };
     for (const [name, v] of tables) {
       if (isOwn(v) && this.#live(v, project)) { this.#beginOwn(this.run, v, this.accountFor(project)); continue; }
       if (!isOwn(v) && this.#live(v, project)) { this.refresh(name); continue; }
       this.#say(this.run, name, { phase: 'example', why: this.examples ? 'tests' : isConnected(v) ? 'page' : 'unset', empty: !v.value.length });
       rt.loadRows(name, v.value); // so "has loaded" runs here too
     }
+    // before any of them has asked for its rows (#beginOwn waits a moment)
+    for (const [name, own] of this.run.own) { const with_ = linkedTo(project, tables.get(name)).map((v) => this.run.own.get(v.name)).filter(Boolean); if (with_.length) new TogetherRows(own, with_); }
   }
   stop() {
     const run = this.run;
@@ -107,7 +109,7 @@ export class OnlineData {
     this.#say(run, v.name, { phase: 'loading' });
     this.leaving.then(() => (this.run === run ? this.refresh(v.name) : null));
     if (!this.checkRules) return;
-    account.rules(v.source.table).then((answer) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v)), () => '') // no answer: loading says why
+    account.rulesFor(v.source.table, shareOf(v), v.source.photos).then(([answer, organisers, photos]) => this.checkRules(answer, v.source.table, Object.values(v.source.columns), shareOf(v), organisers, run.lock(v), v.source.follow ?? null, { columns: v.source.photos, answer: photos }), () => '') // no answer: loading says why
       .then((problem) => { if (problem && this.run === run) { run.rules.push(problem); this.onState?.(v.name, run.states.get(v.name)); } });
   }
   // Can an event change this table's rows yet? changed: one has
@@ -151,7 +153,7 @@ export class OnlineData {
   view(name) {
     const s = this.state(name), v = this.run?.tables.get(name);
     if (!s) return null;
-    if (isOwn(v)) return { table: name, text: ownText(s), note: '', warn: WARN.has(s.phase), busy: s.phase === 'loading' || s.phase === 'saving',
+    if (isOwn(v)) return { table: name, text: ownText(s, this.run.lock(v)), note: '', warn: WARN.has(s.phase), busy: s.phase === 'loading' || s.phase === 'saving',
       button: s.phase === 'example' ? '' : ['old', 'none', 'unsaved'].includes(s.phase) ? 'Try again' : 'Refresh', settled: !['loading', 'none'].includes(s.phase) };
     return { table: name, text: stateText(name, s), note: v.source.prototype ? 'This is a test with made-up rows.' : '', warn: s.phase === 'old' || s.phase === 'none', busy: s.phase === 'loading',
       button: s.phase === 'example' ? '' : s.phase === 'old' || s.phase === 'none' ? 'Try again' : 'Refresh', settled: s.phase === 'loaded' || s.phase === 'example' };
@@ -160,7 +162,7 @@ export class OnlineData {
   problems() {
     const unset = (name) => (isOwn(this.run.tables.get(name)) ? 'It isn’t set up in Supabase yet, so these are the example rows. Select Supabase in the Project list.' : 'No Google Sheet is connected yet. Choose Set up beside the table.');
     return [...(this.run?.states || [])].filter(([, s]) => s.problem || s.why === 'unset')
-      .map(([name, s]) => `${name}: ${s.problem ? s.problem.message + (s.problem instanceof SupabaseProblem && s.problem.detail ? ` It said: “${s.problem.detail}”` : '') : unset(name)}`)
+      .map(([name, s]) => `${name}: ${s.problem ? lockSays(s.problem.detail, this.run.lock(this.run.tables.get(name))) || s.problem.message + (s.problem instanceof SupabaseProblem && s.problem.detail ? ` It said: “${s.problem.detail}”` : '') : unset(name)}`)
       .concat(this.run?.rules || []);
   }
   #copy(run, v) {
@@ -188,13 +190,13 @@ export function stateText(table, s, time = (at) => clockText(at)) {
 }
 // The same for a person's own rows
 const WARN = new Set(['old', 'none', 'unsaved', 'undone']);
-function ownText(s, time = (at) => clockText(at)) {
+function ownText(s, lock, time = (at) => clockText(at)) {
   if (s.phase === 'loading') return 'Getting the rows…';
   if (s.phase === 'saving') return 'Saving…';
   if (s.phase === 'loaded') return `${s.saved ? 'Saved' : 'Updated'} ${time(s.at)}` + (s.more ? `. Only the newest ${MAX_ROWS.toLocaleString('en')} rows are here.` : '');
   if (s.phase === 'unsaved') return 'Not saved yet. Keep this page open, and try again when you’re online.';
-  if (s.phase === 'undone' && s.problem?.code === 'theirs') return s.problem.message;
-  if (s.phase === 'undone') return 'That couldn’t be saved, so it’s been undone.';
+  if (s.phase === 'undone' && ['theirs', 'stale', 'nowhere', 'held', 'photo', 'photogone', 'nophotos'].includes(s.problem?.code)) return s.problem.message;
+  if (s.phase === 'undone') return lockSays(s.problem?.detail, lock) || 'That couldn’t be saved, so it’s been undone.';
   if (s.phase === 'old') return `These may be out of date. They’re from ${time(s.at)}.`;
   if (s.phase === 'none') return 'Couldn’t get the rows. You may be offline, or this network may block them.';
   return 'These are example rows. Nothing you change here is saved.';

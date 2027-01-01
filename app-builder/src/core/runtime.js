@@ -37,6 +37,7 @@ import { playSize } from '../../../shared/app-size.js';
 import { linkKeys, sizeOf, tableColumns } from './project.js';
 import { BY_PEOPLE, canUndo, dataNow, toUndo } from './undo-removing.js';
 import { isOnline, isConnected, isSheet, readFormLink, sheetPage } from './online-source.js';
+import { hasExtension } from './extensions.js';
 import { isOwn, ROW } from './supabase.js';
 import { BOX_START, boxAfter, checksFrom } from './code-box.js';
 import { CODE_VALUES, findCode, signature } from './code-parts.js';
@@ -64,6 +65,7 @@ export class Runtime extends EventRuntime {
     this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
+    this.user = { organiser: false }; // who's using the app. The player says (Supabase's list of organisers)
     this.location = { lat: null, lon: null, accuracy: null };
     this.dialog = { tag: '', value: '' };
     this.lastToast = '';
@@ -317,6 +319,10 @@ export class Runtime extends EventRuntime {
     if (o === 'Location') {
       if (!(p in this.location)) throw new ExprError('Location has: Location.lat, Location.lon and Location.accuracy');
       return this.location[p];
+    }
+    if (o === 'User' && hasExtension(this.project, 'supabase')) {
+      if (p !== 'organiser') throw new ExprError('User has one property a formula can read: User.organiser');
+      return this.user.organiser;
     }
     if (o === 'Model') {
       if (!(p in this.model)) throw new ExprError('Model has: Model.label, Model.confidence, Model.scores, Model.classes, Model.probs');

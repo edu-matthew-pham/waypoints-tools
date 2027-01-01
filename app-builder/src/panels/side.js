@@ -31,7 +31,7 @@ import { validateHead } from '../core/pattern-model.js';
 import { nowText, liveTable, rememberStore } from '../run-engine.js';
 import { openOnlineSetup } from '../ui/online-setup.js';
 import { useSource, isOnline, isConnected, isSheet, sheetPage } from '../core/online-source.js';
-import { isOwn, projectOf, newColumns, SHARES, shareOf } from '../core/supabase.js';
+import { isOwn, isLinked, parentOf, projectOf, missingFields, SHARES, shareOf } from '../core/supabase.js';
 import { openTableSetup } from '../ui/supabase-setup.js';
 import { forgetCopies } from '../online-loader.js';
 import { newEvent } from '../core/project.js';
@@ -529,7 +529,7 @@ export function rowsFrom(v, { short = false } = {}) {
     hooks.commit(); // the sheet, its fields and the button: one step for Undo
     hooks.notify(`${name} now reads its rows from the sheet.${added ? ` Added a “${added}” button to this screen.` : ''}`);
   } }) };
-  const missing = own && ready ? Object.keys(newColumns(v)) : [], id = (what) => `${short ? 'props-' : ''}${what}:${name}`;
+  const missing = own && ready ? missingFields(v) : [], id = (what) => `${short ? 'props-' : ''}${what}:${name}`;
   const pick = h('select', { class: 'ctl', 'data-ab': id('rows-from'), 'aria-label': `Rows of ${name} come from`, onchange: () => {
     const to = pick.value;
     if (to !== 'app') { pick.value = now; setUp[to](); return; } // nothing changes until setup is finished
@@ -552,8 +552,9 @@ export function rowsFrom(v, { short = false } = {}) {
       ready && !own ? h('a', { class: 'btn small', href: sheetPage(v.source), target: '_blank', rel: 'noopener noreferrer' }, 'Open the sheet') : null) : null,
     missing.length ? warn(`${missing.join(' and ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} in Supabase yet, so nothing there is saved.`, 'not-there') : null,
     online && !ready ? warn(own ? 'It isn’t set up in Supabase yet, so the app shows the example rows.' : 'No sheet is connected yet, so the app shows the example rows.') : null,
+    own && ready && isLinked(v) && !parentOf(S.project, v) ? warn('The table it goes with isn’t kept in Supabase with an organiser any more, so the app shows the example rows. Choose Check to pick another.') : null,
     own && ready && !projectOf(S.project) ? warn('No Supabase project is connected, so the app shows the example rows. Choose Supabase settings.') : null,
-    short ? null : h('p', { class: 'muted small' }, own ? `People sign in. ${SHARES[shareOf(v)].says}` : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
+    short ? null : h('p', { class: 'muted small' }, own ? `People sign in. ${SHARES[shareOf(v)].says}${v.source.lock ? ' Rows lock once they’re sent.' : ''}` : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
     ready && !own && !short ? warn('Anyone who uses your app can open the whole spreadsheet, every tab and column.') : null);
 }
 
