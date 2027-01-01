@@ -9,8 +9,7 @@ import { Player, localStore, projectMedia } from './player.js';
 import { exportBase } from './records.js';
 import { checkProject } from './core/project.js';
 import { partFiles } from './core/ready-made.js';
-import { collectRefs } from './core/media.js';
-import { keepNow, keepPdf, load as loadMedia } from './media-store.js';
+import { keepNow, keepPdf, afterRemembered, setNotify } from './media-store.js';
 import { connectToPage, followScreen } from './core/web-page.js';
 import { fittedSize } from '../../shared/app-size.js';
 
@@ -59,8 +58,7 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   const restart = () => { player.start(project); player.focus(); };
   // A fitted app doesn't take the keyboard as the page opens
   const begin = () => { if (fit) player.start(project); else restart(); connectToPage(player, project); };
-  // Remembered recordings are read first, as events can't wait for them. Nothing recorded: it starts straight away
-  const recordings = collectRefs(project.variables.filter((v) => v.remember).map((v) => player.storeFor(project).load(v.name)));
-  if (recordings.size) loadMedia([...recordings]).catch(() => {}).then(begin); else begin();
+  setNotify((words, lost) => { if (lost) player.sayNotSaved({ file: true }); });
+  afterRemembered(project, player.storeFor(project), begin);
   return { player, project, restart };
 }
