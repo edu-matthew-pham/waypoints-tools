@@ -573,7 +573,7 @@ export class Stage {
     this.size = { w: width, h: height, viewH: room };
     for (const el of [this.el, this.inner]) { el.style.width = width + 'px'; el.style.height = height + 'px'; }
     Object.assign(this.host.style, { width: width + 'px', height: room + 'px', overflowY: height > room ? 'auto' : '', overflowX: 'hidden' });
-    for (const it of panels) { const n = this.nodes.get(it.id); n.panelTall = measure(it, width - 16) + PANEL_BAR; } // the panels are put in place after this
+    for (const it of panels) { const n = this.nodes.get(it.id); n.wrap.classList.remove('panel-shut'); /* opening: its words can't be measured while it's hidden */ n.panelTall = measure(it, width - 16) + PANEL_BAR; } // the panels are put in place after this
     this.#showNew(top);
   }
   // An event showed something that's now further down, such as a form under a list: go to it

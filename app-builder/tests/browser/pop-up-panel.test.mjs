@@ -39,7 +39,7 @@ const HIRES = `# App Hires
   - behaviour ChecksForm
   - behaviour SavesForm; table: hires
 - HelpPanel: container "Help"; width: 300; height: 180; popup: yes
-- HelpText: text "Tap a hire to change it."; height: 60; in: HelpPanel
+- HelpText: text "Tap a hire to change it. A tool can be out with one person at a time, so give it back before you hire it to somebody else."; height: 60; in: HelpPanel
 
 ## HelpButton clicked
 - Show HelpPanel
@@ -109,5 +109,11 @@ test('on a phone it fits the space, and nothing is left where it would have been
   assert.ok(d.x >= 0 && d.x + d.width <= 390 && d.y >= 0 && d.y + d.height <= 700, JSON.stringify(d));
   const save = await run.getByRole('button', { name: 'Save' }).boundingBox();
   assert.ok(save.y + save.height <= d.y + d.height + 1, 'all of it can be reached');
+  // long words in a panel get the room they need, the first time it opens too
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await run.getByRole('button', { name: 'Help', exact: true }).click();
+  const words = run.getByRole('dialog', { name: 'Help' }).locator('.w-text > .t'); await words.waitFor(); await p.waitForTimeout(200);
+  const room = await words.evaluate((t) => [t.scrollHeight, t.parentElement.clientHeight]);
+  assert.ok(room[0] > 60 && room[1] >= room[0], String(room));
   assert.deepEqual(p.errors, []);
 });

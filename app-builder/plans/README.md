@@ -10,6 +10,7 @@ Quotes are Matthew's words. Anything called a suggestion is an assistant's, not 
 | `rules-in-the-sheet/PLAN.md` | **Live (App Builder 2.90.0).** Merged 31 Dec 2026 (Rules section above Events, cross-links, and How it works view) |
 | `pdf-plan.md` | **Step 1 live (App Builder 2.91.0).** Merged 31 Dec 2026. Steps 2 to 4 **not approved** |
 | `layouts-plan.md` | **Not approved.** Plan only |
+| `roles-plan.md` | **Steps 1 to 3 approved** (31 Dec 2026 and 1 Jan 2027) and built on `claude/project-thread-3v9imr`. Step 4 isn't approved |
 | `shared-prototype-plan.md` | **On hold** |
 | `design-first-plan.md` | Live for App Builder. The Site Builder version isn't agreed |
 | `code-plan.md`, `how-to-videos.md`, `private-home-plan.md`, `online-data-plan.md`, `supabase-plan.md` | **Live.** Each says what's left to try |
