@@ -1266,6 +1266,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.101.0 (2 Jan 2027):** **due dates in working days.** `addWorkingDays(row.sent, 10, daysOff, "date")` is the date 10 working days later. It skips Saturdays, Sundays and the dates in a table's column, such as holidays and days closed, one date to a row. Leave the table out to skip weekends only.
+- **You keep the list of holidays:** it knows none itself. Data from websites can fill a table with a country's public holidays, but some are only for some states. `filter(holidays, "where", "Everywhere")` uses the national ones; add your own state's to a table of your own. If that table hasn't loaded, its dates aren't skipped.
+- **It's for planning,** not for working out legal deadlines. An app with its own function called `addWorkingDays` keeps its own.
+- Codeswitch asked for it, after a real app needed JavaScript to do the same. Exact rules: `../event-core/LANGUAGE.md` › Working days.
+
 **2.100.0 (2 Jan 2027):** **Needed only when.** Must be filled in can wait for something else to be so, such as a reason when a mark or an amount is changed (*Needed only when*, above). A box with Saves to has `changed`. Codeswitch asked for it. Not yet tried on a real phone, in Safari, with a screen reader or by an AI.
 
 **2.99.0 (2 Jan 2027):** money in a Table.

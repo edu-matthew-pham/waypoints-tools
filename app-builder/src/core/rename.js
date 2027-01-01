@@ -189,9 +189,10 @@ export function renameField(project, tableName, from, to) {
   eachCard(project.screens, (src) => rewrite(src, (t) => (t === `row.${from}` ? `row.${to}` : t)), (cards) => cards.source === tableName);
   // a computed value names a column by itself (in its own table), after a dot, or in quotes: sum(hires, "lateFee")
   const quoted = new RegExp(`(\\b(?:sum|average|min|max|filter|find)\\(\\s*(?:filter\\(\\s*)?${tableName}\\s*,\\s*")${from}(")`, 'g');
+  const daysOff = new RegExp(`(\\baddWorkingDays\\(.*?,\\s*(?:${tableName}|filter\\(\\s*${tableName}\\s*,[^()]*\\))\\s*,\\s*")${from}("\\s*\\))`, 'g');
   eachComputed(project, (src, table) => {
     const toks = highlight(String(src ?? ''));
-    return toks.map(([k, t], i) => (k !== 'name' ? t : t === from ? (table === v || toks[i - 1]?.[1] === '.' ? to : t) : t.endsWith('.' + from) && (table === v || !t.startsWith('row.')) ? t.slice(0, -from.length) + to : t)).join('').replace(quoted, (all, a, b) => a + to + b);
+    return toks.map(([k, t], i) => (k !== 'name' ? t : t === from ? (table === v || toks[i - 1]?.[1] === '.' ? to : t) : t.endsWith('.' + from) && (table === v || !t.startsWith('row.')) ? t.slice(0, -from.length) + to : t)).join('').replace(quoted, (all, a, b) => a + to + b).replace(daysOff, (all, a, b) => a + to + b);
   });
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));

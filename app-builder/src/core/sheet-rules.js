@@ -36,6 +36,7 @@ const FN_SAY = {
   minutesBetween: (a, b) => `the minutes from ${a} to ${b}`,
   daysAgo: (a) => `${a} days ago`,
   addDays: (a, b) => `${a} plus ${b} days`,
+  addWorkingDays: (a, b, c) => `${a} plus ${b} working days${c ? `, skipping the dates in ${c}` : ''}`,
   count: (a) => `how many are in ${a}`,
   length: (a) => `the length of ${a}`,
   floor: (a) => `${a} rounded down`,
