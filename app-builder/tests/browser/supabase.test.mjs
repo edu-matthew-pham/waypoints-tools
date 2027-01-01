@@ -438,6 +438,8 @@ test('rows lock once they’re sent: set up, tried, and used on two devices', as
   await does1(olive, 'Approve', /has changed since it was loaded here/, ['Lights Submitted']); await fresh(olive, ['Lamps Submitted']);
   await does1(olive, 'Drop', /can’t remove other people’s rows/, ['Lamps Submitted']); await fresh(olive, ['Lamps Submitted']); await does1(olive, 'Approve', /^Saved/, ['Lamps Approved']);
   await fresh(ana, ['Lamps Approved']); await does1(ana, 'Back', /An organiser has this now/, ['Lamps Approved']);
+  // a hidden table whose rows are in Supabase stays hidden
+  assert.equal(await ana.evaluate((s) => { const w = document.querySelector(s).closest('.w'); w.classList.add('hidden'); const d = getComputedStyle(w).display; w.classList.remove('hidden'); return d; }, BAR), 'none');
   // opened again, it's as it was left
   await ana.click(ab('tab:design')); await ana.click(ab('supabase')); await ana.click(at('keep:requests')); assert.ok(await ana.isChecked(at('lock-only:decision'))); await ana.uncheck(at('lock-back')); assert.match(await ana.textContent(at('parts')), /After Submitted, they can’t/); await ana.uncheck(at('lock-on')); assert.match(await ana.textContent(at('parts')), /Stop locking rows/);
   assert.deepEqual([...(ana.errors || []), ...(olive.errors || [])], []);
