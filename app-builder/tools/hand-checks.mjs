@@ -9,7 +9,7 @@
 // Writes <out>/<device>.json and the videos beside it. tools/hand-checks-page.mjs makes the page from those.
 // Leaves with 1 if any check failed.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export const DEVICES = { iphone: { name: 'iPhone 15', browser: 'webkit' }, ipad: { name: 'iPad (gen 11)', browser: 'webkit' }, android: { name: 'Pixel 7' }, laptop: { view: [1300, 860] } };
@@ -118,8 +118,10 @@ for (const [n, check] of CHECKS.entries()) {
     r.test = `${at === '.' ? 'app-builder' : 'site-builder'}/tests/browser/${file}.test.mjs`;
     // Node counts a file with no test of that name as one pass, so only a test seen by name counts, and never a skipped one
     const said = [...run.stdout.matchAll(/^\s*(ok|not ok) \d+ - (.+?)(?: # (\w+).*)?$/gm)].filter(([, , title, not]) => new RegExp(test).test(title) && !/\.mjs$/.test(title) && !not);
-    if (!said.length && run.status !== 0) { r.outcome = 'failed'; r.why = 'The test couldn’t start.\n' + plain((run.stdout + run.stderr).split('\n').filter((l) => !/^(TAP|# (Subtest|node:|\s*(\^|triggerUn)))/.test(l)).join('\n')); }
-    else if (!said.length) { r.outcome = 'none'; r.why = 'No test does this in this version of App Builder yet.'; }
+    const there = existsSync(join(ROOT, at, `tests/browser/${file}.test.mjs`));
+    if (!said.length && there && run.status !== 0) { r.outcome = 'failed'; r.why = 'The test couldn’t start.\n' + plain((run.stdout + run.stderr).split('\n').filter((l) => !/^(TAP|# (Subtest|node:|\s*(\^|triggerUn)))/.test(l)).join('\n')); }
+    else if (!said.length && check.waits) { r.outcome = 'none'; r.why = 'No test does this in this version of App Builder yet.'; }
+    else if (!said.length) { r.outcome = 'failed'; r.why = `No test called “${test}” ran. Was it renamed or skipped?`; }
     else { const bad = said.some((x) => x[1] === 'not ok'); r.outcome = bad ? 'failed' : 'passed'; r.ran = said.map((x) => x[2]); if (bad) r.why = plain(/error: ([^]*?)\n\s+(?:code|stack|name|expected):/.exec(run.stdout)?.[1] || run.stdout.slice(-600)); }
   } else {
     let t; const args = [];

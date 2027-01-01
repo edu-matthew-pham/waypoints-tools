@@ -5,6 +5,7 @@
 //   on          the devices it's done on (DEVICES in tools/hand-checks.mjs)
 //   does        the steps: t.step('what is done', 'what should happen', async () => { ... throws if it doesn't happen ... })
 //   borrows     or instead, a browser test that already does it: { file, test } with the test's name as a regular expression
+//   waits       its feature isn't on main yet, so having no test isn't a failure. Take this away once it is
 //   needs       'internet' or 'supabase': left out of a run that doesn't have it
 //   standsIn    what was pretended, in words for the page
 //   left        what this can't show, so a person still might
@@ -168,7 +169,8 @@ export const CHECKS = [
   ...[['S7', 'Pictures in a private table', 'pictures in a private table', 'supabase-photos'], ['S7', 'Pictures with an organiser and a lock, on three devices', 'pictures go by an organiser', 'supabase-photos'],
     ['S1', 'Private rows: set up, try to break the rules, two people', 'set up, sign in as two people'], ['S2', 'A shared table, two people', 'a shared table'], ['S2', 'A shared table, two devices at once', 'two devices at once'],
     ['S4', 'An organiser sees everyone’s rows, and nobody else does', 'an organiser sees everyone'], ['S5', 'Rows lock once they’re sent', 'rows lock once'], ['S5', 'An organiser can’t see a row until it’s sent', 'an organiser can’t see'], ['S6', 'Rows that go with another table', 'rows that go with another'],
-  ].map(([id, title, test, file = 'supabase']) => ({ id, title, on: ['laptop'], needs: 'supabase', borrows: { file, test }, standsIn: 'Supabase’s own database and sign-in programs, on GitHub’s computer, with made-up people.', left: 'The settings of your own hosted project. Check it, inside App Builder, looks at those.' })),
+  ].map(([id, title, test, file = 'supabase']) => ({ id, title, on: ['laptop'], needs: 'supabase', waits: /^S[4-7]/.test(id) || /two devices at once/.test(test), // pull requests 128 and 132
+     borrows: { file, test }, standsIn: 'Supabase’s own database and sign-in programs, on GitHub’s computer, with made-up people.', left: 'The settings of your own hosted project. Check it, inside App Builder, looks at those.' })),
 
   { id: 'L1', title: 'The six data websites', on: ['laptop'], needs: 'internet', left: 'Whether a school network lets them through.', does: async (t) => {
     await t.buttons(); await t.menu('Data');
