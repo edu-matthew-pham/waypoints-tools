@@ -14,6 +14,7 @@ import { computedIn, describe, problemsIn, settleComputed, startAnswers } from '
 import { stepNames, typedFields } from '../../../event-core/computed.js';
 import { fmt } from '../../../event-core/expr.js';
 import { openObjectPicker } from '../ui/object-picker.js';
+import { moneyValue, tickMoney } from '../core/money-columns.js';
 import { addPicked, isReadyMade, settingsUsing, titleOf } from '../core/ready-made.js';
 import { renameInput } from '../ui/rename-input.js';
 import { renameScreen, renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
@@ -626,6 +627,16 @@ function computedVar(v, i) {
     formulaBtn(item, problem), problem ? h('p', { class: 'computed-bad' }, problem) : null);
 }
 
+// Values with a $ (2.99.0). A lesson says what to do itself, so nothing is ticked or turned into numbers there
+const canTick = () => !S.locked && !S.rf?.custom && (!S.rf || S.rf.tables);
+const canTurn = (v) => (f) => canTick() && !S.project.screens.some((s) => s.objects.some((o) => o.instances.some((i) => i.savesTo === `${v.name}.${f.name}`)));
+// -> what to say about it
+function moneyCame(v, names = [], turned = []) {
+  if (!names.length || !canTick()) return '';
+  const shown = tickMoney(S.project, v, names), many = names.length > 1, list = names.join(' and ');
+  return ` ${turned.length ? `${turned.join(' and ')} ${turned.length > 1 ? 'are number columns' : 'is a number column'} now. ` : ''}${list} ${shown ? `show${many ? '' : 's'} as money` : 'will show as money in a Table'}.`;
+}
+
 function tableSection() {
   const used = usedNames;
   const blocks = S.project.variables.filter(isTable).map((v) => {
@@ -642,9 +653,11 @@ function tableSection() {
           { label: 'Rename', fn: () => { renamingField = `${v.name}.${f.name}`; hooks.refresh(); } },
           showComputed() ? { label: f.computed ? 'Change how it\u2019s computed' : 'Computed\u2026', title: 'Each row works out its own answer', fn: () => editComputed({ table: v.name, field: f.name }) } : null,
           ...(f.computed ? [] : FIELD_TYPES).map(([t, label]) => ({ label: (f.type === t ? '✓ ' : '') + label, disabled: f.type === t, fn: () => {
-            const bad = v.value.filter((r) => fieldValue(t, r[f.name]).error).length;
+            const dollars = t === 'number' && v.value.some((r) => moneyValue(r[f.name]) !== null), as = (x) => (t === 'number' ? moneyValue(x) ?? x : x);
+            const bad = v.value.filter((r) => fieldValue(t, as(r[f.name])).error).length;
             if (bad) { hooks.notify(`${bad} row${bad === 1 ? ' has' : 's have'} text in ${f.name} that isn't a number. Change ${bad === 1 ? 'it' : 'them'} first.`); return; }
-            f.type = t; delete f.to; for (const r of v.value) r[f.name] = fieldValue(t, r[f.name]).value; hooks.commit();
+            f.type = t; delete f.to; for (const r of v.value) r[f.name] = fieldValue(t, as(r[f.name])).value;
+            const said = dollars ? moneyCame(v, [f.name]) : ''; hooks.commit(); if (said) hooks.notify(said.trim());
           } })),
           // advanced: link this field to another table's rows (by that table's first field)
           ...(fi > 0 && !f.computed ? S.project.variables.filter((t) => isTable(t) && t !== v).map((t) => ({ label: (f.type === 'link' && f.to === t.name ? '✓ ' : '') + `Links to ${t.name}`, 'data-ab': `link-to:${t.name}`,
@@ -698,13 +711,15 @@ function tableSection() {
     const textCell = (r, ri, f) => h('input', { class: 'cell' + (f.type === 'number' ? ' num' : ''), value: Array.isArray(r[f.name]) ? r[f.name].join(', ') : String(r[f.name] ?? ''), placeholder: f.type === 'list' ? 'a, b, c' : null, 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
       inputmode: f.type === 'number' ? 'decimal' : null,
       onchange: (e) => {
-        const res = fieldValue(f.type, e.target.value);
+        const dollars = f.type === 'number' ? moneyValue(e.target.value) : null, res = fieldValue(f.type, dollars ?? e.target.value);
         if (res.error) { hooks.notify(`${f.name} holds numbers: ${res.error}.`); e.target.value = String(r[f.name] ?? ''); return; }
         const before = r[f.name];
         r[f.name] = res.value;
         // a key (first field) that other tables link to: their rows follow the new name
         const moved = f === fields[0] && typeof before === 'string' && !v.value.some((x) => x !== r && x[f.name] === before) ? renameKey(S.project, v.name, before, String(res.value)) : 0;
+        const said = dollars === null ? '' : moneyCame(v, [f.name]);
         commitKeepFocus(e.target);
+        if (said) hooks.notify(said.trim());
         if (moved) hooks.notify(`${moved} linked row${moved === 1 ? '' : 's'} now say${moved === 1 ? 's' : ''} "${res.value}".`);
       },
       // pasting cells from a spreadsheet (more than one cell) fills the table from here, adding rows as needed
@@ -712,10 +727,10 @@ function tableSection() {
         const text = e.clipboardData?.getData('text/plain') ?? '';
         if (!/[\t\n]/.test(text.replace(/\n+$/, ''))) return;
         e.preventDefault();
-        const res = pasteRows(v, text, { row: ri + 1, field: f.name });
+        const res = pasteRows(v, text, { row: ri + 1, field: f.name, toNumber: canTurn(v) });
         if (res.error) { hooks.notify(`Nothing pasted: ${res.error}.`); return; }
-        hooks.commit();
-        hooks.notify(`Pasted ${res.rows} row${res.rows === 1 ? '' : 's'}${res.skipped ? `; ${res.skipped} cell${res.skipped === 1 ? '' : 's'} past the last field left out (add a field first)` : ''}.`);
+        const said = moneyCame(v, res.money, res.turned); hooks.commit();
+        hooks.notify(`Pasted ${res.rows} row${res.rows === 1 ? '' : 's'}${res.skipped ? `; ${res.skipped} cell${res.skipped === 1 ? '' : 's'} past the last field left out (add a field first)` : ''}.${said}`);
       } });
     const grid = h('div', { class: 'tbl-edit' }, h('table', {},
       h('thead', {}, h('tr', {}, h('th', { class: 'rn' }, '#'), fields.map(fieldHead), h('th', { class: 'addf' },
@@ -812,10 +827,10 @@ function pasteDialog(v) {
     h('div', { class: 'dlg-foot' }, h('span', { class: 'spacer' }),
       h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Cancel'),
       h('button', { class: 'btn primary', type: 'button', 'data-ab': 'paste-add', onclick: () => {
-        const res = pasteRows(v, box.value, { row: v.value.length + 1 });
+        const res = pasteRows(v, box.value, { row: v.value.length + 1, toNumber: canTurn(v) });
         if (res.error) { hooks.notify(`Nothing added: ${res.error}.`); return; }
-        dlg.close(); hooks.commit();
-        hooks.notify(`Added ${res.rows} row${res.rows === 1 ? '' : 's'}${res.skipped ? `; ${res.skipped} cell${res.skipped === 1 ? '' : 's'} past the last field left out` : ''}.`);
+        const said = moneyCame(v, res.money, res.turned); dlg.close(); hooks.commit();
+        hooks.notify(`Added ${res.rows} row${res.rows === 1 ? '' : 's'}${res.skipped ? `; ${res.skipped} cell${res.skipped === 1 ? '' : 's'} past the last field left out` : ''}.${said}`);
       } }, 'Add rows')));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);

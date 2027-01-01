@@ -31,7 +31,7 @@ import { cardHeight, fromRowOf } from './cards.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
-import { doesMore, editBoxes, found, nextSort } from './table-view.js';
+import { doesMore, editBoxes, found, namesOf, nextSort } from './table-view.js';
 import { FILTER_TARGET_KINDS, parseFilterSpec } from './row-filters.js';
 import { playSize } from '../../../shared/app-size.js';
 import { linkKeys, sizeOf, tableColumns } from './project.js';
@@ -262,7 +262,7 @@ export class Runtime extends EventRuntime {
     if (d.where) props.where = d.where;
     if (d.filters) props.filters = d.filters;
     if (d.emptyText) props.emptyText = d.emptyText;
-    if (od.kind === 'table') for (const k of ['headings', 'dates', 'summary']) if (d[k]) props[k] = d[k];
+    if (od.kind === 'table') for (const k of ['headings', 'dates', 'money', 'summary']) if (d[k]) props[k] = d[k];
     if (d.valign) props.valign = d.valign;
     if (od.kind === 'text' && d.style) props.style = d.style;
     if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
@@ -1510,7 +1510,8 @@ export class Runtime extends EventRuntime {
     const { source } = inst.props;
     if (!this.tables.has(source)) throw new ExprError(`${inst.object} isn't showing a table, so there are no rows to print`);
     const shown = inst.kind === 'table' ? String(inst.props.columns || '').split(',').map((c) => c.trim()).filter((c) => this.fieldsOf(source).some((f) => f.name === c)).join(', ') : '';
-    this.printTable(source, { ...settings, ...(settings.columns || !shown ? {} : { columns: shown }) }, this.viewItems(inst));
+    const money = inst.kind === 'table' ? namesOf(inst.props.money).filter((c) => this.fieldsOf(source).some((f) => f.name === c)).join(', ') : ''; // what's money on the Table is money on paper
+    this.printTable(source, { ...(money ? { money } : {}), ...settings, ...(settings.columns || !shown ? {} : { columns: shown }) }, this.viewItems(inst));
   }
   // ---------- the person's own AI chat (ai-chat.js) ----------
   // the values a column that links to another table can have: { pages: ['S01', …] }

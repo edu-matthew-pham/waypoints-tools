@@ -437,6 +437,7 @@ Design suggests where each box on a form saves. It only suggests: a box saves no
 - **Columns to show** has a line for each column: tick it, write its label (or a Table's heading), and move it up. Dates are written in words.
 - **The looks are ordinary cards.** Each column is a Text on a card you design, such as `Days: {row.days}`, and App Builder reads the look back from them. So nothing new is saved, a part's colour and size are kept, and a card with anything else on it is *My own design*.
 - **Changing to a Table, or back,** changes the object and its name (`HiresCards`, `HiresTable`). It isn't done when events use the object, or a part that would go, and it says so.
+- **Money** on a number column (2.99.0) is `money: "cost, paid"`, for $1,450.00.
 - **Two settings on a Table,** left out until they're used: `headings: "hiredBy: Hired by, dueBack: Due back"`, and `dates: "words"` for 4 January 2027. A search finds a date written either way. Events still use the column's own name.
 - **Summary row at the bottom** (2.85.0) is `summary: "days: Total, tool: Count"`. It has Total, Average, Biggest and Smallest for a number column, and Count for any. It's for the rows showing, so a search or filter changes it, and blanks are left out.
 - **Show them on a screen?** is offered under a form whose Save button saves to a table that nothing shows. It adds a screen before the form, with the rows and a button for a new one. On the form it adds Back and Remove, and saving goes back to the rows. All of it is ordinary objects and behaviours, to change or delete.
@@ -1266,6 +1267,15 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
 **2.100.0 (2 Jan 2027):** **Needed only when.** Must be filled in can wait for something else to be so, such as a reason when a mark or an amount is changed (*Needed only when*, above). A box with Saves to has `changed`. Codeswitch asked for it. Not yet tried on a real phone, in Safari, with a screen reader or by an AI.
+
+**2.99.0 (2 Jan 2027):** money in a Table.
+- **Money** is a tick under each number column in Properties (`money: "cost, paid"`): 1450 is shown as $1,450.00, lined up on the right, and so are its Total, Average, Biggest and Smallest. A search finds it written either way. Events, sorting and a cell people can change still use the plain number. A Table without the setting is as it was.
+- **Ticked for you when it's clear** (asked for by Codeswitch): when a Table is first given a table to list, a number column with a clear name (`cost`, `hirePrice`, `amountPaid`) starts with Money ticked. `total` and `amount` don't, as they could be hours or grams.
+- **Values with a $** can be pasted or typed into a number column, which took only plain numbers before: $1,450.00 is 1450, and Money is ticked. An empty text column given only money becomes a number column, and a note says so. An app that's opened is never changed, and lessons are left alone. A column pasted before any Table lists it is remembered until the page is closed.
+- **Print** of a Table prints its money columns as money, unless the action names its own.
+- **Said before it runs:** a money column that isn't there, or isn't a number column.
+- **The instructions for an AI** ask for `money` and `dates: "words"` on every table with money or dates. *Budget* and *Receipts to expenses* use them.
+- **Code:** `src/core/money-columns.js` (the names, reading $ values, ticking), `isMoney`, `shownAs` and `moneyProblems` in `src/core/table-view.js`. Tests: `tests/table-money.test.js`.
 
 **2.98.0 (1 Jan 2027):** picture columns in Supabase tables (`plans/photos-plan.md`).
 - **A picture column now works in a table kept in Supabase.** The files go in a private folder in the maker's own Supabase Storage, one for each table. Sounds are still refused.

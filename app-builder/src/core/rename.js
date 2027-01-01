@@ -196,7 +196,7 @@ export function renameField(project, tableName, from, to) {
   if (v.source?.columns) v.source.columns = Object.fromEntries(Object.entries(v.source.columns).map(([k, h]) => [k === from ? to : k, h])); // still read from the same heading
   v.value = v.value.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k === from ? to : k, x])));
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['headings', 'summary']) if (i.source === tableName && i[k]) i[k] = headingText(Object.entries(headingsOf({ headings: i[k] })).map(([n, words]) => [n === from ? to : n, words]));
-  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['columns', 'edits', 'also']) if (i.source === tableName && i[k]) i[k] = i[k].split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
+  for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of ['columns', 'edits', 'money', 'also']) if (i.source === tableName && i[k]) i[k] = i[k].split(',').map((c) => (c.trim() === from ? to : c.trim())).join(', ');
   for (const s of project.screens) for (const o of s.objects) for (const i of o.instances) for (const k of COLUMN_SETTINGS) if (i.source === tableName && i[k] === from) i[k] = to;
   eachSavesTo(project, (table, column) => (table === tableName && column === from ? `${table}.${to}` : null));
   for (const { events, objects } of sheets(project)) {

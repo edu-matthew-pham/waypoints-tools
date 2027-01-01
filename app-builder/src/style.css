@@ -681,6 +681,9 @@ table.live td.chg { animation: nowbump .8s ease-out; background: var(--accent-so
 .tbl table { border-collapse: collapse; width: 100%; font-size: 15px; }
 .tbl th { position: sticky; top: 0; background: #f4f6fa; text-align: left; padding: 8px 10px; font-weight: 600; border-bottom: 1px solid #dfe3ec; }
 .tbl td { padding: 8px 10px; border-bottom: 1px solid #eef0f5; }
+.tbl .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tbl td.money .tbl-cell { text-align: right; }
+.tbl th.money .tbl-sort { justify-content: flex-end; }
 .tbl .tbl-row { cursor: pointer; }
 .tbl .tbl-row:hover td { background: #f4f7fd; }
 .tbl .tbl-row.sel td { background: #dce8fd; }
@@ -2421,6 +2424,7 @@ select.step-join { padding: 2px 6px; }
 .grid-row.off .grid-name { color: var(--muted); }
 .grid-row .ctl { min-width: 0; width: 100%; }
 
+.grid-money { grid-column: 2 / 5; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .grid-sum { grid-column: 2 / 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .tbl tfoot td { position: sticky; bottom: 0; background: #f4f6fa; border-top: 2px solid #aeb8cc; border-bottom: 0; font-weight: 600; vertical-align: top; }
 .tbl tfoot small { display: block; font-size: 12px; font-weight: 400; color: #525d71; }

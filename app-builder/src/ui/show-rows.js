@@ -24,6 +24,8 @@ export function rowsProps(project, screen, obj, inst, { commit, notify, addCompu
   const fields = project.variables.find((v) => v.name === inst.source).table.fields, summing = tab && (sumsOn.has(inst.id) || rows.some((r) => r.sum));
   const sumPick = (r) => h('label', { class: 'grid-sum' }, 'Summary', h('select', { class: 'ctl', 'aria-label': `Summary of ${r.name}`, 'data-ab': `sum:${r.name}`, onchange: (e) => set(() => { r.sum = e.target.value; }) },
     h('option', { value: '' }, 'None'), summariesFor(fields.find((f) => f.name === r.name)).map((k) => h('option', { value: k, selected: r.sum === k }, k))));
+  // a number column can be money (2.99.0): 1450 is shown as $1,450.00, and is still 1450 to events
+  const moneyTick = (r) => h('label', { class: 'check grid-money' }, h('input', { type: 'checkbox', checked: r.money, 'aria-label': `Show ${r.name} as money`, 'data-ab': `money:${r.name}`, onchange: (e) => set(() => { r.money = e.target.checked; }) }), h('span', {}, 'Money, such as $1,450.00'));
   const line = (r, n) => h('div', { class: 'grid-row' + (r.on ? '' : ' off') },
     h('input', { type: 'checkbox', checked: r.on, 'aria-label': `Show ${r.name}`, 'data-ab': (tab ? 'column:' : 'show:') + r.name, onchange: (e) => {
       if (!e.target.checked && rows.filter((x) => x.on).length === 1) { e.target.checked = true; notify('At least one column has to show.'); return; }
@@ -32,6 +34,7 @@ export function rowsProps(project, screen, obj, inst, { commit, notify, addCompu
     h('span', { class: 'grid-name' }, r.name, r.computed ? h('b', { class: 'fx' }, ' fx') : null),
     r.picture && !tab ? h('span') : h('input', { class: 'ctl', value: tab ? r.heading : r.label, placeholder: tab ? r.name : '', disabled: !r.on, autocomplete: 'off', 'aria-label': `${tab ? 'Heading' : 'Label'} for ${r.name}`, 'data-ab': `${tab ? 'heading' : 'label'}:${r.name}`, onchange: (e) => set(() => { r[tab ? 'heading' : 'label'] = e.target.value; }) }),
     h('button', { class: 'icon', type: 'button', title: `Move ${r.name} up`, 'aria-label': `Move ${r.name} up`, 'data-ab': `up:${r.name}`, disabled: !r.on || !n, onclick: () => set(() => { rows.splice(n - 1, 0, rows.splice(n, 1)[0]); }) }, '↑'),
+    tab && r.on && fields.find((f) => f.name === r.name).type === 'number' ? moneyTick(r) : null,
     summing && r.on ? sumPick(r) : null);
   out.push(h('fieldset', { class: 'f wide grid-rows', 'data-ab': 'what-to-show' }, h('legend', {}, 'Columns to show'),
     h('div', { class: 'grid-row head' }, h('span'), h('span', {}, 'Column'), h('span', {}, tab ? 'Heading' : 'Label'), h('span')), rows.map(line)));

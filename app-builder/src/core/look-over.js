@@ -13,7 +13,7 @@ import { neededProblems } from './needed-when.js';
 import { filterProblems } from './row-filters.js';
 import { matchFor, missedBoxes } from './form-match.js';
 import { COLUMN_SETTINGS } from './components.js';
-import { editProblems, headingsOf, summaryOf, summaryProblems } from './table-view.js';
+import { editProblems, headingsOf, moneyProblems, summaryOf, summaryProblems } from './table-view.js';
 import { isOnline } from './online-source.js';
 import { exprScopeFor, tableFields } from './project.js';
 import { allEvents } from '../../../event-core/events.js';
@@ -30,7 +30,7 @@ function fixedOrder(project) {
   }));
 }
 
-const onTables = (project) => objectsOf(project).filter(({ o }) => o.kind === 'table').flatMap(({ s, o }) => [...new Set(o.instances.flatMap((i) => [...editProblems(project, o, i), ...summaryProblems(project, o, i)]))].map((message) => ({ objectId: `${s.id}\0${o.name}`, message })));
+const onTables = (project) => objectsOf(project).filter(({ o }) => o.kind === 'table').flatMap(({ s, o }) => [...new Set(o.instances.flatMap((i) => [...editProblems(project, o, i), ...summaryProblems(project, o, i), ...moneyProblems(project, o, i)]))].map((message) => ({ objectId: `${s.id}\0${o.name}`, message })));
 // A pop-up panel is over the whole screen, so it can't be inside something
 const onPanels = (project) => objectsOf(project).filter(({ o }) => o.kind === 'container' && o.instances.some((i) => i.popup && i.parent)).map(({ s, o }) => ({ objectId: `${s.id}\0${o.name}`, message: `${o.name} is a pop-up panel, so it goes straight on the screen. Take out its in:.` }));
 // a box in a form that nothing saves: what's typed there would be lost
@@ -141,7 +141,7 @@ function wrongColumns(project) {
       if (!names.includes(i.source)) { say(`${o.name} shows "${i.source}", but there's no list or table called that.${meant(i.source, names)}`, mendName(i.source, names, (n) => `shows: ${n}`)); continue; }
       const cols = tables.get(i.source);
       if (!cols) continue;
-      for (const col of [...COLUMN_SETTINGS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(','), ...Object.keys(headingsOf(i)), ...Object.keys(summaryOf(i)), ...String(i.also ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
+      for (const col of [...COLUMN_SETTINGS.map((k) => i[k]), ...String(i.columns ?? '').split(','), ...String(i.edits ?? '').split(','), ...String(i.money ?? '').split(','), ...Object.keys(headingsOf(i)), ...Object.keys(summaryOf(i)), ...String(i.also ?? '').split(',')].map((c) => String(c ?? '').trim())) if (col && !cols.includes(col)) say(`${o.name}: ${missing(i.source, col)}`, mendName(col, cols));
     }
   }
   // the same in a formula: filter(jobs, "naem", "Saw"), or Filter JobTable by "naem"
