@@ -213,7 +213,7 @@ export class Player {
         onEventRan: (id) => this.on.onEventRan?.(id),
         onCondFalse: (id, i, c, occ) => this.on.onCondFalse?.(id, i, c, occ),
         onUnheard: (occ) => this.on.onUnheard?.(occ),
-        onScreen: (scr) => { this.stage.setPhones(rearranges(rt.project, scr)); this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.on.onScreen?.(scr, rt.project); },
+        onScreen: (scr) => { this.stage.setPhones(rearranges(rt.project, scr)); this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.stage.host.scrollTop = 0; /* or a tall screen opens where the last tall one was left */ this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
         refreshTable: (table) => this.online.refresh(table, { byEvent: true }),
         canChange: (table) => this.online.canChange(table),

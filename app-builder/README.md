@@ -1266,6 +1266,14 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.
+- One person sends a request with its cost, a photo and what shows it. An organiser accepts it, sends it back to be changed, or doesn't accept it. Sending it back and not accepting need a reason, which can start from a table of replies with blanks. It suits expenses, excursions and repairs. A person always decides: the app only keeps the record.
+- **It's made for Supabase,** and uses an organiser, locking and pictures. Until that's connected, it shows example rows, and a line under the app switches sides.
+- **A template can bring its tables' Supabase choices** (`rows` in its file), so the setup window opens with **Private, with an organiser** and **Lock rows once they're sent** already chosen. The maker can still change them. Copying the app's event text leaves them out.
+- **Trying an app** before **Ready** now uses it as an organiser too, if the app asks `User.organiser` (`src/core/try-app.js`).
+- **Fixed:** in any app with two tall screens, the second could open part of the way down, where the first had been left.
+- Tested with the example rows on a phone-sized screen, and with two people and an organiser signed in to Supabase's own software: `tests/browser/request-and-decide.test.mjs`. Not tried on a real project, a real phone or in Safari.
+
 **2.101.0 (2 Jan 2027):** **due dates in working days.** `addWorkingDays(row.sent, 10, daysOff, "date")` is the date 10 working days later. It skips Saturdays, Sundays and the dates in a table's column, such as holidays and days closed, one date to a row. Leave the table out to skip weekends only.
 - **You keep the list of holidays:** it knows none itself. Data from websites can fill a table with a country's public holidays, but some are only for some states. `filter(holidays, "where", "Everywhere")` uses the national ones; add your own state's to a table of your own. If that table hasn't loaded, its dates aren't skipped.
 - **It's for planning,** not for working out legal deadlines. An app with its own function called `addWorkingDays` keeps its own.

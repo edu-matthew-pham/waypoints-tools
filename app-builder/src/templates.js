@@ -35,6 +35,7 @@ import bandSongs from './templates/band-songs.js';
 import websiteMessages from './templates/website-messages.js';
 import caseTimeline from './templates/case-timeline.js';
 import changesLog from './templates/changes-log.js';
+import requestAndDecide from './templates/request-and-decide.js';
 import hireDesk from './templates/hire-desk.js';
 import sitePlan from './templates/site-plan.js';
 import { codePractice, pagePractice } from './templates/code-practice.js';
@@ -94,6 +95,7 @@ export const TEMPLATES = [
   fieldworkLog,
   caseTimeline,
   changesLog,
+  requestAndDecide,
   hireDesk,
   sitePlan,
   websiteMessages,
@@ -153,6 +155,8 @@ export function buildTemplate(id, { inSite = false } = {}) {
   }
   // The text only names its pictures; a template with its own keeps the files beside the text
   parsed.project.assets = Object.entries(tpl.pictures || {}).map(([name, data]) => ({ name, data }));
+  // One made for Supabase carries the choices its tables' setup window starts with (ui/supabase-setup.js). Until then they're example rows
+  for (const [name, choices] of Object.entries(tpl.rows || {})) parsed.project.variables.find((v) => v.name === name).source = { kind: 'supabase', ...structuredClone(choices) };
   return parsed.project;
 }
 
