@@ -209,6 +209,8 @@ sections:
         what: Ticks these options in a Tick list and clears the rest. An empty list, [], clears them all, such as after a form is sent.
       - type: setMustBeFilledIn
         what: Lets something with the MustBeFilledIn behaviour be left empty (false), or makes it needed again (true), such as when another answer changes what you ask.
+      - type: setHasBlanks
+        what: Turns something with the HasBlanks behaviour into an ordinary box (false), where the brackets show and nothing has to be filled in, or back to boxes for its blanks (true).
       - type: setReorders
         what: Stops people putting the rows of something with the Reorders behaviour in a new order (false), or lets them again (true).
       - type: setChecksForm

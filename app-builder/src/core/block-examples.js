@@ -108,6 +108,7 @@ export const EXAMPLES = {
     [{ type: 'setBack', target: 'Flashcard', value: '"Paris"' }, 'Flashcard.Flips.back = "Paris"'],
     [{ type: 'setFlips', target: 'Flashcard', enabled: 'disable' }, 'Flashcard.Flips.enabled = false'],
     [{ type: 'setMustBeFilledIn', target: 'Name', enabled: 'disable' }, 'Name.MustBeFilledIn.enabled = false'],
+    [{ type: 'setHasBlanks', target: 'Name', enabled: 'disable' }, 'Name.HasBlanks.enabled = false'],
     [{ type: 'setReorders', target: 'Results', enabled: 'disable' }, 'Results.Reorders.enabled = false'],
     [{ type: 'setChecksForm', target: 'SaveButton', enabled: 'disable' }, 'SaveButton.ChecksForm.enabled = false'],
     [{ type: 'setFormPassed', target: 'SaveSong', state: 'off' }, 'SaveSong.ChecksForm.passed = false'],
