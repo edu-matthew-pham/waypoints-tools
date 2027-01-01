@@ -88,7 +88,7 @@ test('Properties: both are added and set from the panel, and only containers can
   const within = p.locator('[data-ab="behaviour-checksForm:within"]');
   assert.deepEqual(await within.locator('option').allTextContents(), ['The whole screen', 'Box']);
   await within.selectOption('Box');
-  assert.deepEqual(await p.evaluate(() => window.__app.S.project.screens[0].objects.map((o) => o.behaviours || null)), [[{ id: 'mustBeFilledIn', message: 'Your name, please.' }], null, [{ id: 'checksForm', within: 'Box' }]]);
+  assert.deepEqual(await p.evaluate(() => window.__app.S.project.screens[0].objects.map((o) => o.behaviours || null)), [[{ id: 'mustBeFilledIn', when: '', message: 'Your name, please.' }], null, [{ id: 'checksForm', within: 'Box' }]]);
   assert.deepEqual(p.errors, []);
 });
 

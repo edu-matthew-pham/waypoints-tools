@@ -12,7 +12,7 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 | What | Where | What's left |
 |---|---|---|
-| Nothing at the moment | | |
+| **Needed only when,** a box that must be filled in only when something else is so | `claude/project-thread-ctchrs` | Pull request 138. Built as App Builder 2.100.0. **Don't merge** until Codeswitch says yes, which also settles two names: `when` and `changed`. `app-builder/README.md` › Needed only when |
 
 **Next:** Has blanks (2.96.0), Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 

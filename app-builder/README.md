@@ -362,6 +362,25 @@ Events can already do these, so they save writing them. **Show the events** open
 
 **In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
 
+### Needed only when (2.100.0; Level 3)
+**Must be filled in** can be needed always, or **Only when…** something else is so, such as a reason when a mark is changed.
+
+```text
+- ReasonInput: text input; label: "Why?"; savesTo: "marks.reason"; x: 24; y: 240
+  - behaviour MustBeFilledIn; when: MarkInput.changed == true
+```
+
+- **In Properties,** pick another box or a variable, then how: has been changed, is filled in, is empty, is, is more than and so on. **+ Condition** adds more, joined by and, or by or. **Write my own…** takes any formula that's true or false.
+- **`MarkInput.changed`** is true when a box with Saves to is different from the row that was opened. It's false on a form for a new row, and in `saved`, as the row has the new value by then. Events can use it too.
+- **The label follows it.** The box says "(optional)" while it isn't needed, and a screen reader hears that it's required when it is. A message goes as soon as the box isn't needed any more.
+- **With Has blanks too,** its blanks can wait while the box isn't needed.
+- **On a card,** the formula can use `row`, and the other boxes on the same card.
+- **If the formula can't be worked out** while the app runs, the app says so, and the box stays needed.
+- **An old reason counts.** If the row was saved with a reason before, the box opens with it, so changing the mark again doesn't ask for a new one.
+- **What it doesn't do.** It doesn't hide the box, and it doesn't keep the old value: save that in a column of its own if you want a history. Like every check in a form, it stops slips, not someone who changes the data another way.
+- **Renaming** a box, a variable or a column changes the formula too.
+- **Code:** `src/core/needed-when.js` (the picks, the words, the checks), `src/ui/needed-when.js` (Properties), `neededNow` in `src/core/runtime.js`.
+
 ### Has blanks (2.96.0; Level 3)
 `HasBlanks` goes on a Text input. Words in [square brackets] become small boxes, so a comment, a reply or a sentence starter is filled in where it's read: `Please send [what] by [date]`.
 
@@ -1246,6 +1265,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.100.0 (2 Jan 2027):** **Needed only when.** Must be filled in can wait for something else to be so, such as a reason when a mark or an amount is changed (*Needed only when*, above). A box with Saves to has `changed`. Codeswitch asked for it. Not yet tried on a real phone, in Safari, with a screen reader or by an AI.
 
 **2.99.0 (2 Jan 2027):** money in a Table.
 - **Money** is a tick under each number column in Properties (`money: "cost, paid"`): 1450 is shown as $1,450.00, lined up on the right, and so are its Total, Average, Biggest and Smallest. A search finds it written either way. Events, sorting and a cell people can change still use the plain number. A Table without the setting is as it was.

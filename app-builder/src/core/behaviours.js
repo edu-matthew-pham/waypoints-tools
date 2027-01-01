@@ -13,6 +13,7 @@
 //                type 'choice': one of options [[value, words]]
 //                type 'yesno':  true or false
 //                type 'number': a whole number from min to max
+//                type 'formula': a question about the app, such as CostInput.value > 100. Empty is left out of event text (needed-when.js)
 //                type 'words':  text. Empty is left out of event text, and empty says what App Builder uses then
 //              when(b): is this setting any use, with the others as they are?
 //   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
@@ -153,6 +154,7 @@ export const BEHAVIOURS = {
     id: 'mustBeFilledIn', name: 'MustBeFilledIn', title: 'Must be filled in', hint: 'A form can’t go on while this is empty.',
     suits: ['input', 'dropdown', 'ticklist', 'toggle'],
     settings: [
+      { name: 'when', label: 'It’s needed', type: 'formula', default: '' },
       { name: 'message', label: 'What to say if it’s empty', type: 'words', default: '', empty: 'Fill this in.' },
     ],
     gives: ['enabled'],
@@ -160,7 +162,7 @@ export const BEHAVIOURS = {
     reads: [],
     help: 'Give a button Checks form, and it looks for this when it’s pressed.',
     helpFor: { dropdown: 'It starts on “Choose one”, so a choice is one somebody made.', ticklist: 'At least one has to be ticked.', toggle: 'It has to be switched on, or ticked.' },
-    forAi: 'It does nothing until a Button with ChecksForm is pressed. A Dropdown with it starts empty, on “Choose one”. A Tick list needs at least one ticked, and a Toggle has to be on, such as “I agree”. Leave message out unless other words are better than “Fill this in.”, “Choose one.”, “Tick at least one.” or “Tick this to go on.”.',
+    forAi: 'It does nothing until a Button with ChecksForm is pressed. A Dropdown with it starts empty, on “Choose one”. A Tick list needs at least one ticked, and a Toggle has to be on, such as “I agree”. Leave message out unless other words are better than “Fill this in.”, “Choose one.”, “Tick at least one.” or “Tick this to go on.”. For a box that’s needed only when something else is so, write `when:` and any formula that’s true or false, such as `- behaviour MustBeFilledIn; when: KindPicker.value == "Other"` or `when: CostInput.value > 100 or UrgentToggle.on == true`, and never events that switch it on and off. For a reason when something saved is changed, use `when: AmountInput.changed == true`: a box with savesTo has `changed`, true when it’s different from the row that was opened, and false on a form for a new row. Leave when out if it’s always needed.',
   },
   // what counts as a blank, and the text with some filled in: blanks.js. The boxes: ui/blanks-box.js
   hasBlanks: {
@@ -282,9 +284,9 @@ function cleanList(obj) {
 const wordOf = (v) => (/^[\w-]+( [\w-]+)*$/.test(v) ? v : JSON.stringify(v)); // a screen's name can have anything in it
 export function behaviourText(b) {
   const def = BEHAVIOURS[b.id];
-  const words = def.settings.filter((s) => (!s.when || s.when(b)) && !(s.type === 'words' && !b[s.name])).map((s) => {
+  const words = def.settings.filter((s) => (!s.when || s.when(b)) && !(['words', 'formula'].includes(s.type) && !b[s.name])).map((s) => {
     const v = b[s.name];
-    return `${s.name}: ${['target', 'table', 'screen'].includes(s.type) ? (v ? wordOf(v) : s.empty[0]) : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
+    return `${s.name}: ${s.type === 'formula' ? v : ['target', 'table', 'screen'].includes(s.type) ? (v ? wordOf(v) : s.empty[0]) : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
   });
   return [`behaviour ${def.name}`, ...words].join('; ');
 }
@@ -308,6 +310,11 @@ export function readBehaviour(pieces, obj, kindName) {
       if (!v) return { error: `Write a name after ${s.name}, or ${s.name}: ${s.empty[0]}` };
       out[s.name] = v.toLowerCase() === s.empty[0] ? '' : v;
       if (out[s.name]) targets.push({ name: v, setting: s, b: out });
+    } else if (s.type === 'formula') {
+      v = m[2].trim();
+      try { const whole = JSON.parse(v); if (typeof whole === 'string') v = whole.trim(); } catch { /* as it's written */ } // all of it in quotes
+      if (!v) return { error: `Write what has to be so after ${s.name}, such as ${s.name}: CostInput.value > 100, or leave ${s.name} out.` };
+      out[s.name] = v;
     } else if (s.type === 'words') {
       if (m[2].trim().startsWith('"')) { try { v = JSON.parse(m[2].trim()); } catch { /* as it's written */ } }
       out[s.name] = v.trim();

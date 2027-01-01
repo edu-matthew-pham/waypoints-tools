@@ -21,7 +21,7 @@ import { ideaLines, MISSING, withoutMissing } from './idea-check.js';
 // One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
 const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on this screen', group: 'a group', container: 'a container on this screen' }[s.takes] || 'an object or group on this screen'}, or ${s.empty[0]}`
   : s.type === 'table' ? 'one of the tables' : s.type === 'screen' ? ['a screen’s name', ...[s.empty, ...(s.also || [])].map(([w, says]) => `${w}: ${says.toLowerCase()}`)].join('; ')
-  : s.type === 'yesno' ? 'yes or no' : s.type === 'number' ? `${s.min} to ${s.max}` : s.type === 'words' ? 'words in quotes, can be left out' : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; '));
+  : s.type === 'yesno' ? 'yes or no' : s.type === 'number' ? `${s.min} to ${s.max}` : s.type === 'formula' ? 'a formula that’s true or false, can be left out' : s.type === 'words' ? 'words in quotes, can be left out' : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; '));
 function behaviourLine(b) {
   const example = { ...newBehaviour(b.id), ...(b.id === 'draggable' ? { dropOn: 'Bin' } : b.example) };
   return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ') || 'none'}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
