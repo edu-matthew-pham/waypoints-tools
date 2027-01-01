@@ -24,7 +24,7 @@ export function openTableSetup(tableName, { share } = {}) {
   const suggested = () => tableNameFor(table.name).slice(0, 42) + (there ? ({ '': '_private', organiser: '_organiser', linked: '_linked' }[chosen] ?? '_shared') : '');
   const name = () => (fresh() ? typed || suggested() : table.source.table);
   const columns = () => (fresh() ? Object.fromEntries(typedFields(table.table.fields).map((f) => [f.name, f.name])) : { ...table.source.columns, ...newColumns(table) });
-  const fields = typedFields(table.table.fields), locking = lockSettings(fields.map((f) => ({ name: f.name, type: f.type, column: there ? { ...table.source.columns, ...newColumns(table) }[f.name] : f.name })), there && was === 'organiser' ? table.source.lock ?? null : null, () => { again = false; draw(); });
+  const fields = typedFields(table.table.fields), locking = lockSettings(fields.map((f) => ({ name: f.name, type: f.type, column: there ? { ...table.source.columns, ...newColumns(table) }[f.name] : f.name })), there && was === 'organiser' ? table.source.lock ?? null : null, () => { again = false; draw(); }, there && was === 'organiser');
   // when a table goes with another, the lock is that one's
   const following = linkedSettings(fields.map((f) => ({ name: f.name, type: f.type, to: f.to, column: there && was === 'linked' ? { ...table.source.columns, ...newColumns(table) }[f.name] : f.name })), S.project.variables.filter((v) => v !== table), there && was === 'linked' ? table.source.follow : null, () => { again = false; draw(); });
   const follow = () => (chosen === 'linked' ? followOf(following.value()) : null);
@@ -68,7 +68,7 @@ export function openTableSetup(tableName, { share } = {}) {
       const problem = rulesProblem(answer, asked.name, Object.values(asked.columns), asked.chosen, organisers, asked.lock, asked.follow, { columns: asked.photos, answer: pictures }) || (await a.refusesStrangers(asked.name) ? '' : `People who haven’t signed in can read ${asked.name}.`);
       if (closed) return;
       // the rows aren't locked the way these settings say, and nothing here has changed: offer that part of the text again
-      if (problem && !fresh() && !parts.length && ['organiser', 'linked'].includes(asked.chosen) && / lock(s|ing)? rows | go by the rules /.test(problem)) { again = true; draw(); }
+      if (problem && !fresh() && !parts.length && ['organiser', 'linked'].includes(asked.chosen) && / lock(s|ing)? rows | hide rows | go by the rules /.test(problem)) { again = true; draw(); }
       if (problem && !fresh() && !parts.length && /pictures/.test(problem) && /setup text/.test(problem)) { photosAgain = true; draw(); }
       checked = !problem; say.textContent = problem;
       if (checked) attack.replaceChildren(breakRules(on, { table: asked.name, columns: asked.columns, share: asked.chosen, lock: asked.lock, photos: asked.photos, ...(asked.follow ? { follow: asked.follow, parent: asked.parent } : {}) }, fields.find((f) => f.type !== 'picture' && (asked.follow || asked.lock) && ![(asked.follow || asked.lock).column, ...(asked.follow || asked.lock).only].includes(asked.columns[f.name])) ?? fields.find((f) => f.type !== 'picture') ?? fields[0]));

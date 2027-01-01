@@ -383,6 +383,17 @@ test('locking can be turned on, changed and turned off later', () => {
   assert.match(changeText(v, 'organiser', null), /drop trigger if exists waypoints_lock/); assert.equal(changeParts(v, 'organiser', LOCK, true).length, 2);
   v.table.fields.push({ name: 'note', type: 'text' }); assert.ok(!/create trigger/.test(changeText(v)), 'a new field leaves the lock alone');
 });
+test('rows can be hidden from an organiser until they’re sent, and then drafts stay private', () => {
+  const HIDE = { ...LOCK, hide: 'Sent back' }, v = claims(), policies = (s) => s.match(/create policy "(read|change|delete) own or organiser"[^\n]+/g);
+  for (const sql of policies(setupText(v, 'claims', 'organiser', HIDE))) assert.match(sql, /o\.person = \(select auth\.uid\(\)\)\) and coalesce\("status", ''\) not in \('', 'Draft'\)\)/);
+  for (const sql of policies(setupText(v, 'claims', 'organiser', LOCK))) assert.ok(!/coalesce/.test(sql));
+  for (const hide of ['', 'Draft', 'Submitted', 'a$b']) assert.ok(lockProblem({ ...LOCK, hide }), hide);
+  useSupabase(v, { name: 'claims', share: 'organiser', lock: LOCK }); assert.ok(!('hide' in v.source.lock)); assert.equal(policies(changeText(v, 'organiser', HIDE)).length, 3);
+  useSupabase(v, { name: 'claims', share: 'organiser', lock: HIDE }); assert.ok(soundTable(v.source)); assert.deepEqual(changeParts(v), []); assert.equal(policies(changeText(v, 'organiser', { ...HIDE, remove: true })), null);
+  for (const lock of [null, LOCK, { ...HIDE, open: 'New' }, { ...HIDE, column: 'title' }]) assert.throws(() => changeParts(v, 'organiser', lock), /stay private/);
+  const p = app(); p.variables = [v]; assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /To send a row back they set `status` to "Sent back", never to "Draft"/);
+  assert.match(lockSays('waypoints_back', HIDE), /Change it to Draft first/); assert.match(lockSays('waypoints_hidden', HIDE), /change it to Sent back/);
+});
 test('the AI hears what locks, and people hear why a change was refused', () => {
   const p = app(), v = claims(); p.variables = [v]; useSupabase(v, { name: 'claims', share: 'organiser', lock: LOCK });
   assert.match(buildCreatePrompt({ mode: 'edit', currentProject: p }), /Log locks rows once they’re sent[^\n]+set `status` to anything else or fill in `decision`/);
