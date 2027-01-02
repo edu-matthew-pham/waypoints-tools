@@ -180,7 +180,7 @@ export default {
 - DetailText: text ""; width: 350; height: 26; in: DocumentPart
 - ProblemText: text ""; width: 350; height: 26; in: DocumentPart; colour: "#8a2f2f"; hidden: yes
 - CheckedText: text ""; width: 350; height: 26; in: DocumentPart; colour: "#1f5f8b"; hidden: yes
-- LinkInput: text input; label: "Link to the file in your drive"; width: 350; height: 66; in: DocumentPart; savesTo: "documents.link"; hidden: yes
+- LinkInput: text input; label: "Link to the file, if you want one"; width: 350; height: 66; in: DocumentPart; savesTo: "documents.link"; hidden: yes
 - OpenButton: button "Open the file"; width: 350; height: 46; in: DocumentPart; hidden: yes
 - ComingPart: container; width: 350; height: 106; layout: "column"; gap: 10; padding: 0; border: no; in: DocumentPart; hidden: yes
 - ArrivedButton: button "It’s arrived"; width: 350; height: 48; colour: "#1f7a4d"; in: ComingPart
