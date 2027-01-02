@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-2 January 2027. Matthew asked for an audit that several chats can share. The [100 briefs](briefs.md) and method are proposed. No scores or assignments yet at setup. This is research only. Feature priorities will follow the evidence.
+2 January 2027. Matthew asked for an audit that several chats can share. The [100 briefs](briefs.md) and method are proposed. Current assignments, evidence checkpoints and next actions are in [COORDINATION.md](COORDINATION.md). This is research only. Feature priorities will follow the evidence.
 
 Use App Builder 2.105.0 at `9ebe76ce06775a575f237faa774c516439c24d63` for round one, including companion tools at that commit. Assess that checkout separately from the current branch used for writing reports. This keeps results comparable while development continues. Record newer features separately for a later retest.
 
@@ -27,8 +27,8 @@ One coordinator at a time. Follow [ORCHESTRATING.md](../../../ORCHESTRATING.md).
 
 1. Check the report on main, all PR states and branches named `coverage-a` through `coverage-j`. Check recent handoffs too. If the plan PR is still open, use `app-builder-coverage-plan` as the base and PR target. Otherwise use main once it contains the plan. Stop if neither has it.
 2. The coordinator assigns a letter once. The worker claims it by creating its unique branch remotely before scoring. If it exists, check the owner and last handoff before resuming. Never reset it or assume inactivity means abandonment.
-3. Push the report header immediately and open a draft PR. Start with “Where it's up to”, batch, AI if known, date, baseline SHA, IDs completed, next ID and any blocker. Update it after each group of five and before pausing. Mark ready for review after ten. Keep the shared index and AGENTS updates with the coordinator to avoid ten competing edits. Keep all private information out of this public repo.
-4. A new coordinator reconstructs status from these reports and PRs. Include completed but unmerged work. Flag an assignment without a branch as unconfirmed. If the plan merges mid-round, check PR targets and retarget outstanding reports to main as needed. Don't merge or publish as part of this audit.
+3. Push the report header immediately and open a draft PR. Start with “Where it's up to”, batch, AI if known, date, baseline SHA, IDs completed, next ID and any blocker. Update it after each group of five and before pausing. Mark ready for review after ten. Save any synthetic fixture needed to reproduce a result in the report itself (or record exact commands and inputs). Do not leave essential evidence only in a chat or temporary checkout. Keep the shared index and AGENTS updates with the coordinator to avoid ten competing edits. Keep all private information out of this public repo.
+4. The coordinator maintains COORDINATION.md after assignments, reviews, changes of plan and pauses. A new coordinator reads it and checks current report branches and PRs before acting. Include completed but unmerged work. Flag an assignment without a branch as unconfirmed. If the plan merges mid-round, check PR targets and retarget outstanding reports to main as needed. Don't merge or publish as part of this audit.
 
 ## How to score one brief
 
