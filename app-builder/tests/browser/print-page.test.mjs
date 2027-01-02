@@ -92,3 +92,46 @@ test('Printed page in Design: add it, fill it in, untick something, and preview 
   if (process.env.SHOT2) { await ab('has-behaviour:printedPage').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOT2 }); }
   assert.deepEqual(p.errors, []);
 });
+
+test('Print a Calendar and a Map: everything on a busy day, numbered pins on the street pictures, and a list (2.108.0)', async () => {
+  const r = readEventText(['# App Site report', '- event text: 3', '- size: phone', '- extension export', '- extension maps',
+    '- table jobs: what, date, time, kind', '', '  | what | date | time | kind |', '  |---|---|---|---|',
+    ...['Roof check', 'Electrician', 'Meet the owner', 'Skip delivery', 'Paint hallway', 'Plumber', 'Safety walk'].map((w, i) => `  | ${w} (example) | 2027-02-10 | ${8 + i}:00 | ${i % 2 ? 'Trade' : 'Visit'} |`), '  | Handover (example) | 2027-02-24 | | Visit |', '',
+    '- table finds: what, lat (number), lon (number)', '', '  | what | lat | lon |', '  |---|---|---|', '  | Cracked wall (example) | -37.560 | 143.855 |', '  | Blocked drain (example) | -37.563 | 143.862 |', '  | Broken fence (example) | -37.5631 | 143.8621 |', '',
+    '# Screen Home', '- PrintButton: button "Print"; x: 20; y: 8; width: 150; height: 40',
+    '- ReportPanel: container; layout: free; x: 0; y: 56; width: 390; height: 620', '  - behaviour PrintedPage; title: "Site report"; note: "Made-up example."',
+    '- JobsCalendar: calendar; shows: jobs; date: "2027-02-10"; dateField: "date"; timeField: "time"; titleField: "what"; colourField: "kind"; x: 8; y: 8; width: 370; height: 320; in: ReportPanel',
+    '- FindsMap: map; shows: finds; titleField: "what"; x: 8; y: 340; width: 370; height: 250; in: ReportPanel',
+    '## PrintButton clicked', '- Print ReportPanel'].join('\n'));
+  assert.deepEqual(r.errors, []);
+  const p = await page(); await openApp(p);
+  await p.context().addInitScript(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
+  const from = [];
+  await p.context().route('https://tile.openstreetmap.org/**', (q) => { // a pretend street picture: these tests never ask the real site
+    from.push(q.request().headers().referer || '');
+    q.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e9efe3"/><path d="M0 60H256M90 0V256M0 190L256 150" stroke="#fff" stroke-width="12"/><path d="M0 60H256M90 0V256" stroke="#d8b26a" stroke-width="3"/></svg>' });
+  });
+  await loadProject(p, checkProject(r.project));
+  // the street pictures are looked at in Preview: Playwright can't answer for a window that starts empty, so they never arrive in the printed one,
+  // and it has to print without them
+  await p.evaluate(() => window.__app.setTab('design'));
+  await p.getByText('ReportPanel', { exact: true }).first().click(); await p.locator('[data-ab="preview-page"]').click();
+  const sheet = p.frameLocator('[data-ab="print-preview"]'); await sheet.locator('.map').waitFor({ timeout: 5000 });
+  const tiles = () => sheet.locator('.map img').evaluateAll((all) => [all.length, all.filter((i) => i.naturalWidth > 0).length]);
+  for (let n = 0; n < 30 && new Set(await tiles()).size > 1; n++) await p.waitForTimeout(100);
+  const [all, loaded] = await tiles();
+  if (/^http/.test(p.url())) { assert.ok(all > 1 && loaded === all, `${loaded} of ${all}`); assert.ok(from.length && from.every(Boolean), 'the map’s makers are told which site asks'); }
+  if (process.env.PAPER2) { const q = await p.context().newPage(); await q.goto(p.url()); await q.setContent(await p.locator('[data-ab="print-preview"]').getAttribute('srcdoc'), { waitUntil: 'load' }); await q.pdf({ path: process.env.PAPER2, preferCSSPageSize: true, format: 'A4' }); await q.close(); }
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => window.__app.setTab('run'));
+  const [paper] = await Promise.all([p.context().waitForEvent('page'), p.locator('.stage:not(.design) [data-ab="widget:PrintButton"]').click()]);
+  await paper.waitForFunction(() => window.__prints === 1, null, { timeout: 12000 });
+  const words = await paper.locator('body').innerText();
+  for (const w of ['February 2027', 'Roof check', 'Plumber', 'Safety walk', 'Handover', '© OpenStreetMap contributors']) assert.ok(words.includes(w), w);
+  assert.deepEqual(await paper.locator('.map b').allInnerTexts(), ['1', '2, 3']);
+  assert.deepEqual(await paper.locator('.places li').allInnerTexts(), ['Cracked wall (example)', 'Blocked drain (example)', 'Broken fence (example)']);
+  const map = await paper.locator('.map').evaluate((m) => { const b = m.getBoundingClientRect(); return { w: b.width, h: b.height }; });
+  assert.ok(Math.abs(map.w / map.h - 370 / 250) < 0.05, JSON.stringify(map));
+  assert.ok(await paper.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing goes past the edge');
+  assert.deepEqual(p.errors, []);
+});

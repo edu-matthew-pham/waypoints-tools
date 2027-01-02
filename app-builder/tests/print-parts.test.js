@@ -6,6 +6,7 @@ import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
 import { arranged } from '../src/core/print-parts.js';
 import { printHint } from '../src/core/sheet-hints.js';
+import { calendarPage, mapPage, spans } from '../src/core/print-dates-places.js';
 import { leave, onThePage } from '../src/core/printed-page.js';
 import { previewPage } from '../src/core/print-preview.js';
 import { renameObject, renameVariable } from '../src/core/rename.js';
@@ -122,9 +123,9 @@ test('a slip is said plainly: columns on a Container, or nothing to print', () =
 });
 
 test('the event sheet says what won’t be on the page', () => {
-  const objects = [{ name: 'P', kind: 'container', instances: [{ id: 'p' }] }, { name: 'In', kind: 'container', instances: [{ id: 'q', parent: 'p' }] }, { name: 'Site', kind: 'map', instances: [{ id: 'm', parent: 'q' }] }];
+  const objects = [{ name: 'P', kind: 'container', instances: [{ id: 'p' }] }, { name: 'In', kind: 'container', instances: [{ id: 'q', parent: 'p' }] }, { name: 'Site', kind: 'pdf', instances: [{ id: 'm', parent: 'q' }] }];
   const ev = { actions: [{ type: 'printShown', target: 'P' }] };
-  assert.match(printHint(ev, objects), /^Site \(Map\) won’t be on the printed page/);
+  assert.match(printHint(ev, objects), /^Site \(PDF\) won’t be on the printed page/);
   assert.equal(printHint(ev, objects.slice(0, 2)), ''); assert.equal(printHint({ actions: [] }, objects), '');
   assert.match(buildSyntaxReference({ extensions: ['export'] }), /Print ReportPanel/);
 });
@@ -161,4 +162,35 @@ test('PrintedPage: slips are said, names follow a rename or go with what’s del
   deleteInstance(s, s.objects.find((o) => o.name === 'Deep').instances[0].id);
   assert.equal(rule().leaveOut, 'ClaimNumber');
   assert.match(previewPage(project, s, 'ReportPanel').problem, /nothing showing in it to print/);
+});
+
+test('a Calendar on paper: every entry on a busy day, a thing over several days, and words beside its colour (2.108.0)', () => {
+  const p = { source: 'jobs', date: '2027-02-10', view: 'month', endField: 'until', colourField: 'kind' }, fields = ['date', 'time', 'title', 'until', 'kind', 'who'];
+  const busy = Array.from({ length: 9 }, (_, i) => ({ date: '2027-02-10', time: `1${i}:00`, title: `Job ${i + 1}`, kind: i ? 'Repair' : '#ff0000' }));
+  const rows = [...busy, { date: '2027-02-27', until: '2027-03-02', title: '<b>Trip</b>' }, { date: 'soon', title: 'Lost' }];
+  const html = calendarPage(p, fields, rows), cells = html.match(/<td[^]*?<\/td>/g);
+  assert.match(html, /February 2027/); assert.equal(cells.length, 28); // Monday 1 to Sunday 28 February
+  const day = (n) => cells.find((c) => c.includes(`<i>${n}</i>`));
+  for (let i = 1; i < 10; i++) assert.ok(day(10).includes(`Job ${i}`));
+  assert.ok(!html.includes('more') && day(10).includes('border-color:#ff0000') && day(10).includes('<small>Repair</small>') && day(10).includes('<b>10:00</b>'));
+  assert.ok(['27', '28'].every((n) => day(n).includes('&lt;b&gt;Trip')) && !day(26).includes('Trip'));
+  assert.match(html, /1 row has no date/);
+  const roster = calendarPage({ ...p, view: 'week', rowField: 'who', rows: 'Ana, Ben' }, fields, [{ date: '2027-02-10', title: 'Shift', who: 'Ben' }]);
+  assert.match(roster, /<th>Ana<\/th>(<td><\/td>){7}<\/tr><tr><th>Ben<\/th>(<td><\/td>){2}<td><div class="on">Shift/);
+  const list = calendarPage({ ...p, view: 'list' }, fields, rows); assert.equal(list.match(/<tr>/g).length, 2); assert.ok(list.includes('Job 9'));
+  assert.match(calendarPage({ ...p, view: 'list', date: '2027-06-01' }, fields, rows), /Nothing this month/);
+});
+
+test('a Map on paper: numbered pins, a list of what they are, and pins too close together share one', () => {
+  const p = { source: 'finds', w: 400, h: 300, titleField: 'what', lat: -37.56, lon: 143.86, zoom: 14 }, fields = ['what', 'lat', 'lon'];
+  const rows = [{ what: 'Leak', lat: -37.56, lon: 143.86 }, { what: 'No place' }, { what: 'Crack <1>', lat: -37.5601, lon: 143.8601 }, { what: 'Tree', lat: -37.562, lon: 143.866 }, { what: 'Perth', lat: -31.95, lon: 115.86 }];
+  const asked = [], html = mapPage(p, fields, rows, (z, x, y) => { asked.push([z, x, y]); return `https://tile.test/${z}/${x}/${y}.png`; });
+  assert.deepEqual(html.match(/<b [^>]*>([^<]*)</g).map((b) => b.match(/>(.*)</)[1]), ['1, 2', '3']);
+  assert.match(html, /<b style="left:50%;top:50%">/);
+  assert.match(html, /<ol class="places"><li>Leak<\/li><li>Crack &lt;1&gt;<\/li><li>Tree<\/li><\/ol><p class="caption">1 more place is outside/);
+  assert.ok(asked.length >= 4 && asked.length <= 9 && asked.every(([z]) => z === 14) && html.includes('© OpenStreetMap contributors'));
+  const plain = mapPage({ ...p, zoom: 0 }, fields, rows, () => ''); // every pin fits, and there are no street pictures
+  assert.ok(!plain.includes('<img') && !plain.includes('OpenStreetMap') && !plain.includes('outside') && plain.match(/<li>/g).length === 4);
+  assert.match(mapPage(p, fields, [{ what: 'x' }]), /Nothing on the map yet/);
+  assert.equal(spans([1, 2, 3, 5, 7, 8]), '1–3, 5, 7, 8');
 });

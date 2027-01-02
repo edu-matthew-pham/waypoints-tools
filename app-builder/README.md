@@ -1287,6 +1287,12 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.108.0 (3 Jan 2027):** **calendars and maps on a printed page.** Both were left out of 2.105.0.
+- **A Calendar prints as a wall calendar:** the month, week, roster or list it's showing, drawn for paper. Every day shows everything on it, with no "+3 more". What a colour means is written beside each entry, for a black and white printer.
+- **A Map prints the part it's showing,** with a number on each pin and a list under it of what they are. Pins too close to tell apart share one, such as `1–3`. Places outside that part are counted in a line under the list. Where the person is isn't printed.
+- **The street pictures come from OpenStreetMap,** as on the screen, with its credit. With no internet, or in an app opened as a file, the pins print on a plain background.
+- **In the code:** `src/core/print-dates-places.js`. Codeswitch asked for it. Not yet tried on paper, or on a real phone or iPad.
+
 **2.107.0 (2 Jan 2027):** the **Rental Condition Record** template, in Records & Work, and backups that keep their pictures.
 - Go room by room at move-in, with notes and photos, and again at move-out. At move-out, a new photo goes beside the move-in photo of the same spot. What was recorded at move-in can be read then, and not changed.
 - **Two reports:** the move-in record, and move-in beside move-out. Each has the rooms, the photos with their dates, and lines to sign on. They use the Printed page behaviour.

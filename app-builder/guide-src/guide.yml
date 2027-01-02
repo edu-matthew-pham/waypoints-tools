@@ -591,4 +591,4 @@ sections:
         watch: 'The totals are words you make yourself, one line each, such as "GST: {asMoney(gst)}". Print does no sums.'
       - type: printShown
         what: Prints only the rows a Table, Cards or List is showing, after any filter. A Container prints everything in it as one page, laid out as it is on the screen (Export & Backup extension).
-        watch: 'Hidden things aren’t printed, but the Container itself can be hidden. Buttons, maps, calendars and PDFs are left out.'
+        watch: 'Hidden things aren’t printed, but the Container itself can be hidden. Buttons and PDFs are left out. A Map’s pins are numbered, with a list under it.'
