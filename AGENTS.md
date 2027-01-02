@@ -66,7 +66,8 @@ going quiet isn't.
 
 ## Working in this repo
 - **`main` is live.** Work on a branch, run the tests, wait for the full GitHub test run on the branch's final commit to pass, show Matthew the result and get his go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
-  Changes to Site Builder's notes and plans alone don't start its tests, so there's no result to wait for. Its browser tests show as four results, and all four have to pass.
+  Changes to Site Builder's notes and plans alone don't start its tests, so there's no result to wait for. Each builder's browser tests show as four results, and all four have to pass.
+  Tests run on pull requests and on `main`, not on a branch alone, so open a pull request early (a draft is fine). One that conflicts with `main` isn't tested until the conflict is fixed. A new push cancels the run it replaces.
 - **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
 - **For Site Builder, read `site-builder/NOW.md`** before you start a job, show a mock-up or merge. It says what's untested, waiting and next, and any job
   others need to know about. Pull first, as it changes.
