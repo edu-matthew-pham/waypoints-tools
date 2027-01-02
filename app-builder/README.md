@@ -1287,6 +1287,15 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.109.0 (3 Jan 2027):** the **Development Record** template, in Records & Work.
+- Log each course, book or talk with its date, hours, kind and the standards or goals it links to. Then write what you learned, what you'll try, and later how it went. The list shows which ones still need that.
+- **Totals** for the dates you choose, by kind (with a minimum if you set one) and by standard. What's still to come isn't counted.
+- **Print the log** with or without what you learned, or save it as a spreadsheet to copy into a registration body's own site.
+- The kinds and the standards are lists people change. Renaming one renames it in what's logged, and one in use can't be removed.
+- It records only. It has no body's rules in it, as they differ and change, and it never says whether someone has done enough. Certificates stay in the person's own drive, as a link.
+- What it asks for came from NESA's own log (date, type, name, standards, hours, provider), the ACT's Teacher Quality Institute, the Medical Board of Australia and Victoria's legal board (hours by kind).
+- Tested in Chromium at phone size. Not yet tried on a real phone.
+
 **2.108.0 (3 Jan 2027):** **calendars and maps on a printed page.** Both were left out of 2.105.0.
 - **A Calendar prints as a wall calendar:** the month, week, roster or list it's showing, drawn for paper. Every day shows everything on it, with no "+3 more". What a colour means is written beside each entry, for a black and white printer.
 - **A Map prints the part it's showing,** with a number on each pin and a list under it of what they are. Pins too close to tell apart share one, such as `1–3`. Places outside that part are counted in a line under the list. Where the person is isn't printed.
