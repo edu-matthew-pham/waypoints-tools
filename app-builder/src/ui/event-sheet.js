@@ -35,7 +35,7 @@ import { elseChain, noElse } from '../core/else-chain.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
 import { targetIcon } from './target-icon.js';
-import { alwaysHint, nestHint } from '../core/sheet-hints.js';
+import { alwaysHint, nestHint, printHint } from '../core/sheet-hints.js';
 
 // Does the event start with a trigger or a loop? The conditions after it are the ones ALL or ANY is about
 const leads = (ev) => { const first = CONDITIONS[ev.conds?.[0]?.type]; return !!(first?.trigger || first?.loop); };
@@ -69,7 +69,8 @@ export class EventSheet extends HTMLElement {
     this._timers = new Map();
   }
 
-  setData({ events, scope, exprScope, mode = 'edit', canPick = false, features = null, where = 'screen', sequence = false, notes = [] }) {
+  setData({ events, scope, exprScope, mode = 'edit', canPick = false, features = null, where = 'screen', sequence = false, notes = [], drawn = [] }) {
+    this._drawn = drawn; // the screen's own objects, for what a printed Container leaves out
     this._notes = notes;
     this._where = where;
     this._sequence = sequence;
@@ -316,7 +317,7 @@ export class EventSheet extends HTMLElement {
     row.append(main);
     if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
     this._positionNote(row, ev);
-    if (showAdd) for (const tip of [alwaysHint(ev, depth, this._where, this._scope.screens), nestHint(list, i, depth)]) {
+    if (showAdd) for (const tip of [alwaysHint(ev, depth, this._where, this._scope.screens), nestHint(list, i, depth), printHint(ev, this._drawn)]) {
       if (tip) row.append(h('div', { class: 'ev-tip', 'data-ab': 'hint' }, h('span', { 'aria-hidden': 'true' }, '💡 '), tip));
     }
     this._chain(row, list, i);

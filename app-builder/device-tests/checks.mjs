@@ -149,6 +149,7 @@ export const CHECKS = [
     });
   } },
   { id: 'P16', title: 'Update my site', on: ['iphone'], borrows: { at: '../site-builder', file: 'app-return', test: 'a changed app goes straight back' }, left: 'Two tabs on a real phone. This runs in Safari’s engine at laptop size, and has no video.' },
+  { id: 'P18', title: 'Document Checklist', on: ['iphone', 'android'], borrows: { file: 'document-checklist', test: 'a usual list, a link, a check and a message' }, standsIn: 'The new tab and the email app: the script notes what would open.', left: 'The on-screen keyboard, and your own drive and email app opening.' },
   { id: 'P17', title: 'Rules & How it works', on: ['iphone', 'android'], does: async (t) => {
     await t.copy();
     await t.step('Open Events and look at Rules', 'It can be read without scrolling sideways', async () => { await t.press(t.ab('tab:events')); await t.ab('rules-pane').waitFor(); await t.fits('[data-ab="rules-pane"]'); });
@@ -221,6 +222,8 @@ export const CHECKS = [
       const pdf = await paper.pdf({ format: 'A4' }), pages = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g).length; writeFileSync(join(t.files, 'invoice.pdf'), pdf); t.made('invoice.pdf'); assert.equal(pages, 1);
     });
   } },
+
+  { id: 'L8', title: 'Print several things on one page', on: ['laptop'], borrows: { file: 'print-page', test: 'Print a Container' }, left: 'Paper, and printing from an iPad.' },
 
   { id: 'R1', title: 'The form and pop-up panel, by keyboard and by name', on: ['laptop'], left: 'How VoiceOver or NVDA reads it out.', does: async (t) => {
     await t.records();

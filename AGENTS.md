@@ -6,13 +6,13 @@ and an experienced developer. Each tool has its own folder and README; the root 
 ## Picking this up now (31 December 2026, Sydney time)
 Matthew is moving work between AI assistants, so everything needed is in these repos. Check GitHub's open pull requests first: this list can be hours old.
 
-**Live:** App Builder 2.106.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are a history of changes (2.106.0), the Request and Decide template (2.102.0), due dates in working days (2.101.0), a box that's needed only when something else is so (2.100.0), money in a Table (2.99.0), pictures in Supabase tables (2.98.0), an organiser, rows that lock and linked rows in Supabase tables (2.97.0), Has blanks in a Text input (2.96.0), words that fit in a Container, Text styles and naming buttons that do nothing (2.93.0), What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
+**Live:** App Builder 2.106.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are a history of changes (2.106.0), printing several things on one page (2.105.0), the Document Checklist template (2.104.0), the Request and Decide template (2.102.0), due dates in working days (2.101.0), a box that's needed only when something else is so (2.100.0), money in a Table (2.99.0), pictures in Supabase tables (2.98.0), an organiser, rows that lock and linked rows in Supabase tables (2.97.0), Has blanks in a Text input (2.96.0), words that fit in a Container, Text styles and naming buttons that do nothing (2.93.0), What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
 **Half done, on branches**
 
 | What | Where | What's left |
 |---|---|---|
-| A history of changes (2.106.0): a new reason for each change, and every answer kept in Request and Decide | This branch | Waiting for Codeswitch's go-ahead. Merges after 2.104.0 and 2.105.0 |
+| Email reminders, an optional extra | `app-builder/plans/reminders-plan.md` | Only a plan. Waiting for Codeswitch's yes |
 
 **Next:** Has blanks (2.96.0), Words that fit (2.93.0), What just happened (2.92.0), PDFs Step 1 (2.91.0; Steps 2 to 4 of `app-builder/plans/pdf-plan.md` aren't approved), Filters (2.89.0) and Rules & How it works (2.90.0) are merged and live; Visual CSS PR 1 (0.76.0) and PR 2 (0.77.0) are merged and live. Ask Matthew what's next.
 

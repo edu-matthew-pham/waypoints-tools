@@ -49,6 +49,9 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Money in a Table** (2.99.0): a tick for each number column, ticked already when it's clear. Merged with Codeswitch's go-ahead. Not yet tried on a real phone, in Safari, or with a real AI chat. `README.md` › Versions
 
 - **Request and Decide,** a template for expenses, excursions and repairs (2.102.0). Merged with Codeswitch's go-ahead. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
+- **Document Checklist,** a template for the documents people still owe you, with links to files in the person's own drive (2.104.0). Not yet tried on a real phone or in Safari. `README.md` › Versions
+
+- **Print several things on one page** (2.105.0): `Print` with a Container's name, and its Printed page behaviour with a preview. Not yet tried on paper, on a real phone or iPad, or by an AI. `README.md` › Versions
 - **A history of changes** (2.106.0): each change needs its own reason, and Request and Decide keeps every answer. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
 
 ## Not tested yet

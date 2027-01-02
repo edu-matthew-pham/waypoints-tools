@@ -18,6 +18,7 @@
 | L4, L5 | Recording yourself, and whether the AI voice sounds right |
 | L6 | Paper, and printing from an iPad |
 | L7 | Whether the tools are easy to find is an opinion |
+| L8 | Paper, and printing from an iPad |
 | A1 to A5 | Real AI chats cost money and need Matthew's yes |
 
 One try on a real iPhone before a class or a customer relies on an app is still worth it.
@@ -100,6 +101,8 @@ Do these in Safari on an iPhone, then in Safari on an iPad, then in Chrome on an
 - [ ] **P18. Change an answer (2.106.0).** Open the Request and Decide template, Run it as an organiser, open Paint for the open day and tap Change this answer. Accept without a reason.
   - It asks for a reason. Give one, tap Don't accept and open it again: the new answer is on top, with both earlier ones under it.
 
+- [ ] **P18. Document Checklist (2.104.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=document-checklist) and press Run. Tap a document that's still to come, paste a link from your own drive, tap It's arrived, then Open the file. Go back and tap Ask for what's missing on another one. The link opens in a new tab, and your email app opens with the list in it. Don't send it.
+
 ## Google account
 
 Sign in yourself, in Google's own window. Use made-up rows and answers, never real people's.
@@ -141,7 +144,7 @@ Use a laptop and a phone with the same account. Do the group once with Google Dr
 - [ ] **S3. Undo after removing.** With Undo after removing ticked in the app's Properties, Ana removes her own row and presses Undo. Ben presses Refresh.
   - Expect: the row comes back once, for both people.
 
-**S4 to S7** (organisers, rows that lock, rows that belong to a row, and pictures) are done only by the script.
+**S4 to S7** (organisers, rows that lock, rows that belong to a row, and pictures) and **L8** (several things on one page) are done only by the script.
 
 ## Laptop, micro:bit and printer
 
@@ -224,6 +227,7 @@ Use VoiceOver on an iPhone or Mac, or NVDA on Windows. Look away from the screen
 | Recording a how-to on a laptop | L4 |
 | The real AI voice | L5 |
 | Printing an invoice | L6 |
+| Printing several things on one page | L8 |
 | Email, call and text buttons | P5 |
 | Quizzes on real iPhones and iPads | P4 |
 | A screen reader | R1 to R5 |

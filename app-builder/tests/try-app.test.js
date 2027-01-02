@@ -17,14 +17,15 @@ test('no false alarms: every template and sample passes, with its buttons presse
   const apps = [...TEMPLATES.map((t) => [t.id, buildTemplate(t.id)]), ...['musicTracker', 'dailyChores', 'practiceTracker', 'choresChecklist', 'waterTracker'].map((k) => [k, samples[k]()])];
   assert.ok(apps.length > 40);
   for (const [id, project] of apps) {
-    const before = JSON.stringify(project), r = tryApp(project);
+    const before = JSON.stringify(project), r = tryApp(project, { now: () => 0 }); // the clock stands still, so a slow computer tries all of each app too. The limit on actions still counts
     assert.deepEqual(said(r), [], id); assert.equal(r.early, false, id); assert.deepEqual(r.screens.missed, [], id);
     assert.equal(JSON.stringify(project), before, `${id} isn't changed by being tried`);
     pressed += r.buttons.pressed; all += r.buttons.all;
   }
   // Case Timeline and Changes Log each have two that wait for a photo or a saved entry: tests/browser/records-work.test.mjs presses them
   // Request and Decide has one for a photo, and one for a request that's been answered: tests/templates.test.js
-  assert.ok(pressed >= all - 2 - 4 - 2, `${pressed} of ${all} buttons`);
+  // Document Checklist has three that wait for a row in the right state (AskButton, AgainButton, DropButton): tests/templates.test.js
+  assert.ok(pressed >= all - 2 - 4 - 2 - 3, `${pressed} of ${all} buttons`);
 });
 
 test('an app with an organiser is used as one too, so a slip only they would meet is found', () => {

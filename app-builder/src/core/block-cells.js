@@ -108,6 +108,7 @@ const CELLS = {
   setReorders: ['{target}', '{enabled} reordering'],
   setMustBeFilledIn: ['{target}', '{enabled} needing it'],
   setHasBlanks: ['{target}', '{enabled} its blanks'],
+  setPrintedPage: ['{target}', '{enabled} its printed page'],
   setChecksForm: ['{target}', '{enabled} checking the form'],
   setFormPassed: ['{target}', 'Set form passed to {state}'],
   setOpensForm: ['{target}', '{enabled} opening the form'],
@@ -158,7 +159,7 @@ const CELLS = {
   exportPictures: ['{table}', 'Download its pictures {options}'],
   exportCsv: ['{table}', 'Download as CSV'],
   printTable: ['{table}', 'Print {options}'],
-  printShown: ['{target}', 'Print its rows {options}'],
+  printShown: ['{target}', 'Print what it shows {options}'],
   nameValue: ['{name}', 'Set to {value}'],
   callFunction: ['{fn}', 'Call {args}'],
 

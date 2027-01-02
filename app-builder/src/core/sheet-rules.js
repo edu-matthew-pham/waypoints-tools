@@ -8,7 +8,7 @@
 // and cross-links between Rules and Events when an object has both.
 import { parse } from '../../../event-core/expr.js';
 import { allEvents } from '../../../event-core/events.js';
-import { BEHAVIOURS, behaviourText } from './behaviours.js';
+import { BEHAVIOURS, behaviourText, leftOut } from './behaviours.js';
 import { sayWhen } from './needed-when.js';
 import { eventsFor as behaviourEvents } from './behaviour-events.js';
 import { isTable } from './project.js';
@@ -145,6 +145,7 @@ export function sayBehaviour(b, objName, objKind = '', project = null, screen = 
     case 'reorders': return `${objName} lets people drag its rows into a different order`;
     case 'mustBeFilledIn': return `${objName} must be filled in${b.when ? ` when ${sayWhen(b.when, project, screen) || sayFormula(b.when, project, true)}` : ''}${b.message ? `. If not, it says “${b.message}”` : ''}`;
     case 'hasBlanks': return `Words in [square brackets] in ${objName} are blanks to fill in${b.canChange ? ', and people can change the other words too' : ''}`;
+    case 'printedPage': return `${objName} is a page to print${b.title ? `, called ${sayTemplateWords(b.title, project)}` : ''}${b.leaveOut ? `. It leaves out ${leftOut(b.leaveOut).join(', ')}` : ''}`;
     case 'checksForm': return `When ${objName} is tapped, it checks the boxes ${b.within ? `in ${b.within}` : 'on the whole screen'} and says what to fix`;
     case 'opensForm': return `When ${btn ? `${objName} is tapped` : `a row in ${objName} is tapped`}, it opens ${btn ? 'an empty form' : 'that row in the form'} on ${b.screen ? `the screen ${b.screen}` : 'this screen'}`;
     case 'savesForm': return `When ${objName} is tapped, it saves the form to ${b.table ? `the table ${b.table}` : '(choose a table)'}, then ${b.then === 'new' ? 'stays here, ready for a new one' : b.then ? `goes to the screen ${b.then}` : 'stays here and keeps it open'}. It ${b.adds ? 'can add new rows' : 'can only change rows already there'}`;

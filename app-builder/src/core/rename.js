@@ -2,7 +2,8 @@
 // Expressions are rewritten token by token (text in "quotes" is never touched).
 import { COLUMN_SETTINGS } from './components.js';
 import { CONDITIONS, ACTIONS } from './catalog.js';
-import { BEHAVIOURS } from './behaviours.js';
+import { BEHAVIOURS, leftOut } from './behaviours.js';
+import { livePieces } from './printed-page.js';
 import { formatFilterSpec, parseFilterSpec } from './row-filters.js';
 import { columnOf } from './form-row.js';
 import { headingsOf, headingText } from './table-view.js';
@@ -18,9 +19,9 @@ import { codesOf } from './code-parts.js';
 // The sheets whose objects are matched by name (any screen's): the All screens sheet and every function's body
 const wholeAppSheets = (project) => [allScreensEvents(project), ...functionsOf(project).map((f) => f.events)];
 // A behaviour's formula (MustBeFilledIn's when) is changed as an event's would be: each is an item in an event of its own
-const FORMULA = { params: [...new Set(Object.values(BEHAVIOURS).flatMap((b) => b.settings).filter((x) => x.type === 'formula').map((x) => x.name))].map((name) => ({ name, type: 'expr' })) };
+const FORMULA = { params: ['live', ...new Set(Object.values(BEHAVIOURS).flatMap((b) => b.settings).filter((x) => x.type === 'formula').map((x) => x.name))].map((name) => ({ name, type: 'expr' })) };
 const formulaSettings = (b) => (BEHAVIOURS[b.id]?.settings || []).filter((x) => x.type === 'formula' && b[x.name]);
-const ruled = (screen) => [...screen.events, { rules: screen.objects.flatMap((o) => o.behaviours || []).filter((b) => formulaSettings(b).length) }];
+const ruled = (screen) => [...screen.events, { rules: screen.objects.flatMap((o) => o.behaviours || []).flatMap((b) => [...(formulaSettings(b).length ? [b] : []), ...livePieces(b)]) }];
 // each sheet's events with the object names its expressions can mean: every screen, then the whole-app sheets
 const sheets = (project) => {
   const all = objectNames(project);
@@ -98,7 +99,10 @@ function eachSavesTo(project, fix) {
 
 // what a behaviour names (Draggable's dropOn, SavesForm's table)
 function renameTarget(screens, from, to, type = 'target') {
-  for (const s of screens) for (const o of s.objects) for (const b of o.behaviours || []) for (const set of BEHAVIOURS[b.id]?.settings || []) if (set.type === type && b[set.name] === from) b[set.name] = to;
+  for (const s of screens) for (const o of s.objects) for (const b of o.behaviours || []) for (const set of BEHAVIOURS[b.id]?.settings || []) {
+    if (set.type === type && b[set.name] === from) b[set.name] = to;
+    if (set.type === 'leaves' && type === 'target' && b[set.name]) b[set.name] = leftOut(b[set.name]).map((n) => (n === from ? to : n)).join(', ');
+  }
 }
 
 // project (optional): the All screens sheet and functions follow too, but only if no other screen still has an object
