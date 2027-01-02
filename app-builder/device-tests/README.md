@@ -97,6 +97,8 @@ Do these in Safari on an iPhone, then in Safari on an iPad, then in Chrome on an
   - Expect: the site shows the changed app, and one Undo brings the old one back.
 - [ ] **P17. Rules & How it works (2.90.0).** In your copy of Records test, open Events. Look at Rules, open How it works, then use Open HireTable from a rule.
   - Expect: both can be read without scrolling sideways, and the link goes to the table in Design.
+- [ ] **P18. Change an answer (2.106.0).** Open the Request and Decide template, Run it as an organiser, open Paint for the open day and tap Change this answer. Accept without a reason.
+  - It asks for a reason. Give one, tap Don't accept and open it again: the new answer is on top, with both earlier ones under it.
 
 ## Google account
 

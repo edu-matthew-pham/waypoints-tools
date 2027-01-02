@@ -730,7 +730,7 @@ test('request-and-decide: sent, sent back with a reason, changed, accepted, and 
   t.open('New drill'); assert.deepEqual(['SenderPart', 'SentPart', 'DecidePart', 'ReopenButton'].map(t.seen), [false, true, false, false]);
   t.press('TakeBackButton'); assert.equal(t.rows().at(-1).progress, 'Draft'); assert.ok(t.seen('SenderPart')); t.press('SendNowButton'); assert.equal(t.rows().at(-1).progress, 'Waiting');
   t.open('Paint for the open day'); assert.deepEqual(['SenderPart', 'SentPart', 'DecidePart', 'ReopenButton'].map(t.seen), [false, false, false, false], 'an answered one is only to read');
-  assert.match(t.text('AnswerText'), /^Lee \(example\) answered on /); assert.deepEqual(rt.errors, []);
+  assert.equal(t.text('AnswerText'), '21 February 2027, Lee (example): Accepted.\n\n20 February 2027, Lee (example): Sent back. Please add the receipt, then send it again.'); assert.deepEqual(rt.errors, []);
 
   // an organiser answers
   rt = run(true, stored(t.rows())); t = tools(rt); const drill = () => t.rows().find((r) => r.what === 'New drill');
@@ -750,7 +750,11 @@ test('request-and-decide: sent, sent back with a reason, changed, accepted, and 
   rt = run(false, stored(t.rows())); t = tools(rt); t.open('New drill'); assert.match(t.text('AnswerText'), /cost down to \$90/); t.press('SendNowButton');
   rt = run(true, stored(t.rows())); t = tools(rt); t.open('New drill'); t.type('DeciderInput', 'Lee'); assert.equal(t.text('ReasonInput'), '', 'the last answer isn’t sent twice'); t.press('AcceptButton');
   assert.deepEqual([drill().progress, drill().reason], ['Accepted', '']); rt.userChange(t.one('RequestCards').id, { clearFilters: true });
-  t.open('New drill'); t.press('ReopenButton'); assert.equal(drill().progress, 'Waiting'); assert.ok(t.seen('DecidePart')); assert.deepEqual(rt.errors, []);
+  t.open('New drill'); t.press('ReopenButton'); assert.equal(drill().progress, 'Accepted', 'the answer stands until there’s a new one'); assert.deepEqual(['DecidePart', 'ReopenButton'].map(t.seen), [true, false]); assert.match(t.text('AnswerHelp'), /^Say why/);
+  t.press('AcceptButton'); assert.equal(rt.screen.name, 'Request', 'changing an answer needs a reason, even for a yes'); t.type('ReasonInput', 'The budget was cut.'); t.press('NoButton');
+  const day = rt.evalExpr('asDate(today())', { picked: new Map(), loop: [] }); assert.deepEqual([drill().progress, drill().answers], ['Not accepted', `${day}, Lee: Not accepted. The budget was cut.\n\n${day}, Lee: Accepted.\n\n${day}, Lee: Sent back. Please bring the cost down to $90.`]);
+  rt.userChange(t.one('RequestCards').id, { clearFilters: true }); t.open('New drill'); assert.equal(t.text('AnswerText'), drill().answers); t.press('ReopenButton'); t.type('ReasonInput', 'There’s money after all.'); t.press('AcceptButton'); assert.equal(drill().answers.split('\n\n').length, 4); assert.match(drill().answers, /^[^\n]*Accepted\. There’s money after all\.\n/);
+  t.open('Bus for the museum visit'); assert.ok(t.seen('DecidePart')); assert.match(t.text('AnswerHelp'), /^A yes/); t.press('AcceptButton'); assert.equal(rt.screen.name, 'Requests', 'a first yes still doesn’t need one'); assert.deepEqual(rt.errors, []);
 });
 test('request-and-decide starts Supabase’s setup with an organiser and a lock, and never as connected', () => {
   const p = checkProject(buildTemplate('request-and-decide')), v = p.variables.find((x) => x.name === 'requests');

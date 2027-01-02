@@ -377,8 +377,15 @@ Events can already do these, so they save writing them. **Show the events** open
 - **With Has blanks too,** its blanks can wait while the box isn't needed.
 - **On a card,** the formula can use `row`, and the other boxes on the same card.
 - **If the formula can't be worked out** while the app runs, the app says so, and the box stays needed.
-- **An old reason counts.** If the row was saved with a reason before, the box opens with it, so changing the mark again doesn't ask for a new one.
-- **What it doesn't do.** It doesn't hide the box, and it doesn't keep the old value: save that in a column of its own if you want a history. Like every check in a form, it stops slips, not someone who changes the data another way.
+- **Each change needs its own reason** (2.106.0). The box opens with the last reason in it. When the mark changes, the box empties and asks again, and if the mark is put back, so is the reason. The same words are fine, typed again. It's only for a formula that asks whether a box has been `changed`, and only while that's why it's needed.
+- **To keep every change,** add a row to a table of changes when the form is saved. Its clicked event runs before the form saves, so the old mark is still in the table:
+
+  ```text
+  ## SaveButton clicked
+  ### SaveButton.ChecksForm.passed == true and MarkInput.changed == true
+  - Add row to changes: name = NameInput.text, was = marks[SaveButton.SavesForm.place].mark, now = MarkInput.value, why = ReasonInput.text, on = today()
+  ```
+- **What it doesn't do.** It doesn't hide the box, and it doesn't keep the old value by itself. Like every check in a form, it stops slips, not someone who changes the data another way.
 - **Renaming** a box, a variable or a column changes the formula too.
 - **Code:** `src/core/needed-when.js` (the picks, the words, the checks), `src/ui/needed-when.js` (Properties), `neededNow` in `src/core/runtime.js`.
 
@@ -1278,6 +1285,14 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.106.0 (2 Jan 2027):** **a history of changes.** Codeswitch asked for both, for records people can trust.
+- **Required only when something is changed:** a reason saved for an earlier change no longer counts for the next one. The box empties and asks again (*Needed only when*, above).
+- **Request and Decide keeps every answer,** newest first, with its date and who gave it, on the request and when it's printed. Changing an answer needs a reason, even for a yes. Until the new answer is saved, the old one stands.
+- **They're in a column of the request,** `answers`, which only an organiser can write in once it's locked in Supabase. A second table that's only added to was the other way. It wasn't used because the person who asked can add rows there too, so an answer could be made up, and there'd be a second table to set up. **What it doesn't stop:** an organiser who writes to Supabase directly could still change an old answer.
+- An app already made from this template doesn't change. Start a new one from the template to get this.
+- A printed table keeps the line breaks in its words.
+- Tested with the example rows on a phone-sized screen, and with two people and an organiser signed in to Supabase's own software. Not tried on a real project, a real phone or in Safari.
 
 **2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.
 - One person sends a request with its cost, a photo and what shows it. An organiser accepts it, sends it back to be changed, or doesn't accept it. Sending it back and not accepting need a reason, which can start from a table of replies with blanks. It suits expenses, excursions and repairs. A person always decides: the app only keeps the record.

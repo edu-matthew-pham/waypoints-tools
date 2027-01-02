@@ -37,8 +37,23 @@ test('both sides with the example rows, on a phone', async () => {
   await press(p, 'SendBackButton'); assert.equal(await at(p, 'DecidePart').isVisible(), true, 'a blank is left');
   await at(p, 'ReasonInput').locator('input').first().fill('500'); await press(p, 'SendBackButton'); await at(p, 'PrintButton').waitFor();
   assert.equal(await at(p, 'RequestCards').getByText('Bus for the museum visit').count(), 0);
+  // an answer that's changed needs a reason, and every one before it is still there
+  await at(p, 'ProgressFilter').getByText('Waiting', { exact: true }).click(); await open(p, 'Paint for the open day'); await at(p, 'AnswerText').getByText('20 February 2027, Lee (example): Sent back.').waitFor(); await shot(p, 'rd-5b-every-answer');
+  await press(p, 'ReopenButton'); await at(p, 'AnswerHelp').getByText('Say why').waitFor(); await press(p, 'AcceptButton'); assert.equal(await at(p, 'DecidePart').isVisible(), true); await shot(p, 'rd-5c-change');
+  await fill(p, 'ReasonInput', 'It was for a different event.'); await press(p, 'NoButton'); await at(p, 'ProgressFilter').getByText('Waiting', { exact: true }).click(); await open(p, 'Paint for the open day'); await at(p, 'AnswerText').getByText(/Lee: Not accepted\. It was for a different event\.\s+21 February 2027, Lee \(example\): Accepted\.\s+20 February/).waitFor();
   // nothing in the answer part is cut off or runs off the side
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(p.errors, []);
+});
+
+test('a request with a long history: every answer and button can still be reached, and the next one opens at its top', async () => {
+  const p = await page({ view: [390, 800], dpr: process.env.SHOTS ? 2 : 1 }); p.setDefaultTimeout(8000);
+  const project = buildTemplate('request-and-decide'), rows = project.variables.find((v) => v.name === 'requests').value, lots = (n) => Array.from({ length: n }, (_, i) => `${i + 1} March 2027, Lee: Sent back. Please add the receipt for item ${i + 1}, then send it again.`).join('\n\n');
+  rows[0].answers = lots(12); rows[1].answers = lots(11);
+  await p.goto(BASE + 'index.html#play=' + await encodePlay(project)); await p.click(ab('side-organiser')); await open(p, rows[0].what);
+  const inView = (n) => at(p, n).evaluate((el) => { const b = el.getBoundingClientRect(), cut = el.closest('.cnt-scroll').getBoundingClientRect(); return b.top >= cut.top - 1 && b.bottom <= cut.bottom + 1; });
+  await at(p, 'NoButton').scrollIntoViewIfNeeded(); assert.ok(await inView('NoButton')); await shot(p, 'rd-10-long');
+  await fill(p, 'DeciderInput', 'Lee'); await fill(p, 'ReasonInput', 'No room in the budget.'); await press(p, 'NoButton'); await open(p, rows[1].what);
+  assert.ok(await inView('ProgressText'), 'it opens at the top'); assert.deepEqual(p.errors, []);
 });
 
 // ---------- signed in ----------
@@ -69,7 +84,7 @@ test('two people and an organiser, each signed in: the setup window’s own choi
   // nothing is changed in the window: the template brought its choices
   await maker.click(ab('supabase')); await maker.click(ab('supa-keep:requests'));
   assert.ok(await maker.isChecked(ab('supa-share:organiser'))); assert.ok(await maker.isChecked(ab('supa-lock-on'))); await shot(maker, 'rd-6-setup');
-  for (const f of ['reason', 'answeredBy', 'answeredOn']) assert.ok(await maker.isChecked(ab('supa-lock-only:' + f)), f);
+  for (const f of ['reason', 'answeredBy', 'answeredOn', 'answers']) assert.ok(await maker.isChecked(ab('supa-lock-only:' + f)), f);
   psql(await maker.textContent(ab('supa-copy-text'))); psql(makeOrganiserText('olive@example.com')); await maker.waitForTimeout(1500);
   await maker.click(ab('supa-check')); await maker.waitForSelector(ab('supa-keep') + ':enabled'); await maker.click(ab('supa-keep'));
   const ready = await maker.evaluate(() => JSON.parse(JSON.stringify(window.__app.S.project)));
@@ -99,10 +114,14 @@ test('two people and an organiser, each signed in: the setup window’s own choi
   const { answeredBy, reason, _row_id: id } = row('Projector bulb'); assert.deepEqual([answeredBy, reason], ['Olive', '']);
   const token = async (n) => (await (await fetch(AUTH + '/token?grant_type=password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: n + '@example.com', password: pass(n) }) })).json()).access_token;
   const change = async (n, what, body) => fetch(`${REST}/requests?_row_id=eq.${what}`, { method: 'PATCH', headers: { authorization: 'Bearer ' + await token(n), 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  assert.equal((await change('ana', id, { cost: 950 })).status, 403); assert.equal((await change('ana', id, { status: 'Draft' })).status, 403); await change('ben', id, { cost: 1 }); assert.equal(row('Projector bulb').cost, 95);
+  assert.match(row('Projector bulb').answers, /^[^\n]*Olive: Accepted\.\n\n[^\n]*Olive: Sent back\. Please add the receipt, then send it again\.$/);
+  assert.equal((await change('ana', id, { answers: '' })).status, 403); assert.equal((await change('ana', id, { cost: 950 })).status, 403); assert.equal((await change('ana', id, { status: 'Draft' })).status, 403); await change('ben', id, { cost: 1 }); assert.equal(row('Projector bulb').cost, 95);
+  // she changes her mind, with a reason: nothing is saved until she answers, and the two answers before it stay
+  await refresh(olive); const kept = row('Projector bulb').answers; await open(olive, 'Projector bulb'); await press(olive, 'ReopenButton'); await at(olive, 'AnswerHelp').getByText('Say why').waitFor(); assert.equal(row('Projector bulb').status, 'Accepted');
+  await fill(olive, 'ReasonInput', 'We found a spare.'); await press(olive, 'NoButton'); await until(() => row('Projector bulb').status, 'Not accepted'); assert.ok(row('Projector bulb').answers.endsWith('Olive: Not accepted. We found a spare.\n\n' + kept));
   // nobody decides their own: not Ben, and not an organiser
   await press(ben, 'AddButton'); await fill(ben, 'WhatInput', 'Bens bike rack'); await fill(ben, 'NameInput', 'Ben'); await press(ben, 'KeepButton'); await until(() => row('Bens bike rack')?.status, 'Draft');
-  const mine = row('Bens bike rack')._row_id; assert.equal((await change('ben', mine, { status: 'Accepted' })).status, 403); assert.equal((await change('ben', mine, { reason: 'Yes' })).status, 403); assert.equal((await change('olive', mine, { cost: 5 })).status, 403);
+  const mine = row('Bens bike rack')._row_id; assert.equal((await change('ben', mine, { status: 'Accepted' })).status, 403); assert.equal((await change('ben', mine, { reason: 'Yes' })).status, 403); assert.equal((await change('ben', mine, { answers: 'Olive: Accepted.' })).status, 403); assert.equal((await change('olive', mine, { cost: 5 })).status, 403);
   await refresh(ana); await open(ana, 'Projector bulb'); assert.deepEqual(await seen(ana, PARTS), []); await shot(ana, 'rd-9-accepted');
   for (const p of [maker, ana, ben, olive]) assert.deepEqual(p.errors, []);
 });

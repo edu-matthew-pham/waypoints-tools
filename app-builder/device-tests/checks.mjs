@@ -158,6 +158,17 @@ export const CHECKS = [
       for (const more of await t.ab('rules-pane').locator('.rule-more').all()) { if (await go.count()) break; await t.press(more); }
       await t.press(go); await t.p.locator('.stage.design [data-ab="widget:HireTable"]').waitFor(); });
   } },
+  { id: 'P18', title: 'Change an answer, and keep the one before', on: PHONES, left: KEYBOARD, does: async (t) => {
+    await t.template('request-and-decide'); await t.press(t.p.locator('[data-ab="side-organiser"]'));
+    await t.step('As an organiser, open Paint for the open day and tap Change this answer', 'Both earlier answers are there, and it says to give a reason', async () => {
+      await t.press(t.w('ProgressFilter').getByText('Waiting', { exact: true })); await t.press(t.w('RequestCards').getByText('Paint for the open day', { exact: true })); await t.sees('AnswerText', 'Sent back. Please add the receipt'); await t.button('ReopenButton'); await t.sees('AnswerHelp', 'Say why the answer is changing');
+    });
+    await t.step('Type a name and tap Accept with no reason', 'It isn’t saved', async () => { await t.w('DeciderInput').locator('input').fill('Lee'); await t.button('AcceptButton'); await t.p.getByText('Say why the answer is changing.', { exact: true }).waitFor(); });
+    await t.step('Type a reason, tap Don’t accept and open it again', 'The new answer is at the top, and both earlier ones are under it', async () => {
+      await t.w('ReasonInput').locator('textarea').first().fill('The budget was cut.'); await t.button('NoButton'); await t.press(t.w('ProgressFilter').getByText('Waiting', { exact: true })); await t.press(t.w('RequestCards').getByText('Paint for the open day', { exact: true }));
+      await t.w('AnswerText').getByText(/Lee: Not accepted\. The budget was cut\.\s+21 February 2027, Lee \(example\): Accepted\.\s+20 February/).waitFor();
+    });
+  } },
 
   ...[['G1', 'Form answers: signing in, picking the sheet, each answer once', 'form-answers', 'in App Builder: signing in', 'Google'], ['G3', 'Form answers: the sheet picked on one device is known on the next', 'form-answers', 'in My apps: the sheet picked', 'Google'],
     ['G4', 'Your own Google Sheet in an app', 'online-data', 'Band Song List: example songs', 'The sheet'], ['G5', 'A sheet that is no longer shared', 'online-data', 'each problem says what to do', 'The sheet'],

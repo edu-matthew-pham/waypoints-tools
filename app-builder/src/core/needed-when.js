@@ -12,6 +12,9 @@ import { readChecks, writeChecks } from './step-condition.js';
 // a formula that asks a question can be a comparison, as an event's condition is
 export const asQuestion = (src) => `if(${src}, true, false)`;
 
+// The boxes a formula asks about having been changed: 'MarkInput.changed == true' -> ['MarkInput']
+export const changedIn = (src) => [...new Set([...String(src ?? '').replace(/"[^"]*"/g, '""').matchAll(/(?<![\w.])([A-Za-z_]\w*)\.changed\b/g)].map((m) => m[1]))];
+
 const COMPARES = new Set(COMPARE_WORDS.map(([id]) => id)), EQUAL = COMPARE_WORDS.slice(0, 2);
 const FILLED = [['filled', 'is filled in'], ['empty', 'is empty']];
 const DATES = [...EQUAL, ['<', 'is before'], ['>', 'is after']];

@@ -211,3 +211,51 @@ test('a reason with blanks: they only have to be filled in when it’s needed', 
   a.type('ReasonInput', 'Changed because of a slip.'); a.click('Save');
   assert.equal(a.rows('marks')[0].reason, 'Changed because of a slip.');
 });
+
+test('a reason saved before doesn’t count for the next change: the box empties and asks again', () => {
+  const a = run(read(MARKS())), why = () => a.one('ReasonInput').props.text, change = (mark, reason) => { a.tap('List', 0); a.type('MarkInput', mark); if (reason) a.type('ReasonInput', reason); a.click('Save'); };
+  change('14', 'Added up wrongly');
+  a.tap('List', 0);
+  assert.equal(why(), 'Added up wrongly', 'it’s there to read, until the mark changes');
+  a.type('NameInput', 'Ashley'); assert.equal(why(), 'Added up wrongly');
+  a.type('MarkInput', '16'); assert.equal(why(), '');
+  a.click('Save'); assert.deepEqual([a.rt.screen.name, a.one('ReasonInput').problem, a.rows('marks')[0].mark], ['Form', 'Fill this in.', 14]);
+  a.type('MarkInput', '14'); assert.deepEqual([why(), a.one('ReasonInput').problem], ['Added up wrongly', ''], 'the mark is put back, and so is its reason');
+  a.click('Save'); assert.deepEqual([a.rows('marks')[0].name, a.rows('marks')[0].reason], ['Ashley', 'Added up wrongly'], 'saving something else keeps it');
+  change('16', 'Added up wrongly'); assert.deepEqual([a.rt.screen.name, a.rows('marks')[0].mark, a.rows('marks')[0].reason], ['Home', 16, 'Added up wrongly'], 'the same words are fine, typed again');
+  // a reason typed before the mark is changed is a new one, and one typed since stays if the mark goes back
+  a.tap('List', 0); a.type('ReasonInput', 'Late work'); a.type('MarkInput', '17'); assert.equal(why(), 'Late work');
+  a.type('MarkInput', '16'); assert.equal(why(), 'Late work');
+  a.click('Save'); a.click('New'); a.type('MarkInput', '3'); assert.deepEqual(a.rt.errors, []);
+});
+
+test('it asks again only because of the change, and only where the form can ask', () => {
+  const late = (when, more = '') => { const a = run(read(MARKS(when).replace('| Ash | 12 | Draft |  |', '| Ash | 12 | Draft | Old one |') + more)); a.tap('List', 0); return a; }, why = (a) => a.one('ReasonInput').props.text;
+  let a = late('MarkInput.value > 11'); a.type('MarkInput', '14'); assert.equal(why(a), 'Old one', 'nothing about being changed');
+  a = late('StatusPicker.value == "Final" and MarkInput.changed == true'); a.type('MarkInput', '14'); assert.equal(why(a), 'Old one'); a.type('StatusPicker', 'Final'); assert.equal(why(a), '');
+  a = late('MarkInput.changed == true or StatusPicker.value == "Final"'); a.type('StatusPicker', 'Final'); assert.equal(why(a), 'Old one', 'needed, but not for a change');
+  a = late('NameInput.text == "MarkInput.changed"'); a.type('NameInput', 'MarkInput.changed'); assert.equal(why(a), 'Old one');
+  a = late('MarkInput.changed == true'); a.rt.setProp(a.one('ReasonInput'), 'visible', false); a.type('MarkInput', '14'); a.click('Save'); assert.equal(a.rows('marks')[0].reason, 'Old one', 'hidden, so nobody was asked');
+  a = run(read(MARKS().replace('| Ash | 12 | Draft |  |', '| Ash | 12 | Draft | Old one |').replace('  - behaviour ChecksForm; within: screen\n', ''))); a.tap('List', 0); a.type('MarkInput', '14'); a.click('Save'); assert.equal(a.rows('marks')[0].reason, 'Old one', 'no check, so it isn’t lost');
+  a = late('MarkInput.changed == true'); a.type('MarkInput', '14'); a.type('ReasonInput', 'x'); a.click('Save'); a.tap('List', 1); assert.equal(why(a), '');
+  assert.deepEqual(a.rt.errors, []);
+});
+
+test('a picked reason, ticks, and a reason with blanks are asked for again too', () => {
+  const a = run(read(MARKS().replace('ReasonInput: text input; label: "Why?";', 'ReasonInput: dropdown; label: "Why?"; options: "Late, Slip"; value: "Late";').replace('| Ash | 12 | Draft |  |', '| Ash | 12 | Draft | Slip |')));
+  a.tap('List', 0); assert.equal(a.rt.choiceOf(a.one('ReasonInput')), 'Slip'); a.type('MarkInput', '14'); a.click('Save'); assert.equal(a.one('ReasonInput').problem, 'Choose one.');
+  a.type('ReasonInput', 'Slip'); a.click('Save'); assert.deepEqual([a.rows('marks')[0].mark, a.rows('marks')[0].reason], [14, 'Slip']);
+  const text = MARKS().replace('ReasonInput: text input;', 'ReasonInput: text input "Changed because [why].";').replace('when: MarkInput.changed == true', 'when: MarkInput.changed == true\n  - behaviour HasBlanks; canChange: yes').replace('| Ash | 12 | Draft |  |', '| Ash | 12 | Draft | Changed because of a slip. |');
+  const b = run(read(text)); b.tap('List', 0); b.type('MarkInput', '14'); assert.equal(b.one('ReasonInput').props.text, 'Changed because [why].');
+  b.click('Save'); assert.equal(b.one('ReasonInput').problem, 'Fill in the blank: why.'); assert.deepEqual([...a.rt.errors, ...b.rt.errors], []);
+});
+
+test('every change can be kept: the event runs before the form saves, so the old mark is still in the table', () => {
+  const a = run(read(MARKS().replace('# Screen Home', '- table changes: name, was (number), now (number), why, on\n\n  | name | was | now | why | on |\n  |---|---|---|---|---|\n\n# Screen Home') + `
+## Save clicked
+### Save.ChecksForm.passed == true and MarkInput.changed == true
+- Add row to changes: name = NameInput.text, was = marks[Save.SavesForm.place].mark, now = MarkInput.value, why = ReasonInput.text, on = today()
+`));
+  for (const [mark, why] of [['14', 'Added up wrongly'], ['', ''], ['13', 'Late work']]) { a.tap('List', 0); if (mark) { a.type('MarkInput', mark); a.click('Save'); a.type('ReasonInput', why); } a.click('Save'); }
+  assert.deepEqual(a.rows('changes').map((r) => [r.name, r.was, r.now, r.why]), [['Ash', 12, 14, 'Added up wrongly'], ['Ash', 14, 13, 'Late work']]); assert.deepEqual(a.rt.errors, []);
+});

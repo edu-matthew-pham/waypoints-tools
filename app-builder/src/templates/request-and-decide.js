@@ -1,5 +1,6 @@
 // Request and Decide: one person sends a request with what shows it, and an organiser accepts it, sends it back, or says no with a reason.
 // The app keeps the record. A person always makes the decision, and nothing here suggests one.
+// Every answer stays in the column answers, newest first, so changing one adds to the record. Nobody but an organiser can write there.
 // To suit other work, change the tables kinds (what to ask for) and replies (words to start an answer from; [square brackets] become boxes).
 // `rows` is what Supabase's setup window starts with for the table (templates.js), so a request locks once it's sent.
 export default {
@@ -8,7 +9,7 @@ export default {
   tier: 'work',
   blurb: 'One person sends a request with a photo or details, and another accepts it or gives a reason. For expenses, excursions, repairs and more. People sign in with Supabase.',
   tags: ['Sign-in', 'Form', 'Photo', 'Blanks', 'Phone'],
-  rows: { requests: { share: 'organiser', lock: { column: 'status', open: 'Draft', sent: 'Submitted', only: ['reason', 'answeredBy', 'answeredOn'], back: true, all: false, remove: false } } },
+  rows: { requests: { share: 'organiser', lock: { column: 'status', open: 'Draft', sent: 'Submitted', only: ['reason', 'answeredBy', 'answeredOn', 'answers'], back: true, all: false, remove: false } } },
   text: `# App Request and Decide
 
 - event text: 3
@@ -19,6 +20,7 @@ export default {
 - variable newPhoto = ""
 - variable place = -1
 - variable myName = "" (remembered)
+- variable changing = false
 - computed waiting = sum(requests, "isWaiting")
 - computed sentBack = sum(requests, "isBack")
 
@@ -42,20 +44,20 @@ export default {
   | Yes, with something to do first | Yes. Before you start, please [what to do]. |
   | Not this time | Not this time, because [reason]. |
 
-- table requests: what, kind, details, cost (number), neededBy, evidence, photo (picture), sentBy, sentOn, status, reason, answeredBy, answeredOn, progress (computed), isWaiting (computed), isAnswered (computed), isBack (computed)
+- table requests: what, kind, details, cost (number), neededBy, evidence, photo (picture), sentBy, sentOn, status, reason, answeredBy, answeredOn, answers, progress (computed), isWaiting (computed), isAnswered (computed), isBack (computed)
   - computed progress = if(status == "Submitted", "Waiting", if(status != "Draft" and status != "", status, if(reason != "", "Sent back", "Draft")))
   - computed isWaiting = if(status == "Submitted", 1, 0)
   - computed isAnswered = if(status == "Accepted" or status == "Not accepted", 1, 0)
   - computed isBack = if(progress == "Sent back", 1, 0)
 
-  | what | kind | details | cost | neededBy | evidence | photo | sentBy | sentOn | status | reason | answeredBy | answeredOn |
-  |---|---|---|---|---|---|---|---|---|---|---|---|---|
-  | Bus for the museum visit | Excursion | 24 people, leaving at 9 am and back by 3 pm. | 640 | 2027-03-18 | Quote from the bus company, 2 March |  | Ana (example) | 2027-03-03 | Submitted |  |  |  |
-  | Tap in the workroom drips | Repair | It drips all day, even when it’s turned off hard. | 0 |  |  |  | Ana (example) | 2027-03-04 | Submitted |  |  |  |
-  | First aid kit refill | Expense | The plasters and gloves ran out. | 38.5 |  |  |  | Ana (example) | 2027-03-01 | Draft | Please add the receipt, then send it again. | Lee (example) | 2027-03-02 |
-  | Paint for the open day | Expense | Two tins of white and a roller. | 72 | 2027-02-26 | Receipt, 20 February |  | Ana (example) | 2027-02-20 | Accepted |  | Lee (example) | 2027-02-21 |
-  | New chairs for the meeting room | Expense | Six chairs, to match the ones we have. | 900 |  | Shop page, printed |  | Ana (example) | 2027-02-10 | Not accepted | Not this time, because we’re buying furniture for every room in July. | Lee (example) | 2027-02-12 |
-  | Trip to the river | Excursion | Water testing with the science group. | 0 | 2027-04-20 |  |  | Ana (example) |  | Draft |  |  |  |
+  | what | kind | details | cost | neededBy | evidence | photo | sentBy | sentOn | status | reason | answeredBy | answeredOn | answers |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | Bus for the museum visit | Excursion | 24 people, leaving at 9 am and back by 3 pm. | 640 | 2027-03-18 | Quote from the bus company, 2 March |  | Ana (example) | 2027-03-03 | Submitted |  |  |  |  |
+  | Tap in the workroom drips | Repair | It drips all day, even when it’s turned off hard. | 0 |  |  |  | Ana (example) | 2027-03-04 | Submitted |  |  |  |  |
+  | First aid kit refill | Expense | The plasters and gloves ran out. | 38.5 |  |  |  | Ana (example) | 2027-03-01 | Draft | Please add the receipt, then send it again. | Lee (example) | 2027-03-02 | 2 March 2027, Lee (example): Sent back. Please add the receipt, then send it again. |
+  | Paint for the open day | Expense | Two tins of white and a roller. | 72 | 2027-02-26 | Receipt, 20 February |  | Ana (example) | 2027-02-20 | Accepted |  | Lee (example) | 2027-02-21 | 21 February 2027, Lee (example): Accepted.\\n\\n20 February 2027, Lee (example): Sent back. Please add the receipt, then send it again. |
+  | New chairs for the meeting room | Expense | Six chairs, to match the ones we have. | 900 |  | Shop page, printed |  | Ana (example) | 2027-02-10 | Not accepted | Not this time, because we’re buying furniture for every room in July. | Lee (example) | 2027-02-12 | 12 February 2027, Lee (example): Not accepted. Not this time, because we’re buying furniture for every room in July. |
+  | Trip to the river | Excursion | Water testing with the science group. | 0 | 2027-04-20 |  |  | Ana (example) |  | Draft |  |  |  |  |
 
 # Function PutPhoto(picture)
 
@@ -69,6 +71,11 @@ export default {
 - Show PhotoPreview
 - Show NoPhotoButton
 - Hide PhotoButton
+
+// Adds this answer above the ones before it, so none is lost when an answer changes.
+# Function KeepAnswer(which, answer)
+
+- requests[which].answers = "{asDate(today())}, {requests[which].answeredBy}: {answer}.{if(requests[which].reason == "", "", " {requests[which].reason}")}{if(requests[which].answers == "", "", "\\n\\n{requests[which].answers}")}"
 
 // Fills in the Request screen, and shows only the buttons this person can use now.
 # Function ShowRequest()
@@ -90,8 +97,8 @@ export default {
 #### requests[place].photo != ""
 - RequestPhoto.picture = requests[place].photo
 - Show RequestPhoto
-#### requests[place].answeredBy != ""
-- AnswerText.text = "{requests[place].answeredBy} answered on {asDate(requests[place].answeredOn)}{if(requests[place].reason == "", ".", ": {requests[place].reason}")}"
+#### requests[place].answers != ""
+- AnswerText.text = requests[place].answers
 - Show AnswerText
 #### User.organiser == true
 ##### requests[place].isWaiting == 1
@@ -131,7 +138,7 @@ export default {
 - CountText.text = if(User.organiser, "{waiting} waiting for an answer.", "{waiting} waiting for an answer. {sentBack} sent back to you.")
 
 ## PrintButton clicked
-- Print requests: title = "Requests", date = "Printed {asDate(today())}", columns = "what, kind, cost, sentBy, sentOn, progress, reason, answeredBy, answeredOn", money = "cost"
+- Print requests: title = "Requests", date = "Printed {asDate(today())}", columns = "what, kind, cost, sentBy, sentOn, progress, answers", money = "cost"
 
 # Screen Ask
 
@@ -185,8 +192,8 @@ export default {
 
 # Screen Request
 
-- height: 1000
-- RequestPart: container; x: 10; y: 56; width: 370; height: 930; layout: "column"; gap: 10; padding: 10; border: no
+- height: 1080
+- RequestPart: container; x: 10; y: 56; width: 370; height: 1010; layout: "column"; scroll: yes; gap: 10; padding: 10; border: no
 - ProgressText: text ""; style: caption; width: 350; height: 22; in: RequestPart
 - RequestText: text ""; style: heading; width: 350; height: 34; in: RequestPart
 - FactsText: text ""; width: 350; height: 26; in: RequestPart
@@ -203,11 +210,12 @@ export default {
 - SentPart: container; width: 350; height: 82; layout: "column"; gap: 10; padding: 0; border: no; in: RequestPart; hidden: yes
 - SentHelp: text "It can’t be changed while it waits."; style: caption; width: 350; height: 24; in: SentPart
 - TakeBackButton: button "Take it back to change it"; width: 350; height: 46; colour: "#5a6478"; in: SentPart
-- DecidePart: container; width: 350; height: 510; layout: "column"; gap: 10; padding: 0; border: no; in: RequestPart; hidden: yes
+- DecidePart: container; width: 350; height: 564; layout: "column"; gap: 10; padding: 0; border: no; in: RequestPart; hidden: yes
 - DeciderInput: text input; label: "Your name"; width: 350; height: 66; in: DecidePart; savesTo: "requests.answeredBy"
   - behaviour MustBeFilledIn
 - ReplyPicker: dropdown; label: "Start from"; shows: replies; field: "topic"; width: 350; height: 66; in: DecidePart; savesTo: nothing
-- ReasonInput: text input; label: "Your answer. A yes doesn’t need one."; takes: "long"; width: 350; height: 190; in: DecidePart; savesTo: "requests.reason"
+- AnswerHelp: text ""; style: caption; width: 350; height: 44; in: DecidePart
+- ReasonInput: text input; label: "Your answer"; takes: "long"; width: 350; height: 190; in: DecidePart; savesTo: "requests.reason"
   - behaviour HasBlanks; canChange: yes
 - AcceptButton: button "Accept"; width: 350; height: 48; colour: "#1f7a4d"; in: DecidePart
   - behaviour ChecksForm; within: DecidePart
@@ -223,6 +231,8 @@ export default {
 ## Screen starts
 - DeciderInput.text = myName
 - ReasonInput.text = ""
+- changing = false
+- AnswerHelp.text = "A yes doesn’t need any words. Anything else does."
 - ShowRequest()
 
 ## SendNowButton clicked
@@ -238,14 +248,22 @@ export default {
 - requests[AcceptButton.SavesForm.place].status = "Draft"
 - ShowRequest()
 
+// The answer stands until a new one is saved, so looking and leaving changes nothing.
 ## ReopenButton clicked
-- requests[AcceptButton.SavesForm.place].status = "Submitted"
-- ShowRequest()
+- changing = true
+- Hide ReopenButton
+- AnswerHelp.text = "Say why the answer is changing. The earlier one stays on record."
+- Show DecidePart
 
 ## ReplyPicker changed
 - ReasonInput.text = find(replies, "topic", ReplyPicker.value).words
 
-// Sending it back, or saying no, needs a reason. Accepting doesn't.
+// Sending it back, saying no, or changing an answer needs a reason. Accepting the first time doesn't.
+## AcceptButton clicked
+### changing == true and ReasonInput.text == ""
+- AcceptButton.ChecksForm.passed = false
+- Toast "Say why the answer is changing."
+
 ## SendBackButton clicked
 ### ReasonInput.text == ""
 - SendBackButton.ChecksForm.passed = false
@@ -259,18 +277,21 @@ export default {
 ## AcceptButton.SavesForm saved
 - myName = DeciderInput.text
 - requests[AcceptButton.SavesForm.place].answeredOn = today()
+- KeepAnswer(which = AcceptButton.SavesForm.place, answer = "Accepted")
 - requests[AcceptButton.SavesForm.place].status = "Accepted"
 - Toast "Accepted"
 
 ## SendBackButton.SavesForm saved
 - myName = DeciderInput.text
 - requests[SendBackButton.SavesForm.place].answeredOn = today()
+- KeepAnswer(which = SendBackButton.SavesForm.place, answer = "Sent back")
 - requests[SendBackButton.SavesForm.place].status = "Draft"
 - Toast "Sent back"
 
 ## NoButton.SavesForm saved
 - myName = DeciderInput.text
 - requests[NoButton.SavesForm.place].answeredOn = today()
+- KeepAnswer(which = NoButton.SavesForm.place, answer = "Not accepted")
 - requests[NoButton.SavesForm.place].status = "Not accepted"
 - Toast "Not accepted"
 
@@ -286,6 +307,8 @@ export default {
   1. **Draft:** you can change or remove it.
   2. **Waiting:** it’s been sent. Take it back if you need to change it.
   3. **Accepted**, **Not accepted** or **Sent back:** you can read why. If it was sent back, change it and send it again.
+
+  Every answer stays, with its date and who gave it. Changing one needs a reason.
 
   ## Good to know
   - A person makes every decision. The app only keeps the record.
