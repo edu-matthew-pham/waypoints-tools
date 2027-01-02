@@ -845,6 +845,51 @@ test('rental-condition: rooms start with the usual things, move-in stays as it w
   menu('Report'); press('ClearButton'); rt.confirmDialog('clear'); rt.tick(); assert.deepEqual([rows('rooms').length, rows('things').length, rt.globals.get('stage'), rows('usual').length], [0, 0, 'Move-in', 14]);
   assert.deepEqual(rt.errors, []);
 });
+test('development-record: hours count by date, kinds and standards keep up, and what was learned is asked for later', () => {
+  const rt = new Runtime(buildTemplate('development-record')); rt.start(); rt.tick(); rt.tick();
+  const one = (n) => rt.instancesOf(n)[0], rows = (t) => rt.globals.get(t), press = (n) => { rt.click(one(n).id); rt.tick(); }, seen = (n) => rt.isEffectivelyVisible(one(n)), type = (n, w) => { rt.typeInto(one(n).id, w); rt.tick(); }, pick = (n, w) => { rt.userChange(one(n).id, w); rt.tick(); };
+  const tap = (n, test) => { const c = one(n), at = rt.viewItems(c).findIndex(test); assert.ok(at >= 0, n); rt.itemClick(c.id, at); rt.tick(); }, menu = (n) => pick('MainMenu', n), open = (title) => { menu('Record'); tap('ActivityCards', (r) => r.title === title); };
+  const activity = (title) => rows('activities').find((r) => r.title === title), day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA'), done = (k) => rows('kinds').find((r) => r.kind === k).doneWords, times = (s) => rows('standards').find((r) => r.standard === s).times;
+  assert.deepEqual(rows('activities').map((r) => r.progress), ['Coming up', 'To write up', 'How did it go?', 'Written up']); assert.equal(rt.globals.get('total'), 6.5, 'what’s still to come isn’t counted');
+  assert.equal(done('Course or workshop'), '1.5 of 5'); menu('Report'); assert.equal(times('Work with other people'), 2);
+
+  // a new one starts at today, and needs a name and its hours
+  menu('Record'); press('AddButton'); assert.equal(one('DateInput').props.text, day(0)); assert.ok(!seen('OpenButton')); press('SaveButton'); assert.equal(rt.screen.name, 'Activity');
+  type('TitleInput', 'Lab safety'); type('HoursInput', '2.25'); pick('KindPicker', 'Course or workshop'); rt.userChange(one('StandardTicks').id, { option: 'Know your field', on: true }); rt.userChange(one('StandardTicks').id, { option: 'Work with other people', on: true }); rt.tick();
+  for (const wrong of ['C:\\certificate.pdf', 'certificate.pdf', 'javascript:alert(1)', 'http://example.com']) { type('LinkInput', wrong); press('SaveButton'); assert.equal(rt.screen.name, 'Activity', wrong); }
+  type('LinkInput', 'https://example.com/certificate'); press('SaveButton'); assert.equal(rt.screen.name, 'Record');
+  assert.deepEqual([activity('Lab safety').hours, activity('Lab safety').standards, activity('Lab safety').progress, rt.globals.get('total')], [2.25, 'Know your field, Work with other people', 'To write up', 8.75]); assert.equal(one('HoursBar').props.value, 43.75);
+
+  // written up in two goes, with what was ticked and typed still there
+  open('Lab safety'); assert.ok(seen('OpenButton')); assert.deepEqual(one('StandardTicks').props.chosen, ['Know your field', 'Work with other people']); assert.equal(one('DateInput').props.text, day(0)); type('LearnedInput', 'Check the tap first.'); press('SaveButton'); assert.equal(activity('Lab safety').progress, 'Written up', 'nothing to try');
+  open('Lab safety'); type('NextInput', 'A sign by the tap.'); press('SaveButton'); assert.equal(activity('Lab safety').progress, 'How did it go?'); open('Lab safety'); type('ResultInput', 'It worked.'); press('SaveButton'); assert.equal(activity('Lab safety').progress, 'Written up');
+
+  // only what's in the dates counts, and the rest stays
+  menu('Report'); type('FromInput', day(-10)); assert.equal(rt.globals.get('total'), 3.75); assert.equal(times('Check it and improve it'), 0); assert.equal(rows('activities').length, 5); assert.deepEqual(rt.viewItems(one('LogPage')).map((r) => r.title).sort(), ['Lab safety', 'Talk on giving clear feedback (example)']);
+  type('ToInput', day(-1)); assert.equal(rt.globals.get('total'), 1.5); type('FromInput', ''); type('ToInput', ''); assert.equal(rt.globals.get('total'), 8.75, 'no dates is everything so far');
+  press('PrintLogButton'); assert.ok(!one('LearnedPage').props.visible); press('PrintAllButton'); assert.ok(one('LearnedPage').props.visible); assert.deepEqual(rt.viewItems(one('LearnedPage')).map((r) => r.title), ['Book on checklists (example)', 'Watched a colleague run a meeting (example)', 'Lab safety']);
+
+  // a kind's new name goes with what's logged, and one in use can't be removed
+  const setUp = (button) => { menu('Set up'); press(button); };
+  setUp('KindsButton'); tap('KindTable', (r) => r.kind === 'Course or workshop'); type('KindInput', 'Reading or watching'); press('KeepKindButton'); assert.equal(rt.screen.name, 'Kind', 'taken'); type('KindInput', 'Accredited course'); type('LeastInput', '10'); press('KeepKindButton');
+  assert.equal(rt.screen.name, 'Kinds'); assert.equal(activity('Lab safety').kind, 'Accredited course'); assert.equal(done('Accredited course'), '3.75 of 10');
+  tap('KindTable', (r) => r.kind === 'Accredited course'); press('DropKindButton'); assert.equal(rows('kinds').length, 4); menu('Set up'); press('KindsButton'); tap('KindTable', (r) => r.kind === 'Trying something at work'); press('DropKindButton'); assert.equal(rows('kinds').length, 3);
+  press('NewKindButton'); assert.ok(!seen('DropKindButton')); type('KindInput', 'Mentoring'); press('KeepKindButton'); assert.equal(done('Mentoring'), '0'); assert.ok(rows('activities').every((r) => r.kind !== 'Mentoring'));
+
+  // standards: pasted in, without doubles, and a comma can't split one in two
+  setUp('StandardsButton'); type('PasteInput', 'Know your field\nAssess, give feedback and report\n\nAssess, give feedback and report'); press('AddStandardsButton'); assert.deepEqual(rows('standards').map((r) => r.standard).slice(4), ['Assess / give feedback and report']);
+  tap('StandardTable', (r) => r.standard === 'Know your field'); press('DropStandardButton'); assert.equal(rows('standards').length, 5, 'in use'); type('StandardInput', 'Work with other people'); press('KeepStandardButton'); assert.equal(rt.screen.name, 'Standard', 'taken'); type('StandardInput', 'Know the content, and how to teach it'); press('KeepStandardButton');
+  assert.equal(activity('Lab safety').standards, 'Know the content / and how to teach it, Work with other people'); assert.equal(activity('Talk on giving clear feedback (example)').standards, 'Work with other people');
+  open('Lab safety'); assert.deepEqual(one('StandardTicks').props.chosen, ['Know the content / and how to teach it', 'Work with other people']);
+  setUp('StandardsButton'); tap('StandardTable', (r) => r.standard === 'Assess / give feedback and report'); press('DropStandardButton'); assert.equal(rows('standards').length, 4);
+
+  open('Book on checklists (example)'); press('RemoveButton'); assert.deepEqual([rt.screen.name, rows('activities').length], ['Record', 4]);
+
+  // the date of a copy, and starting their own
+  menu('Set up'); press('BackupButton'); assert.equal(rt.globals.get('lastCopy'), day(0)); assert.match(JSON.stringify(rt.lastExport), new RegExp(`lastCopy[^}]*${day(0)}`)); type('GoalInput', '0'); menu('Record'); assert.equal(one('HoursBar').props.value, 0);
+  menu('Set up'); press('ClearButton'); rt.confirmDialog('clear'); rt.tick(); rt.tick(); assert.deepEqual([rt.screen.name, rows('activities').length, rows('kinds').length, rows('standards').length], ['Record', 0, 4, 4]);
+  assert.deepEqual(rt.errors, []);
+});
 test('a template’s pictures are all there, and each is one its text names', () => {
   for (const t of TEMPLATES.filter((x) => x.pictures)) {
     assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
@@ -859,7 +904,7 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'nudgeDays', 'usual', 'documents', 'people'], 'rental-condition': ['stage', 'address', 'renter', 'owner', 'movedIn', 'movedOut', 'usual', 'rooms', 'things', 'photos'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
+    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'nudgeDays', 'usual', 'documents', 'people'], 'rental-condition': ['stage', 'address', 'renter', 'owner', 'movedIn', 'movedOut', 'usual', 'rooms', 'things', 'photos'], 'development-record': ['started', 'myName', 'myNumber', 'goal', 'unit', 'periodStart', 'periodEnd', 'lastCopy', 'activities', 'kinds', 'standards'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
     'case-timeline': ['personName', 'caseName', 'reference', 'entries'], 'changes-log': ['personName', 'caseName', 'reference', 'entries'],
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],

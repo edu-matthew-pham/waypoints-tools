@@ -151,6 +151,7 @@ export const CHECKS = [
   { id: 'P16', title: 'Update my site', on: ['iphone'], borrows: { at: '../site-builder', file: 'app-return', test: 'a changed app goes straight back' }, left: 'Two tabs on a real phone. This runs in Safari’s engine at laptop size, and has no video.' },
   { id: 'P18', title: 'Document Checklist', on: ['iphone', 'android'], borrows: { file: 'document-checklist', test: 'a usual list, a link, a check and a message' }, standsIn: 'The new tab and the email app: the script notes what would open.', left: 'The on-screen keyboard, and your own drive and email app opening.' },
   { id: 'P19', title: 'Rental Condition Record', on: ['iphone', 'android'], borrows: { file: 'rental-condition', test: 'a room, photos in and out' }, standsIn: 'Made-up photos in place of the camera’s.', left: 'The phone’s own camera and photo picker, the on-screen keyboard, and printing from a phone.' },
+  { id: 'P20', title: 'Development Record', on: ['iphone', 'android'], borrows: { file: 'development-record', test: 'an activity, what was learned' }, left: 'The on-screen keyboard, and printing from a phone.' },
   { id: 'P17', title: 'Rules & How it works', on: ['iphone', 'android'], does: async (t) => {
     await t.copy();
     await t.step('Open Events and look at Rules', 'It can be read without scrolling sideways', async () => { await t.press(t.ab('tab:events')); await t.ab('rules-pane').waitFor(); await t.fits('[data-ab="rules-pane"]'); });

@@ -1287,6 +1287,15 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.108.0 (3 Jan 2027):** the **Development Record** template, in Records & Work.
+- Log each course, book or talk with its date, hours, kind and the standards or goals it links to. Then write what you learned, what you'll try, and later how it went. The list shows which ones still need that.
+- **Totals** for the dates you choose, by kind (with a minimum if you set one) and by standard. What's still to come isn't counted.
+- **Print the log** with or without what you learned, or save it as a spreadsheet to copy into a registration body's own site.
+- The kinds and the standards are lists people change. Renaming one renames it in what's logged, and one in use can't be removed.
+- It records only. It has no body's rules in it, as they differ and change, and it never says whether someone has done enough. Certificates stay in the person's own drive, as a link.
+- What it asks for came from NESA's own log (date, type, name, standards, hours, provider), the ACT's Teacher Quality Institute, the Medical Board of Australia and Victoria's legal board (hours by kind).
+- Tested in Chromium at phone size. Not yet tried on a real phone.
+
 **2.107.0 (2 Jan 2027):** the **Rental Condition Record** template, in Records & Work, and backups that keep their pictures.
 - Go room by room at move-in, with notes and photos, and again at move-out. At move-out, a new photo goes beside the move-in photo of the same spot. What was recorded at move-in can be read then, and not changed.
 - **Two reports:** the move-in record, and move-in beside move-out. Each has the rooms, the photos with their dates, and lines to sign on. They use the Printed page behaviour.
