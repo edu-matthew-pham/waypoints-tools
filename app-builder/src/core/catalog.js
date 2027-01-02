@@ -1200,9 +1200,9 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.printTable(p.table, printSettings(rt, ctx, p)),
   },
   printShown: {
-    category: 'Object', label: 'Print the rows {target} shows {options}', text: 'Print {target}: {options}',
-    params: [obj({ kinds: ['table', 'repeater', 'list'] }), options(PRINT_SETTINGS)],
-    help: 'Prints only the rows a Table, Cards or List is showing, so a filtered one prints one customer\u2019s lines. The settings are the same as printing a table.',
+    category: 'Object', label: 'Print the rows {target} shows {options}', says: 'Print what {target} shows {options}', text: 'Print {target}: {options}',
+    params: [obj({ kinds: ['table', 'repeater', 'list', 'container'] }), options(PRINT_SETTINGS)],
+    help: 'Prints only the rows a Table, Cards or List is showing, so a filtered one prints one customer\u2019s lines. A Container prints everything in it as one page: words, answers, tables, photos and charts, laid out as they are on the screen. The settings are the same as printing a table.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.printShown(inst, printSettings(rt, c, p))),
   },
 };

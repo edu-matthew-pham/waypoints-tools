@@ -42,6 +42,8 @@ const WORLD = {
   NoteGrid: () => O('NoteGrid', 'grid', I('o_notes', 24, 170, 342, 120, '', { source: 'notes' })),
   CardPanel: () => O('CardPanel', 'container', I('o_panel', 24, 160, 342, 100, '', { layout: 'free' })),
   PanelTitle: () => O('PanelTitle', 'text', I('o_panel_title', 12, 12, 250, 34, 'Player card', { parent: 'o_panel' })),
+  ReportPanel: () => O('ReportPanel', 'container', I('o_report', 24, 160, 342, 100, '', { layout: 'free' })),
+  ReportTitle: () => O('ReportTitle', 'text', I('o_report_title', 12, 12, 250, 34, 'Broken window', { parent: 'o_report' })),
   Clubs: () => O('Clubs', 'ticklist', I('o_clubs', 24, 150, 342, 128, '', { label: 'Clubs', options: 'Chess, Art, Band', chosen: [], source: '', field: '' })),
   Mood: () => O('Mood', 'dropdown', I('o_mood', 24, 170, 342, 42, '', { options: 'Calm, Happy, Excited', value: 'Calm', source: '' })),
   Pages: () => O('Pages', 'tabs', I('o_tabs', 24, 170, 342, 44, '', { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 })),
@@ -295,7 +297,7 @@ const RECIPES = {
   exportXlsx: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to download songs as an Excel (.xlsx) file.' },
   exportBackup: { vars: ['songs'], hint: 'Run it and press Try it to download a JSON backup.' },
   importBackup: null,
-  printShown: { objs: ['SongTable'], vars: ['songs'], use: (i) => ({ ...i, target: 'SongTable' }), hint: 'Run it and press Try it to open the rows ready to print.' },
+  printShown: { objs: ['ReportPanel', 'ReportTitle', 'SongTable'], vars: ['songs'], place: { SongTable: [24, 280, 342, 200] }, use: (i) => (i.target === 'ReportPanel' ? i : { ...i, target: 'SongTable' }), hint: 'Run it and press Try it to open what it shows, ready to print.' },
   printTable: { objs: ['SongTable'], vars: ['songs'], hint: 'Run it and press Try it to open a printable table.' },
 };
 

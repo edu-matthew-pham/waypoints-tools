@@ -625,6 +625,11 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 
 - **`Print songs` is every row of the table, and `Print SongTable` is the rows that object is showing,** after its filters. With nothing after it, either is a plain table.
 - **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
+- **`Print ReportPanel`, with the name of a Container, is everything in it on one page (from 2.103.0):** words, answers, tables, Cards, photos, charts and QR codes. The page follows the Container, so you arrange the page by arranging that: one thing under another, or side by side.
+  - Only what's showing is printed, and only the rows that are showing. The Container itself can be hidden, to be a page and nothing else. It has to be on the screen that's open, or on every screen.
+  - An empty box prints as a line to write on. Every Tab is printed, under its name.
+  - Each Table keeps its own columns, headings, money and totals row, so `columns` and `money` aren't used here. The other settings are the same.
+  - Buttons, menus and players are left out. So are maps, calendars, PDFs, Embeds, the Linear graph and sensors, and the event sheet says so.
 - **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
 
 ## A true or false value in `if(...)` (from 2.70.0)

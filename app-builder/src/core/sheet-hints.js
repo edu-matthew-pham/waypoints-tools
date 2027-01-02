@@ -3,6 +3,8 @@
 // not what the student meant, so a working app stays quiet.
 import { entryFor } from './catalog.js';
 import { labelParts } from './sheet-text.js';
+import { NOT_PRINTED } from './print-parts.js';
+import { COMPONENTS } from './components.js';
 
 // Actions that add up or repeat: run every tick (about 60 times a second), they keep changing something or keep
 // popping up. Setting a value (Set text, Set variable) gives the same result each tick, so it is left alone.
@@ -41,4 +43,17 @@ export function nestLevels(events) {
   const walk = (list, d) => { for (const ev of list || []) { if (ev.comment != null) continue; most = Math.max(most, d); walk(ev.children, d + 1); } };
   walk(events, 1);
   return most;
+}
+
+/** What a printed Container leaves out, or ''. objects: the screen's own (project.screens[n].objects). */
+export function printHint(ev, objects = []) {
+  const all = objects.flatMap((o) => (o.instances || []).map((i) => ({ o, i })));
+  for (const a of ev.actions || []) {
+    if (a.type !== 'printShown') continue;
+    const inside = new Set(all.filter(({ o }) => o.name === a.target && o.kind === 'container').map(({ i }) => i.id)), left = new Set();
+    if (!inside.size) continue;
+    for (let more = true; more;) { more = false; for (const { o, i } of all) if (inside.has(i.parent) && !inside.has(i.id)) { inside.add(i.id); more = true; if (NOT_PRINTED.has(o.kind)) left.add(`${o.name} (${COMPONENTS[o.kind].label})`); } }
+    if (left.size) return `${[...left].join(', ')} won’t be on the printed page. Words, answers, tables, photos and charts will be.`;
+  }
+  return '';
 }

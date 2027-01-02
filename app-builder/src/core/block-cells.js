@@ -158,7 +158,7 @@ const CELLS = {
   exportPictures: ['{table}', 'Download its pictures {options}'],
   exportCsv: ['{table}', 'Download as CSV'],
   printTable: ['{table}', 'Print {options}'],
-  printShown: ['{target}', 'Print its rows {options}'],
+  printShown: ['{target}', 'Print what it shows {options}'],
   nameValue: ['{name}', 'Set to {value}'],
   callFunction: ['{fn}', 'Call {args}'],
 

@@ -1279,6 +1279,14 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.103.0 (2 Jan 2027):** **print several things on one page,** for a claim, a report or a job sheet (the Export extension).
+- **`Print ReportPanel`, with the name of a Container, prints everything showing in it:** words, answers, tables, Cards, photos, drawings such as a signature, charts and QR codes. You arrange the page by arranging the Container, so things side by side on the screen are side by side on paper. It can be hidden, to be a page and nothing else.
+- **The same settings as before** go round it: `title`, `from`, `to`, `date`, `logo`, `totals` and `note`. Each Table keeps its own columns, headings, money and totals row. No new names, and `Print` of a table, Table, Cards or List is as it was.
+- **An empty box prints as a line to write on,** and every Tab is printed under its name.
+- **Left out:** buttons, menus and players, and for now maps, calendars, PDFs, Embeds, the Linear graph and sensors. A hint on the event names those.
+- **In the code:** `src/core/print-parts.js` makes the page's middle, and `src/core/chart.js` draws a Chart for the screen and the page. Exact rules: `../event-core/LANGUAGE.md` › Printing a page.
+- Codeswitch asked for it. Tested in Chromium, with the page saved as a PDF. Not yet tried on paper, on a real phone or iPad, or by an AI.
+
 **2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.
 - One person sends a request with its cost, a photo and what shows it. An organiser accepts it, sends it back to be changed, or doesn't accept it. Sending it back and not accepting need a reason, which can start from a table of replies with blanks. It suits expenses, excursions and repairs. A person always decides: the app only keeps the record.
 - **It's made for Supabase,** and uses an organiser, locking and pictures. Until that's connected, it shows example rows, and a line under the app switches sides.

@@ -211,6 +211,8 @@ export const CHECKS = [
     });
   } },
 
+  { id: 'L8', title: 'Print several things on one page', on: ['laptop'], borrows: { file: 'print-page', test: 'Print a Container' }, left: 'Paper, and printing from an iPad.' },
+
   { id: 'R1', title: 'The form and pop-up panel, by keyboard and by name', on: ['laptop'], left: 'How VoiceOver or NVDA reads it out.', does: async (t) => {
     await t.records();
     await t.step('Open New hire with Enter', 'The panel has a name, and the keyboard is inside it', async () => { await t.w('NewButton').locator('button').focus(); await t.p.keyboard.press('Enter'); await t.p.getByRole('dialog', { name: 'Hire' }).waitFor(); await t.p.waitForTimeout(300); assert.ok(await t.focusIn('HirePanel')); });

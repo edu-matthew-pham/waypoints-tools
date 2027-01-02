@@ -15,6 +15,7 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { columnsFor, printPage } from './print-page.js';
+import { partsHtml } from './print-parts.js';
 import { fieldValue } from '../../../event-core/values.js';
 import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './ai-chat.js';
 import { CLOSEST, placeOf } from './geo.js';
@@ -792,6 +793,7 @@ export class Runtime extends EventRuntime {
     if (!this.ruleOf(inst, 'flips')) throw new ExprError(`${inst.object} doesn't have the Flips behaviour. Add it in the Design tab.`);
     this.setProp(inst, 'Flips.back', words);
   }
+  onSideShown(part, card) { return onSide(part.props, this.behaviourValue(card, 'flips', 'flipped')); } // is it on the side of the card that's up?
   sideShown(inst) { return this.behaviourValue(inst, 'flips', 'flipped') ? this.behaviourValue(inst, 'flips', 'back') : inst.props.text; }
 
   // Moves with keys: as far as its speed takes it in this time. Two keys at once go diagonally, at the same speed
@@ -1506,7 +1508,17 @@ export class Runtime extends EventRuntime {
     this.lastPrint = { table: tableName, html };
     this.hooks.print?.(html);
   }
+  // a Container: everything in it, as one page (print-parts.js)
+  printParts(inst, { columns, money, ...settings } = {}) {
+    for (const [name, given] of Object.entries({ columns, money })) if (given) throw new ExprError(`${inst.object} prints each thing as it's set up, so set ${name} on the Table inside it instead`);
+    const parts = partsHtml(this, inst);
+    if (!parts) throw new ExprError(`${inst.object} has nothing showing in it to print`);
+    const html = printPage({ ...settings, app: this.project.name, parts, pictureUrl: (v) => String(this.hooks.pictureUrl?.(v) ?? v) });
+    this.lastPrint = { object: inst.object, html };
+    this.hooks.print?.(html);
+  }
   printShown(inst, settings = {}) {
+    if (inst.kind === 'container') { this.printParts(inst, settings); return; }
     const { source } = inst.props;
     if (!this.tables.has(source)) throw new ExprError(`${inst.object} isn't showing a table, so there are no rows to print`);
     const shown = inst.kind === 'table' ? String(inst.props.columns || '').split(',').map((c) => c.trim()).filter((c) => this.fieldsOf(source).some((f) => f.name === c)).join(', ') : '';
