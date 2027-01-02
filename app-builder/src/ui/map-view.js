@@ -8,6 +8,8 @@ import { fmt } from '../../../event-core/expr.js';
 import { CLOSEST, TILE, placeFields, placeOf, toPixels, toPlace, viewOf } from '../core/geo.js';
 
 const address = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+// for a printed map: the squares it's showing, asked for again by the page (core/print-dates-places.js)
+export const mapTile = (z, x, y) => (canShow() ? address(z, x, y) : '');
 const canShow = () => /^https?:$/.test(globalThis.location?.protocol ?? '');
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
