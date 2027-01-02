@@ -102,3 +102,15 @@ test('a Dropdown that’s only needed sometimes still starts on “Choose one”
   await run.getByText('More').click(); await go.click();
   await run.getByText('Choose one.', { exact: true }).waitFor();
 });
+
+test('changing it again: the old reason leaves the box, comes back if the mark does, and has to be given again', async () => {
+  const p = await page(); await openApp(p); await loadProject(p, app(MARKS('\n  - behaviour MustBeFilledIn; when: MarkInput.changed == true').replace('| Essay |  |', '| Essay | Added up wrongly |')));
+  await p.evaluate(() => window.__app.setTab('run'));
+  const run = p.locator('.stage:not(.design)'), why = run.locator('[data-ab="widget:ReasonInput"]'), input = why.locator('input'), is = (words) => p.waitForFunction((w) => document.querySelector('.stage:not(.design) [data-ab="widget:ReasonInput"] input')?.value === w, words);
+  await run.getByText('Ash').click(); await is('Added up wrongly');
+  await run.getByLabel('Mark').pressSequentially('3'); await is(''); // 123, a key at a time
+  await run.getByLabel('Mark').press('Backspace'); await is('Added up wrongly');
+  await run.getByLabel('Mark').fill('15'); await is(''); await run.getByRole('button', { name: 'Save' }).click(); await why.getByText('Fill this in.').waitFor();
+  await input.pressSequentially('Late work'); await is('Late work'); await run.getByRole('button', { name: 'Save' }).click(); await run.getByText('Ash').click(); await is('Late work');
+  assert.deepEqual(p.errors, []);
+});

@@ -51,7 +51,7 @@ export function printPage({ app, fields = [], rows = [], parts = null, money = [
 @page{margin:16mm}*{box-sizing:border-box}body{font:14px/1.5 system-ui,sans-serif;color:#14171a;background:#fff;max-width:180mm;margin:24px auto;padding:0 16px}
 header{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;margin-bottom:28px}.from h2,h1{font-size:21px;line-height:1.2;margin:0 0 4px}.about{margin-left:auto;text-align:right}
 .logo{display:block;max-width:60mm;max-height:24mm;margin-bottom:10px}.to{margin-bottom:22px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #d9dee2;overflow-wrap:anywhere}th{border-bottom:2px solid #14171a;overflow-wrap:normal}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #d9dee2;overflow-wrap:anywhere}td{white-space:pre-line}th{border-bottom:2px solid #14171a;overflow-wrap:normal}
 th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}.n{text-align:right;white-space:nowrap}td img{max-width:30mm;max-height:30mm}thead{display:table-header-group}tr{break-inside:avoid}.empty{text-align:center}
 .totals{width:min(100%,80mm);margin:14px 0 0 auto;break-inside:avoid}.totals div{display:flex;gap:16px;justify-content:space-between;padding:3px 0}.totals div:last-child{font-size:20px;font-weight:700;border-top:2px solid #14171a;margin-top:6px;padding-top:8px}
 .note{margin-top:28px;break-inside:avoid}@media print{body{margin:0;padding:0;max-width:none}}${parts == null ? '' : PARTS_CSS}

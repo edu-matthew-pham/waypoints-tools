@@ -52,6 +52,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 - **Document Checklist,** a template for the documents people still owe you, with links to files in the person's own drive (2.104.0). Not yet tried on a real phone or in Safari. `README.md` › Versions
 
 - **Print several things on one page** (2.105.0): `Print` with a Container's name, and its Printed page behaviour with a preview. Not yet tried on paper, on a real phone or iPad, or by an AI. `README.md` › Versions
+- **A history of changes** (2.106.0): each change needs its own reason, and Request and Decide keeps every answer. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
 - **Rental Condition Record,** a template for a rental's rooms, notes and photos at move-in and move-out, and **backups with their pictures in them** (2.107.0). Not yet tried on a real phone or in Safari. `README.md` › Versions
 
 ## Not tested yet

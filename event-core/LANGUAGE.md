@@ -257,6 +257,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`when` is a formula,** the same as an event's condition, so there's nothing new to learn. It isn't in quotes, and it's left out when the box is always needed.
 - **Not a new behaviour.** "Required" would be a second word for Must be filled in.
 - **`changed` is a value of any box with `savesTo`:** is it different from the row that was opened? It's false for a new row.
+- **Each change is asked about (from 2.106.0).** When `when` asks about `changed`, what was saved for the last change doesn't count: the box empties and asks again.
 
 **Blanks to fill in (from 2.96.0).** Square brackets in a Text input's words are blanks:
 

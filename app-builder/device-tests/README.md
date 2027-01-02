@@ -98,6 +98,8 @@ Do these in Safari on an iPhone, then in Safari on an iPad, then in Chrome on an
   - Expect: the site shows the changed app, and one Undo brings the old one back.
 - [ ] **P17. Rules & How it works (2.90.0).** In your copy of Records test, open Events. Look at Rules, open How it works, then use Open HireTable from a rule.
   - Expect: both can be read without scrolling sideways, and the link goes to the table in Design.
+- [ ] **P18. Change an answer (2.106.0).** Open the Request and Decide template, Run it as an organiser, open Paint for the open day and tap Change this answer. Accept without a reason.
+  - It asks for a reason. Give one, tap Don't accept and open it again: the new answer is on top, with both earlier ones under it.
 
 - [ ] **P18. Document Checklist (2.104.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=document-checklist) and press Run. Tap a document that's still to come, paste a link from your own drive, tap It's arrived, then Open the file. Go back and tap Ask for what's missing on another one. The link opens in a new tab, and your email app opens with the list in it. Don't send it.
 - [ ] **P19. Rental Condition Record (2.107.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=rental-condition) and press Run. Add a room, then add photos with the camera and from your photos. Print the move-in record. Save a copy, and open it on another device.

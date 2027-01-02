@@ -40,6 +40,8 @@ export function boxShowing(kind, props, value, options = []) {
 }
 // just the part of a box that a form fills in
 export const boxHolds = (kind, props) => { const k = { input: 'text', ticklist: 'chosen', toggle: 'on' }[kind] || 'value'; return { [k]: props[k] }; };
+// and with nothing in it. words: what a Text input starts with, when that's blanks to fill in
+export const emptyBox = (kind, words) => ({ input: { text: words || '' }, ticklist: { chosen: [] }, toggle: { on: false } }[kind] || { value: '' });
 
 // the tables a screen has a form for: what its boxes and buttons name
 export function formTables(screen) {

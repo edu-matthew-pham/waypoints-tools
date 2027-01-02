@@ -26,12 +26,12 @@ import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { blanksIn } from './blanks.js';
-import { asQuestion } from './needed-when.js';
+import { asQuestion, changedIn } from './needed-when.js';
 import { BEHAVIOURS, behaviourOf, copyValues, leftOut, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf, wordsFrom } from './cards.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
-import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
+import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed, emptyBox } from './form-row.js';
 import { doesMore, editBoxes, found, namesOf, nextSort } from './table-view.js';
 import { FILTER_TARGET_KINDS, parseFilterSpec } from './row-filters.js';
 import { playSize } from '../../../shared/app-size.js';
@@ -578,6 +578,7 @@ export class Runtime extends EventRuntime {
   }
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
+    this.#askAgain();
     let first = null;
     if (rule) for (const { inst } of inForm(this.#things(), { parent: button.props.parent, tab: button.props.tab }, rule.within || this.panelOf(button)?.object)) {
       const was = inst.problem || '';
@@ -592,6 +593,7 @@ export class Runtime extends EventRuntime {
   // A box that was needed only because of something else may not be any more. The player asks before it draws
   tick() { super.tick(); this.lookAgain(); }
   lookAgain() {
+    this.#askAgain();
     for (const inst of this.sometimes || []) if (this.byId.get(inst.id) === inst) this.#lookAgain(inst);
   }
   #lookAgain(inst) { if (!inst.problem) return; const was = inst.problem; inst.problem = this.#problemOf(inst); if (inst.problem !== was) this.changed(); }
@@ -640,9 +642,33 @@ export class Runtime extends EventRuntime {
     const holds = (props) => JSON.stringify(boxValue(inst.kind, props));
     return holds(inst.props) !== holds({ ...inst.props, ...boxShowing(inst.kind, inst.props, row[column], inst.kind === 'ticklist' ? this.optionsOf(inst) : []) });
   }
+  // A box that's needed because something saved was changed, such as a reason: what it holds is about the last change, so it
+  // empties and asks again. If that's put back, so is what was there. What someone has typed since is left alone. Only for a
+  // form that's checked, and a box that's showing: nobody would be asked for it otherwise, and what was saved would be lost
+  #askAgain() {
+    for (const inst of this.having('mustBeFilledIn')) {
+      const { when } = this.working(inst, 'mustBeFilledIn') || {}, [table, column] = columnOf(inst.props.savesTo) || [], row = this.openRows.get(table);
+      const about = when && row && column in row && !inst.card ? changedIn(when).filter((n) => n !== inst.object) : [];
+      const asks = about.length > 0 && this.having('checksForm').length > 0 && !inst.props.disabled && this.isEffectivelyVisible(inst)
+        && about.some((n) => this.instancesOf(n).some((i) => this.openRows.get(columnOf(i.props.savesTo)?.[0]) && this.#changedBox(i))) && !!this.neededNow(inst);
+      if (asks === !!inst.asked) continue;
+      inst.asked = asks;
+      const holds = () => JSON.stringify(boxHolds(inst.kind, inst.props)), put = (props) => { for (const [k, v] of Object.entries(props)) this.setProp(inst, k, structuredClone(v)); };
+      if (asks) {
+        if (this.#changedBox(inst)) continue;
+        const was = structuredClone(boxHolds(inst.kind, inst.props)), { def } = this.objects.get(inst.object), d = def.instances.find((x) => x.id === inst.id);
+        put(emptyBox(inst.kind, this.ruleOf(inst, 'hasBlanks') ? d?.text : ''));
+        inst.emptied = { was, now: holds() };
+      } else {
+        if (inst.emptied && holds() === inst.emptied.now) put(inst.emptied.was);
+        inst.emptied = null;
+      }
+    }
+  }
   // the form on this screen, for the row that's open now or for a new one
   #refill(table) {
     for (const inst of this.#boxes(table)) {
+      inst.asked = false; inst.emptied = null;
       const { def } = this.objects.get(inst.object), d = def.instances.find((x) => x.id === inst.id);
       const start = this.openRows.get(table) || !inst.fresh ? boxHolds(inst.kind, this.instanceProps(def, d || {})) : inst.fresh;
       for (const [k, v] of Object.entries(start)) this.setProp(inst, k, structuredClone(v));
@@ -737,6 +763,7 @@ export class Runtime extends EventRuntime {
     if (to) this.goTo(to.id); else this.#refill(table);
   }
   #saveForm(inst) {
+    this.#askAgain();
     const { table, then, adds } = this.ruleOf(inst, 'savesForm');
     if (this.ruleOf(inst, 'checksForm') && !this.behaviourValue(inst, 'checksForm', 'passed')) return;
     const say = (message) => this.reportError(null, `${inst.object}: ${message}`);
