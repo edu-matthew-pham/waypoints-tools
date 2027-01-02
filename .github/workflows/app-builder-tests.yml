@@ -1,10 +1,11 @@
-# App Builder's checks, on every push and pull request that touches app-builder/, event-core/ or shared/ (so a branch shows ✓ or
-# ✗ before it is merged to main, which is live):
+# App Builder's checks, on every pull request and push to main that touches app-builder/, event-core/ or shared/ (so a pull request
+# shows ✓ or ✗ before it is merged to main, which is live). A branch with no pull request isn't tested: open one, or use Run workflow:
 #   0. event-core's own tests (the shared event-sheet engine against a tiny made-up catalog: it needs no tool)
 #   1. unit tests (npm test: core, education layer, project files, links; fast, no browser)
 #   2. index.html is built from src/ (a src/ change without a fresh build fails here)
 #   3. browser tests (npm run test:browser: real Chromium, files from disk: saving, guided tutorials following the
-#      ring through real lessons in tests/fixtures, the card staying put, Choose a photo/sound, the Tutorials list)
+#      ring through real lessons in tests/fixtures, the card staying put, Choose a photo/sound, the Tutorials list),
+#      shared between 4 machines, as they run one at a time and take about 18 minutes on one
 # And, weekly and on demand, the lesson audit: the follow-the-ring student through every published lesson on the
 # tutorials site, reporting steps that get stuck, flip or error (a lesson change can need an App Builder change, or
 # the other way round), and each step again with one slip (a typo, another tab, Undo) to check the guide recovers.
@@ -12,6 +13,7 @@
 name: "App Builder: tests"
 on:
   push:
+    branches: [main]
     paths: ["app-builder/**", "event-core/**", "shared/**", ".github/workflows/app-builder-tests.yml"]
   pull_request:
     paths: ["app-builder/**", "event-core/**", "shared/**", ".github/workflows/app-builder-tests.yml"]
@@ -23,6 +25,8 @@ on:
         description: "Also run the lesson audit (every published lesson)"
         type: boolean
         default: true
+# A newer update to a pull request cancels the run it replaces. Runs on main are never cancelled.
+concurrency: { group: "app-builder-tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", cancel-in-progress: true }
 jobs:
   test:
     if: github.event_name != 'schedule'
@@ -47,10 +51,23 @@ jobs:
           npm ci --prefix ../site-builder
           npm run build --prefix ../site-builder
           git diff --exit-code -- ../site-builder/app-ai.js || { echo "::error::site-builder/app-ai.js is out of date: run npm run build in site-builder and commit it"; exit 1; }
+  browser:
+    name: browser tests (${{ matrix.part }} of 4)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # so one run shows every failure
+      matrix: { part: [1, 2, 3, 4] }
+    defaults: { run: { working-directory: app-builder } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app-builder/package-lock.json }
+      - run: npm ci
       - name: Browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests
-        run: npm run test:browser
+        run: node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/4 tests/browser/*.test.mjs
   # code in apps runs in a sealed frame, which each engine does its own way: the same tests in Safari's and Firefox's
   code:
     if: github.event_name != 'schedule'

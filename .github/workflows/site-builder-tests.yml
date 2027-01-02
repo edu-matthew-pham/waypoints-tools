@@ -1,5 +1,5 @@
-# Site Builder's checks, on every push and pull request that touches site-builder/, event-core/ or shared/ (so a branch shows ✓ or ✗
-# before it is merged to main, which is live). Notes and plans alone don't run them, but the lesson copies in tests/ do:
+# Site Builder's checks, on every pull request and push to main that touches site-builder/, event-core/ or shared/ (so a pull request shows ✓ or ✗
+# before it is merged to main, which is live). A branch with no pull request isn't tested: open one, or use Run workflow. Notes and plans alone don't run them, but the lesson copies in tests/ do:
 #   1. unit tests (npm test: the outline and its moves, the generated files, and that the HTML is valid; no browser)
 #   2. index.html is built from src/ (a src/ change without a fresh build fails here)
 #   3. browser tests (npm run test:browser: picking, keyboard, dragging, and the download opened from a folder),
@@ -7,12 +7,15 @@
 name: "Site Builder: tests"
 on:
   push:
+    branches: [main]
     paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", "event-core/**", "!event-core/**/*.md", ".github/workflows/site-builder-tests.yml"]
   pull_request:
     paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", "event-core/**", "!event-core/**/*.md", ".github/workflows/site-builder-tests.yml"]
   workflow_dispatch:
 permissions:
   contents: read
+# A newer update to a pull request cancels the run it replaces. Runs on main are never cancelled.
+concurrency: { group: "site-builder-tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest

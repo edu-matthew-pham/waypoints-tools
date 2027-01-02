@@ -550,7 +550,7 @@ Alongside: Data apps tried with a class; its feedback can reorder this.
 
 ## Testing *(built 27 Nov 2026, 1.9.2; Matthew asked after two bugs reached the live site)*
 
-Runs by itself on every push and pull request touching `app-builder/` (GitHub Actions, `.github/workflows/app-builder-tests.yml`),
+Runs by itself on every pull request, and every push to main, touching `app-builder/` (GitHub Actions, `.github/workflows/app-builder-tests.yml`),
 so a branch shows ✓ or ✗ before it is merged to main:
 1. **Unit tests** (`npm test`): running events, expressions, renames, sheet text, map, levels, files, links, the
    education layer (lessons read as guided tutorials, their checklists, the Tutorials list).
