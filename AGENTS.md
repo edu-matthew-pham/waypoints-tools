@@ -8,6 +8,8 @@ Matthew is moving work between AI assistants, so everything needed is in these r
 
 **Live:** App Builder 2.106.0 and Site Builder 0.77.0. The lessons run their own copy, App Builder 2.70.0. Newest are a history of changes (2.106.0), printing several things on one page (2.105.0), the Document Checklist template (2.104.0), the Request and Decide template (2.102.0), due dates in working days (2.101.0), a box that's needed only when something else is so (2.100.0), money in a Table (2.99.0), pictures in Supabase tables (2.98.0), an organiser, rows that lock and linked rows in Supabase tables (2.97.0), Has blanks in a Text input (2.96.0), words that fit in a Container, Text styles and naming buttons that do nothing (2.93.0), What just happened, with Events and Run sharing one running app (2.92.0), PDFs with pins and boxes linked to table rows (2.91.0), Rules & How it works in the event sheet (2.90.0), Filters for Cards and Tables (`lists:`, `where`, filter controls, 2.89.0), Text view and Objects beside Design, and Site Builder's Visual controls for CSS. Matthew hasn't tried them yet, and nobody has on a real phone.
 
+**Coverage audit (2 Jan 2027).** [100 briefs and chat handoffs](app-builder/plans/coverage/README.md). Planning only. Check batch branches and PRs for progress.
+
 **Half done, on branches**
 
 | What | Where | What's left |
