@@ -15,7 +15,7 @@
 | C05 | Yes / Events | Yes / Events | None; export extension | E5 | No feature blocker for local record/statement; guard duplicate conversion | Quote-to-invoice and payment ledger template |
 | C06 | Yes / Events | Unknown / ? | Browser media store and print | E6 | Photo pairs survive fixture reopen and print HTML; real media reopen/paper untried | Retest newer Rental Condition Record, not a new template |
 | C07 | Yes / Events | Yes / Events | PDF extension, local PDF | E7 | No feature blocker; full fault-history UI trial pending | Extend Site Plan Jobs with stable fault ID and history table |
-| C08 | Yes / Events (simulation) | Unknown / Supabase (Visual) | Supabase, authenticated tenants | E8 | RLS source and mock positive, real DB/tenant separation not run here | Verify private organiser row setup on local database |
+| C08 | Yes / Events (simulation) | Unknown / ? | Supabase, authenticated tenants | E8 | RLS source and mock positive, real DB/tenant separation not run here | Verify private organiser row setup on local database |
 | C09 | Yes / Events | Yes / Events | None, device clock | E9 | No feature blocker; unique owner IDs and as-of cutoff | Expiry register variation of Document Checklist |
 | C10 | Yes / Events | Yes / Events | None, device clock | E10 | No feature blocker for staff-entered custody record; not proof of identity | Key loan register with unique key/hand-over IDs |
 
