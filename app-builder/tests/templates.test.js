@@ -813,6 +813,34 @@ test('document-checklist: asked for, arrived, sent back, checked by a named pers
   assert.deepEqual([rt.screen.name, rows().length, rt.globals.get('people').length, rt.globals.get('usual').length], ['Documents', 0, 0, 8]);
   assert.deepEqual(rt.errors, []);
 });
+test('rental-condition: rooms start with the usual things, move-in stays as it was at move-out, and more photos than one all land', () => {
+  const rt = new Runtime(buildTemplate('rental-condition')); rt.start(); rt.tick(); rt.tick();
+  const one = (n) => rt.instancesOf(n)[0], rows = (t) => rt.globals.get(t), press = (n) => { rt.click(one(n).id); rt.tick(); }, seen = (n) => rt.isEffectivelyVisible(one(n)), type = (n, w) => { rt.typeInto(one(n).id, w); rt.tick(); }, pick = (n, w) => { rt.userChange(one(n).id, w); rt.tick(); };
+  const tap = (n, test) => { const c = one(n), at = rt.viewItems(c).findIndex(test); assert.ok(at >= 0, n); rt.itemClick(c.id, at); rt.tick(); }, menu = (n) => pick('MainMenu', n), add = (...srcs) => { rt.addPictures(srcs); rt.tick(); };
+  const room = (kind, name) => { menu('Rooms'); press('AddRoomButton'); pick('KindPicker', kind); if (name) type('RoomInput', name); press('MakeRoomButton'); };
+  // the example is left alone by a second room of the same name
+  room('Kitchen'); assert.equal(rt.screen.name, 'NewRoom'); assert.equal(rows('rooms').length, 2);
+  room('Outside', 'Garden'); assert.deepEqual(rows('things').filter((r) => r.room === 'Garden').map((r) => r.thing), ['Garden and lawn', 'Fences and gates', 'Paths, balcony or garage']); // not its walls and ceiling
+  room('Bathroom', 'Ensuite'); assert.equal(rt.screen.name, 'Room'); assert.equal(rows('things').filter((r) => r.room === 'Ensuite').length, 7);
+
+  // move-out: move-in notes are read, not changed, and its photos can't go
+  tap('ThingCards', (r) => r.thing === 'Toilet'); assert.deepEqual(['InPicker', 'InInput', 'OutPicker', 'OutInput', 'WasText'].filter(seen), ['OutPicker', 'OutInput', 'WasText']);
+  menu('Rooms'); tap('RoomCards', (r) => r.room === 'Bedroom'); tap('PhotoCards', (r) => r.about === 'Stain near the window'); assert.deepEqual(['MatchButton', 'OffButton', 'DropButton'].filter(seen), ['OffButton']);
+  press('OffButton'); assert.equal(rows('photos')[0].outPhoto, ''); assert.deepEqual(['MatchButton', 'OffButton', 'DropButton'].filter(seen), ['MatchButton']);
+  press('MatchButton'); add('data:image/png;base64,AA==', 'data:image/png;base64,AAA='); assert.equal(rows('photos').length, 3); assert.equal(rows('photos')[0].outPhoto, 'data:image/png;base64,AA=='); assert.deepEqual([rows('photos')[2].about, rows('photos')[2].inPhoto], ['Stain near the window', '']);
+
+  // move-in: something extra, and the quick answer
+  menu('Rooms'); pick('StagePicker', 'Move-in'); tap('RoomCards', (r) => r.room === 'Ensuite'); press('AddThingButton'); type('ThingInput', 'Towel rail'); pick('InPicker', 'Doesn’t work'); type('InInput', 'Loose on the left.'); press('SaveButton');
+  const rail = rows('things').at(-1); assert.deepEqual([rail.room, rail.spot, rail.atIn, rail.atOut], ['Ensuite', 'Ensuite: Towel rail', 'Doesn’t work. Loose on the left.', 'Not recorded']);
+  const left = () => rows('things').filter((r) => r.room === 'Ensuite' && r.inBlank).length; assert.equal(left(), 7); rt.click(rt.instancesOf('GoodButton').find((i) => rt.isEffectivelyVisible(i)).id); rt.tick(); assert.equal(left(), 6);
+
+  // a room's name takes its notes and photos with it, and so does removing it
+  menu('Rooms'); tap('RoomCards', (r) => r.room === 'Bedroom'); press('ChangeRoomButton'); type('NameInput', 'Kitchen'); press('RenameButton'); assert.equal(rt.screen.name, 'ChangeRoom', 'taken');
+  type('NameInput', 'Front bedroom'); press('RenameButton'); assert.equal(rows('photos').filter((r) => r.room === 'Front bedroom').length, 3); assert.equal(rows('things').filter((r) => r.room === 'Bedroom').length, 0);
+  press('ChangeRoomButton'); press('DropRoomButton'); rt.confirmDialog('room'); rt.tick(); assert.deepEqual([rows('photos').length, rows('rooms').length, rt.screen.name], [0, 3, 'Rooms']);
+  menu('Report'); press('ClearButton'); rt.confirmDialog('clear'); rt.tick(); assert.deepEqual([rows('rooms').length, rows('things').length, rt.globals.get('stage'), rows('usual').length], [0, 0, 'Move-in', 14]);
+  assert.deepEqual(rt.errors, []);
+});
 test('a template’s pictures are all there, and each is one its text names', () => {
   for (const t of TEMPLATES.filter((x) => x.pictures)) {
     assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
@@ -827,7 +855,7 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'nudgeDays', 'usual', 'documents', 'people'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
+    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'nudgeDays', 'usual', 'documents', 'people'], 'rental-condition': ['stage', 'address', 'renter', 'owner', 'movedIn', 'movedOut', 'usual', 'rooms', 'things', 'photos'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
     'case-timeline': ['personName', 'caseName', 'reference', 'entries'], 'changes-log': ['personName', 'caseName', 'reference', 'entries'],
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],

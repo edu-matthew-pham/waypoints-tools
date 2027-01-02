@@ -1185,7 +1185,7 @@ export const ACTIONS = {
   exportBackup: {
     category: 'Export', label: 'Download backup (.json)', text: 'Export backup',
     params: [],
-    help: 'Downloads a JSON backup of all remembered tables and variables.',
+    help: 'Downloads a JSON backup of all remembered tables and variables, with their pictures and recordings.',
     run: (rt) => rt.exportBackup(),
   },
   importBackup: {

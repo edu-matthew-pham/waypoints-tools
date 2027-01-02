@@ -1280,6 +1280,14 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.107.0 (2 Jan 2027):** the **Rental Condition Record** template, in Records & Work, and backups that keep their pictures.
+- Go room by room at move-in, with notes and photos, and again at move-out. At move-out, a new photo goes beside the move-in photo of the same spot. What was recorded at move-in can be read then, and not changed.
+- **Two reports:** the move-in record, and move-in beside move-out. Each has the rooms, the photos with their dates, and lines to sign on. They use the Printed page behaviour.
+- It records only. It never says what's fair wear and tear, or who pays, and it isn't a state or territory's own condition report form. It needs no account.
+- **A backup now has its pictures and recordings in it** (`src/backup-files.js`), for every app with `Export backup`. Before, pictures added with `Import pictures`, recordings, and every picture in App Builder itself were only references, so they were missing when the backup was opened on another device. Older backups still open.
+- **Many photos:** the template uses `Import pictures`, so photos go in the browser's file store. The 8 photos that My Case Timeline allows are for a Photo object, which keeps them beside the words.
+- Codeswitch said yes to building it. Tested in Chromium at phone size. Not yet tried on a real phone, or with a phone's camera.
+
 **2.105.0 (2 Jan 2027):** **print several things on one page,** for a claim, a report or a job sheet (the Export extension).
 - **`Print ReportPanel`, with the name of a Container, prints everything showing in it:** words, answers, tables, Cards, photos, drawings such as a signature, charts and QR codes. You arrange the page by arranging the Container, so things side by side on the screen are side by side on paper. It can be hidden, to be a page and nothing else.
 - **Printed page, a behaviour for a Container,** sets what's on the page in Design: the title, date, from, to, logo and note, and a list of everything in the Container to tick or untick (`leaveOut`). **Preview the page** shows it, with the app's starting rows. The button's event is then only `Print ReportPanel`. Adding it turns on Export. Settings on the event still work, and are used instead.
@@ -1348,7 +1356,7 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 **2.93.1 (1 Jan 2027):** entries and pictures that could be lost.
 - In an app opened from a shared link, pictures added with **Import pictures** went when the page was reloaded. They, and a PDF someone opens, now go in the browser's media store, as in an exported app (`src/play-page.js`). Ones already lost can't come back.
 - When the browser has no room left, the app says **Your latest changes aren't saved** and keeps saying so until they are. What was saved before stays. Once something else is saved, it tries again. It also asks before the page closes (`src/player.js` › `#watched`). Before, it said nothing. It also says when a picture or recording can't be kept.
-- A backup file still holds only a reference to an imported picture or a recording, not the file itself.
+- A backup file still held only a reference to an imported picture or a recording, not the file itself. From 2.107.0 it has the file.
 
 **2.93.0 (31 Dec 2026):** words that fit, three styles for a Text, and buttons that do nothing are named.
 - **Words that fit:** in a Container or Tabs that stacks its things, a Text gets taller when its words need more room, and Formatted text does while there's room. What's under them moves down, and the Container grows into the empty space below it. With none left, what's in it scrolls. Design shows the same. Nothing changes where the words already fit, for a thing set to fill, or for a Text placed freely on a screen. The height you give is the least it will be.

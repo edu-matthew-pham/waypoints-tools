@@ -16,6 +16,7 @@ import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups, drawnTo } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
 import { dataUrlToBytes, mediaUrl, newRef, refTaken, setMediaUrl } from './core/media.js';
+import { takeFiles, withFiles } from './backup-files.js';
 import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { getWebData } from './web-data-loader.js';
@@ -228,7 +229,7 @@ export class Player {
         toast: (msg) => this.#showToast(msg),
         offerUndo: (words) => this.#offerUndo(words),
         dialog: (req) => this.#showDialog(req),
-        download: (file) => this.#download(file),
+        download: (file) => (file.hasFiles ? this.#downloadWithFiles(file) : this.#download(file)),
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
         qrShape,
@@ -499,9 +500,16 @@ export class Player {
     this.dlgEl.replaceChildren(node); this.dlgEl.hidden = false;
     return () => { if (this.dlgEl.firstChild === node) { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); } };
   }
-  #download({ filename, mime, content, bytes }) {
+  // A backup of an app that keeps pictures or recordings: the files go in it too
+  async #downloadWithFiles({ content, ...file }) {
+    const rt = this.rt, { parts, missing } = await withFiles(content);
+    if (rt !== this.rt) return;
+    this.#download({ ...file, parts });
+    if (missing) this.#showToast(`${missing === 1 ? 'One picture or recording isn’t' : `${missing} pictures or recordings aren’t`} on this device, so the backup doesn’t have ${missing === 1 ? 'it' : 'them'}.`);
+  }
+  #download({ filename, mime, content, bytes, parts }) {
     try {
-      const blob = new Blob([bytes ?? content], { type: mime });
+      const blob = new Blob(parts ?? [bytes ?? content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = filename;
@@ -519,10 +527,12 @@ export class Player {
       if (!f || !this.rt) return;
       const text = await f.text();
       const close = () => { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); };
-      const form = h('form', { class: 'ab-dlg', onsubmit: (e) => {
+      const form = h('form', { class: 'ab-dlg', onsubmit: async (e) => {
         e.preventDefault(); close();
-        const res = this.rt?.restoreBackup(text);
-        if (res?.ok) this.#showToast(`Backup restored (${res.count} item${res.count === 1 ? '' : 's'}).`);
+        const rt = this.rt, got = await takeFiles(text);
+        if (!rt || rt !== this.rt) return; // the app was stopped or started again
+        const res = rt.restoreBackup(got.text);
+        if (res?.ok) this.#showToast(`Backup restored (${res.count} item${res.count === 1 ? '' : 's'}).${got.missing ? ` ${got.missing === 1 ? 'One picture or recording isn’t' : `${got.missing} pictures or recordings aren’t`} in it.` : ''}`);
       } },
         h('p', { class: 'ab-dlg-msg' }, `Restore backup "${f.name}"? This replaces the app's current saved tables and variables.`),
         h('div', { class: 'ab-dlg-btns' },

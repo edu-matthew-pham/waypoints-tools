@@ -581,7 +581,7 @@ sections:
       - type: exportPictures
         what: Downloads every picture in a table, as one PDF or a zip of files, named by the first column (Export & Backup extension).
       - type: exportBackup
-        what: Downloads a JSON backup of all remembered tables and variables (Export & Backup extension).
+        what: Downloads a JSON backup of all remembered tables and variables, with their pictures and recordings (Export & Backup extension).
       - type: importBackup
         what: Opens a file picker to restore a JSON backup (Export & Backup extension).
       - type: onBackupRestored

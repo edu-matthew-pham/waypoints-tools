@@ -37,6 +37,7 @@ import caseTimeline from './templates/case-timeline.js';
 import changesLog from './templates/changes-log.js';
 import requestAndDecide from './templates/request-and-decide.js';
 import documentChecklist from './templates/document-checklist.js';
+import rentalCondition from './templates/rental-condition.js';
 import hireDesk from './templates/hire-desk.js';
 import sitePlan from './templates/site-plan.js';
 import { codePractice, pagePractice } from './templates/code-practice.js';
@@ -98,6 +99,7 @@ export const TEMPLATES = [
   changesLog,
   requestAndDecide,
   documentChecklist,
+  rentalCondition,
   hireDesk,
   sitePlan,
   websiteMessages,

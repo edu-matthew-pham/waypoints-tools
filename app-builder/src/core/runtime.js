@@ -12,7 +12,7 @@ import { triggerIn } from '../../../event-core/events.js';
 import { ExprError, isRecord, fmt, compare } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { soundNames, imageNames } from './assets.js';
-import { isRef, isDataUrl, mediaType, withRange } from './media.js';
+import { collectRefs, isRef, isDataUrl, mediaType, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { columnsFor, printPage } from './print-page.js';
 import { partsHtml } from './print-parts.js';
@@ -1483,7 +1483,7 @@ export class Runtime extends EventRuntime {
     const content = makeBackup(this.project, this.globals, this.clock ? this.clock() : new Date());
     const filename = `${this.#slug(this.project.name)}-backup-${this.#stampDate()}.json`;
     this.lastExport = { kind: 'backup', filename, content };
-    this.hooks.download?.({ filename, mime: 'application/json', content });
+    this.hooks.download?.({ filename, mime: 'application/json', content, hasFiles: collectRefs(JSON.parse(content).data).size > 0 });
   }
   importBackup() {
     this.hooks.pickBackup?.();

@@ -37,7 +37,7 @@ test('Records & Work lists them, and a template in two groups is in both', async
   const p = await page(); await openApp(p);
   await showTop(p, 'templates'); await p.click('[data-ab="templates"]');
   await p.click('[data-ab="tpl-tier:work"]');
-  for (const id of ['case-timeline', 'changes-log', 'document-checklist', 'hire-desk', 'cool-room']) assert.equal(await p.locator(`[data-ab="template:${id}"]`).count(), 1, id);
+  for (const id of ['case-timeline', 'changes-log', 'document-checklist', 'rental-condition', 'hire-desk', 'cool-room']) assert.equal(await p.locator(`[data-ab="template:${id}"]`).count(), 1, id);
   if (process.env.SHOTS) await p.screenshot({ path: '/tmp/gallery.png' });
   await p.click('[data-ab="tpl-tier:science"]');
   assert.equal(await p.locator('[data-ab="template:cool-room"]').count(), 1);
