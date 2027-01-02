@@ -13,7 +13,6 @@
 | F03 | Yes / Events | Yes / Events | None | E3 | None for status tracking | Milestone checklist template |
 | F04 | Yes / Events | Yes / Events | Export extension | E4 | Stable donor ID, reporting dates required | Annual donor summary example |
 | F05 | Yes / Events | Partial / Missing | Durable scheduler and delivery service | E5 | No app-closed execution/delivery or confirmed cancellation race handling | Optional backend reminder queue checking renewal before send |
-
 | F06 | Yes / Events | Yes / Events | None | E6 | None for one-device local set; touch reorder untried | Set list template with break rows and times |
 | F07 | Yes / Code | Yes / Code | Code extension | E7 | Explicit chord marking needed; no built-in chart transposition | Reusable bracketed-chart transposer with validation |
 | F08 | Yes / Events | Unknown / ? | Supabase for direct submissions, or one coordinator enters responses | E8 | Real distinct musician identities, ordering, refresh and simultaneous submissions unverified | Availability template; test stable respondent/date key and revision handling |
