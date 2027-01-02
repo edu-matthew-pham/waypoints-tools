@@ -349,6 +349,7 @@ Events can already do these, so they save writing them. **Show the events** open
 | **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
 | **Snaps to grid** (`SnapsToGrid`, 2.22.0) | Box, Image, Text, Button, Container | `within` (the screen, or an object), `width` and `height` (of each square) | `Task.SnapsToGrid.column` and `.row`, to read |
 | **Flips** (`Flips`, 2.33.0) | Button, Text, Container | `onTap` (a tap turns it over). On a Button or Text, each copy has its own words for the back | `Card.Flips.flipped`, to check or set, and `Card.Flips.back`, to read or set |
+| **Printed page** (`PrintedPage`, 2.103.0) | Container | `title`, `date`, `from`, `to`, `logo`, `note`, and `leaveOut` (things in it to keep off the page) | |
 
 - **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
 - **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
@@ -1281,10 +1282,11 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.103.0 (2 Jan 2027):** **print several things on one page,** for a claim, a report or a job sheet (the Export extension).
 - **`Print ReportPanel`, with the name of a Container, prints everything showing in it:** words, answers, tables, Cards, photos, drawings such as a signature, charts and QR codes. You arrange the page by arranging the Container, so things side by side on the screen are side by side on paper. It can be hidden, to be a page and nothing else.
-- **The same settings as before** go round it: `title`, `from`, `to`, `date`, `logo`, `totals` and `note`. Each Table keeps its own columns, headings, money and totals row. No new names, and `Print` of a table, Table, Cards or List is as it was.
+- **Printed page, a behaviour for a Container,** sets what's on the page in Design: the title, date, from, to, logo and note, and a list of everything in the Container to tick or untick (`leaveOut`). **Preview the page** shows it, with the app's starting rows. The button's event is then only `Print ReportPanel`. Adding it turns on Export. Settings on the event still work, and are used instead.
+- **Each Table keeps its own columns,** headings, money and totals row. `Print` of a table, Table, Cards or List is as it was.
 - **An empty box prints as a line to write on,** and every Tab is printed under its name.
 - **Left out:** buttons, menus and players, and for now maps, calendars, PDFs, Embeds, the Linear graph and sensors. A hint on the event names those.
-- **In the code:** `src/core/print-parts.js` makes the page's middle, and `src/core/chart.js` draws a Chart for the screen and the page. Exact rules: `../event-core/LANGUAGE.md` › Printing a page.
+- **In the code:** `src/core/print-parts.js` makes the page's middle, `src/core/printed-page.js` is the behaviour, `src/core/print-preview.js` the preview, and `src/core/chart.js` draws a Chart for the screen and the page. Exact rules: `../event-core/LANGUAGE.md` › Printing a page.
 - Codeswitch asked for it. Tested in Chromium, with the page saved as a PDF. Not yet tried on paper, on a real phone or iPad, or by an AI.
 
 **2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.

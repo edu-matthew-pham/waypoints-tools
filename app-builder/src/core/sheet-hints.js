@@ -3,6 +3,7 @@
 // not what the student meant, so a working app stays quiet.
 import { entryFor } from './catalog.js';
 import { labelParts } from './sheet-text.js';
+import { behaviourOf, leftOut } from './behaviours.js';
 import { NOT_PRINTED } from './print-parts.js';
 import { COMPONENTS } from './components.js';
 
@@ -50,9 +51,10 @@ export function printHint(ev, objects = []) {
   const all = objects.flatMap((o) => (o.instances || []).map((i) => ({ o, i })));
   for (const a of ev.actions || []) {
     if (a.type !== 'printShown') continue;
+    const off = leftOut(behaviourOf(objects.find((o) => o.name === a.target), 'printedPage')?.leaveOut);
     const inside = new Set(all.filter(({ o }) => o.name === a.target && o.kind === 'container').map(({ i }) => i.id)), left = new Set();
     if (!inside.size) continue;
-    for (let more = true; more;) { more = false; for (const { o, i } of all) if (inside.has(i.parent) && !inside.has(i.id)) { inside.add(i.id); more = true; if (NOT_PRINTED.has(o.kind)) left.add(`${o.name} (${COMPONENTS[o.kind].label})`); } }
+    for (let more = true; more;) { more = false; for (const { o, i } of all) if (inside.has(i.parent) && !inside.has(i.id) && !off.includes(o.name)) { inside.add(i.id); more = true; if (NOT_PRINTED.has(o.kind)) left.add(`${o.name} (${COMPONENTS[o.kind].label})`); } }
     if (left.size) return `${[...left].join(', ')} won’t be on the printed page. Words, answers, tables, photos and charts will be.`;
   }
   return '';

@@ -6,6 +6,10 @@ import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
 import { arranged } from '../src/core/print-parts.js';
 import { printHint } from '../src/core/sheet-hints.js';
+import { leave, onThePage } from '../src/core/printed-page.js';
+import { previewPage } from '../src/core/print-preview.js';
+import { renameObject, renameVariable } from '../src/core/rename.js';
+import { deleteInstance } from '../src/core/project.js';
 import { buildSyntaxReference } from '../src/core/ai-prompt.js';
 
 const APP = (inside, { line = 'Print ReportPanel: title = "Claim 7"', more = '', panel = '' } = {}) => `# App Claims
@@ -123,4 +127,38 @@ test('the event sheet says what won’t be on the page', () => {
   assert.match(printHint(ev, objects), /^Site \(Map\) won’t be on the printed page/);
   assert.equal(printHint(ev, objects.slice(0, 2)), ''); assert.equal(printHint({ actions: [] }, objects), '');
   assert.match(buildSyntaxReference({ extensions: ['export'] }), /Print ReportPanel/);
+});
+
+test('PrintedPage: the title, date, logo and note are on the Container, and the event only says when', () => {
+  const inside = '  - behaviour PrintedPage; title: "Claim {Num.text}"; date: "{asDate(\\"2027-01-05\\")}"; from: "Jo\\nABN 00"; logo: Pictures.star; note: "Thanks"; leaveOut: "Help"\n- Num: text input "7"; label: "Number"; x: 0; y: 0; in: ReportPanel\n- Help: text "Ask at the desk"; x: 0; y: 80; in: ReportPanel';
+  const plain = print(inside, { line: 'Print ReportPanel' });
+  assert.deepEqual(plain.errors, []);
+  assert.match(plain.html, /<h1>Claim 7<\/h1><div>5 January 2027<\/div>/);
+  assert.match(plain.html, /class="logo" src="data:image[^]*<h2>Jo<\/h2><div>ABN 00<\/div>[^]*Thanks/);
+  assert.ok(plain.main.includes('Number') && !plain.html.includes('Ask at the desk'));
+  assert.match(print(inside, { line: 'Print ReportPanel: title = "Other"' }).html, /<h1>Other<\/h1>[^]*Thanks/); // the event's is used instead
+  const off = print(inside, { line: 'ReportPanel.PrintedPage.enabled = false\n- Print ReportPanel' });
+  assert.ok(off.html.includes('<h1>Claims</h1>') && off.html.includes('Ask at the desk') && !off.html.includes('Thanks'));
+});
+
+test('PrintedPage: slips are said, names follow a rename or go with what’s deleted, and Preview needs no event', () => {
+  const app = (b, more = '') => readEventText(APP(`  - behaviour PrintedPage; ${b}\n- Num: text input "7"; x: 0; y: 0; in: ReportPanel\n- Box: container; x: 0; y: 80; width: 200; height: 90; in: ReportPanel\n- Deep: text "deep"; x: 0; y: 0; in: Box\n- PrintMe: button "P"; x: 0; y: 200; in: ReportPanel`, { line: 'Print ReportPanel', more }));
+  assert.match(app('title: "{Nmu.text}"').errors[0].message, /ReportPanel’s printed page has \{Nmu\.text\} in its title/);
+  assert.match(app('leaveOut: "Nmu"').errors[0].message, /no object called "Nmu"[^]*Num/);
+  assert.match(app('logo: star').errors[0].message, /Pictures\.logo/);
+  const { project, errors } = app('title: "No. {Num.text} of {count(items)}"; leaveOut: "Num, Deep"'), s = project.screens[0], rule = () => s.objects[0].behaviours[0];
+  assert.deepEqual(errors, []);
+  assert.deepEqual(onThePage(s, s.objects[0]).map((x) => [x.name, x.depth, x.on]), [['Num', 0, false], ['Box', 0, true], ['Deep', 1, false]]);
+  assert.equal(leave(s, 'Num, Gone', 'Box', false), 'Num, Box'); assert.equal(leave(s, 'Num, Box', 'Num', true), 'Box');
+  renameObject(s, 'Num', 'ClaimNumber', project); renameVariable(project, 'items', 'costs');
+  assert.deepEqual([rule().title, rule().leaveOut], ['No. {ClaimNumber.text} of {count(costs)}', 'ClaimNumber, Deep']);
+  rule().leaveOut = 'ClaimNumber';
+  const page = previewPage(project, s, 'ReportPanel');
+  rule().leaveOut = 'ClaimNumber, Deep';
+  assert.equal(page.problem, undefined);
+  assert.match(page.html, /<h1>No\. 7 of 3<\/h1>/);
+  assert.match(previewPage(project, s, 'Nothing').problem, /isn’t on this screen/);
+  deleteInstance(s, s.objects.find((o) => o.name === 'Deep').instances[0].id);
+  assert.equal(rule().leaveOut, 'ClaimNumber');
+  assert.match(previewPage(project, s, 'ReportPanel').problem, /nothing showing in it to print/);
 });

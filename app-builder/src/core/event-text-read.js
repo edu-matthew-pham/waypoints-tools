@@ -35,6 +35,7 @@ import { check } from '../../../event-core/expr.js';
 import { SUMMARIES } from './table-view.js';
 import { meant } from '../../../event-core/names.js';
 import { neededProblems } from './needed-when.js';
+import { printedProblems } from './printed-page.js';
 import { cardProblems, keepCardWords, placeOnCard, rowProps, saysRow } from './cards.js';
 import { addObject, scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
@@ -866,6 +867,7 @@ function readObjects(project, screen, lines, res) {
   const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
   for (const { name, setting, l, b } of aimed) {
     const { takes, missing } = setting;
+    if (setting.type === 'picture') continue; // one that isn't there is left off the page
     if (setting.type !== 'target') { (res.formNames ||= []).push({ name, setting, l, b, screen }); continue; } // a table or a screen: every one of those isn't known yet
     if (takes === 'container') {
       const boxes = screen.objects.filter((ob) => isContainerKind(ob.kind)).map((ob) => ob.name);
@@ -1230,7 +1232,7 @@ export function readEventText(text) {
     }
   }
   if (res.at) for (const s of project.screens) if (s.objects.some((o) => o.instances.some((i) => i.fromRow || i.parent))) for (const { o, message } of cardProblems(project, s, exprScopeFor(project, s))) err(res.at.get(o), message);
-  if (res.at) for (const { o, message } of neededProblems(project)) err(res.at.get(o), message);
+  if (res.at) for (const { o, message } of [...neededProblems(project), ...printedProblems(project)]) err(res.at.get(o), message);
   for (const k of ['notOn', 'everyScreen', 'menus', 'at', 'formNames', 'savesTo', 'filters']) delete res[k];
   const made = makePages(project, res.parts || [], res.uploads.filter((u) => u.kind === 'page' || u.kind === '3D file').map((u) => u.name), err);
   delete res.parts;

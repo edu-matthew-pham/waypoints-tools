@@ -27,8 +27,8 @@ import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, isPopup
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { blanksIn } from './blanks.js';
 import { asQuestion } from './needed-when.js';
-import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
-import { cardHeight, fromRowOf } from './cards.js';
+import { BEHAVIOURS, behaviourOf, copyValues, leftOut, onSide, startValues } from './behaviours.js';
+import { cardHeight, fromRowOf, wordsFrom } from './cards.js';
 import { liveTexts, wordsSetByEvents } from './live-text.js';
 import { inForm, optionalIds, problemWith } from './form-check.js';
 import { BOX_KINDS, boxHolds, boxShowing, boxValue, columnOf, formTables, screenNamed } from './form-row.js';
@@ -1509,9 +1509,13 @@ export class Runtime extends EventRuntime {
     this.hooks.print?.(html);
   }
   // a Container: everything in it, as one page (print-parts.js)
-  printParts(inst, { columns, money, ...settings } = {}) {
-    for (const [name, given] of Object.entries({ columns, money })) if (given) throw new ExprError(`${inst.object} prints each thing as it's set up, so set ${name} on the Table inside it instead`);
-    const parts = partsHtml(this, inst);
+  // Its PrintedPage behaviour says what's round it and what's left out. A setting the event gives is used instead
+  printParts(inst, { columns, money, ...given } = {}) {
+    for (const [name, set] of Object.entries({ columns, money })) if (set) throw new ExprError(`${inst.object} prints each thing as it's set up, so set ${name} on the Table inside it instead`);
+    const page = this.working(inst, 'printedPage'), ctx = { picked: new Map([[inst.object, [inst]]]), loop: [], clicked: null, fn: null };
+    const own = page ? Object.fromEntries(BEHAVIOURS.printedPage.settings.filter((s) => page[s.name] && s.name !== 'leaveOut').map((s) => [s.name, s.live ? wordsFrom(page[s.name], (src) => fmt(this.evalExpr(src, ctx))) : page[s.name]])) : {};
+    const settings = { ...own, ...given };
+    const parts = partsHtml(this, inst, leftOut(page?.leaveOut));
     if (!parts) throw new ExprError(`${inst.object} has nothing showing in it to print`);
     const html = printPage({ ...settings, app: this.project.name, parts, pictureUrl: (v) => String(this.hooks.pictureUrl?.(v) ?? v) });
     this.lastPrint = { object: inst.object, html };

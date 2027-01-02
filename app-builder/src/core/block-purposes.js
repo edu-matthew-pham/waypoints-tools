@@ -109,6 +109,7 @@ export const BLOCK_PURPOSE = {
   "setTicked": "screen",
   "setMustBeFilledIn": "screen",
   "setHasBlanks": "screen",
+  "setPrintedPage": "screen",
   "setReorders": "screen",
   "setChecksForm": "screen",
   "setFormPassed": "screen",

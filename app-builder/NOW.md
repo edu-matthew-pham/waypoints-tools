@@ -50,7 +50,7 @@ Each merge takes in `main` first, takes the next free version number, rebuilds b
 
 - **Request and Decide,** a template for expenses, excursions and repairs (2.102.0). Merged with Codeswitch's go-ahead. Tried with three people signed in to Supabase's own software. Not yet tried on a real project, a real phone or in Safari. `README.md` › Versions
 
-- **Print several things on one page** (2.103.0): `Print` with a Container's name. Not yet tried on paper, on a real phone or iPad, or by an AI. `README.md` › Versions
+- **Print several things on one page** (2.103.0): `Print` with a Container's name, and its Printed page behaviour with a preview. Not yet tried on paper, on a real phone or iPad, or by an AI. `README.md` › Versions
 
 ## Not tested yet
 

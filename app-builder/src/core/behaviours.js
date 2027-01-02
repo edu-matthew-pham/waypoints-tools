@@ -15,6 +15,9 @@
 //                type 'number': a whole number from min to max
 //                type 'formula': a question about the app, such as CostInput.value > 100. Empty is left out of event text (needed-when.js)
 //                type 'words':  text. Empty is left out of event text, and empty says what App Builder uses then
+//                type 'picture': one of the app's pictures, by name, or ''. In event text, Pictures.logo
+//                type 'leaves': the things inside it to leave out, by name: "CostChart, Note". Empty is left out of event text
+//                live: true on 'words' means { } in them is worked out when they're used (printed-page.js). rows: how tall its box is
 //              when(b): is this setting any use, with the others as they are?
 //   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
 //              Every behaviour has enabled: false turns it off for one copy, and leaves it attached
@@ -235,6 +238,25 @@ export const BEHAVIOURS = {
     help: 'It removes the row straight away, without asking. Your own clicked event runs first, while the row is still there.',
     forAi: 'For the Remove button on a form with SavesForm. It hides itself while the form is for a new row, so don’t write that. To remove rows that belong to it from another table, use its clicked event, which runs first.',
   },
+  printedPage: {
+    id: 'printedPage', name: 'PrintedPage', title: 'Printed page', hint: 'Sets what’s on the page when this is printed, such as a claim or a report.',
+    suits: ['container'],
+    settings: [
+      { name: 'title', label: 'Title', type: 'words', default: '', empty: 'The app’s name', live: true },
+      { name: 'date', label: 'Date, or words under the title', type: 'words', default: '', empty: '{asDate(today())}', live: true },
+      { name: 'from', label: 'From', type: 'words', default: '', empty: 'Who it’s from', live: true, rows: 2 },
+      { name: 'to', label: 'To', type: 'words', default: '', empty: 'Who it’s for', live: true, rows: 2 },
+      { name: 'logo', label: 'Logo', type: 'picture', default: '', empty: ['none', 'None'] },
+      { name: 'note', label: 'Note at the end', type: 'words', default: '', empty: 'Such as how to pay', live: true, rows: 2 },
+      { name: 'leaveOut', label: 'What’s on the page', type: 'leaves', default: '' },
+    ],
+    gives: ['enabled'],
+    example: { title: 'Claim {ClaimNumber}', date: '{asDate(today())}', logo: 'logo', leaveOut: 'HelpText' },
+    blocks: { cond: [], act: ['setPrintedPage'] },
+    reads: [],
+    help: 'The page follows how things are arranged here. To print it, give a button the event Print and this Container’s name. Words here can have values in { }, as a Text can.',
+    forAi: 'For a claim, report, job sheet or certificate: put what to print in one container and give it PrintedPage, then the button’s event is only `Print ReportPanel`. Don’t repeat these settings in the event: one written there is used instead, for that print. `leaveOut` names things in the container that stay on the screen but aren’t printed. Buttons and menus never are. It needs the export extension.',
+  },
 };
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 
@@ -281,12 +303,14 @@ function cleanList(obj) {
 
 // ---- event text: "behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes" ----
 
+// "CostChart, Note" -> ['CostChart', 'Note']
+export const leftOut = (words) => [...new Set(String(words ?? '').split(',').map((n) => n.trim()).filter(Boolean))];
 const wordOf = (v) => (/^[\w-]+( [\w-]+)*$/.test(v) ? v : JSON.stringify(v)); // a screen's name can have anything in it
 export function behaviourText(b) {
   const def = BEHAVIOURS[b.id];
-  const words = def.settings.filter((s) => (!s.when || s.when(b)) && !(['words', 'formula'].includes(s.type) && !b[s.name])).map((s) => {
+  const words = def.settings.filter((s) => (!s.when || s.when(b)) && !(['words', 'formula', 'picture', 'leaves'].includes(s.type) && !b[s.name])).map((s) => {
     const v = b[s.name];
-    return `${s.name}: ${s.type === 'formula' ? v : ['target', 'table', 'screen'].includes(s.type) ? (v ? wordOf(v) : s.empty[0]) : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
+    return `${s.name}: ${s.type === 'formula' ? v : s.type === 'picture' ? (/^[A-Za-z_]\w*$/.test(v) ? `Pictures.${v}` : `Pictures[${JSON.stringify(v)}]`) : ['target', 'table', 'screen'].includes(s.type) ? (v ? wordOf(v) : s.empty[0]) : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
   });
   return [`behaviour ${def.name}`, ...words].join('; ');
 }
@@ -315,6 +339,15 @@ export function readBehaviour(pieces, obj, kindName) {
       try { const whole = JSON.parse(v); if (typeof whole === 'string') v = whole.trim(); } catch { /* as it's written */ } // all of it in quotes
       if (!v) return { error: `Write what has to be so after ${s.name}, such as ${s.name}: CostInput.value > 100, or leave ${s.name} out.` };
       out[s.name] = v;
+    } else if (s.type === 'picture') {
+      const at = m[2].trim().match(/^Pictures(?:\.([A-Za-z_]\w*)|\[\s*"(.*)"\s*\])$/);
+      if (!at && v.toLowerCase() !== s.empty[0]) return { error: `Write ${s.name} as a picture, such as ${s.name}: Pictures.logo, or ${s.name}: ${s.empty[0]}` };
+      out[s.name] = at ? at[1] ?? at[2] : '';
+      if (at) targets.push({ name: out[s.name], setting: s, b: out });
+    } else if (s.type === 'leaves') {
+      const names = leftOut(v);
+      out[s.name] = names.join(', ');
+      for (const n of names) targets.push({ name: n, setting: { ...s, type: 'target', takes: 'object', missing: 'to leave out' }, b: out });
     } else if (s.type === 'words') {
       if (m[2].trim().startsWith('"')) { try { v = JSON.parse(m[2].trim()); } catch { /* as it's written */ } }
       out[s.name] = v.trim();

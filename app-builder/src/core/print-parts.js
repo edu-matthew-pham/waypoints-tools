@@ -14,7 +14,7 @@ import { tableColumns } from './project.js';
 import { headingsOf, isMoney, summaryOf, summaryValue } from './table-view.js';
 
 // What has nothing to say on paper, and nobody would expect it to: a button, a menu, a player
-const SILENT = new Set(['button', 'menu', 'sound', 'video', 'recorder', 'scanner', 'piano', 'group']);
+export const SILENT = new Set(['button', 'menu', 'sound', 'video', 'recorder', 'scanner', 'piano', 'group']);
 // What people might expect on paper, and can't have yet: the event sheet says so (sheet-hints.js)
 export const NOT_PRINTED = new Set(['map', 'calendar', 'pdf', 'embed', 'lineargraph', 'microbit', 'phonesensors']);
 
@@ -24,11 +24,12 @@ const box = (on) => `<span class="box">${on ? '\u2611' : '\u2610'}</span>`;
 const answer = (label, value) => `<div class="field">${label ? `<b>${esc(label)}</b>` : ''}${String(value ?? '') === '' ? '<div class="blank"></div>' : `<div class="said">${esc(value)}</div>`}</div>`;
 const nice = (v) => { if (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) { try { return asDate(v); } catch { /* not a real date */ } } return fmt(v ?? ''); };
 
-export function partsHtml(rt, panel) {
+// leaveOut: the names of things not to print (the PrintedPage behaviour)
+export function partsHtml(rt, panel, leaveOut = []) {
   const url = (v) => String(rt.hooks.pictureUrl?.(v) ?? v);
   const picture = (v, words = '', cls = 'pic') => { const src = v ? url(v) : ''; return PICTURE.test(src) ? `<figure class="${cls}"><img src="${esc(src)}" alt="${esc(words)}">${words && cls === 'shot' ? `<figcaption>${esc(words)}</figcaption>` : ''}</figure>` : ''; };
   const all = rt.allInstances, fieldsOf = (p) => (rt.tables.has(p.source) ? rt.fieldsOf(p.source) : []);
-  const childrenOf = (inst) => all.filter((i) => i.props.parent === inst.id && i.props.visible !== false && (!rt.isCard(inst) || rt.onSideShown(i, inst)));
+  const childrenOf = (inst) => all.filter((i) => i.props.parent === inst.id && !leaveOut.includes(i.object) && i.props.visible !== false && (!rt.isCard(inst) || rt.onSideShown(i, inst)));
 
   // ---- where things go ----
   const sized = (i) => ({ x: +i.props.x || 0, y: +i.props.y || 0, w: +i.props.w || 0, h: +i.props.h || 0, html: one(i) });

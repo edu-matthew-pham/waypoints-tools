@@ -31,8 +31,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 775 KB since 2.93.0: about 4 KB for words that fit in a Container, and a Text's style
   // 800 KB since 2.97.0: about 6 KB for Has blanks, then 15 KB for tables with an organiser, rows that lock, rows that belong to a row, and their setup text
   // 810 KB since 2.98.0: about 9 KB for pictures in Supabase tables, to send, fetch and tidy the files, and their setup text
-  // 820 KB since 2.103.0: about 10 KB for printing a Container, which exported apps lay out themselves
-  assert.ok(shellHtml.length < 820_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 830 KB since 2.103.0: about 13 KB for printing a Container and its Printed page behaviour, which exported apps lay out themselves
+  assert.ok(shellHtml.length < 830_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

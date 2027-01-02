@@ -8,6 +8,10 @@ import { changeKind } from '../core/input-kinds.js';
 import { neededWhen } from './needed-when.js';
 import { eventsFor } from '../core/behaviour-events.js';
 import { formTables, inPanel, panelNamed } from '../core/form-row.js';
+import { hasExtension } from '../core/extensions.js';
+import { leave, onThePage } from '../core/printed-page.js';
+import { imageNames } from '../core/assets.js';
+import { showPrintPreview } from './print-preview.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehaviour } from '../core/behaviours.js';
 
 // obj: the object; inst: the copy that's selected; places: [[name, label, 'object' or 'group', kind]] a setting could name; can: may more be added at this level? tables: may the app have tables at this level?
@@ -15,7 +19,7 @@ import { BEHAVIOURS, behaviourOf, behavioursFor, copyValues, helpFor, newBehavio
 export function behaviourProps(obj, { inst, turned, places, can, tables, changed, project, screen }) {
   const suits = behavioursFor(obj.kind).filter((b) => b.needs !== 'tables' || tables), have = obj.behaviours || [];
   if (!have.length && (!can || !suits.length)) return [];
-  const add = (id) => { (obj.behaviours ||= []).push({ ...newBehaviour(id), ...onlyTable(id) }); if (id === 'hasBlanks') for (const i of obj.instances) if (i.takes !== 'long') changeKind(i, 'long'); changed(); }; // blanks need the room
+  const add = (id) => { (obj.behaviours ||= []).push({ ...newBehaviour(id), ...onlyTable(id) }); if (id === 'hasBlanks') for (const i of obj.instances) if (i.takes !== 'long') changeKind(i, 'long'); if (id === 'printedPage' && !hasExtension(project, 'export')) (project.extensions ||= []).push('export'); changed(); }; // blanks need the room
   // the app's only table, or the one this screen's form is for
   const onlyTable = (id) => { const all = project.variables.filter((v) => v.table).map((v) => v.name), here = [...formTables(screen)], pick = here.length === 1 ? here : all; return BEHAVIOURS[id].settings.some((s) => s.type === 'table') && pick.length === 1 ? { table: pick[0] } : {}; };
   const remove = (b) => { obj.behaviours = have.filter((x) => x !== b); if (!obj.behaviours.length) delete obj.behaviours; changed(); };
@@ -40,6 +44,7 @@ export function behaviourProps(obj, { inst, turned, places, can, tables, changed
       ...def.settings.filter((s) => !s.when || s.when(b)).map((s) => control(b, s)),
       ...copyValues({ kind: obj.kind, behaviours: [b] }).map((v) => words(b, v)),
       b.id === 'flips' && turned && obj.kind === 'container' ? h('button', { class: 'btn', type: 'button', 'data-ab': 'see-side', onclick: turned.flip }, turned.is ? 'See the front' : 'See the back') : null,
+      b.id === 'printedPage' ? h('button', { class: 'btn primary', type: 'button', 'data-ab': 'preview-page', onclick: () => showPrintPreview(project, screen, obj.name) }, 'Preview the page') : null,
       h('p', { class: 'muted small' }, `${many ? `All ${obj.instances.length} copies have it. ` : ''}${helpFor(b, obj.kind)}`),
       eventsFor(project, screen, obj, b) ? h('button', { class: 'btn', type: 'button', 'data-ab': 'show-events:' + b.id, onclick: () => showEvents(b) }, 'Show the events') : null);
   }
@@ -77,6 +82,21 @@ export function behaviourProps(obj, { inst, turned, places, can, tables, changed
     if (s.type === 'number') {
       const keep = (e) => { const n = Math.round(Number(e.target.value)); set(e.target.value.trim() && Number.isFinite(n) ? Math.max(s.min, Math.min(s.max, n)) : s.default); };
       return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'number', min: s.min, max: s.max, step: 1, value: b[s.name], 'data-ab': ab, onchange: keep }));
+    }
+    if (s.type === 'leaves') {
+      const all = onThePage(screen, obj);
+      return h('fieldset', { class: 'leaves', 'data-ab': ab }, h('legend', {}, s.label),
+        all.length ? all.map((x) => h('label', { class: 'f check', style: `margin-left:${x.depth * 18}px` },
+          h('input', { type: 'checkbox', checked: x.on, 'data-ab': `on-page:${x.name}`, onchange: (e) => set(leave(screen, b[s.name], x.name, e.target.checked)) }), h('span', {}, x.name, h('small', {}, ` ${x.label}`))))
+          : h('p', { class: 'muted small' }, 'Put things in this Container to print them.'));
+    }
+    if (s.type === 'picture') {
+      const names = imageNames(project);
+      return h('label', { class: 'f wide' }, h('span', {}, s.label), h('select', { class: 'ctl', 'data-ab': ab, onchange: (e) => set(e.target.value) },
+        [['', s.empty[1]], ...names.map((n) => [n, n]), ...(b[s.name] && !names.includes(b[s.name]) ? [[b[s.name], `${b[s.name]} (there’s no picture called that)`]] : [])].map(([v, words]) => h('option', { value: v, selected: v === b[s.name] }, words))));
+    }
+    if (s.type === 'words' && s.rows) {
+      return h('label', { class: 'f wide' }, h('span', {}, s.label), h('textarea', { class: 'ctl', rows: s.rows, value: b[s.name], placeholder: s.empty, 'data-ab': ab, onchange: (e) => set(e.target.value.trim()) }));
     }
     if (s.type === 'words') {
       return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'text', value: b[s.name], placeholder: s.empty, 'data-ab': ab, onchange: (e) => set(e.target.value.trim()) }));

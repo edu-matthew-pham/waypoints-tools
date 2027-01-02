@@ -18,7 +18,7 @@ import { cleanInput, inputValue } from './input-kinds.js';
 import { givesValue, localNames, ownNames } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
-import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, startValues, BEHAVIOURS } from './behaviours.js';
+import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, leftOut, startValues, BEHAVIOURS } from './behaviours.js';
 import { cleanCards, onCard, placeOnCard } from './cards.js';
 import { readableProps, storedProp, insideLayout, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
@@ -223,6 +223,11 @@ export function moveChildOrder(screen, childId, delta) {
 export function deleteInstance(screen, id, { deleteChildren = false } = {}) {
   const hit = findInstance(screen, id);
   if (!hit) return;
+  deleteOne(screen, id, hit, deleteChildren);
+  const here = new Set(screen.objects.map((o) => o.name)); // a printed page's list doesn't keep the name of something that's gone
+  for (const o of screen.objects) for (const b of o.behaviours || []) if (b.leaveOut) b.leaveOut = leftOut(b.leaveOut).filter((n) => here.has(n)).join(', ');
+}
+function deleteOne(screen, id, hit, deleteChildren) {
   if (deleteChildren) {
     const desc = descendantsOf(screen, id).map((d) => d.inst.id);
     for (const did of desc) {

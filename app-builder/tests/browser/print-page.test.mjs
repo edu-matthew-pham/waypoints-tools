@@ -61,3 +61,34 @@ test('Print a Container: a claim with its words, answers, table, chart, photo, s
   if (process.env.PAPER) await paper.pdf({ path: process.env.PAPER, preferCSSPageSize: true, format: 'A4' });
   assert.deepEqual(p.errors, []);
 });
+
+test('Printed page in Design: add it, fill it in, untick something, and preview it', async () => {
+  const r = readEventText(['# App Claims', '- event text: 3', '# Screen Home',
+    '- ReportPanel: container; layout: free; x: 0; y: 56; width: 390; height: 400',
+    '- Num: text input "7"; label: "Number"; x: 10; y: 10; width: 200; height: 66; in: ReportPanel',
+    '- HelpText: text "Ask at the desk"; x: 10; y: 90; width: 200; height: 30; in: ReportPanel',
+    '- Pic: image; picture: Pictures.star; x: 10; y: 130; width: 80; height: 80; in: ReportPanel',
+    '- PrintButton: button "Print"; x: 20; y: 8; width: 150; height: 40'].join('\n'));
+  assert.deepEqual(r.errors, []);
+  const p = await page(); await openApp(p);
+  await loadProject(p, checkProject(r.project));
+  await p.evaluate(() => { window.__app.setTab('design'); });
+  const ab = (id) => p.locator(`[data-ab="${id}"]`);
+  await p.getByText('ReportPanel', { exact: true }).first().click();
+  await ab('add-behaviour').click(); await ab('behaviour:printedPage').click();
+  const fill = async (name, words) => { await ab(`behaviour-printedPage:${name}`).fill(words); await ab(`behaviour-printedPage:${name}`).blur(); };
+  await fill('title', 'Claim {Num.text}'); await fill('from', 'Jo Example\nABN 00');
+  await ab('behaviour-printedPage:logo').selectOption('star');
+  await ab('on-page:HelpText').uncheck();
+  assert.equal(await ab('on-page:PrintButton').count(), 0);
+  await ab('preview-page').click();
+  const sheet = p.frameLocator('[data-ab="print-preview"]');
+  await sheet.getByRole('heading', { name: 'Claim 7' }).waitFor({ timeout: 5000 });
+  const words = await sheet.locator('body').innerText();
+  assert.match(words, /Jo Example\s+ABN 00\s+Claim 7\s+Number\s+7/); assert.ok(!words.includes('Ask at the desk'));
+  assert.equal(await sheet.locator('img').evaluateAll((all) => all.filter((i) => i.naturalWidth > 0).length), 2);
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await p.keyboard.press('Escape');
+  if (process.env.SHOT2) { await ab('has-behaviour:printedPage').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOT2 }); }
+  assert.deepEqual(p.errors, []);
+});
