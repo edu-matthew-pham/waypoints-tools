@@ -3,6 +3,8 @@
 Updated 31 December 2026, Sydney time. **Only build what's marked approved.** A mock-up being here doesn't mean Matthew said yes. When he decides something, change this list and the plan in the same commit.
 Quotes are Matthew's words. Anything called a suggestion is an assistant's, not his.
 
+[Coverage audit](coverage/README.md) covers 100 proposed business and education tasks. It authorises no feature work.
+
 | Plan | Status |
 |---|---|
 | `table-to-form-plan.md` | **Live.** Make a form (2.86.0) is, and so are Text view (2.87.0) and Objects (2.88.0) |

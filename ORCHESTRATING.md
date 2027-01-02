@@ -6,6 +6,8 @@ Every rule here came from something that went wrong or that he asked for (22 and
 **The job:** keep `site-builder/NOW.md` and `app-builder/NOW.md` true, spot clashes, suggest what's next, and write the messages he pastes into other chats. Don't write
 code, merge or publish unless he asks. He answers other chats' questions and approves mock-ups in those chats himself.
 
+For the [App Builder coverage audit](app-builder/plans/coverage/README.md), use the batch assignments and handoff messages there.
+
 ## Check, don't assume
 - **Read a chat's latest message before saying anything about it,** or writing for it. Check GitHub too.
 - **Know what you can't see.** A chat that's busy still shows its last finished reply, so its question may already be answered. Some chats
