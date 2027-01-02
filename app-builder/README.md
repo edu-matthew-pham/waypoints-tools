@@ -1296,6 +1296,7 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **Who to ask** lists the people with something still to come who haven't been asked in the last 7 days, which the maker can change. No reminder is sent by itself: that would need a server, an email service and a web domain, which is too much for someone to set up alone.
 - **Each person can have their own folder or upload link,** which goes in their message. It's one link a person because a folder shared with everyone would show people each other's files.
 - **Lists** add every document a job needs in one go. **Ask** writes a message with everything still to come from one person, and opens it in the maker's own email. Nothing is sent by the app.
+- **Apps with many cards are quicker:** copying a card's settings takes less work (`copyOf` in `src/core/runtime.js`).
 - Tested on a phone-sized screen in Chrome's engine: `tests/browser/document-checklist.test.mjs`. Not tried on a real phone or in Safari.
 
 **2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.

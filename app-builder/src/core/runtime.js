@@ -59,6 +59,9 @@ const inOrder = (numbers, dir) => {
     : (a, b) => sign * String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
 };
 
+// A copy of an object's settings. Most hold only plain values, and copying those this way is much quicker than structuredClone
+const copyOf = (o) => (o && Object.values(o).some((v) => v !== null && typeof v === 'object') ? structuredClone(o) : o && { ...o });
+
 export class Runtime extends EventRuntime {
   constructor(project, opts = {}) {
     super(projectWithWebPage(projectWithEveryScreen(project)), { ...opts, catalog: CATALOG });
@@ -432,7 +435,7 @@ export class Runtime extends EventRuntime {
     const ids = new Map([[cards.id, cards.id]]), key = `c${this.cardCount = (this.cardCount || 0) + 1}`;
     for (const p of deck.parts) ids.set(p.id, `${p.id}.${key}`);
     const parts = deck.parts.map((p) => {
-      const inst = { id: ids.get(p.id), object: p.object, kind: p.kind, vars: structuredClone(p.vars), props: { ...structuredClone(p.props), parent: ids.get(p.props.parent) }, pattern: fromRowOf(p.kind, p.props), top: p.props.parent === cards.id };
+      const inst = { id: ids.get(p.id), object: p.object, kind: p.kind, vars: copyOf(p.vars), props: { ...copyOf(p.props), parent: ids.get(p.props.parent) }, pattern: fromRowOf(p.kind, p.props), top: p.props.parent === cards.id };
       this.byId.set(inst.id, inst);
       this.objects.get(p.object).instances.push(inst);
       return inst;

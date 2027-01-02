@@ -133,13 +133,13 @@ export default {
 ## Screen starts
 ### started == false
 - started = true
-- Add row to people: who = "Ana (example)", folder = "https://example.com/ana-uploads", askedOn = daysAgo(17)
-- Add row to people: who = "Ben (example)", askedOn = daysAgo(4)
 - Add row to documents: what = "Income statement", who = "Ana (example)", job = "Tax return", due = daysAgo(3), askedOn = daysAgo(17)
 - Add row to documents: what = "Receipts for work costs", who = "Ana (example)", job = "Tax return", details = "Tools and travel", due = daysAgo(-7), askedOn = daysAgo(17)
 - Add row to documents: what = "Bank interest for the year", who = "Ana (example)", job = "Tax return", due = daysAgo(3), link = "https://example.com/ana-bank-interest", askedOn = daysAgo(17), arrivedOn = daysAgo(1)
 - Add row to documents: what = "Photo ID", who = "Ben (example)", job = "Home loan", due = daysAgo(-10), askedOn = daysAgo(4), problem = "The photo is too blurry to read."
 - Add row to documents: what = "Last three payslips", who = "Ben (example)", job = "Home loan", due = daysAgo(-10), link = "https://example.com/ben-payslips", askedOn = daysAgo(4), arrivedOn = daysAgo(2), checkedBy = "Lee (example)", checkedOn = daysAgo(1)
+- Add row to people: who = "Ana (example)", folder = "https://example.com/ana-uploads", askedOn = daysAgo(17)
+- Add row to people: who = "Ben (example)", askedOn = daysAgo(4)
 
 ## AddUsualButton clicked
 - Go to AddList
