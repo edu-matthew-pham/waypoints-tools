@@ -781,11 +781,19 @@ test('document-checklist: asked for, arrived, sent back, checked by a named pers
 
   // something's wrong with it: the reason goes in the message, with everything else still to come from them and nobody else
   press('AnotherButton'); assert.equal(row('Cy', 'Photo ID').progress, 'To check', 'it needs a reason');
-  type('ProblemInput', 'It’s too dark.'); press('AnotherButton'); assert.equal(rt.screen.name, 'Ask');
+  type('ProblemInput', 'It’s too dark.'); press('AnotherButton'); assert.equal(rt.screen.name, 'Message');
   assert.deepEqual([row('Cy', 'Photo ID').progress, row('Cy', 'Photo ID').link], ['Still to come', '']);
   assert.equal(text('AskInput'), 'Hi Cy,\n\nCould you please send these?\n\n- Last three payslips\n- Bank statements, last three months\n- Photo ID. We need another one: It’s too dark.\n\nPlease put them in the folder we share, not in an email.\n\nThank you');
   press('EmailButton'); assert.equal(row('Cy', 'Photo ID').askedOn, '', 'opening an email isn’t sending it');
   press('SentButton'); assert.ok(rows().filter((r) => r.who === 'Cy').every((r) => r.askedOn)); assert.ok(rows().filter((r) => r.who === 'Dee').every((r) => !r.askedOn));
+  // who to ask: Cy was just asked, Ben was asked 4 days ago, and Ana and Dee are due. Each person's own folder is kept, and goes only in their message
+  const people = () => Object.fromEntries(rt.globals.get('people').map((r) => [r.who, r.state]));
+  assert.deepEqual(people(), { 'Ana (example)': 'Ask now', 'Ben (example)': 'Asked lately', Cy: 'Asked lately', Dee: 'Ask now' }); assert.equal(rt.screen.name, 'Ask');
+  assert.deepEqual(rt.viewItems(one('PersonCards')).map((r) => r.who), ['Ana (example)', 'Dee']); assert.equal(text('ChaseText'), '2 to ask today. Tap one to write to them.');
+  rt.itemClick(one('PersonCards').id, 0); rt.tick(); assert.match(text('AskInput'), /Hi Ana[^]*- Income statement, by [^]*https:\/\/example\.com\/ana-uploads\n\nThank you/); assert.doesNotMatch(text('AskInput'), /Bank interest/, 'not what’s arrived'); press('LaterButton');
+  rt.itemClick(one('PersonCards').id, 1); rt.tick(); assert.equal(text('FolderInput'), ''); assert.doesNotMatch(text('AskInput'), /https:/); type('FolderInput', 'https://example.com/dee'); assert.match(text('AskInput'), /\nhttps:\/\/example\.com\/dee\n/); press('SentButton');
+  assert.equal(people().Dee, 'Asked lately'); assert.equal(rt.globals.get('people').find((r) => r.who === 'Dee').folder, 'https://example.com/dee');
+  rt.userChange(one('MainMenu').id, 'Set up'); rt.tick(); type('NudgeInput', '3'); assert.equal(people()['Ben (example)'], 'Ask now'); type('NudgeInput', '7'); rt.userChange(one('MainMenu').id, 'Documents'); rt.tick();
 
   // paper has no link, and a person checks it
   open('Cy', 'Photo ID'); press('ArrivedButton'); assert.ok(!seen('OpenButton')); assert.ok(!seen('ProblemText')); type('NameInput', 'Lee'); press('CheckedButton');
@@ -796,13 +804,13 @@ test('document-checklist: asked for, arrived, sent back, checked by a named pers
   open('Cy', 'Photo ID'); press('RemoveButton'); assert.equal(rows().length, 10);
 
   // asking without anything wrong, and their own usual lists
-  open('Dee', 'Photo ID'); press('AskButton'); assert.equal(rt.screen.name, 'Ask'); assert.match(text('AskInput'), /^Hi Dee,/); press('LaterButton'); assert.ok(!row('Dee', 'Photo ID').askedOn);
-  rt.userChange(one('MainMenu').id, 'Usual lists'); rt.tick(); press('NewUsualButton'); type('UsualJob', 'Home loan'); type('UsualWhat', 'Rates notice'); press('KeepButton'); assert.equal(rt.globals.get('usual').at(-1).what, 'Rates notice');
+  open('Dee', 'Photo ID'); press('AskButton'); assert.equal(rt.screen.name, 'Message'); assert.match(text('AskInput'), /^Hi Dee,/); press('LaterButton');
+  rt.userChange(one('MainMenu').id, 'Set up'); rt.tick(); press('ListsButton'); press('NewUsualButton'); type('UsualJob', 'Home loan'); type('UsualWhat', 'Rates notice'); press('KeepButton'); assert.equal(rt.globals.get('usual').at(-1).what, 'Rates notice');
   rt.itemClick(one('UsualTable').id, 8); rt.tick(); assert.equal(text('UsualWhat'), 'Rates notice'); press('DropButton'); assert.equal(rt.globals.get('usual').length, 8);
 
   // starting their own list empties it, and the example doesn't come back
   rt.userChange(one('MainMenu').id, 'Set up'); rt.tick(); press('ClearButton'); rt.confirmDialog('clear'); rt.tick(); rt.tick();
-  assert.deepEqual([rt.screen.name, rows().length, rt.globals.get('usual').length], ['Documents', 0, 8]);
+  assert.deepEqual([rt.screen.name, rows().length, rt.globals.get('people').length, rt.globals.get('usual').length], ['Documents', 0, 0, 8]);
   assert.deepEqual(rt.errors, []);
 });
 test('a template’s pictures are all there, and each is one its text names', () => {
@@ -819,7 +827,7 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'usual', 'documents'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
+    'request-and-decide': ['myName'], 'document-checklist': ['started', 'myName', 'howToSend', 'nudgeDays', 'usual', 'documents', 'people'], 'site-plan': ['jobs'], 'write-a-reply': ['replies', 'sent'], 'write-feedback': ['comments', 'feedback'],
     'case-timeline': ['personName', 'caseName', 'reference', 'entries'], 'changes-log': ['personName', 'caseName', 'reference', 'entries'],
     'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
     catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], 'pretend-users': ['readingLog'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],

@@ -5,7 +5,7 @@ export default {
   id: 'document-checklist',
   title: 'Document Checklist',
   tier: 'work',
-  blurb: 'Track the documents people still owe you, what’s late, and who checked each one. The files stay in your own drive, and the app keeps the links.',
+  blurb: 'Track the documents people still owe you, who to ask today, and who checked each one. It writes the messages for you to send. The files stay in your own drive.',
   tags: ['Form', 'Links', 'Email', 'Print', 'Phone'],
   text: `# App Document Checklist
 
@@ -22,6 +22,8 @@ export default {
 - computed missing = sum(documents, "isMissing")
 - computed late = sum(documents, "isLate")
 - computed toCheck = sum(documents, "isToCheck")
+- computed toAsk = sum(people, "toAskNow")
+- variable nudgeDays = 7 (remembered)
 
 - table usual: job, what (remembered)
 
@@ -41,6 +43,20 @@ export default {
   - computed isLate = if(arrivedOn == "" and due != "" and due < today(), 1, 0)
   - computed isToCheck = if(arrivedOn != "" and checkedOn == "", 1, 0)
   - computed progress = if(isLate == 1, "Late", if(isMissing == 1, "Still to come", if(isToCheck == 1, "To check", "Checked")))
+
+- table people: who, folder, askedOn, missing (computed), late (computed), toAskNow (computed), state (computed) (remembered)
+  - computed missing = sum(filter(documents, "who", who), "isMissing")
+  - computed late = sum(filter(documents, "who", who), "isLate")
+  - computed toAskNow = if(missing > 0 and (askedOn == "" or askedOn <= daysAgo(nudgeDays)), 1, 0)
+  - computed state = if(missing == 0, "Nothing to come", if(toAskNow == 1, "Ask now", "Asked lately"))
+
+# Function KeepPerson(name)
+
+- known = false
+## For each row in people where row.who == name
+- known = true
+## known == false
+- Add row to people: who = name
 
 # Function IsListed(person, name)
 
@@ -100,7 +116,7 @@ export default {
 
 # Screen Documents
 
-- MainMenu: menu; x: 0; y: 0; width: 390; height: 48; screens: "Documents, Usual lists, Set up, About"; every screen: yes
+- MainMenu: menu; x: 0; y: 0; width: 390; height: 48; screens: "Documents, Ask, Set up, About"; every screen: yes
 - TitleText: text "Documents"; style: heading; x: 20; y: 58; width: 350; height: 34
 - CountText: text "{missing} still to come, {late} of them late. {toCheck} to check."; style: caption; x: 20; y: 94; width: 350; height: 24
 - AddUsualButton: button "+ A usual list"; x: 20; y: 126; width: 170; height: 48
@@ -117,6 +133,8 @@ export default {
 ## Screen starts
 ### started == false
 - started = true
+- Add row to people: who = "Ana (example)", folder = "https://example.com/ana-uploads", askedOn = daysAgo(17)
+- Add row to people: who = "Ben (example)", askedOn = daysAgo(4)
 - Add row to documents: what = "Income statement", who = "Ana (example)", job = "Tax return", due = daysAgo(3), askedOn = daysAgo(17)
 - Add row to documents: what = "Receipts for work costs", who = "Ana (example)", job = "Tax return", details = "Tools and travel", due = daysAgo(-7), askedOn = daysAgo(17)
 - Add row to documents: what = "Bank interest for the year", who = "Ana (example)", job = "Tax return", due = daysAgo(3), link = "https://example.com/ana-bank-interest", askedOn = daysAgo(17), arrivedOn = daysAgo(1)
@@ -153,6 +171,7 @@ export default {
 - Add row to documents: what = row.what, who = WhoForInput.text, job = row.job, due = ListDue.text
 - added += 1
 #### Always
+- KeepPerson(name = WhoForInput.text)
 - Toast if(added == 0, "They’re all on the list already.", "Added {added}")
 - Go to Documents
 
@@ -168,6 +187,9 @@ export default {
 - SaveButton: button "Save"; x: 20; y: 500; width: 350; height: 48
   - behaviour ChecksForm; within: screen
   - behaviour SavesForm; table: documents; then: Documents
+
+## SaveButton.SavesForm saved
+- KeepPerson(name = documents[SaveButton.SavesForm.place].who)
 
 # Screen Document
 
@@ -218,7 +240,7 @@ export default {
 
 ## AskButton clicked
 - askWho = documents[place].who
-- Go to Ask
+- Go to Message
 
 ## CheckedButton clicked
 ### LinkIsFine() == false
@@ -238,7 +260,7 @@ export default {
 - documents[place].arrivedOn = ""
 - documents[place].link = ""
 - askWho = documents[place].who
-- Go to Ask
+- Go to Message
 
 ## NotHereButton clicked
 - documents[place].arrivedOn = ""
@@ -254,19 +276,48 @@ export default {
 
 # Screen Ask
 
-- AskTitle: text "Ask {askWho}"; style: heading; x: 20; y: 58; width: 350; height: 34
-- AskInput: text input; label: "All that’s still to come. Change it to suit."; takes: "long"; x: 20; y: 100; width: 350; height: 300
-- EmailButton: button "Open it in my email"; x: 20; y: 416; width: 350; height: 48
-- AskHelp: text "You choose who it goes to, and press send yourself."; style: caption; x: 20; y: 470; width: 350; height: 24
-- SentButton: button "I’ve sent it"; x: 20; y: 504; width: 350; height: 46; colour: "#1f7a4d"
-- LaterButton: button "Not now"; x: 20; y: 560; width: 350; height: 46; colour: "#5a6478"
+- ChaseTitle: text "Who to ask"; style: heading; x: 20; y: 58; width: 350; height: 34
+- ChaseText: text "{if(toAsk == 0, "Nobody to ask today.", "{toAsk} to ask today.")} Tap one to write to them."; style: caption; x: 20; y: 94; width: 350; height: 24
+- StateFilter: tick list; label: "Show"; look: buttons; x: 20; y: 126; width: 350; height: 106; filters: "PersonCards.state"
+- PersonCards: cards; x: 20; y: 242; width: 350; height: 440; lists: people; layout: "stack"; search: yes
+- PersonName: text "{row.who}"; x: 10; y: 6; width: 296; height: 26; in: PersonCards
+- PersonFacts: text "{row.missing} still to come{if(row.late > 0, ", {row.late} late", "")}"; style: caption; x: 10; y: 34; width: 296; height: 22; in: PersonCards
+- PersonAsked: text "{if(row.askedOn == "", "Not asked yet", "Last asked {asDate(row.askedOn)}")}"; style: caption; x: 10; y: 58; width: 296; height: 22; in: PersonCards
 
 ## Screen starts
+- StateFilter.chosen = if(toAsk > 0, "Ask now", "")
+
+## PersonCards.item clicked
+- askWho = PersonCards.clickedItem.who
+- Go to Message
+
+// Writes the message from what's still to come, so it's never a list from last time.
+# Function WriteMessage()
+
 - AskInput.text = "Hi {askWho},\\n\\nCould you please send these?\\n"
 ### For each row in documents where row.who == askWho and row.arrivedOn == ""
 - AskInput.text = "{AskInput.text}\\n- {row.what}{if(row.details == "", "", " ({row.details})")}{if(row.due == "", "", ", by {asDate(row.due)}")}{if(row.problem == "", "", ". We need another one: {row.problem}")}"
 ### Always
-- AskInput.text = "{AskInput.text}\\n\\n{howToSend}\\n\\nThank you{if(myName == "", "", "\\n{myName}")}"
+- AskInput.text = "{AskInput.text}\\n\\n{howToSend}{if(FolderInput.text == "", "", "\\n{FolderInput.text}")}\\n\\nThank you{if(myName == "", "", "\\n{myName}")}"
+
+# Screen Message
+
+- height: 860
+- AskTitle: text "Ask {askWho}"; style: heading; x: 20; y: 58; width: 350; height: 34
+- FolderInput: text input; label: "Link to their own folder, if they have one"; x: 20; y: 100; width: 350; height: 66
+- FolderHelp: text "Use a folder or upload link just for them, so nobody sees another person’s files."; style: caption; x: 20; y: 170; width: 350; height: 44
+- AskInput: text input; label: "Your message. Change it to suit."; takes: "long"; x: 20; y: 222; width: 350; height: 300
+- EmailButton: button "Open it in my email"; x: 20; y: 538; width: 350; height: 48
+- AskHelp: text "You choose who it goes to, and press send yourself."; style: caption; x: 20; y: 592; width: 350; height: 24
+- SentButton: button "I’ve sent it"; x: 20; y: 626; width: 350; height: 46; colour: "#1f7a4d"
+- LaterButton: button "Not now"; x: 20; y: 682; width: 350; height: 46; colour: "#5a6478"
+
+## Screen starts
+- FolderInput.text = find(people, "who", askWho).folder
+- WriteMessage()
+
+## FolderInput.text changed
+- WriteMessage()
 
 ## EmailButton clicked
 - Open email to "": subject = "Documents we still need", message = AskInput.text
@@ -275,14 +326,17 @@ export default {
 ## SentButton clicked
 ### For each row in documents where row.who == askWho and row.arrivedOn == ""
 - documents[index].askedOn = today()
+### For each row in people where row.who == askWho
+- people[index].askedOn = today()
+- people[index].folder = FolderInput.text
 ### Always
 - Toast "Noted as asked today"
-- Go to Documents
+- Go to Ask
 
 ## LaterButton clicked
-- Go to Documents
+- Go to Ask
 
-# Screen Usual lists
+# Screen Lists
 
 - UsualTitle: text "Usual lists"; style: heading; x: 20; y: 58; width: 350; height: 34
 - UsualHelp: text "The documents each job needs. Tap one to change it."; style: caption; x: 20; y: 94; width: 350; height: 24
@@ -299,29 +353,39 @@ export default {
   - behaviour MustBeFilledIn
 - KeepButton: button "Save"; x: 20; y: 218; width: 350; height: 48
   - behaviour ChecksForm; within: screen
-  - behaviour SavesForm; table: usual; then: Usual lists
+  - behaviour SavesForm; table: usual; then: Lists
 - DropButton: button "Remove it"; x: 20; y: 276; width: 350; height: 44; colour: "#8a2f2f"
-  - behaviour RemovesRow; table: usual; then: Usual lists
+  - behaviour RemovesRow; table: usual; then: Lists
 
 # Screen Set up
 
 - MyNameInput: text input; label: "Your name"; x: 20; y: 60; width: 350; height: 66
 - HowInput: text input; label: "How should people send documents?"; takes: "long"; x: 20; y: 136; width: 350; height: 120
 - HowHelp: text "This goes at the end of each message you write."; style: caption; x: 20; y: 260; width: 350; height: 24
-- BackupButton: button "Save a copy"; x: 20; y: 304; width: 170; height: 46; colour: "#5a6478"
-- RestoreButton: button "Open a copy"; x: 200; y: 304; width: 170; height: 46; colour: "#5a6478"
-- BackupText: text "A copy is a file with your lists and links in it. It doesn’t have the documents."; x: 20; y: 358; width: 350; height: 44; style: caption
-- ClearButton: button "Clear the example and start mine"; x: 20; y: 424; width: 350; height: 46; colour: "#8a2f2f"
+- NudgeInput: text input; label: "Ask again after how many days?"; takes: "number"; from: 1; x: 20; y: 292; width: 350; height: 66
+- ListsButton: button "Change the usual lists"; x: 20; y: 372; width: 350; height: 46
+- BackupButton: button "Save a copy"; x: 20; y: 434; width: 170; height: 46; colour: "#5a6478"
+- RestoreButton: button "Open a copy"; x: 200; y: 434; width: 170; height: 46; colour: "#5a6478"
+- BackupText: text "A copy is a file with your lists and links in it. It doesn’t have the documents."; x: 20; y: 488; width: 350; height: 44; style: caption
+- ClearButton: button "Clear the example and start mine"; x: 20; y: 550; width: 350; height: 46; colour: "#8a2f2f"
 
 ## Screen starts
 - MyNameInput.text = myName
 - HowInput.text = howToSend
+- NudgeInput.text = nudgeDays
 
 ## MyNameInput.text changed
 - myName = MyNameInput.text
 
 ## HowInput.text changed
 - howToSend = HowInput.text
+
+## NudgeInput.text changed
+### NudgeInput.value >= 1
+- nudgeDays = NudgeInput.value
+
+## ListsButton clicked
+- Go to Lists
 
 ## BackupButton clicked
 - Export backup
@@ -334,6 +398,7 @@ export default {
 
 ## Dialog "clear" confirmed
 - Clear documents
+- Clear people
 - Go to Documents
 
 # Screen About
@@ -351,6 +416,9 @@ export default {
   - open, read or check a document. A person does that
   - say which documents the law or a lender needs
   - send anything to anyone
+
+  ## Reminders
+  It doesn’t send any. **Ask** shows who to ask today, and writes each message for you to send.
 
   ## Where the list is kept
   Only in this browser, on this device. Clearing the browser’s data removes it, so save a copy.

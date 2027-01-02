@@ -28,7 +28,7 @@ test('a usual list, a link, a check and a message, on a phone', async () => {
   await p.waitForFunction(() => /Thank you/.test(document.querySelector('[data-ab="widget:AskInput"] textarea, textarea[data-ab="widget:AskInput"]')?.value));
   const message = await typed(p, 'AskInput'); assert.match(message, /- Bank details form\n- Signed contract\. We need another one: Page 2 is missing\.|- Signed contract\. We need another one: Page 2 is missing\.\n- Bank details form/);
   await press(p, 'EmailButton'); const mail = new URL(await opened()); assert.equal(mail.protocol, 'mailto:'); assert.equal(mail.searchParams.get('body').replace(/\r\n/g, '\n'), message);
-  await press(p, 'SentButton'); await open('Signed contract'); await at(p, 'ProblemText').waitFor(); await press(p, 'ArrivedButton'); await fill(p, 'NameInput', 'Lee'); await press(p, 'CheckedButton');
+  await press(p, 'SentButton'); await at(p, 'ChaseText').getByText('1 to ask today').waitFor(); await shot(p, 'dc-7-who'); await at(p, 'MainMenu').getByText('Documents', { exact: true }).click(); await open('Signed contract'); await at(p, 'ProblemText').waitFor(); await press(p, 'ArrivedButton'); await fill(p, 'NameInput', 'Lee'); await press(p, 'CheckedButton');
   await at(p, 'CountText').getByText('4 still to come').waitFor();
   await p.reload(); await open('Signed contract'); await at(p, 'CheckedText').getByText('Checked by Lee').waitFor(); await shot(p, 'dc-6-checked'); assert.equal(await at(p, 'LinkInput').isVisible(), false);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(p.errors, []);
