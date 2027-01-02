@@ -644,7 +644,8 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
   - An empty box prints as a line to write on. Every Tab is printed, under its name.
   - Its title, logo and the rest are best set with its `PrintedPage` behaviour (Behaviours, above), and so is what to leave out.
   - Each Table keeps its own columns, headings, money and totals row, so `columns` and `money` aren't used here. The other settings are the same.
-  - Buttons, menus and players are left out. So are maps, calendars, PDFs, Embeds, the Linear graph and sensors, and the event sheet says so.
+  - **A Calendar and a Map are drawn for paper (from 2.108.0),** as nobody can tap it. A Calendar shows the month, week or list it's on, with everything on each day and no "+3 more". A Map shows the part it's on, its pins are numbered, and what each one is goes in a list under it. Pins too close to tell apart share one: `1–3`.
+  - Buttons, menus and players are left out. So are PDFs, Embeds, the Linear graph and sensors, and the event sheet says so.
 - **`totals` is words, not sums.** Each line is a name, a colon and an amount the app has worked out, so the page never disagrees with the screen.
 
 ## A true or false value in `if(...)` (from 2.70.0)

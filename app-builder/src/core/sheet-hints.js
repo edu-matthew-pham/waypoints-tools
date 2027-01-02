@@ -55,7 +55,7 @@ export function printHint(ev, objects = []) {
     const inside = new Set(all.filter(({ o }) => o.name === a.target && o.kind === 'container').map(({ i }) => i.id)), left = new Set();
     if (!inside.size) continue;
     for (let more = true; more;) { more = false; for (const { o, i } of all) if (inside.has(i.parent) && !inside.has(i.id) && !off.includes(o.name)) { inside.add(i.id); more = true; if (NOT_PRINTED.has(o.kind)) left.add(`${o.name} (${COMPONENTS[o.kind].label})`); } }
-    if (left.size) return `${[...left].join(', ')} won’t be on the printed page. Words, answers, tables, photos and charts will be.`;
+    if (left.size) return `${[...left].join(', ')} won’t be on the printed page. Words, answers, tables, photos, charts, calendars and maps will be.`;
   }
   return '';
 }

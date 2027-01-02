@@ -3,14 +3,10 @@
 // tap on it is the stage's own item click. A tap on a day is reported here.
 import { h } from './dom.js';
 import { colourValue } from '../core/colour.js';
-import { calendarFields, calendarItems, dayNow, firstDay, itemsOn, monthOf, rosterRows, step, VIEWS, weekOf, whenOf } from '../core/calendar.js';
+import { calendarFields, calendarItems, dayNow, firstDay, itemsOn, monthOf, PALETTE, rosterRows, sayDay as say, step, VIEWS, weekOf, weekTitle, whenOf } from '../core/calendar.js';
 
-const at = (day) => new Date(day + 'T12:00:00Z');
-const say = (day, how) => at(day).toLocaleDateString(undefined, { timeZone: 'UTC', ...how });
 const LONG = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
 const VIEW_WORDS = { month: 'Month', week: 'Week', list: 'List' };
-// a colour for each word, when the column holds words and not colours: dark enough for white letters
-const PALETTE = ['#1d5fbf', '#a3480b', '#1f7a4d', '#8a2f8f', '#b3261e', '#0b7285', '#6b5b00', '#4b4fc4'];
 const known = new Map(); let pen = null;
 // the colour some words name, as #rrggbb, or '' when they aren't one
 function colourOf(v) {
@@ -114,8 +110,4 @@ function draw(el, p, again) {
   el.replaceChildren(...[head, h('div', { class: 'cal-body' }, body), strip, words.length ? h('div', { class: 'cal-key' }, words.slice(0, 8).map((w) => h('span', {}, h('i', { style: `background:${PALETTE[words.indexOf(w) % PALETTE.length]}` }), w))) : null, problem ? h('p', { class: 'cal-note' }, problem) : null].filter(Boolean));
   el.querySelector('.cal-body').scrollTop = scroll;
   if (find) el.querySelector(find)?.focus({ preventScroll: true });
-}
-function weekTitle(days) {
-  const a = days[0], b = days[6], same = a.slice(0, 7) === b.slice(0, 7);
-  return same ? `${Number(a.slice(8))}–${Number(b.slice(8))} ${say(b, { month: 'long', year: 'numeric' })}` : `${say(a, { day: 'numeric', month: 'short' })} – ${say(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 }

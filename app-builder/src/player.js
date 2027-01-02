@@ -36,6 +36,7 @@ import { ownTables, isShared, organisersSee, asksOrganiser } from './core/supaba
 import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { qrShape } from './ui/scan-view.js';
+import { mapTile } from './ui/map-view.js';
 import { connectMidi } from './ui/midi-bridge.js';
 import { createModelEngine } from './ui/model-engine.js';
 
@@ -233,6 +234,7 @@ export class Player {
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
         qrShape,
+        mapTile,
         pictureUrl: (v) => pictures.lookup(v) || v,
         copyPrompt: (prompt) => sayCopied(this, prompt),
         pasteAnswer: (ask) => chooseAnswer(this, ask),

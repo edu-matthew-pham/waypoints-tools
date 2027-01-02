@@ -9,6 +9,7 @@ import { blocksOf } from './formatted.js';
 import { heldText } from './input-kinds.js';
 import { isPictureValue, isSoundValue } from './media.js';
 import { markLabel } from './pdf.js';
+import { calendarPage, mapPage } from './print-dates-places.js';
 import { PICTURE, esc, heading } from './print-page.js';
 import { tableColumns } from './project.js';
 import { headingsOf, isMoney, summaryOf, summaryValue } from './table-view.js';
@@ -16,7 +17,7 @@ import { headingsOf, isMoney, summaryOf, summaryValue } from './table-view.js';
 // What has nothing to say on paper, and nobody would expect it to: a button, a menu, a player
 export const SILENT = new Set(['button', 'menu', 'sound', 'video', 'recorder', 'scanner', 'piano', 'group']);
 // What people might expect on paper, and can't have yet: the event sheet says so (sheet-hints.js)
-export const NOT_PRINTED = new Set(['map', 'calendar', 'pdf', 'embed', 'lineargraph', 'microbit', 'phonesensors']);
+export const NOT_PRINTED = new Set(['pdf', 'embed', 'lineargraph', 'microbit', 'phonesensors']);
 
 const para = (text, cls = '') => (String(text ?? '').trim() ? `<p${cls ? ` class="${cls}"` : ''}>${esc(text)}</p>` : '');
 const box = (on) => `<span class="box">${on ? '\u2611' : '\u2610'}</span>`;
@@ -29,6 +30,7 @@ export function partsHtml(rt, panel, leaveOut = []) {
   const url = (v) => String(rt.hooks.pictureUrl?.(v) ?? v);
   const picture = (v, words = '', cls = 'pic') => { const src = v ? url(v) : ''; return PICTURE.test(src) ? `<figure class="${cls}"><img src="${esc(src)}" alt="${esc(words)}">${words && cls === 'shot' ? `<figcaption>${esc(words)}</figcaption>` : ''}</figure>` : ''; };
   const all = rt.allInstances, fieldsOf = (p) => (rt.tables.has(p.source) ? rt.fieldsOf(p.source) : []);
+  const rowsOf = (inst) => { const rows = rt.viewItems(inst); return Array.isArray(rows) ? rows : []; };
   const childrenOf = (inst) => all.filter((i) => i.props.parent === inst.id && !leaveOut.includes(i.object) && i.props.visible !== false && (!rt.isCard(inst) || rt.onSideShown(i, inst)));
 
   // ---- where things go ----
@@ -74,6 +76,8 @@ export function partsHtml(rt, panel, leaveOut = []) {
         return shots ? grid(shots, p.cols, 3) : para('No photos', 'caption');
       }
       case 'chart': { const rows = rt.viewItems(inst); return Array.isArray(rows) && rows.length ? `<div class="chart">${chartSvg(p, rows, tableColumns(rt.project, p))}</div>` : para('No rows to chart', 'caption'); }
+      case 'calendar': return calendarPage(p, fieldsOf(p).map((f) => f.name), rowsOf(inst));
+      case 'map': return mapPage(p, fieldsOf(p).map((f) => f.name), rowsOf(inst), rt.hooks.mapTile);
       case 'grid': { const rows = rt.gridRows(inst), lines = Array.isArray(rows) ? (rows.every(Array.isArray) ? rows : [rows]) : []; return lines.length ? `<table class="cells"><tbody>${lines.map((r) => `<tr>${r.map((v) => `<td>${esc(nice(v))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; }
       case 'tabs': {
         const names = tabNames(p.tabs), kids = childrenOf(inst);

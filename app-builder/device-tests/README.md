@@ -104,7 +104,7 @@ Do these in Safari on an iPhone, then in Safari on an iPad, then in Chrome on an
 - [ ] **P18. Document Checklist (2.104.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=document-checklist) and press Run. Tap a document that's still to come, paste a link from your own drive, tap It's arrived, then Open the file. Go back and tap Ask for what's missing on another one. The link opens in a new tab, and your email app opens with the list in it. Don't send it.
 - [ ] **P19. Rental Condition Record (2.107.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=rental-condition) and press Run. Add a room, then add photos with the camera and from your photos. Print the move-in record. Save a copy, and open it on another device.
   - Expect: every photo is the right way up, in the report and in the opened copy.
-- [ ] **P20. Development Record (2.108.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=development-record) and press Run. Add an activity with today's date, tick two standards, and save. Open Report and print the log with what you learned.
+- [ ] **P20. Development Record (2.109.0).** Open the [template](https://tools.learningwaypoints.com/app-builder/#template=development-record) and press Run. Add an activity with today's date, tick two standards, and save. Open Report and print the log with what you learned.
   - Expect: the activity is in the list and the totals, and every word on the printed page can be read.
 
 ## Google account

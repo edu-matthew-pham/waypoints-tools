@@ -40,6 +40,15 @@ export function stepMonth(day, by) {
 }
 export const step = (day, view, by) => (view === 'week' ? addDays(day, 7 * by) : stepMonth(day, by));
 
+// a day in the words people use here, such as { weekday: 'short', day: 'numeric' }
+export const sayDay = (day, how) => new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', ...how });
+export function weekTitle(days) {
+  const a = days[0], b = days[6], same = a.slice(0, 7) === b.slice(0, 7);
+  return same ? `${Number(a.slice(8))}–${Number(b.slice(8))} ${sayDay(b, { month: 'long', year: 'numeric' })}` : `${sayDay(a, { day: 'numeric', month: 'short' })} – ${sayDay(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+}
+// a colour for each word, when the column holds words and not colours: dark enough for white letters
+export const PALETTE = ['#1d5fbf', '#a3480b', '#1f7a4d', '#8a2f8f', '#b3261e', '#0b7285', '#6b5b00', '#4b4fc4'];
+
 // The columns a calendar uses: the ones chosen, or ones with a usual name
 export function calendarFields(fields, p = {}) {
   const usual = (re) => fields.find((f) => re.test(f)) || '', date = p.dateField || usual(/^(date|day|start|starts|when|due)$/i);
