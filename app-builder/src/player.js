@@ -34,6 +34,7 @@ import { Account, SupabaseProblem } from './supabase-client.js';
 import { ownTables, isShared, organisersSee, asksOrganiser } from './core/supabase.js';
 import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
+import { qrShape } from './ui/scan-view.js';
 import { connectMidi } from './ui/midi-bridge.js';
 import { createModelEngine } from './ui/model-engine.js';
 
@@ -230,6 +231,7 @@ export class Player {
         download: (file) => this.#download(file),
         pickBackup: () => this.#pickBackup(),
         print: (html) => this.#printHtml(html),
+        qrShape,
         pictureUrl: (v) => pictures.lookup(v) || v,
         copyPrompt: (prompt) => sayCopied(this, prompt),
         pasteAnswer: (ask) => chooseAnswer(this, ask),

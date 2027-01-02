@@ -109,6 +109,7 @@ export const EXAMPLES = {
     [{ type: 'setFlips', target: 'Flashcard', enabled: 'disable' }, 'Flashcard.Flips.enabled = false'],
     [{ type: 'setMustBeFilledIn', target: 'Name', enabled: 'disable' }, 'Name.MustBeFilledIn.enabled = false'],
     [{ type: 'setHasBlanks', target: 'Name', enabled: 'disable' }, 'Name.HasBlanks.enabled = false'],
+    [{ type: 'setPrintedPage', target: 'ReportPanel', enabled: 'disable' }, 'ReportPanel.PrintedPage.enabled = false'],
     [{ type: 'setReorders', target: 'Results', enabled: 'disable' }, 'Results.Reorders.enabled = false'],
     [{ type: 'setChecksForm', target: 'SaveButton', enabled: 'disable' }, 'SaveButton.ChecksForm.enabled = false'],
     [{ type: 'setFormPassed', target: 'SaveSong', state: 'off' }, 'SaveSong.ChecksForm.passed = false'],
@@ -229,5 +230,6 @@ export const EXAMPLES = {
     [{ type: 'printTable', table: 'songs', options: {} }, 'Print songs'],
     [{ type: 'printTable', table: 'songs', options: { title: '"Song list"', from: '"Westside Music"', totals: '"Songs: {count(songs)}"' } }, 'Print songs: title = "Song list", from = "Westside Music", totals = "Songs: {count(songs)}"'],
     [{ type: 'printShown', target: 'Results', options: { title: '"What I found"' } }, 'Print Results: title = "What I found"'],
+    [{ type: 'printShown', target: 'ReportPanel' }, 'Print ReportPanel'],
   ],
 };

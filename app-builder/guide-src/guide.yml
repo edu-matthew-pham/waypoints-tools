@@ -211,6 +211,8 @@ sections:
         what: Lets something with the MustBeFilledIn behaviour be left empty (false), or makes it needed again (true), such as when another answer changes what you ask.
       - type: setHasBlanks
         what: Turns something with the HasBlanks behaviour into an ordinary box (false), where the brackets show and nothing has to be filled in, or back to boxes for its blanks (true).
+      - type: setPrintedPage
+        what: Prints something that has the PrintedPage behaviour with only the app’s name round it and nothing left out (false), or with its title, logo and the rest again (true).
       - type: setReorders
         what: Stops people putting the rows of something with the Reorders behaviour in a new order (false), or lets them again (true).
       - type: setChecksForm
@@ -588,4 +590,5 @@ sections:
         what: Opens a table ready to print or save as a PDF. Settings turn it into an invoice, a quote or a receipt (Export & Backup extension).
         watch: 'The totals are words you make yourself, one line each, such as "GST: {asMoney(gst)}". Print does no sums.'
       - type: printShown
-        what: Prints only the rows a Table, Cards or List is showing, after any filter (Export & Backup extension).
+        what: Prints only the rows a Table, Cards or List is showing, after any filter. A Container prints everything in it as one page, laid out as it is on the screen (Export & Backup extension).
+        watch: 'Hidden things aren’t printed, but the Container itself can be hidden. Buttons, maps, calendars and PDFs are left out.'

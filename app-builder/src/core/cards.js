@@ -26,7 +26,7 @@ function eachBrace(text, plain, formula) {
   return out;
 }
 export const wordsFrom = (text, fn) => eachBrace(text, (two) => two[0], fn);
-const rewriteWords = (text, fn) => eachBrace(text, (two) => two, (src) => `{${fn(src)}}`);
+export const rewriteWords = (text, fn) => eachBrace(text, (two) => two, (src) => `{${fn(src)}}`);
 
 const all = (screen) => (screen?.objects || []).flatMap((o) => (o.instances || []).map((inst) => ({ o, inst })));
 const cardsIn = (screen) => all(screen).filter(({ o }) => o.kind === 'repeater');
