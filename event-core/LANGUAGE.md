@@ -268,7 +268,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **The brackets are in the text itself,** not in a setting, so words from a table can have blanks too. `{ }` stays for values the app works out.
 - **`blanksLeft`, not `left`,** for the same reason as `secondsRemaining`.
 
-**A page to print (from 2.103.0).** What's on the page belongs to the Container, and the event only says when to print it:
+**A page to print (from 2.105.0).** What's on the page belongs to the Container, and the event only says when to print it:
 
 ```text
 - ReportPanel: container; layout: free; x: 8; y: 70; width: 374; height: 600
@@ -638,7 +638,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 
 - **`Print songs` is every row of the table, and `Print SongTable` is the rows that object is showing,** after its filters. With nothing after it, either is a plain table.
 - **The settings are the parts of any business page:** `title`, `from`, `to`, `date`, `logo`, `columns`, `money`, `totals` and `note`. There's no word for invoice, as the same ones make a quote, a receipt or a report.
-- **`Print ReportPanel`, with the name of a Container, is everything in it on one page (from 2.103.0):** words, answers, tables, Cards, photos, charts and QR codes. The page follows the Container, so you arrange the page by arranging that: one thing under another, or side by side.
+- **`Print ReportPanel`, with the name of a Container, is everything in it on one page (from 2.105.0):** words, answers, tables, Cards, photos, charts and QR codes. The page follows the Container, so you arrange the page by arranging that: one thing under another, or side by side.
   - Only what's showing is printed, and only the rows that are showing. The Container itself can be hidden, to be a page and nothing else. It has to be on the screen that's open, or on every screen.
   - An empty box prints as a line to write on. Every Tab is printed, under its name.
   - Its title, logo and the rest are best set with its `PrintedPage` behaviour (Behaviours, above), and so is what to leave out.

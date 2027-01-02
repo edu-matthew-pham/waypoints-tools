@@ -349,7 +349,7 @@ Events can already do these, so they save writing them. **Show the events** open
 | **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
 | **Snaps to grid** (`SnapsToGrid`, 2.22.0) | Box, Image, Text, Button, Container | `within` (the screen, or an object), `width` and `height` (of each square) | `Task.SnapsToGrid.column` and `.row`, to read |
 | **Flips** (`Flips`, 2.33.0) | Button, Text, Container | `onTap` (a tap turns it over). On a Button or Text, each copy has its own words for the back | `Card.Flips.flipped`, to check or set, and `Card.Flips.back`, to read or set |
-| **Printed page** (`PrintedPage`, 2.103.0) | Container | `title`, `date`, `from`, `to`, `logo`, `note`, and `leaveOut` (things in it to keep off the page) | |
+| **Printed page** (`PrintedPage`, 2.105.0) | Container | `title`, `date`, `from`, `to`, `logo`, `note`, and `leaveOut` (things in it to keep off the page) | |
 
 - **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
 - **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
@@ -1280,7 +1280,7 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.103.0 (2 Jan 2027):** **print several things on one page,** for a claim, a report or a job sheet (the Export extension).
+**2.105.0 (2 Jan 2027):** **print several things on one page,** for a claim, a report or a job sheet (the Export extension).
 - **`Print ReportPanel`, with the name of a Container, prints everything showing in it:** words, answers, tables, Cards, photos, drawings such as a signature, charts and QR codes. You arrange the page by arranging the Container, so things side by side on the screen are side by side on paper. It can be hidden, to be a page and nothing else.
 - **Printed page, a behaviour for a Container,** sets what's on the page in Design: the title, date, from, to, logo and note, and a list of everything in the Container to tick or untick (`leaveOut`). **Preview the page** shows it, with the app's starting rows. The button's event is then only `Print ReportPanel`. Adding it turns on Export. Settings on the event still work, and are used instead.
 - **Each Table keeps its own columns,** headings, money and totals row. `Print` of a table, Table, Cards or List is as it was.
@@ -1288,6 +1288,15 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 - **Left out:** buttons, menus and players, and for now maps, calendars, PDFs, Embeds, the Linear graph and sensors. A hint on the event names those.
 - **In the code:** `src/core/print-parts.js` makes the page's middle, `src/core/printed-page.js` is the behaviour, `src/core/print-preview.js` the preview, and `src/core/chart.js` draws a Chart for the screen and the page. Exact rules: `../event-core/LANGUAGE.md` › Printing a page.
 - Codeswitch asked for it. Tested in Chromium, with the page saved as a PDF. Not yet tried on paper, on a real phone or iPad, or by an AI.
+
+**2.104.0 (2 Jan 2027):** the **Document Checklist** template, in Records & Work.
+- It tracks which documents people still owe you, such as for an accountant, a broker or an office: who each is from, when it's needed, when it was asked for, when it arrived, and who checked it.
+- **Arrived and checked are separate.** A person opens the document and puts their name to the check. The app never reads or judges one. If something's wrong, it goes back to *Still to come* with the reason.
+- **The files stay in the person's own drive** (Codeswitch's choice). The app can keep a link to each, which has to start with `https://`. It can't tell if a file is later moved or deleted.
+- **Who to ask** lists the people with something still to come who haven't been asked in the last 7 days, which the maker can change. No reminder is sent by itself: that would need a server, an email service and a web domain, which is too much for someone to set up alone.
+- **Each person can have their own folder or upload link,** which goes in their message. It's one link a person because a folder shared with everyone would show people each other's files.
+- **Lists** add every document a job needs in one go. **Ask** writes a message with everything still to come from one person, and opens it in the maker's own email. Nothing is sent by the app.
+- Tested on a phone-sized screen in Chrome's engine: `tests/browser/document-checklist.test.mjs`. Not tried on a real phone or in Safari.
 
 **2.102.0 (2 Jan 2027):** the **Request and Decide** template, in Records & Work.
 - One person sends a request with its cost, a photo and what shows it. An organiser accepts it, sends it back to be changed, or doesn't accept it. Sending it back and not accepting need a reason, which can start from a table of replies with blanks. It suits expenses, excursions and repairs. A person always decides: the app only keeps the record.

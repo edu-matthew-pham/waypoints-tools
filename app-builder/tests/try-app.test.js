@@ -24,7 +24,8 @@ test('no false alarms: every template and sample passes, with its buttons presse
   }
   // Case Timeline and Changes Log each have two that wait for a photo or a saved entry: tests/browser/records-work.test.mjs presses them
   // Request and Decide has one for a photo, and one for a request that's been answered: tests/templates.test.js
-  assert.ok(pressed >= all - 2 - 4 - 2, `${pressed} of ${all} buttons`);
+  // Document Checklist has three that wait for a row in the right state (AskButton, AgainButton, DropButton): tests/templates.test.js
+  assert.ok(pressed >= all - 2 - 4 - 2 - 3, `${pressed} of ${all} buttons`);
 });
 
 test('an app with an organiser is used as one too, so a slip only they would meet is found', () => {

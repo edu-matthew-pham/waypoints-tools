@@ -1,4 +1,4 @@
-// Print a Container: several things in an app on one page (2.103.0)
+// Print a Container: several things in an app on one page (2.105.0)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/core/runtime.js';
